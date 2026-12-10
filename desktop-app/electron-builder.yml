@@ -32,6 +32,8 @@ extraResources:
     to: plugins
     filter:
       - '**/*'
+  - from: resources/licenses/bisheng-office-preview.txt
+    to: licenses/bisheng-office-preview.txt
 win:
   executableName: daswork
 nsis:

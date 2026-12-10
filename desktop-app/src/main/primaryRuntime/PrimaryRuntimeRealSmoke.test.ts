@@ -11,7 +11,10 @@ import { DesktopHostCapabilityRuntime } from '../appTools/DesktopHostCapabilityR
 import { readPrimaryRuntimeBundledPluginDescriptors } from '../bundledPlugins'
 import { PrimaryRuntimeLocator } from './PrimaryRuntimeLocator'
 import { PrimaryRuntimeService } from './PrimaryRuntimeService'
-import { runtimeBundleFormatVersion } from '../../../../primary-runtime/bundle-manifest.mjs'
+import {
+  officeSkillNames,
+  runtimeBundleFormatVersion
+} from '../../../../primary-runtime/bundle-manifest.mjs'
 
 const candidateArchive = process.env.DASWORK_PRIMARY_RUNTIME_CANDIDATE_ARCHIVE?.trim()
 const candidateVersion = process.env.DASWORK_PRIMARY_RUNTIME_CANDIDATE_VERSION?.trim()
@@ -29,7 +32,7 @@ afterEach(async () => {
 
 describe.skipIf(!realRuntimeSmokeEnabled)('Primary Runtime real integration', () => {
   it(
-    'installs the current Runtime with the OfficeCLI skill',
+    'installs the current Runtime with the Office Skills',
     async () => {
       expect(candidateArchive, 'real Runtime gate requires a P1a candidate archive').toBeTruthy()
       expect(candidateVersion, 'real Runtime gate requires a P1a candidate version').toBeTruthy()
@@ -112,7 +115,8 @@ describe.skipIf(!realRuntimeSmokeEnabled)('Primary Runtime real integration', ()
       const dependencies = await service.loadDependencies()
       expect(text).toBe(dependencies.text)
       expect(dependencies.bundleVersion).toBe(diagnostic.manifest?.bundleVersion)
-      expect(dependencies.binaries.officecli).toBeTruthy()
+      expect(dependencies.binaries.soffice).toBeTruthy()
+      expect(text).toContain('Office workflow:')
       expect(dependencies).not.toHaveProperty('root')
       expect(dependencies).not.toHaveProperty('nodePackages')
       if (dependencies.node) expectRuntimePath(install.activeRoot, dependencies.node)
@@ -130,10 +134,10 @@ describe.skipIf(!realRuntimeSmokeEnabled)('Primary Runtime real integration', ()
 
       const descriptors = await readPrimaryRuntimeBundledPluginDescriptors(diagnostic)
       expect(descriptors).toEqual([])
-      expect(diagnostic.manifest?.bundledSkills).toEqual([
-        expect.objectContaining({ path: 'skills/officecli/SKILL.md' })
-      ])
-      const skill = await readFile(join(install.activeRoot, 'skills/officecli/SKILL.md'), 'utf8')
+      expect(diagnostic.manifest?.bundledSkills?.map((entry) => entry.path).sort()).toEqual(
+        officeSkillNames.map((name) => `skills/${name}/SKILL.md`).sort()
+      )
+      const skill = await readFile(join(install.activeRoot, 'skills/office/SKILL.md'), 'utf8')
       expect(skill).toContain('load_workspace_dependencies')
     },
     realRuntimeSmokeTimeoutMs

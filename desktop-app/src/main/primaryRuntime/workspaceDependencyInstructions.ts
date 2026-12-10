@@ -1,4 +1,9 @@
-import { sep } from 'node:path'
+import { dirname, join, sep } from 'node:path'
+
+import {
+  officeFontConfigFile,
+  officeWorkflowFile
+} from '../../../../primary-runtime/bundle-manifest.mjs'
 
 import type { PrimaryRuntimeDependencies } from './primaryRuntimeTypes'
 
@@ -7,14 +12,6 @@ export function formatWorkspaceDependencies(dependencies: PrimaryRuntimeDependen
     'Use only the following verified Primary Runtime paths. Do not use a system toolchain,',
     'discover a Runtime root, or install dependencies online.'
   ]
-
-  const officecli = dependencies.binaries.find((entry) => entry.name === 'officecli')
-  if (officecli) {
-    lines.push(
-      `OfficeCLI: ${officecli.path}`,
-      'Use OfficeCLI for Word, Excel, and PowerPoint files; call this exact binary path and do not fall back to PATH lookup or online installation.'
-    )
-  }
 
   if (dependencies.node) {
     lines.push(
@@ -34,6 +31,12 @@ export function formatWorkspaceDependencies(dependencies: PrimaryRuntimeDependen
       lines.push('Runtime Python packages:')
       for (const path of pythonPackages) lines.push(`- ${path}`)
     }
+    const spreadsheetPackage = dependencies.python.packages.find(
+      (entry) => entry.name === 'openpyxl'
+    )
+    if (spreadsheetPackage) {
+      lines.push(`Office workflow: ${join(spreadsheetPackage.path, officeWorkflowFile)}`)
+    }
   }
 
   if (dependencies.binaries.length > 0) {
@@ -51,6 +54,12 @@ export function formatWorkspaceDependencies(dependencies: PrimaryRuntimeDependen
   if (dependencies.fonts.length > 0) {
     lines.push('Runtime fonts:')
     for (const entry of dependencies.fonts) lines.push(`- ${entry.name}: ${entry.path}`)
+    if (process.platform !== 'win32') {
+      lines.push(
+        `Office font configuration: ${join(dirname(dependencies.fonts[0].path), officeFontConfigFile)}`,
+        'For soffice, set FONTCONFIG_FILE to that path and XDG_CACHE_HOME to a writable directory in the task workspace.'
+      )
+    }
   }
 
   return `${lines.join('\n')}\n`

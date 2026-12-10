@@ -89,7 +89,7 @@ try {
           'test',
           'tests/e2e/primary-runtime-feed.e2e.ts',
           '--grep',
-          'AT-E2E-01/OFFICECLI-RUNTIME',
+          'AT-E2E-01/OFFICE-RUNTIME',
           '--reporter=line'
         ],
         environment

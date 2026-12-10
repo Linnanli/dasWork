@@ -64,7 +64,7 @@ import {
 import {
   adjacentWorkspaceTabId,
   createWorkspaceContentRegistry,
-  isPptxArtifactPath,
+  officeArtifactFormat,
   isWorkspaceEditableTarget,
   useWorkspaceContainer,
   WorkspacePanelController,
@@ -2967,14 +2967,14 @@ function AssistantText({
         }),
       execute: (action: InlineReferenceAction): void => {
         switch (action.type) {
-          case 'workspace-file':
-            if (isPptxArtifactPath(action.relativePath)) {
+          case 'workspace-file': {
+            const importKind = officeArtifactFormat(action.relativePath)
+            if (importKind) {
               workspace.openArtifact(
                 {
-                  artifactType: 'slides',
-                  importKind: 'pptx',
+                  importKind,
                   source: { kind: 'workspace-file', relativePath: action.relativePath },
-                  title: action.relativePath.split('/').at(-1) ?? '演示文稿',
+                  title: action.relativePath.split('/').at(-1) ?? 'Office 文件',
                   openSource: 'inline-link'
                 },
                 { mode: action.mode }
@@ -2990,6 +2990,7 @@ function AssistantText({
               mode: action.mode
             })
             return
+          }
           case 'workspace-folder':
             workspace.openFile('', 'Files', { mode: 'pinned', revealPath: action.relativePath })
             return

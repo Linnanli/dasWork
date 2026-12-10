@@ -55,7 +55,7 @@ test('verifies an evidence report only when it binds to the requested commit and
   }
 })
 
-test('requires an ordered, SHA-bound live trace for each live OfficeCLI gate', async () => {
+test('requires an ordered, SHA-bound live trace for each live Office gate', async () => {
   const directory = await fixtureDirectory()
   try {
     await writeEvidence(directory, {
@@ -73,14 +73,14 @@ test('requires an ordered, SHA-bound live trace for each live OfficeCLI gate', a
     })
 
     await rm(join(directory, 'evidence.json'))
-    const mismatchedAssetNameRuntime = runtimeBinding(true)
-    mismatchedAssetNameRuntime.officecli.nativeAssetName = 'officecli-linux-x64'
+    const invalidSourceLockRuntime = runtimeBinding(true)
+    invalidSourceLockRuntime.sourceLockSha256 = 'unbound'
     await writeEvidence(directory, {
       gateId: 'AT-LIVE-01',
       producer: 'live-office-runtime-dev',
       commit,
       capturedAt: new Date(now).toISOString(),
-      extra: { runtime: mismatchedAssetNameRuntime }
+      extra: { runtime: invalidSourceLockRuntime }
     })
     await assert.rejects(
       verifyAppToolsReleaseGates({
@@ -222,14 +222,10 @@ test('produces verifier-consumable AT-E2E evidence from a canonical R07 trace fi
     })
     const packagedEvidence = JSON.parse(await readFile(packagedResult.evidencePath, 'utf8'))
     assert.equal(packagedEvidence.assetSha256, packagedAssetSha256)
-    assert.deepEqual(packagedEvidence.runtime.officecli, {
-      candidateName: 'iOfficeAI/OfficeCLI',
-      tag: 'v1.0.152',
-      commit: 'ffa8a0a',
-      sourceLockSha256: sha256Text(fixture.sourceLockText),
-      nativeAssetName: 'officecli-linux-x64',
-      nativeAssetSha256: '2'.repeat(64)
-    })
+    assert.equal(
+      packagedEvidence.runtime.sourceLockSha256,
+      sha256Text(await readFile(fixture.sourceLock))
+    )
     await assert.rejects(
       writeAppToolsReleaseEvidence({
         gateId: 'AT-LIVE-PKG-01',
@@ -325,70 +321,6 @@ test('produces verifier-consumable AT-E2E evidence from a canonical R07 trace fi
       }),
       /Invalid R07 live trace report.*preview\.visible/u
     )
-    const nonOfficeCliLock = structuredClone(fixture.sourceLockObject)
-    nonOfficeCliLock.candidate.name = 'example/other-cli'
-    await rebindSourceLockFixture(fixture, nonOfficeCliLock)
-    await assert.rejects(
-      writeAppToolsReleaseEvidence({
-        gateId: 'AT-E2E-01',
-        producer: 'primary-runtime-feed-e2e',
-        commit,
-        target: fixture.target,
-        targetRoot: fixture.targetRoot,
-        feedRoot: fixture.feedRoot,
-        channel: 'engineering',
-        liveReport: fixture.liveReport,
-        outputDir: fixture.outputDir,
-        sourceLock: fixture.sourceLock,
-        toolchainsLock: fixture.toolchainsLock,
-        hardLimits: fixture.hardLimits
-      }),
-      /Runtime target evidence does not bind/u
-    )
-    const duplicateOfficeCliAssetLock = structuredClone(fixture.sourceLockObject)
-    duplicateOfficeCliAssetLock.components.native.push({
-      ...duplicateOfficeCliAssetLock.components.native[0],
-      sha256: '6'.repeat(64)
-    })
-    await rebindSourceLockFixture(fixture, duplicateOfficeCliAssetLock)
-    await assert.rejects(
-      writeAppToolsReleaseEvidence({
-        gateId: 'AT-E2E-01',
-        producer: 'primary-runtime-feed-e2e',
-        commit,
-        target: fixture.target,
-        targetRoot: fixture.targetRoot,
-        feedRoot: fixture.feedRoot,
-        channel: 'engineering',
-        liveReport: fixture.liveReport,
-        outputDir: fixture.outputDir,
-        sourceLock: fixture.sourceLock,
-        toolchainsLock: fixture.toolchainsLock,
-        hardLimits: fixture.hardLimits
-      }),
-      /Runtime target evidence does not bind/u
-    )
-    const mismatchedOfficeCliVersionLock = structuredClone(fixture.sourceLockObject)
-    mismatchedOfficeCliVersionLock.components.native[0].version = '1.0.153'
-    await rebindSourceLockFixture(fixture, mismatchedOfficeCliVersionLock)
-    await assert.rejects(
-      writeAppToolsReleaseEvidence({
-        gateId: 'AT-E2E-01',
-        producer: 'primary-runtime-feed-e2e',
-        commit,
-        target: fixture.target,
-        targetRoot: fixture.targetRoot,
-        feedRoot: fixture.feedRoot,
-        channel: 'engineering',
-        liveReport: fixture.liveReport,
-        outputDir: fixture.outputDir,
-        sourceLock: fixture.sourceLock,
-        toolchainsLock: fixture.toolchainsLock,
-        hardLimits: fixture.hardLimits
-      }),
-      /Runtime target evidence does not bind/u
-    )
-    await rebindSourceLockFixture(fixture, fixture.sourceLockObject)
     const badGenerationReport = join(directory, 'bad-generation-report.json')
     await writeFile(
       badGenerationReport,
@@ -915,21 +847,14 @@ function runtimeBinding(includeLive = false) {
     bundleSha256: 'e'.repeat(64),
     manifest: { sequence: 2, payloadHash: 'c'.repeat(64), keyId: 'manifest-test' },
     target: 'darwin-arm64',
-    officecli: {
-      candidateName: 'iOfficeAI/OfficeCLI',
-      tag: 'v1.0.152',
-      commit: 'ffa8a0a',
-      sourceLockSha256: '1'.repeat(64),
-      nativeAssetName: 'officecli-darwin-arm64',
-      nativeAssetSha256: '2'.repeat(64)
-    },
+    sourceLockSha256: '1'.repeat(64),
     budget: {
       fileSha256: '3'.repeat(64),
       performanceReportSha256: '4'.repeat(64)
     },
     activation: {
       operationId: 'activate-1',
-      activeVersion: '2026.9.27-officecli',
+      activeVersion: '2026.9.27-office',
       manifestSequence: 2
     },
     ...(includeLive
@@ -938,9 +863,9 @@ function runtimeBinding(includeLive = false) {
             threadId: 'thread-1',
             turnId: 'turn-1',
             skill: {
-              id: '/tmp/skills/daswork-primary-runtime/officecli/SKILL.md',
-              name: 'officecli',
-              localPath: '/tmp/skills/daswork-primary-runtime/officecli/SKILL.md',
+              id: '/tmp/skills/daswork-primary-runtime/office-pptx/SKILL.md',
+              name: 'office-pptx',
+              localPath: '/tmp/skills/daswork-primary-runtime/office-pptx/SKILL.md',
               instructionsSha256: '5'.repeat(64)
             },
             modelEvidence: deterministicModelEvidence(),
@@ -988,60 +913,12 @@ async function writeAppToolsProducerFixture(directory) {
   const visualArtifactDirectory = join(directory, 'r07-visual-artifacts')
   const activeVersion = '2026.9.21-r07'
   const archiveText = 'runtime archive\n'
-  const runtimeText = `${JSON.stringify({ bundleVersion: activeVersion })}\n`
+  const runtimeText = `${JSON.stringify({
+    bundleVersion: activeVersion,
+    bundledSkills: [{ path: 'skills/office-pptx/SKILL.md', sha256: '5'.repeat(64) }]
+  })}\n`
   const performanceText = '{"ok":"performance"}\n'
-  const sourceLockCandidate = {
-    name: 'iOfficeAI/OfficeCLI',
-    repository: 'https://github.com/iOfficeAI/OfficeCLI',
-    publisher: {
-      githubAccount: 'iOfficeAI',
-      releaseActor: 'github-actions'
-    },
-    tag: 'v1.0.152',
-    commit: 'ffa8a0a',
-    license: {
-      spdx: 'Apache-2.0',
-      path: 'LICENSE'
-    },
-    runtimeScope: {
-      entryPoints: ['officecli'],
-      capabilities: ['pptx-read-write'],
-      excludedCapabilities: ['direct-model-http']
-    }
-  }
-  const sourceLockObject = {
-    schemaVersion: 'daswork-primary-runtime-sources.v2',
-    builderVersion: '1.3.0',
-    candidate: sourceLockCandidate,
-    rejectedCandidates: [],
-    components: {
-      node: [],
-      python: [],
-      native: [
-        {
-          name: 'officecli-linux-x64',
-          capability: 'officecli',
-          version: '1.0.152',
-          source:
-            'https://github.com/iOfficeAI/OfficeCLI/releases/download/v1.0.152/officecli-linux-x64',
-          sha256: '2'.repeat(64),
-          license: 'Apache-2.0',
-          platforms: [target]
-        }
-      ],
-      fonts: [
-        {
-          name: 'test-font',
-          version: '1.0.0',
-          source: 'https://example.test/font.zip',
-          sha256: '9'.repeat(64),
-          license: 'OFL-1.1',
-          platforms: [target]
-        }
-      ]
-    }
-  }
-  const sourceLockText = `${JSON.stringify(sourceLockObject)}\n`
+  const sourceLockText = '{"officeSkills":"locked"}\n'
   const toolchainsLockText = '{"toolchains":"locked"}\n'
   const hardLimitsText = '{"limits":"locked"}\n'
   const targetBudget = {
@@ -1087,9 +964,9 @@ async function writeAppToolsProducerFixture(directory) {
     threadId: 'thread-1',
     turnId: 'turn-1',
     skill: {
-      id: '/tmp/skills/daswork-primary-runtime/officecli/SKILL.md',
-      name: 'officecli',
-      localPath: '/tmp/skills/daswork-primary-runtime/officecli/SKILL.md',
+      id: '/tmp/skills/daswork-primary-runtime/office-pptx/SKILL.md',
+      name: 'office-pptx',
+      localPath: '/tmp/skills/daswork-primary-runtime/office-pptx/SKILL.md',
       instructionsSha256: '5'.repeat(64)
     },
     modelEvidence: deterministicModelEvidence(),
@@ -1198,9 +1075,7 @@ async function writeAppToolsProducerFixture(directory) {
     sourceLock,
     toolchainsLock,
     hardLimits,
-    sourceLockObject,
     sourceLockText,
-    sourceLockCandidate,
     budgetText,
     liveReport,
     liveTrace,
@@ -1303,23 +1178,6 @@ async function measureFixtureSlide(bytes) {
     nonWhiteRatio: nonWhite / (image.width * image.height),
     colorBucketCount: buckets.size
   }
-}
-
-async function rebindSourceLockFixture(fixture, sourceLockObject) {
-  const sourceLockText = `${JSON.stringify(sourceLockObject)}\n`
-  const sourceLockSha256 = sha256Text(sourceLockText)
-  const budget = JSON.parse(fixture.budgetText)
-  budget.evidence.sourceLockSha256 = sourceLockSha256
-  const budgetText = `${JSON.stringify(budget)}\n`
-  const provenancePath = join(fixture.targetRoot, 'provenance.json')
-  const provenance = JSON.parse(await readFile(provenancePath, 'utf8'))
-  provenance.sourceLockSha256 = sourceLockSha256
-  provenance.reviewedBudgetSha256 = sha256Text(budgetText)
-  await Promise.all([
-    writeFile(fixture.sourceLock, sourceLockText),
-    writeFile(join(fixture.targetRoot, 'runtime-budgets.json'), budgetText),
-    writeFile(provenancePath, `${JSON.stringify(provenance)}\n`)
-  ])
 }
 
 function evidenceObservation(index) {

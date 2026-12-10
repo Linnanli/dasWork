@@ -1,6 +1,12 @@
 import schema from "./bundle-manifest.schema.json" with { type: "json" };
 
 export const runtimeBundleFormatVersion = schema.properties.bundleFormatVersion.const;
+export const officeSkillNames = Object.freeze(["office", "office-docx", "office-xlsx", "office-pptx"]);
+export const requiredPythonPackages = Object.freeze([
+  "python-pptx", "Pillow", "XlsxWriter", "python-docx", "openpyxl", "pandas",
+]);
+export const officeWorkflowFile = "daswork_office.py";
+export const officeFontConfigFile = "fonts.conf";
 export const runtimeManifestRecovery = "Primary Runtime manifest is missing or invalid. Install or repair using the latest Primary Runtime package.";
 const targets = new Set(["darwin-x64", "darwin-arm64", "win32-x64", "linux-x64"]);
 
@@ -11,15 +17,15 @@ export function assertRuntimeBundleManifest(manifest, { allowSynthetic = false }
   if (manifest.syntheticTestOnly && !allowSynthetic) invalid("syntheticTestOnly");
   if (manifest.bundledPlugins && !manifest.syntheticTestOnly) invalid("bundledPlugins");
 
-  assertInventory(manifest.binaries, ["officecli", "pdfinfo", "pdftoppm", "soffice"], "name", "binaries");
+  assertInventory(manifest.binaries, ["pdfinfo", "pdftoppm", "soffice"], "name", "binaries");
   assertInventory(manifest.binaries, [], "path", "binaries");
   assertInventory(manifest.nodePackages, [
     "pptxgenjs",
     ...(manifest.syntheticTestOnly ? [manifest.syntheticTestOnly.requiredNodePackage] : []),
   ], "name", "nodePackages");
-  assertInventory(manifest.python.packages, ["python-pptx", "Pillow", "XlsxWriter"], "name", "python.packages");
+  assertInventory(manifest.python.packages, requiredPythonPackages, "name", "python.packages");
   assertInventory(manifest.fonts, ["noto-sans-cjk-sc"], "name", "fonts");
-  assertInventory(manifest.bundledSkills, ["skills/officecli/SKILL.md"], "path", "bundledSkills");
+  assertInventory(manifest.bundledSkills, officeSkillNames.map((name) => `skills/${name}/SKILL.md`), "path", "bundledSkills");
   assertInventory(manifest.sourceDigests, [], "path", "sourceDigests");
   return manifest;
 }
@@ -35,8 +41,9 @@ export function assertRuntimeBundleFiles(manifest, files) {
     manifest.python.path,
     ...manifest.nodePackages.map((entry) => `${entry.path}/package.json`),
     ...manifest.python.packages.map(pythonPackageMetadataPath),
+    `${manifest.python.packages.find(({ name }) => name === "openpyxl").path}/${officeWorkflowFile}`,
     ...manifest.binaries.map((entry) => entry.path),
-    ...manifest.fonts.map((entry) => entry.path),
+    ...manifest.fonts.flatMap(({ path }) => [path, path.replace(/[^/]+$/u, officeFontConfigFile)]),
     ...manifest.bundledSkills.map((entry) => entry.path),
     ...manifest.sourceDigests.map((entry) => entry.path),
   ]) {

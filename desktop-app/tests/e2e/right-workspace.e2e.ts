@@ -1,11 +1,13 @@
 import { execFile as execFileCallback } from 'node:child_process'
-import { copyFile, mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test'
 import type { ElectronApplication } from '@playwright/test'
+import ExcelJS from 'exceljs'
+import JSZip from 'jszip'
 
 import {
   attachDiagnostics,
@@ -440,7 +442,7 @@ test('RW-E2E-04 replaces the empty Files tab, then reuses preview file tabs', as
   }
 })
 
-test('ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an opaque context attachment', async ({
+test('ARTIFACT-E2E-01 previews a workspace PPTX and sends a region annotation to chat', async ({
   browserName
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
@@ -455,12 +457,10 @@ test('ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an
 
   try {
     await initializeProject(projectRoot)
-    // Optional real R07 deck covers Chinese text, tables, charts and pictures through public IPC.
-    const htmlPresentationFixture = process.env.DASWORK_HTML_PRESENTATION_FIXTURE?.trim()
-    const expectedSlideCount = htmlPresentationFixture ? 6 : 1
-    if (htmlPresentationFixture)
-      await copyFile(htmlPresentationFixture, join(projectRoot, 'deck.pptx'))
-    else await writePresentationFixture(join(projectRoot, 'deck.pptx'))
+    await copyFile(
+      join(__dirname, 'fixtures', 'artifact-presentation.pptx'),
+      join(projectRoot, 'deck.pptx')
+    )
     app = await launchApp(backend, logs)
     const page = await app.firstWindow()
     await page.evaluate(() => window.localStorage.clear())
@@ -471,127 +471,133 @@ test('ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an
     await page.getByRole('button', { name: 'Open Files', exact: true }).click()
 
     const rightPanel = page.locator('[data-slot="right-workspace-shell"]')
-    const previewStartedAt = Date.now()
     await rightPanel.getByRole('treeitem', { name: 'deck.pptx', exact: true }).click()
     await expect(
       rightPanel.locator('[role="tab"][data-workspace-tab-id="artifact:workspace:deck.pptx"]')
     ).toBeVisible()
     await expect(rightPanel.locator('[data-slot="artifact-tab-content"]')).toBeVisible()
-    const htmlFrame = rightPanel.locator('iframe.presentation-html-frame')
-    const runtimeUnavailable = rightPanel.getByText('Primary Runtime is not installed.')
+    const canvas = rightPanel.locator('.presentation-pdf-page canvas')
+    const panel = rightPanel.locator('[data-slot="presentation-panel"]')
+    const runtimeUnavailable = rightPanel.getByText('Office 预览需要已安装的 Primary Runtime。', {
+      exact: false
+    })
+    await expect(rightPanel.getByRole('button', { name: '使用系统应用打开' })).toBeVisible()
     if (process.env.DASWORK_PRIMARY_RUNTIME_ROOT) {
-      await expect(rightPanel.locator('[data-slot="presentation-panel"]')).toContainText(
-        `1 / ${expectedSlideCount}`,
-        { timeout: 120_000 }
-      )
-      await expect(htmlFrame).toBeVisible()
-      await expect(htmlFrame).toHaveAttribute('sandbox', 'allow-same-origin')
-      const frame = htmlFrame.contentFrame()
-      await expect(frame.locator('body')).toHaveAttribute('data-preview-ready', 'true', {
-        timeout: 60_000
-      })
-      const timingPath = testInfo.outputPath('presentation-html-ready-timing.json')
-      await writeFile(
-        timingPath,
-        JSON.stringify({
-          slideCount: expectedSlideCount,
-          previewReadyMs: Date.now() - previewStartedAt
-        })
-      )
-      await testInfo.attach('presentation-html-ready-timing.json', {
-        path: timingPath,
-        contentType: 'application/json'
-      })
-      await expect(frame.locator('.sidebar > .thumb')).toHaveCount(expectedSlideCount)
-      await expect(frame.locator('.main > .slide-container:visible')).toHaveCount(1)
-      if (htmlPresentationFixture) {
-        await expect(frame.locator('.main')).toContainText(/\p{Script=Han}/u)
-        const expectedTitles = ['封面', '议程', '摘要', '数据表', '数据图', '图片']
-        for (let index = 0; index < expectedSlideCount; index += 1) {
-          await frame.locator('.sidebar > .thumb').nth(index).click()
-          await expect(rightPanel.locator('[data-slot="presentation-panel"]')).toContainText(
-            `${index + 1} / 6`
-          )
-          await expect(frame.locator('.main > .slide-container:visible')).toHaveCount(1)
-          await expect(frame.locator('.main > .slide-container:visible .slide')).toBeVisible()
-          await expect(frame.locator('.main > .slide-container:visible')).toContainText(
-            expectedTitles[index]
-          )
-          if (index === 3 || index === 4) {
-            const screenshotName = `officecli-real-six-page-html-${index === 3 ? 'table' : 'chart'}`
-            const screenshotPath = testInfo.outputPath(`${screenshotName}.png`)
-            await rightPanel.screenshot({ path: screenshotPath })
-            await testInfo.attach(screenshotName, {
-              path: screenshotPath,
-              contentType: 'image/png'
-            })
-          }
-        }
-      }
+      await expect(canvas).toBeVisible({ timeout: 120_000 })
+      await expect(panel).toContainText('1 / 1')
+      await panel.getByRole('button', { name: '选择区域批注' }).click()
+      const frame = await canvas.boundingBox()
+      if (!frame) throw new Error('PPTX preview canvas has no bounds')
+      await page.mouse.move(frame.x + frame.width * 0.2, frame.y + frame.height * 0.2)
+      await page.mouse.down()
+      await page.mouse.move(frame.x + frame.width * 0.6, frame.y + frame.height * 0.5)
+      await page.mouse.up()
+      const editor = rightPanel.getByLabel('编辑批注', { exact: true })
+      await expect(editor).toContainText('区域批注')
+      await editor.getByRole('textbox', { name: '批注内容' }).fill('请调整标题位置')
+      await editor.getByRole('button', { name: '保存到输入框' }).click()
+      await expect(rightPanel.getByLabel('演示文稿批注')).toContainText('请调整标题位置')
     } else {
-      await expect(htmlFrame.or(runtimeUnavailable)).toBeVisible()
-      if (await runtimeUnavailable.isVisible()) {
-        await expect(
-          rightPanel.getByRole('button', { name: '使用系统应用打开' }).last()
-        ).toBeVisible()
-      } else {
-        await expect(rightPanel.locator('[data-slot="presentation-panel"]')).toContainText(
-          `1 / ${expectedSlideCount}`
-        )
-        await expect(htmlFrame.contentFrame().locator('body')).toHaveAttribute(
-          'data-preview-ready',
-          'true'
-        )
-      }
+      await expect(canvas.or(runtimeUnavailable)).toBeVisible()
+      await rightPanel.getByRole('button', { name: '添加到会话上下文', exact: true }).click()
     }
-
-    await rightPanel.getByRole('button', { name: '添加到会话上下文', exact: true }).click()
     await expect(page.locator('[data-attachment-name="deck.pptx"]')).toBeVisible()
     await captureWorkspaceScreenshot(page, testInfo, 'RW-09-artifact-pptx')
-
-    if (htmlPresentationFixture && process.env.DASWORK_PRIMARY_RUNTIME_ROOT) {
-      const artifact = rightPanel.locator('[data-slot="artifact-tab-content"]')
-      const initialGeneration = await artifact.getAttribute('data-artifact-preview-generation')
-      const sourceId = await artifact.getAttribute('data-artifact-source-id')
-      expect(sourceId).toBeTruthy()
-      expect(initialGeneration).toBeTruthy()
-      await writePresentationFixture(join(projectRoot, 'deck.pptx'))
-      await expect(artifact).not.toHaveAttribute(
-        'data-artifact-preview-generation',
-        initialGeneration!,
-        { timeout: 120_000 }
-      )
-      await expect(rightPanel.locator('[data-slot="presentation-panel"]')).toContainText('1 / 1', {
-        timeout: 120_000
-      })
-      await expect(htmlFrame.contentFrame().locator('body')).toHaveAttribute(
-        'data-preview-ready',
-        'true',
-        { timeout: 60_000 }
-      )
-      await expect(htmlFrame.contentFrame().locator('.sidebar > .thumb')).toHaveCount(1)
-      const binary = await page.evaluate(async (artifactSourceId) => {
-        return window.desktopApp.workspace.artifacts.readBinary({
-          version: 1,
-          sourceId: artifactSourceId
-        })
-      }, sourceId!)
-      expect('unavailable' in binary).toBe(false)
-      if ('unavailable' in binary)
-        throw new Error(`Refreshed source unavailable: ${binary.unavailable}`)
-      expect(binary.content.kind).toBe('binary')
-      if (binary.content.kind !== 'binary')
-        throw new Error('Refreshed PPTX was not binary content.')
-      await expect(artifact).toHaveAttribute(
-        'data-artifact-preview-generation',
-        String(binary.content.generation)
-      )
-    }
   } finally {
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)
     await backend.close()
     await cleanupTempDirs([projectRoot])
+  }
+})
+
+test('ARTIFACT-E2E-02 previews a linked XLSX and reopens a sent local DOCX', async ({
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
+  test.setTimeout(180_000)
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-office-project-'))
+  const attachmentRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-office-attachment-'))
+  const localDoc = join(attachmentRoot, 'review.docx')
+  const backend = await startMockBackend({
+    responses: [
+      assistantMessageResponse('office-xlsx', 'office-xlsx-message', '[预算表](./budget.xlsx)'),
+      assistantMessageResponse('office-docx', 'office-docx-message', '已收到 Word 文档。')
+    ]
+  })
+  const logs: string[] = []
+  let app: ElectronApplication | undefined
+
+  try {
+    const workbook = new ExcelJS.Workbook()
+    workbook.addWorksheet('明细').getCell('A1').value = 'Budget'
+    const summary = workbook.addWorksheet('汇总')
+    summary.getCell('B2').value = 10
+    summary.getCell('B3').value = 15
+    summary.getCell('B4').value = { formula: 'SUM(B2:B3)', result: 25 }
+    await workbook.xlsx.writeFile(join(projectRoot, 'budget.xlsx'))
+
+    const fixture = join(
+      __dirname,
+      '../../../primary-runtime/fixtures/officecli/complex-existing.docx'
+    )
+    const word = await JSZip.loadAsync(await readFile(fixture))
+    const document = await word.file('word/document.xml')!.async('string')
+    word.file(
+      'word/document.xml',
+      document.replace(
+        '<w:sectPr',
+        '<w:p><w:r><w:br w:type="page"/></w:r></w:p><w:p><w:r><w:t>第二页审阅</w:t></w:r></w:p><w:sectPr'
+      )
+    )
+    await writeFile(localDoc, await word.generateAsync({ type: 'nodebuffer' }))
+
+    app = await launchApp(backend, logs)
+    await app.evaluate(({ dialog }, filePath) => {
+      Object.assign(dialog, {
+        showMessageBox: async () => ({ response: 0, checkboxChecked: false }),
+        showOpenDialog: async () => ({ canceled: false, filePaths: [filePath], bookmarks: [] })
+      })
+    }, localDoc)
+    const page = await app.firstWindow()
+    collectRendererLogs(page, logs)
+    await createLocalProject(page, 'Office review', projectRoot)
+    await sendComposerMessage(page, '打开预算表现有文件。')
+    await page.getByRole('button', { name: '预算表', exact: true }).click()
+    const excel = page.getByLabel('Excel 工作簿预览')
+    await expect(excel.locator('canvas').first()).toBeVisible()
+    await excel.getByText('汇总', { exact: true }).click()
+    await excel.locator('.fortune-cell-area').click({ position: { x: 90, y: 70 } })
+    await expect(excel.locator('.fortune-name-box')).toHaveText('B4')
+    await expect(excel.locator('.fortune-fx-input')).toHaveText('=SUM(B2:B3)')
+
+    await page.getByRole('button', { name: '添加文件和更多', exact: true }).click()
+    await page.getByRole('option', { name: 'Files and folders', exact: true }).click()
+    const attachment = page.getByRole('button', { name: /打开 DOCX 预览/ })
+    await expect(attachment).toBeVisible()
+    await sendComposerMessage(page, '请查看 Word 附件。')
+    await expect(page.getByText('已收到 Word 文档。', { exact: true })).toBeVisible()
+    await page.reload()
+    await attachment.click()
+    const preview = page.locator('[data-slot="artifact-tab-content"]')
+    await expect(preview.getByRole('heading', { name: 'review.docx' })).toBeVisible()
+    const wordPreview = preview.locator('[data-slot="word-pdf-preview"]')
+    if (process.env.DASWORK_PRIMARY_RUNTIME_ROOT) {
+      await expect(wordPreview.locator('.textLayer')).toContainText('既有 DOCX 中文段落')
+      await wordPreview.getByRole('button', { name: '下一页' }).click()
+      await expect(wordPreview.locator('.textLayer')).toContainText('第二页审阅')
+    } else {
+      await expect(
+        wordPreview.or(
+          preview.getByText('Office 预览需要已安装的 Primary Runtime。', { exact: false })
+        )
+      ).toBeVisible()
+    }
+  } finally {
+    await attachDiagnostics(testInfo, logs, backend, app)
+    await closeApp(app)
+    await backend.close()
+    await cleanupTempDirs([projectRoot, attachmentRoot])
   }
 })
 
@@ -765,10 +771,6 @@ async function initializeProject(projectRoot: string): Promise<void> {
     'export const workspace = false\n',
     'utf8'
   )
-}
-
-async function writePresentationFixture(path: string): Promise<void> {
-  await copyFile(join(__dirname, 'fixtures', 'artifact-presentation.pptx'), path)
 }
 
 async function openRightWorkspace(page: Page): Promise<void> {

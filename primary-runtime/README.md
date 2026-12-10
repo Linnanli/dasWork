@@ -3,8 +3,8 @@
 The builder packages the four native targets `darwin-x64`, `darwin-arm64`,
 `win32-x64`, and `linux-x64`. All use the shared [bundle manifest](bundle-manifest.schema.json)
 and decoder in `bundle-manifest.mjs`. The archive contains Node.js and
-its managed npm libraries, Python and its managed wheels, OfficeCLI, LibreOffice,
-Poppler, fonts, and the Runtime-owned `officecli` Skill. `runtime.json` identifies
+its managed npm libraries, Python and its managed wheels, LibreOffice, Poppler,
+fonts, and the BiSheng Office Skills and spreadsheet workflow. `runtime.json` identifies
 the target and bundle version and binds the declared files and paths to the
 canonical file manifest. The signed Feed binds the outer ZIP by size and SHA-256.
 
@@ -26,9 +26,11 @@ the Codex modifications. See [MPL-2.0 section 3.2](https://www.mozilla.org/en-US
 ## Checks and evidence
 
 - `npm --prefix primary-runtime test` runs contract and producer tests.
-- `verify:inputs` checks the native input tree, versions, managed imports, Office
-  file creation, and conversion. `verify` checks the ZIP and `verify:platform`
-  executes the archive on the target architecture.
+- `verify:inputs --inputs-only` checks the native input tree, versions, and
+  dependencies before packaging. `verify` checks the ZIP and `verify:platform`
+  verifies Office creation, editing, and rendering from the unpacked archive.
+  Run `verify:inputs` without `--inputs-only` to diagnose Office behavior directly
+  from a local input tree.
 - The [build workflow](../.github/workflows/primary-runtime-build.yml) produces
   target archives, input and file manifests, SBOM, third-party notices, SHA-256,
   native smoke and installer results. Calibration and independent review supply
@@ -37,6 +39,8 @@ the Codex modifications. See [MPL-2.0 section 3.2](https://www.mozilla.org/en-US
   PPTX separately. Keep the component provenance, results, and render evidence
   together under the tested target and ZIP digest. See the
   [macOS verification record](../docs/verification/libreoffice-macos-sandbox.md).
+- Install and roll back the matching Desktop and Runtime versions together.
+  The Desktop manifest requires the four Office Skills and their spreadsheet workflow.
 - The synthetic generator produces small v4 A/B bundles for the explicitly
   enabled engineering test. The release publisher and ordinary Desktop
   installer reject the synthetic marker.

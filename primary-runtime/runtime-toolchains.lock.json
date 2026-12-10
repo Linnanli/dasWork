@@ -83,6 +83,86 @@
           "license": "PSF-2.0",
           "archiveFormat": "zip",
           "stripComponents": 0
+        },
+        {
+          "name": "python-docx",
+          "version": "1.2.0",
+          "url": "https://files.pythonhosted.org/packages/d0/00/1e03a4989fa5795da308cd774f05b704ace555a70f9bf9d3be057b680bcf/python_docx-1.2.0-py3-none-any.whl",
+          "sha256": "3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7",
+          "sizeBytes": 252987,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "openpyxl",
+          "version": "3.1.5",
+          "url": "https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl",
+          "sha256": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2",
+          "sizeBytes": 250910,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "et_xmlfile",
+          "version": "2.0.0",
+          "url": "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl",
+          "sha256": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
+          "sizeBytes": 18059,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "pandas",
+          "version": "3.0.1",
+          "url": "https://files.pythonhosted.org/packages/0b/48/aad6ec4f8d007534c091e9a7172b3ec1b1ee6d99a9cbb936b5eab6c6cf58/pandas-3.0.1-cp313-cp313-macosx_10_13_x86_64.whl",
+          "sha256": "5272627187b5d9c20e55d27caf5f2cd23e286aba25cadf73c8590e432e2b7262",
+          "sizeBytes": 10317509,
+          "license": "BSD-3-Clause",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "numpy",
+          "version": "2.3.5",
+          "url": "https://files.pythonhosted.org/packages/db/69/9cde09f36da4b5a505341180a3f2e6fadc352fd4d2b7096ce9778db83f1a/numpy-2.3.5-cp313-cp313-macosx_10_13_x86_64.whl",
+          "sha256": "d0f23b44f57077c1ede8c5f26b30f706498b4862d3ff0a7298b8411dd2f043ff",
+          "sizeBytes": 16728251,
+          "license": "BSD-3-Clause",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "python-dateutil",
+          "version": "2.9.0.post0",
+          "url": "https://files.pythonhosted.org/packages/ec/57/56b9bcc3c9c6a792fcbaf139543cee77261f3651ca9da0c93f5c1221264b/python_dateutil-2.9.0.post0-py2.py3-none-any.whl",
+          "sha256": "a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427",
+          "sizeBytes": 229892,
+          "license": "Apache-2.0 OR BSD-3-Clause",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "six",
+          "version": "1.17.0",
+          "url": "https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl",
+          "sha256": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274",
+          "sizeBytes": 11050,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "tzdata",
+          "version": "2025.2",
+          "url": "https://files.pythonhosted.org/packages/5c/23/c7abc0ca0a1526a0774eca151daeb8de62ec457e77262b66b359c3c7679e/tzdata-2025.2-py2.py3-none-any.whl",
+          "sha256": "1a403fada01ff9221ca8044d701868fa132215d84beb92242d9acd2147f667a8",
+          "sizeBytes": 347839,
+          "license": "Apache-2.0",
+          "archiveFormat": "zip",
+          "stripComponents": 0
         }
       ],
       "nativeRecipes": [
@@ -349,32 +429,6 @@
               "dependencies/native/poppler/bin/pdftoppm"
             ]
           }
-        },
-        {
-          "name": "officecli",
-          "materialization": "prebuilt-binary",
-          "sourceComponent": "officecli-darwin-x64",
-          "sourceArchiveFormat": "binary",
-          "sourceDirectory": ".",
-          "toolchain": {
-            "distribution": "iOfficeAI-OfficeCLI-v1.0.152-release-binary"
-          },
-          "environment": {},
-          "commands": [],
-          "outputs": [
-            {
-              "kind": "file",
-              "source": "officecli",
-              "destination": "dependencies/native/officecli/officecli",
-              "mode": "0755"
-            }
-          ],
-          "closure": {
-            "mode": "static",
-            "entrypoints": [
-              "dependencies/native/officecli/officecli"
-            ]
-          }
         }
       ]
     },
@@ -457,6 +511,86 @@
           "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
           "sizeBytes": 45571,
           "license": "PSF-2.0",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "python-docx",
+          "version": "1.2.0",
+          "url": "https://files.pythonhosted.org/packages/d0/00/1e03a4989fa5795da308cd774f05b704ace555a70f9bf9d3be057b680bcf/python_docx-1.2.0-py3-none-any.whl",
+          "sha256": "3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7",
+          "sizeBytes": 252987,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "openpyxl",
+          "version": "3.1.5",
+          "url": "https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl",
+          "sha256": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2",
+          "sizeBytes": 250910,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "et_xmlfile",
+          "version": "2.0.0",
+          "url": "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl",
+          "sha256": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
+          "sizeBytes": 18059,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "pandas",
+          "version": "3.0.1",
+          "url": "https://files.pythonhosted.org/packages/a8/14/5990826f779f79148ae9d3a2c39593dc04d61d5d90541e71b5749f35af95/pandas-3.0.1-cp313-cp313-macosx_11_0_arm64.whl",
+          "sha256": "661e0f665932af88c7877f31da0dc743fe9c8f2524bdffe23d24fdcb67ef9d56",
+          "sizeBytes": 9860561,
+          "license": "BSD-3-Clause",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "numpy",
+          "version": "2.3.5",
+          "url": "https://files.pythonhosted.org/packages/79/fb/f505c95ceddd7027347b067689db71ca80bd5ecc926f913f1a23e65cf09b/numpy-2.3.5-cp313-cp313-macosx_11_0_arm64.whl",
+          "sha256": "aa5bc7c5d59d831d9773d1170acac7893ce3a5e130540605770ade83280e7188",
+          "sizeBytes": 12254652,
+          "license": "BSD-3-Clause",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "python-dateutil",
+          "version": "2.9.0.post0",
+          "url": "https://files.pythonhosted.org/packages/ec/57/56b9bcc3c9c6a792fcbaf139543cee77261f3651ca9da0c93f5c1221264b/python_dateutil-2.9.0.post0-py2.py3-none-any.whl",
+          "sha256": "a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427",
+          "sizeBytes": 229892,
+          "license": "Apache-2.0 OR BSD-3-Clause",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "six",
+          "version": "1.17.0",
+          "url": "https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl",
+          "sha256": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274",
+          "sizeBytes": 11050,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "tzdata",
+          "version": "2025.2",
+          "url": "https://files.pythonhosted.org/packages/5c/23/c7abc0ca0a1526a0774eca151daeb8de62ec457e77262b66b359c3c7679e/tzdata-2025.2-py2.py3-none-any.whl",
+          "sha256": "1a403fada01ff9221ca8044d701868fa132215d84beb92242d9acd2147f667a8",
+          "sizeBytes": 347839,
+          "license": "Apache-2.0",
           "archiveFormat": "zip",
           "stripComponents": 0
         }
@@ -725,32 +859,6 @@
               "dependencies/native/poppler/bin/pdftoppm"
             ]
           }
-        },
-        {
-          "name": "officecli",
-          "materialization": "prebuilt-binary",
-          "sourceComponent": "officecli-darwin-arm64",
-          "sourceArchiveFormat": "binary",
-          "sourceDirectory": ".",
-          "toolchain": {
-            "distribution": "iOfficeAI-OfficeCLI-v1.0.152-release-binary"
-          },
-          "environment": {},
-          "commands": [],
-          "outputs": [
-            {
-              "kind": "file",
-              "source": "officecli",
-              "destination": "dependencies/native/officecli/officecli",
-              "mode": "0755"
-            }
-          ],
-          "closure": {
-            "mode": "static",
-            "entrypoints": [
-              "dependencies/native/officecli/officecli"
-            ]
-          }
         }
       ]
     },
@@ -835,6 +943,86 @@
           "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
           "sizeBytes": 45571,
           "license": "PSF-2.0",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "python-docx",
+          "version": "1.2.0",
+          "url": "https://files.pythonhosted.org/packages/d0/00/1e03a4989fa5795da308cd774f05b704ace555a70f9bf9d3be057b680bcf/python_docx-1.2.0-py3-none-any.whl",
+          "sha256": "3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7",
+          "sizeBytes": 252987,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "openpyxl",
+          "version": "3.1.5",
+          "url": "https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl",
+          "sha256": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2",
+          "sizeBytes": 250910,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "et_xmlfile",
+          "version": "2.0.0",
+          "url": "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl",
+          "sha256": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
+          "sizeBytes": 18059,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "pandas",
+          "version": "3.0.1",
+          "url": "https://files.pythonhosted.org/packages/d6/7d/216a1588b65a7aa5f4535570418a599d943c85afb1d95b0876fc00aa1468/pandas-3.0.1-cp313-cp313-win_amd64.whl",
+          "sha256": "9fea306c783e28884c29057a1d9baa11a349bbf99538ec1da44c8476563d1b25",
+          "sizeBytes": 9742769,
+          "license": "BSD-3-Clause",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "numpy",
+          "version": "2.3.5",
+          "url": "https://files.pythonhosted.org/packages/0c/88/e2eaa6cffb115b85ed7c7c87775cb8bcf0816816bc98ca8dbfa2ee33fe6e/numpy-2.3.5-cp313-cp313-win_amd64.whl",
+          "sha256": "00dc4e846108a382c5869e77c6ed514394bdeb3403461d25a829711041217d5b",
+          "sizeBytes": 12779090,
+          "license": "BSD-3-Clause",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "python-dateutil",
+          "version": "2.9.0.post0",
+          "url": "https://files.pythonhosted.org/packages/ec/57/56b9bcc3c9c6a792fcbaf139543cee77261f3651ca9da0c93f5c1221264b/python_dateutil-2.9.0.post0-py2.py3-none-any.whl",
+          "sha256": "a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427",
+          "sizeBytes": 229892,
+          "license": "Apache-2.0 OR BSD-3-Clause",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "six",
+          "version": "1.17.0",
+          "url": "https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl",
+          "sha256": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274",
+          "sizeBytes": 11050,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "tzdata",
+          "version": "2025.2",
+          "url": "https://files.pythonhosted.org/packages/5c/23/c7abc0ca0a1526a0774eca151daeb8de62ec457e77262b66b359c3c7679e/tzdata-2025.2-py2.py3-none-any.whl",
+          "sha256": "1a403fada01ff9221ca8044d701868fa132215d84beb92242d9acd2147f667a8",
+          "sizeBytes": 347839,
+          "license": "Apache-2.0",
           "archiveFormat": "zip",
           "stripComponents": 0
         }
@@ -1115,32 +1303,6 @@
               "dependencies/native/poppler/bin/pdftoppm.exe"
             ]
           }
-        },
-        {
-          "name": "officecli",
-          "materialization": "prebuilt-binary",
-          "sourceComponent": "officecli-win32-x64",
-          "sourceArchiveFormat": "binary",
-          "sourceDirectory": ".",
-          "toolchain": {
-            "distribution": "iOfficeAI-OfficeCLI-v1.0.152-release-binary"
-          },
-          "environment": {},
-          "commands": [],
-          "outputs": [
-            {
-              "kind": "file",
-              "source": "officecli",
-              "destination": "dependencies/native/officecli/officecli.exe",
-              "mode": "0755"
-            }
-          ],
-          "closure": {
-            "mode": "static",
-            "entrypoints": [
-              "dependencies/native/officecli/officecli.exe"
-            ]
-          }
         }
       ]
     },
@@ -1224,6 +1386,86 @@
           "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
           "sizeBytes": 45571,
           "license": "PSF-2.0",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "python-docx",
+          "version": "1.2.0",
+          "url": "https://files.pythonhosted.org/packages/d0/00/1e03a4989fa5795da308cd774f05b704ace555a70f9bf9d3be057b680bcf/python_docx-1.2.0-py3-none-any.whl",
+          "sha256": "3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7",
+          "sizeBytes": 252987,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "openpyxl",
+          "version": "3.1.5",
+          "url": "https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl",
+          "sha256": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2",
+          "sizeBytes": 250910,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "et_xmlfile",
+          "version": "2.0.0",
+          "url": "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl",
+          "sha256": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
+          "sizeBytes": 18059,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "pandas",
+          "version": "3.0.1",
+          "url": "https://files.pythonhosted.org/packages/f2/85/ab6d04733a7d6ff32bfc8382bf1b07078228f5d6ebec5266b91bfc5c4ff7/pandas-3.0.1-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "1ff8cf1d2896e34343197685f432450ec99a85ba8d90cce2030c5eee2ef98791",
+          "sizeBytes": 10873196,
+          "license": "BSD-3-Clause",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "numpy",
+          "version": "2.3.5",
+          "url": "https://files.pythonhosted.org/packages/f5/10/ca162f45a102738958dcec8023062dad0cbc17d1ab99d68c4e4a6c45fb2b/numpy-2.3.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "11e06aa0af8c0f05104d56450d6093ee639e15f24ecf62d417329d06e522e017",
+          "sizeBytes": 16597430,
+          "license": "BSD-3-Clause",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "python-dateutil",
+          "version": "2.9.0.post0",
+          "url": "https://files.pythonhosted.org/packages/ec/57/56b9bcc3c9c6a792fcbaf139543cee77261f3651ca9da0c93f5c1221264b/python_dateutil-2.9.0.post0-py2.py3-none-any.whl",
+          "sha256": "a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427",
+          "sizeBytes": 229892,
+          "license": "Apache-2.0 OR BSD-3-Clause",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "six",
+          "version": "1.17.0",
+          "url": "https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl",
+          "sha256": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274",
+          "sizeBytes": 11050,
+          "license": "MIT",
+          "archiveFormat": "zip",
+          "stripComponents": 0
+        },
+        {
+          "name": "tzdata",
+          "version": "2025.2",
+          "url": "https://files.pythonhosted.org/packages/5c/23/c7abc0ca0a1526a0774eca151daeb8de62ec457e77262b66b359c3c7679e/tzdata-2025.2-py2.py3-none-any.whl",
+          "sha256": "1a403fada01ff9221ca8044d701868fa132215d84beb92242d9acd2147f667a8",
+          "sizeBytes": 347839,
+          "license": "Apache-2.0",
           "archiveFormat": "zip",
           "stripComponents": 0
         }
@@ -1491,32 +1733,6 @@
             "entrypoints": [
               "dependencies/native/poppler/bin/pdfinfo",
               "dependencies/native/poppler/bin/pdftoppm"
-            ]
-          }
-        },
-        {
-          "name": "officecli",
-          "materialization": "prebuilt-binary",
-          "sourceComponent": "officecli-linux-x64",
-          "sourceArchiveFormat": "binary",
-          "sourceDirectory": ".",
-          "toolchain": {
-            "distribution": "iOfficeAI-OfficeCLI-v1.0.152-release-binary"
-          },
-          "environment": {},
-          "commands": [],
-          "outputs": [
-            {
-              "kind": "file",
-              "source": "officecli",
-              "destination": "dependencies/native/officecli/officecli",
-              "mode": "0755"
-            }
-          ],
-          "closure": {
-            "mode": "static",
-            "entrypoints": [
-              "dependencies/native/officecli/officecli"
             ]
           }
         }

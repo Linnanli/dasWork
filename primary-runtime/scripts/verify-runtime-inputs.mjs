@@ -2,10 +2,9 @@
 
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { inflateRawSync } from "node:zlib";
-import { copyFile, lstat, mkdtemp, open, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, open, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, delimiter, dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
@@ -17,19 +16,14 @@ import {
 } from "./runtime-inputs.mjs";
 import { readRuntimeSourcesLock, runtimeFontPathForComponent, sha256 } from "./source-lock.mjs";
 import { assertNativeRuntimeTarget, parseRuntimeTargetOption } from "./runtime-target.mjs";
-import {
-  createOfficeCliIsolationContext,
-  probeOfficeCliExecutionAudit,
-  probeOfficeCliIsolation,
-  runOfficeCliIsolated,
-} from "./officecli-isolation.mjs";
+import { officeFontConfigFile, officeWorkflowFile } from "../bundle-manifest.mjs";
 
 const defaultCommandTimeoutMs = positiveIntegerEnv(
   "DASWORK_PRIMARY_RUNTIME_VERIFY_COMMAND_TIMEOUT_MS",
   5 * 60 * 1000,
 );
 const capturedCommandOutputBytes = 1024 * 1024;
-const officeCliFixtureRoot = fileURLToPath(
+const officeFixtureRoot = fileURLToPath(
   new URL("../fixtures/officecli/", import.meta.url),
 );
 
@@ -54,7 +48,6 @@ const binaries = Object.fromEntries(
 const nativeClosureEntrypoints = [
   binaries.pdfinfo,
   binaries.pdftoppm,
-  binaries.officecli,
 ];
 
 for (const [label, path] of Object.entries(binaries)) {
@@ -77,80 +70,36 @@ commands.push(await runCommand("poppler-pdfinfo-version", binaries.pdfinfo, ["-v
 commands.push(await runCommand("poppler-pdftoppm-version", binaries.pdftoppm, ["-v"]));
 const documents = await smokeDocumentDependencies();
 commands.push(...documents.commands);
-const officeCliIsolationContext = await createOfficeCliIsolationContext({
+const receipt = {
+  schemaVersion: "daswork-primary-runtime-input-validation.v1",
+  status: "verified",
   target,
-  officecliPath: binaries.officecli,
-});
-try {
-  await probeOfficeCliExecutionAudit({
-    context: officeCliIsolationContext,
-    timeoutMs: Math.min(defaultCommandTimeoutMs, 45_000),
-  });
-  const officeCliNetworkProbe = await probeOfficeCliIsolation({
-    target,
-    officecliPath: binaries.officecli,
-    context: officeCliIsolationContext,
-    timeoutMs: Math.min(defaultCommandTimeoutMs, 45_000),
-  });
-  const commandContext = createCommandExecutionContext({
-    target,
-    officecli: binaries.officecli,
-    officeCliIsolationContext,
-  });
-  commands.push(
-    await runCommand("officecli-version", binaries.officecli, ["--version"], {
-      OFFICECLI_SKIP_UPDATE: "1",
-      OFFICECLI_NO_AUTO_RESIDENT: "1",
-    }, { commandContext }),
-  );
-
-  const render = await renderOfficeCliSmoke({
-    target,
-    officecli: binaries.officecli,
-    commandContext,
-  });
-  commands.push(...render.commands);
-
-  const receipt = {
-    schemaVersion: "daswork-primary-runtime-input-validation.v1",
-    status: "verified",
-    target,
-    runner: process.env.RUNNER_IMAGE ?? manifest.builder.runner,
-    inputManifestSha256: sha256(
-      await readFile(join(options.inputRoot, "runtime-inputs.manifest.json")),
-    ),
-    sourceLockSha256: manifest.sourceLockSha256,
-    toolchainsLockSha256: manifest.toolchainsLockSha256,
-    font: {
-      path: relative(options.inputRoot, font.path).split(sep).join("/"),
-      sha256: sha256(await readFile(font.path)),
-    },
-    isolation: await officeCliIsolationReceipt({
-      target,
-      officecli: binaries.officecli,
-      context: officeCliIsolationContext,
-      networkProbe: officeCliNetworkProbe,
-      commands,
-    }),
-    render,
-    documentDependencies: documents.evidence,
-    commands,
-    productionTrust: false,
-  };
-  if (options.receiptPath) {
-    await writeFile(options.receiptPath, `${JSON.stringify(receipt, null, 2)}\n`);
-  }
-  process.stdout.write(`${JSON.stringify(receipt, null, 2)}\n`);
-} finally {
-  await officeCliIsolationContext.cleanup();
+  runner: process.env.RUNNER_IMAGE ?? manifest.builder.runner,
+  inputManifestSha256: sha256(
+    await readFile(join(options.inputRoot, "runtime-inputs.manifest.json")),
+  ),
+  sourceLockSha256: manifest.sourceLockSha256,
+  toolchainsLockSha256: manifest.toolchainsLockSha256,
+  font: {
+    path: relative(options.inputRoot, font.path).split(sep).join("/"),
+    sha256: sha256(await readFile(font.path)),
+  },
+  documentDependencies: documents.evidence,
+  commands,
+  productionTrust: false,
+};
+if (options.receiptPath) {
+  await writeFile(options.receiptPath, `${JSON.stringify(receipt, null, 2)}\n`);
 }
+process.stdout.write(`${JSON.stringify(receipt, null, 2)}\n`);
 
 async function smokeDocumentDependencies() {
   const directory = await mkdtemp(join(tmpdir(), "primary-runtime-document-smoke-"));
-  const pptx = join(directory, "runtime-smoke.pptx");
-  const xlsx = join(directory, "runtime-smoke.xlsx");
-  const docx = join(officeCliFixtureRoot, "complex-existing.docx");
   const smokeCommands = [];
+  const fonts = target.startsWith("win32") ? undefined : {
+    FONTCONFIG_FILE: join(dirname(font.path), officeFontConfigFile),
+    XDG_CACHE_HOME: join(directory, "font-cache"),
+  };
   try {
     const component = sourceLock.components.native.find((entry) => entry.capability === "libreoffice" && entry.platforms.includes(target));
     const sofficeSha256 = manifest.files.find((file) => file.path === payload.binaries.soffice)?.sha256;
@@ -175,38 +124,17 @@ async function smokeDocumentDependencies() {
       throw new Error("AT-RT-INPUT-01 blocked: bundled Node.js version differs from lock.");
     }
     smokeCommands.push(stripCommandOutput(node));
-    smokeCommands.push(await runCommand("node-pptxgenjs-create", binaries.node, [
-      "-e", [
-        "const PptxGenJS = require(process.argv[1]);",
-        "const deck = new PptxGenJS();",
-        "deck.addSlide().addText('Primary Runtime smoke', { x: 1, y: 1 });",
-        "deck.writeFile({ fileName: process.argv[2] }).catch(error => { console.error(error); process.exitCode = 1; });",
-      ].join("\n"), join(options.inputRoot, "dependencies/node/node_modules/pptxgenjs"), pptx,
-    ]));
     const python = await runCommand("python-version", binaries.python, ["-I", "--version"], undefined, { captureOutput: true });
     if (python.output.toString().trim() !== `Python ${toolchains.targets[target].python.version.split("+")[0]}`) {
       throw new Error("AT-RT-INPUT-01 blocked: bundled Python version differs from lock.");
     }
     smokeCommands.push(stripCommandOutput(python));
-    smokeCommands.push(await runCommand("python-imports-and-create", binaries.python, [
-      "-I", "-B", "-c", [
-        "import sys",
-        "sys.path.insert(0, sys.argv[1])",
-        "from PIL import Image",
-        "from lxml import etree",
-        "import pptx, xlsxwriter, typing_extensions",
-        "Image.new('RGB', (1, 1))",
-        "etree.fromstring(b'<runtime/>')",
-        "with xlsxwriter.Workbook(sys.argv[2]) as workbook:",
-        "    workbook.add_worksheet().write('A1', 'Primary Runtime smoke')",
-      ].join("\n"), join(options.inputRoot, payload.pythonPackages), xlsx,
-    ]));
     const profileAndFlags = [
       ...(target.startsWith("darwin") ? ["-env:DASWORK_HEADLESS_NO_IPC=1"] : []),
       `-env:UserInstallation=${pathToFileURL(join(directory, "profile")).href}`,
       "--headless", "--nologo", "--norestore",
     ];
-    const soffice = await runCommand("libreoffice-version", binaries.soffice, [...profileAndFlags, "--version"], undefined, { captureOutput: true });
+    const soffice = await runCommand("libreoffice-version", binaries.soffice, [...profileAndFlags, "--version"], fonts, { captureOutput: true });
     const [productName, version, buildId] = soffice.output.toString("utf8").trim().split(/\s+/u);
     const expectedProductName = publisherManifest || sourceReport ? "LibreOfficeDev" : "LibreOffice";
     // The publisher labels its patched distribution separately from the native build banner.
@@ -215,31 +143,60 @@ async function smokeDocumentDependencies() {
       throw new Error("AT-RT-INPUT-01 blocked: bundled LibreOffice version differs from lock.");
     }
     smokeCommands.push(stripCommandOutput(soffice));
+    const evidence = {
+      ...(sourceReport ? { libreOfficeSourceBuild: sourceReport } : {}),
+      ...(publisherManifest ? { codexLibreOffice: { ...publisherManifest, nativeVersion: version } } : {}),
+    };
+    if (options.inputsOnly) return { evidence, commands: smokeCommands };
+
+    smokeCommands.push(await runCommand("node-pptxgenjs-create", binaries.node, [
+      "-e", [
+        "const PptxGenJS = require(process.argv[1]);",
+        "const deck = new PptxGenJS();",
+        "deck.addSlide().addText('Primary Runtime smoke', { x: 1, y: 1 });",
+        "deck.writeFile({ fileName: process.argv[2] }).catch(error => { console.error(error); process.exitCode = 1; });",
+      ].join("\n"), join(options.inputRoot, "dependencies/node/node_modules/pptxgenjs"),
+      join(directory, "node-smoke.pptx"),
+    ]));
+    const packages = join(options.inputRoot, payload.pythonPackages);
+    smokeCommands.push(await runCommand("office-create-edit-and-recalculate", binaries.python, [
+      "-I", "-B", fileURLToPath(new URL("./smoke-office.py", import.meta.url)),
+      packages, officeFixtureRoot, directory, binaries.soffice, join(packages, officeWorkflowFile),
+    ], fonts));
 
     const formats = {};
-    for (const [extension, path] of Object.entries({ docx, xlsx, pptx })) {
-      const pdf = join(directory, `${basename(path, `.${extension}`)}.pdf`);
-      // Put the output in a separate directory per input (the XLSX and PPTX share a name).
-      const outputDirectory = await mkdtemp(join(directory, `${extension}-`));
-      const output = join(outputDirectory, basename(pdf));
+    const renderedInputs = {
+      docx: ["runtime-smoke.docx", "pdf:writer_pdf_Export"],
+      xlsx: ["print-area.xlsx", "pdf:calc_pdf_Export"],
+      pptx: ["runtime-smoke.pptx", 'pdf:impress_pdf_Export:{"ExportHiddenSlides":{"type":"boolean","value":"true"}}'],
+    };
+    for (const [extension, [name, filter]] of Object.entries(renderedInputs)) {
+      const path = join(directory, name);
+      const output = join(directory, `${basename(name, `.${extension}`)}.pdf`);
       smokeCommands.push(await runCommand(`libreoffice-convert-${extension}`, binaries.soffice, [
-        ...profileAndFlags, "--convert-to", "pdf", "--outdir", outputDirectory, path,
-      ]));
+        ...profileAndFlags, "--convert-to", filter, "--outdir", directory, path,
+      ], fonts));
       const bytes = await readFile(output);
       if (bytes.subarray(0, 5).toString("ascii") !== "%PDF-") {
         throw new Error(`AT-RT-INPUT-01 blocked: LibreOffice did not produce a PDF from ${extension}.`);
       }
-      smokeCommands.push(await runCommand(`libreoffice-pdfinfo-${extension}`, binaries.pdfinfo, [output]));
-      formats[extension] = { inputSha256: sha256(await readFile(path)), pdfSha256: sha256(bytes) };
+      const info = await runCommand(`libreoffice-pdfinfo-${extension}`, binaries.pdfinfo, [output], undefined, { captureOutput: true });
+      const pages = Number(info.output.toString().match(/^Pages:\s+(\d+)/mu)?.[1]);
+      if (!pages || (extension !== "xlsx" && pages !== 2)) {
+        throw new Error(`AT-RT-INPUT-01 blocked: unexpected ${extension} PDF page count.`);
+      }
+      smokeCommands.push(stripCommandOutput(info));
+      const imagePrefix = join(directory, extension);
+      smokeCommands.push(await runCommand(`libreoffice-render-${extension}`, binaries.pdftoppm, [
+        "-f", String(pages), "-l", String(pages), "-singlefile", "-r", "72", "-png", output, imagePrefix,
+      ]));
+      const image = await readFile(`${imagePrefix}.png`);
+      if (!image.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
+        throw new Error(`AT-RT-INPUT-01 blocked: unable to rasterize ${extension} preview.`);
+      }
+      formats[extension] = { pages, inputSha256: sha256(await readFile(path)), pdfSha256: sha256(bytes) };
     }
-    return {
-      evidence: {
-        formats,
-        ...(sourceReport ? { libreOfficeSourceBuild: sourceReport } : {}),
-        ...(publisherManifest ? { codexLibreOffice: { ...publisherManifest, nativeVersion: version } } : {}),
-      },
-      commands: smokeCommands,
-    };
+    return { evidence: { ...evidence, formats }, commands: smokeCommands };
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -551,553 +508,9 @@ async function readFirstBytes(path, length) {
   }
 }
 
-async function renderOfficeCliSmoke({ target, officecli, commandContext }) {
-  const directory = await mkdtemp(join(tmpdir(), "primary-runtime-officecli-"));
-  const created = {
-    docx: join(directory, "runtime-created.docx"),
-    xlsx: join(directory, "runtime-created.xlsx"),
-    pptx: join(directory, "runtime-created.pptx"),
-  };
-  const originals = {
-    docx: join(directory, "runtime-complex-original.docx"),
-    xlsx: join(directory, "runtime-complex-original.xlsx"),
-    pptx: created.pptx,
-  };
-  const edited = {
-    docx: join(directory, "runtime-edited.docx"),
-    xlsx: join(directory, "runtime-edited.xlsx"),
-    pptx: join(directory, "runtime-edited.pptx"),
-  };
-  const svg = join(directory, "runtime-edited.svg");
-  const commands = [];
-  const officeCliEnvironment = {
-    OFFICECLI_SKIP_UPDATE: "1",
-    OFFICECLI_NO_AUTO_RESIDENT: "1",
-  };
-  try {
-    await copyFile(join(officeCliFixtureRoot, "complex-existing.docx"), originals.docx);
-    await copyFile(join(officeCliFixtureRoot, "complex-existing.xlsx"), originals.xlsx);
-    await assertComplexDocxFixture(originals.docx, { edited: false });
-    await assertComplexXlsxFixture(originals.xlsx);
-    commands.push(
-      await runJsonCommand(
-        "officecli-read-complex-docx-original",
-        officecli,
-        ["get", originals.docx, "/body", "--depth", "4", "--json"],
-        officeCliEnvironment,
-        {
-          commandContext,
-          expectedTextIncludes: ["既有DOCX中文段落", "table"],
-        },
-      ),
-    );
-    commands.push(
-      await runJsonCommand(
-        "officecli-read-complex-xlsx-original",
-        officecli,
-        ["get", originals.xlsx, "/Sheet1", "--depth", "2", "--json"],
-        officeCliEnvironment,
-        {
-          commandContext,
-          expectedTextIncludes: ["SUM(B2:B3)", "chart"],
-        },
-      ),
-    );
-
-    for (const [kind, path] of Object.entries(created)) {
-      commands.push(
-        await runJsonCommand(
-          `officecli-create-${kind}-original`,
-          officecli,
-          ["create", path, "--json"],
-          officeCliEnvironment,
-          { commandContext, expectedTextIncludes: ["Created:"] },
-        ),
-      );
-      commands.push(
-        await runJsonCommand(
-          `officecli-read-${kind}-original`,
-          officecli,
-          ["get", path, "/", "--json"],
-          officeCliEnvironment,
-          { commandContext },
-        ),
-      );
-    }
-    await copyFile(originals.docx, edited.docx);
-    await copyFile(originals.xlsx, edited.xlsx);
-    await copyFile(originals.pptx, edited.pptx);
-
-    const originalSha256 = Object.fromEntries(
-      await Promise.all(
-        Object.entries(originals).map(async ([kind, path]) => [
-          kind,
-          sha256(await readFile(path)),
-        ]),
-      ),
-    );
-
-    commands.push(
-      await runJsonCommand(
-        "officecli-add-docx-paragraph-copy",
-        officecli,
-        [
-          "add",
-          edited.docx,
-          "/body",
-          "--type",
-          "paragraph",
-          "--prop",
-          "text=Runtime 中文验证",
-          "--json",
-        ],
-        officeCliEnvironment,
-        { commandContext },
-      ),
-    );
-    commands.push(
-      await runJsonCommand(
-        "officecli-save-docx-copy",
-        officecli,
-        ["save", edited.docx, "--json"],
-        officeCliEnvironment,
-        { commandContext },
-      ),
-    );
-    commands.push(
-      await runJsonCommand(
-        "officecli-validate-docx-copy",
-        officecli,
-        ["validate", edited.docx, "--json"],
-        officeCliEnvironment,
-        { commandContext, validateNoErrors: true },
-      ),
-    );
-    commands.push(
-      await runJsonCommand(
-        "officecli-reread-docx-copy",
-        officecli,
-        ["get", edited.docx, "/body", "--depth", "4", "--json"],
-        officeCliEnvironment,
-        {
-          commandContext,
-          expectedTextIncludes: ["Runtime 中文验证", "既有DOCX中文段落", "第一季"],
-        },
-      ),
-    );
-    await assertComplexDocxFixture(edited.docx, { edited: true });
-
-    commands.push(
-      await runJsonCommand(
-        "officecli-add-xlsx-cell-copy",
-        officecli,
-        [
-          "add",
-          edited.xlsx,
-          "/Sheet1",
-          "--type",
-          "cell",
-          "--prop",
-          "address=C1",
-          "--prop",
-          "value=Runtime 中文验证",
-          "--json",
-        ],
-        officeCliEnvironment,
-        { commandContext },
-      ),
-    );
-    commands.push(
-      await runJsonCommand(
-        "officecli-save-xlsx-copy",
-        officecli,
-        ["save", edited.xlsx, "--json"],
-        officeCliEnvironment,
-        { commandContext },
-      ),
-    );
-    commands.push(
-      await runJsonCommand(
-        "officecli-validate-xlsx-copy",
-        officecli,
-        ["validate", edited.xlsx, "--json"],
-        officeCliEnvironment,
-        { commandContext, validateNoErrors: true },
-      ),
-    );
-    commands.push(
-      await runJsonCommand(
-        "officecli-reread-xlsx-copy",
-        officecli,
-        ["get", edited.xlsx, "/Sheet1/C1", "--json"],
-        officeCliEnvironment,
-        {
-          commandContext,
-          expectedTextIncludes: ["Runtime 中文验证"],
-        },
-      ),
-    );
-    commands.push(
-      await runJsonCommand(
-        "officecli-reread-xlsx-formula-copy",
-        officecli,
-        ["get", edited.xlsx, "/Sheet1/B4", "--json"],
-        officeCliEnvironment,
-        {
-          commandContext,
-          expectedTextIncludes: ["SUM(B2:B3)", "25"],
-        },
-      ),
-    );
-    commands.push(
-      await runJsonCommand(
-        "officecli-reread-xlsx-chart-copy",
-        officecli,
-        ["get", edited.xlsx, "/Sheet1/chart[1]", "--json"],
-        officeCliEnvironment,
-        {
-          commandContext,
-          expectedTextIncludes: ["seriesCount", "categoriesRef"],
-        },
-      ),
-    );
-    await assertComplexXlsxFixture(edited.xlsx);
-
-    commands.push(
-      await runJsonCommand(
-        "officecli-add-pptx-slide-copy",
-        officecli,
-        ["add", edited.pptx, "/", "--type", "slide", "--json"],
-        officeCliEnvironment,
-        { commandContext },
-      ),
-    );
-    commands.push(
-      await runJsonCommand(
-        "officecli-add-pptx-text-copy",
-        officecli,
-        [
-          "add",
-          edited.pptx,
-          "/slide[1]",
-          "--type",
-          "shape",
-          "--prop",
-          "text=Runtime 中文验证",
-          "--prop",
-          "x=1",
-          "--prop",
-          "y=1",
-          "--prop",
-          "w=8",
-          "--prop",
-          "h=1",
-          "--json",
-        ],
-        officeCliEnvironment,
-        { commandContext },
-      ),
-    );
-    commands.push(
-      await runJsonCommand(
-        "officecli-save-pptx-copy",
-        officecli,
-        ["save", edited.pptx, "--json"],
-        officeCliEnvironment,
-        { commandContext },
-      ),
-    );
-    commands.push(
-      await runJsonCommand(
-        "officecli-validate-pptx-copy",
-        officecli,
-        ["validate", edited.pptx, "--json"],
-        officeCliEnvironment,
-        { commandContext, validateNoErrors: true },
-      ),
-    );
-    commands.push(
-      await runJsonCommand(
-        "officecli-reread-pptx-copy",
-        officecli,
-        ["get", edited.pptx, "/slide[1]", "--json"],
-        officeCliEnvironment,
-        { commandContext, expectedTextIncludes: ["Runtime 中文验证"] },
-      ),
-    );
-
-    const svgResult = await runCommand(
-      "officecli-view-pptx-svg-copy",
-      officecli,
-      ["view", edited.pptx, "svg", "--start", "1", "--max-lines", "1"],
-      officeCliEnvironment,
-      { commandContext, captureOutput: true },
-    );
-    await writeFile(svg, svgResult.output);
-    commands.push(stripCommandOutput(svgResult));
-
-    const [docxBytes, xlsxBytes, pptxBytes, svgBytes] = await Promise.all([
-      readFile(edited.docx),
-      readFile(edited.xlsx),
-      readFile(edited.pptx),
-      readFile(svg),
-    ]);
-    if (!svgBytes.toString("utf8").includes("<svg")) {
-      throw new Error("AT-RT-INPUT-01 blocked: OfficeCLI did not emit SVG preview output.");
-    }
-    for (const [kind, path] of Object.entries(originals)) {
-      const current = sha256(await readFile(path));
-      if (current !== originalSha256[kind]) {
-        throw new Error(`AT-RT-INPUT-01 blocked: OfficeCLI smoke modified original ${kind}.`);
-      }
-    }
-    return {
-      target,
-      engine: "officecli",
-      originalSha256,
-      docxSha256: sha256(docxBytes),
-      xlsxSha256: sha256(xlsxBytes),
-      pptxSha256: sha256(pptxBytes),
-      svgSha256: sha256(svgBytes),
-      commands,
-    };
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
-}
-
-async function runJsonCommand(name, file, args, environment = undefined, options = {}) {
-  const command = await runCommand(name, file, args, environment, {
-    captureOutput: true,
-    allowedExitCodes: [0, 2],
-    commandContext: options.commandContext,
-  });
-  let parsed;
-  try {
-    parsed = JSON.parse(command.output.toString("utf8"));
-  } catch (error) {
-    throw new Error(`AT-RT-INPUT-01 blocked: ${name} did not emit JSON: ${String(error.message ?? error)}`);
-  }
-  const warnings = Array.isArray(parsed.warnings) ? parsed.warnings : [];
-  if (command.exitCode !== 0 || parsed.success !== true || warnings.length > 0) {
-    throw new Error(
-      `AT-RT-INPUT-01 blocked: ${name} reported OfficeCLI caveats or failure.`,
-    );
-  }
-  if (options.validateNoErrors && Number(parsed.data?.count ?? 0) !== 0) {
-    throw new Error(`AT-RT-INPUT-01 blocked: ${name} reported validation errors.`);
-  }
-  const parsedText = JSON.stringify(parsed);
-  for (const expected of options.expectedTextIncludes ?? []) {
-    if (!parsedText.includes(expected)) {
-      throw new Error(`AT-RT-INPUT-01 blocked: ${name} did not report expected ${expected}.`);
-    }
-  }
-  return {
-    ...stripCommandOutput(command),
-    jsonSuccess: parsed.success,
-    warningCount: warnings.length,
-  };
-}
-
 function stripCommandOutput(command) {
   const { output, ...withoutOutput } = command;
   return withoutOutput;
-}
-
-async function assertComplexDocxFixture(path, { edited }) {
-  const entries = await readZipEntries(path);
-  const documentXml = requiredZipText(entries, "word/document.xml", path);
-  for (const expected of [
-    "既有DOCX中文段落",
-    "<w:tbl>",
-    "季度",
-    "收入",
-    "第一季",
-    "128",
-  ]) {
-    assertTextIncludes(documentXml, expected, `${path}: complex DOCX fixture`);
-  }
-  if (edited) {
-    assertTextIncludes(documentXml, "Runtime 中文验证", `${path}: edited DOCX copy`);
-  } else if (documentXml.includes("Runtime 中文验证")) {
-    throw new Error(`AT-RT-INPUT-01 blocked: original DOCX fixture already contains edit marker.`);
-  }
-}
-
-async function assertComplexXlsxFixture(path) {
-  const entries = await readZipEntries(path);
-  for (const entry of [
-    "xl/worksheets/sheet1.xml",
-    "xl/worksheets/_rels/sheet1.xml.rels",
-    "xl/drawings/drawing1.xml",
-    "xl/drawings/_rels/drawing1.xml.rels",
-    "xl/drawings/charts/chart1.xml",
-  ]) {
-    requiredZipText(entries, entry, path);
-  }
-  const sheetXml = requiredZipText(entries, "xl/worksheets/sheet1.xml", path);
-  const chartXml = requiredZipText(entries, "xl/drawings/charts/chart1.xml", path);
-  const sheetRelsXml = requiredZipText(entries, "xl/worksheets/_rels/sheet1.xml.rels", path);
-  const drawingRelsXml = requiredZipText(entries, "xl/drawings/_rels/drawing1.xml.rels", path);
-  const workbookText = [...entries.values()].map((entry) => entry.toString("utf8")).join("\n");
-  for (const expected of ["项目", "收入", "甲", "乙"]) {
-    assertTextIncludes(workbookText, expected, `${path}: complex XLSX text`);
-  }
-  for (const expected of ["SUM(B2:B3)", "<x:v>25</x:v>"]) {
-    assertTextIncludes(sheetXml, expected, `${path}: complex XLSX worksheet`);
-  }
-  for (const expected of ["Sheet1!$A$2:$A$3", "Sheet1!$B$2:$B$3", "<c:barChart>"]) {
-    assertTextIncludes(chartXml, expected, `${path}: complex XLSX chart`);
-  }
-  assertTextIncludes(sheetRelsXml, "drawing1.xml", `${path}: worksheet relationships`);
-  assertTextIncludes(drawingRelsXml, "chart1.xml", `${path}: drawing relationships`);
-}
-
-async function readZipEntries(path) {
-  const bytes = await readFile(path);
-  const eocdOffset = findEndOfCentralDirectory(bytes);
-  if (eocdOffset < 0) {
-    throw new Error(`AT-RT-INPUT-01 blocked: ${path} is not a readable ZIP Office file.`);
-  }
-  const entryCount = bytes.readUInt16LE(eocdOffset + 10);
-  const centralDirectoryOffset = bytes.readUInt32LE(eocdOffset + 16);
-  const entries = new Map();
-  let cursor = centralDirectoryOffset;
-  for (let index = 0; index < entryCount; index += 1) {
-    if (bytes.readUInt32LE(cursor) !== 0x02014b50) {
-      throw new Error(`AT-RT-INPUT-01 blocked: ${path} has a malformed ZIP central directory.`);
-    }
-    const method = bytes.readUInt16LE(cursor + 10);
-    const compressedSize = bytes.readUInt32LE(cursor + 20);
-    const fileNameLength = bytes.readUInt16LE(cursor + 28);
-    const extraLength = bytes.readUInt16LE(cursor + 30);
-    const commentLength = bytes.readUInt16LE(cursor + 32);
-    const localHeaderOffset = bytes.readUInt32LE(cursor + 42);
-    const name = bytes.subarray(cursor + 46, cursor + 46 + fileNameLength).toString("utf8");
-    const localNameLength = bytes.readUInt16LE(localHeaderOffset + 26);
-    const localExtraLength = bytes.readUInt16LE(localHeaderOffset + 28);
-    const dataOffset = localHeaderOffset + 30 + localNameLength + localExtraLength;
-    const compressed = bytes.subarray(dataOffset, dataOffset + compressedSize);
-    entries.set(name, inflateZipEntry(method, compressed, path, name));
-    cursor += 46 + fileNameLength + extraLength + commentLength;
-  }
-  return entries;
-}
-
-function findEndOfCentralDirectory(bytes) {
-  const minimumOffset = Math.max(0, bytes.length - 65_557);
-  for (let offset = bytes.length - 22; offset >= minimumOffset; offset -= 1) {
-    if (bytes.readUInt32LE(offset) === 0x06054b50) return offset;
-  }
-  return -1;
-}
-
-function inflateZipEntry(method, compressed, path, name) {
-  if (method === 0) return compressed;
-  if (method === 8) return inflateRawSync(compressed);
-  throw new Error(`AT-RT-INPUT-01 blocked: ${path} entry ${name} uses unsupported ZIP method ${method}.`);
-}
-
-function requiredZipText(entries, name, path) {
-  const entry = entries.get(name);
-  if (!entry) throw new Error(`AT-RT-INPUT-01 blocked: ${path} is missing ${name}.`);
-  return entry.toString("utf8");
-}
-
-function assertTextIncludes(text, expected, context) {
-  if (!text.includes(expected)) {
-    throw new Error(`AT-RT-INPUT-01 blocked: ${context} does not preserve ${expected}.`);
-  }
-}
-
-function createCommandExecutionContext({
-  target,
-  officecli,
-  officeCliIsolationContext,
-} = {}) {
-  return {
-    baseEnvironment: process.env,
-    async run({ file, args, name, allowedExitCodes }) {
-      if (!officecli || resolve(file) !== resolve(officecli)) return null;
-      const isolated = await runOfficeCliIsolated({
-        target,
-        officecliPath: officecli,
-        executable: file,
-        args,
-        name,
-        allowedExitCodes,
-        context: officeCliIsolationContext,
-        timeoutMs: defaultCommandTimeoutMs,
-        probeNetwork: false,
-      });
-      return {
-        output: isolated.command.stdout ?? isolated.command.output,
-        stderr: isolated.command.stderr,
-        elapsedMs: isolated.command.elapsedMs,
-        exitCode: isolated.command.exitCode,
-        signal: isolated.command.signal,
-      };
-    },
-    resolveInvocation({ file, args, environment, cwd }) {
-      return { file, args, environment, cwd };
-    },
-  };
-}
-
-async function officeCliIsolationReceipt({ target, officecli, context, networkProbe, commands }) {
-  const officeCommands = commands.filter((command) => command.executable === basename(officecli));
-  if (
-    context.executionProbeReceipt?.passed !== true ||
-    officeCommands.length === 0 ||
-    context.executionCommandReceipts.length !== officeCommands.length ||
-    context.executionCommandReceipts.some((command, index) =>
-      command.passed !== true ||
-      command.name !== officeCommands[index].name ||
-      command.exitCode !== officeCommands[index].exitCode ||
-      JSON.stringify(command.args) !== JSON.stringify(officeCommands[index].args)
-    )
-  ) {
-    throw new Error("OfficeCLI input validation has no complete executable exclusion evidence.");
-  }
-  return {
-    schemaVersion: context.schemaVersion,
-    target,
-    officecliSha256: sha256(await readFile(officecli)),
-    strategy: context.strategy.kind,
-    host: context.host,
-    envReceipt: {
-      pathEntries: String(context.env.PATH ?? "").split(delimiter).filter(Boolean),
-      home: context.env.HOME,
-      userProfile: context.env.USERPROFILE,
-      xdgCacheHome: context.env.XDG_CACHE_HOME,
-      xdgConfigHome: context.env.XDG_CONFIG_HOME,
-      dotnetCliHome: context.env.DOTNET_CLI_HOME,
-      officeCliSkipUpdate: context.env.OFFICECLI_SKIP_UPDATE,
-      officeCliNoAutoResident: context.env.OFFICECLI_NO_AUTO_RESIDENT,
-    },
-    networkProbe,
-    executionAudit: {
-      probe: context.executionProbeReceipt,
-      commands: context.executionCommandReceipts,
-    },
-  };
-}
-
-
-
-function runtimeUtilityPaths(target) {
-  if (target.startsWith("win32")) {
-    const systemRoot = process.env.SystemRoot ?? "C:\\Windows";
-    return [`${systemRoot}\\System32`, systemRoot];
-  }
-  return target.startsWith("darwin")
-    ? ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]
-    : ["/usr/bin", "/bin"];
-}
-
-function escapeXml(value) {
-  return value.replace(/[<>&"']/gu, (character) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[character]);
 }
 
 async function runCommand(name, file, args, environment = undefined, options = {}) {
@@ -1109,8 +522,6 @@ async function runCommand(name, file, args, environment = undefined, options = {
     args,
     environment,
     name,
-    allowedExitCodes: options.allowedExitCodes,
-    commandContext: options.commandContext,
   });
   process.stderr.write(`[primary-runtime:verify-inputs] ok ${name} (${elapsedMs}ms)\n`);
   return {
@@ -1128,34 +539,11 @@ async function runRawCommand({
   args,
   environment = undefined,
   name,
-  allowedExitCodes = [0],
-  commandContext = createCommandExecutionContext(),
 }) {
-  const delegated = await commandContext.run?.({
-    file,
-    args,
-    environment,
-    name,
-    allowedExitCodes,
-  });
-  if (delegated) return delegated;
-  const invocation = await commandContext.resolveInvocation({
-    file,
-    args,
-    environment,
-    cwd: commandContext.cwd,
-    name,
-  });
   return new Promise((resolveCommand, rejectCommand) => {
     const startedAt = Date.now();
-    const child = spawn(invocation.file, invocation.args, {
-      env: invocation.env ?? {
-        ...commandContext.baseEnvironment,
-        PYTHONDONTWRITEBYTECODE: "1",
-        ...(invocation.environment ?? environment),
-        NO_PROXY: "*",
-      },
-      cwd: invocation.cwd,
+    const child = spawn(file, args, {
+      env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", ...environment, NO_PROXY: "*" },
       stdio: ["ignore", "pipe", "pipe"],
     });
     const output = [];
@@ -1183,7 +571,7 @@ async function runRawCommand({
         const elapsedMs = Date.now() - startedAt;
         const outputBytes = Buffer.concat(output);
         const capturedOutput = outputBytes.toString("utf8").slice(-capturedCommandOutputBytes);
-        if (allowedExitCodes.includes(code) && !timedOut) {
+        if (code === 0 && !timedOut) {
           resolveCommand({ output: outputBytes, elapsedMs, exitCode: code });
           return;
         }
@@ -1210,17 +598,19 @@ function positiveIntegerEnv(name, fallback) {
 
 
 function parseArgs(argv) {
-  const target = parseRuntimeTargetOption(argv);
+  const inputsOnly = argv.includes("--inputs-only");
+  const args = argv.filter((argument) => argument !== "--inputs-only");
+  const target = parseRuntimeTargetOption(args);
   const values = new Map();
-  for (let index = 0; index < argv.length; index += 1) {
-    const argument = argv[index];
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index];
     if (!argument.startsWith("--")) throw new Error(`Unknown argument: ${argument}`);
     const separator = argument.indexOf("=");
     const name = separator < 0 ? argument : argument.slice(0, separator);
     if (!new Set(["--target", "--input-root", "--receipt", "--source-lock", "--toolchains-lock"]).has(name)) {
       throw new Error(`Unknown argument: ${argument}`);
     }
-    const value = separator < 0 ? argv[++index] : argument.slice(separator + 1);
+    const value = separator < 0 ? args[++index] : argument.slice(separator + 1);
     if (!value || value.startsWith("--")) throw new Error(`Expected a value for ${name}.`);
     if (values.has(name)) throw new Error(`Duplicate argument: ${name}`);
     values.set(name, value);
@@ -1231,6 +621,7 @@ function parseArgs(argv) {
     return resolve(value);
   };
   return {
+    inputsOnly,
     target: target ?? required("--target"),
     inputRoot: required("--input-root"),
     receiptPath: values.has("--receipt") ? resolve(values.get("--receipt")) : undefined,

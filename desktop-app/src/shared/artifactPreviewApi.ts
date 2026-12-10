@@ -5,6 +5,21 @@ import { fileWorkspaceRelativePathSchema } from './fileWorkspaceApi'
 export const ARTIFACT_PREVIEW_API_VERSION = 1 as const
 export const ARTIFACT_PREVIEW_MAX_BYTES = 40 * 1024 * 1024
 
+export type OfficeArtifactFormat = 'docx' | 'xlsx' | 'pptx'
+
+export function officeArtifactFormat(path: string): OfficeArtifactFormat | undefined {
+  const name = path.trim().split(/[/\\]/u).at(-1) ?? ''
+  const extension = name.slice(-4).toLowerCase()
+  if (
+    name.length > 5 &&
+    (extension === 'docx' || extension === 'xlsx' || extension === 'pptx') &&
+    name.at(-5) === '.'
+  ) {
+    return extension
+  }
+  return undefined
+}
+
 const sourceIdSchema = z.string().regex(/^[A-Za-z0-9_-]{16,256}$/u)
 const rootIdSchema = z.string().min(1).max(512)
 const opaqueCapabilitySchema = z.string().regex(/^[A-Za-z0-9_-]{16,512}$/u)
@@ -29,11 +44,6 @@ export const artifactPreviewSourceRequestSchema = requestBaseSchema
   .extend({ sourceId: sourceIdSchema })
   .strict()
 export type ArtifactPreviewSourceRequest = z.infer<typeof artifactPreviewSourceRequestSchema>
-
-export const artifactPresentationRenderRequestSchema = artifactPreviewSourceRequestSchema
-export type ArtifactPresentationRenderRequest = z.infer<
-  typeof artifactPresentationRenderRequestSchema
->
 
 const artifactAttachmentUrlSchema = z
   .string()
@@ -103,16 +113,31 @@ export type ArtifactPreviewRegisterSourceResult = z.infer<
   typeof artifactPreviewRegisterSourceResultSchema
 >
 
+const artifactPreviewUnavailableResultSchema = artifactPreviewSuccessSchema
+  .extend({ unavailable: artifactPreviewUnavailableReasonSchema })
+  .strict()
+
 export const artifactPreviewMetadataResultSchema = z.union([
-  artifactPreviewSuccessSchema.extend({ metadata: artifactPreviewMetadataSchema }).strict(),
-  artifactPreviewSuccessSchema
-    .extend({ unavailable: artifactPreviewUnavailableReasonSchema })
-    .strict()
+  artifactPreviewRegisterSourceResultSchema,
+  artifactPreviewUnavailableResultSchema
 ])
 export type ArtifactPreviewMetadataResult = z.infer<typeof artifactPreviewMetadataResultSchema>
 
+const artifactPreviewTooLargeResultSchema = artifactPreviewRegisterSourceResultSchema
+  .extend({
+    content: z
+      .object({
+        kind: z.literal('too-large'),
+        size: z.number().int().nonnegative(),
+        limit: z.literal(ARTIFACT_PREVIEW_MAX_BYTES),
+        generation: z.number().int().nonnegative()
+      })
+      .strict()
+  })
+  .strict()
+
 export const artifactPreviewReadBinaryResultSchema = z.union([
-  artifactPreviewSuccessSchema
+  artifactPreviewRegisterSourceResultSchema
     .extend({
       content: z
         .object({
@@ -125,34 +150,28 @@ export const artifactPreviewReadBinaryResultSchema = z.union([
         .strict()
     })
     .strict(),
-  artifactPreviewSuccessSchema
-    .extend({
-      content: z
-        .object({
-          kind: z.literal('too-large'),
-          size: z.number().int().nonnegative(),
-          limit: z.literal(ARTIFACT_PREVIEW_MAX_BYTES),
-          generation: z.number().int().nonnegative()
-        })
-        .strict()
-    })
-    .strict(),
-  artifactPreviewSuccessSchema
-    .extend({ unavailable: artifactPreviewUnavailableReasonSchema })
-    .strict()
+  artifactPreviewTooLargeResultSchema,
+  artifactPreviewUnavailableResultSchema
 ])
 export type ArtifactPreviewReadBinaryResult = z.infer<typeof artifactPreviewReadBinaryResultSchema>
 
-export const artifactPresentationRenderResultSchema = artifactPreviewSuccessSchema
-  .extend({
-    generation: z.number().int().nonnegative(),
-    html: z.string().min(1),
-    slideCount: z.number().int().min(1).max(30)
-  })
-  .strict()
-export type ArtifactPresentationRenderResult = z.infer<
-  typeof artifactPresentationRenderResultSchema
->
+export const artifactOfficePdfResultSchema = z.union([
+  artifactPreviewRegisterSourceResultSchema
+    .extend({
+      content: z.discriminatedUnion('kind', [
+        z.strictObject({ kind: z.literal('docx-pdf'), base64: z.string().min(1) }),
+        z.strictObject({
+          kind: z.literal('pptx-pdf'),
+          base64: z.string().min(1),
+          presentationBase64: z.string().min(1)
+        })
+      ])
+    })
+    .strict(),
+  artifactPreviewTooLargeResultSchema,
+  artifactPreviewUnavailableResultSchema
+])
+export type ArtifactOfficePdfResult = z.infer<typeof artifactOfficePdfResultSchema>
 
 export const artifactPreviewSourceChangeEventSchema = z
   .object({ version: z.literal(ARTIFACT_PREVIEW_API_VERSION), sourceId: sourceIdSchema })
@@ -162,7 +181,7 @@ export type ArtifactPreviewSourceChangeEvent = z.infer<
 >
 
 export function isArtifactPreviewUnavailableResult(
-  result: ArtifactPreviewMetadataResult | ArtifactPreviewReadBinaryResult
+  result: ArtifactPreviewMetadataResult | ArtifactPreviewReadBinaryResult | ArtifactOfficePdfResult
 ): result is {
   version: typeof ARTIFACT_PREVIEW_API_VERSION
   sourceId: string
