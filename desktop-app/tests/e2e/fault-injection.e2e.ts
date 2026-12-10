@@ -19,6 +19,7 @@ import { sendComposerMessage, sendMessage } from './support/chatActions'
 import { outboundCodexRequestParams } from './support/codexPackets'
 import { planAssert } from '../../scripts/lib/test-plan-assertions.mjs'
 import {
+  assistantMessageResponse,
   deferred,
   providerResponseBodies,
   responseCompleted,
@@ -1225,6 +1226,39 @@ test('P002-E2E-06C stops the native app-server when its desktop Main process is 
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)
     if (nativePid && processExists(nativePid)) process.kill(nativePid, 'SIGKILL')
+    await backend.close()
+  }
+})
+
+test('quits Electron cleanly after a completed native Codex reply', async ({
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
+
+  const answer = 'The reply completed before closing the desktop.'
+  const backend = await startMockBackend({
+    responses: [assistantMessageResponse('resp-native-quit', 'msg-native-quit', answer)]
+  })
+  const logs: string[] = []
+  let app: ElectronApplication | undefined
+
+  try {
+    app = await launchApp(backend, logs)
+    const main = app.process()
+    const page = await app.firstWindow()
+    await sendMessage(page, 'Finish this reply before I close the desktop.')
+    await expect(page.getByText(answer, { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled()
+    const { pid: nativePid } = nativeListener(logs)
+
+    await closeApp(app)
+    app = undefined
+    expect(main.signalCode).toBeNull()
+    expect(main.exitCode).toBe(0)
+    expect(processExists(nativePid)).toBe(false)
+  } finally {
+    await attachDiagnostics(testInfo, logs, backend, app)
+    await closeApp(app)
     await backend.close()
   }
 })

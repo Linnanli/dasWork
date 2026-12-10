@@ -63,7 +63,7 @@ it('refreshes a loaded original business state without attaching or sending an u
       credentialCleanup: 'PENDING'
     }
   })
-  expect(await registry.openConversation('cold-thread', load, true)).toBe(entry)
+  expect(await registry.openConversation('cold-thread', load, { refresh: true })).toBe(entry)
   expect(entry.executionRecovery).toMatchObject({ credentialCleanup: 'PENDING' })
   load.mockResolvedValueOnce({
     conversationId: 'cold-thread',
@@ -77,7 +77,7 @@ it('refreshes a loaded original business state without attaching or sending an u
       localCacheState: null
     }
   })
-  await registry.openConversation('cold-thread', load, true)
+  await registry.openConversation('cold-thread', load, { refresh: true })
   expect(entry.executionRecovery).toMatchObject({ source: 'native' })
   load.mockResolvedValueOnce({
     conversationId: 'cold-thread',
@@ -85,7 +85,7 @@ it('refreshes a loaded original business state without attaching or sending an u
     title: 'Original',
     messages: []
   })
-  await registry.openConversation('cold-thread', load, true)
+  await registry.openConversation('cold-thread', load, { refresh: true })
   expect(entry.executionRecovery).toBeUndefined()
   expect(bridge.startChatStream).not.toHaveBeenCalled()
   expect(bridge.abortChatStream).not.toHaveBeenCalled()
@@ -421,7 +421,9 @@ describe('ConversationChatRegistry', () => {
       return 'attached-local-recovery'
     })
 
-    await expect(registry.restoreActiveConversation('local-recovery')).resolves.toBe(true)
+    await expect(registry.restoreActiveConversation('local-recovery')).resolves.toEqual({
+      status: 'attached'
+    })
     await vi.waitFor(() => expect(callbacks.get('local-recovery')).toBeDefined())
 
     callbacks.get('local-recovery')?.onThreadBound('thread-recovered')
@@ -472,7 +474,9 @@ describe('ConversationChatRegistry', () => {
     }))
     bridge.attachChatStream = vi.fn(async () => 'duplicate-attachment')
 
-    await expect(registry.restoreActiveConversation(entry.localId)).resolves.toBe(true)
+    await expect(registry.restoreActiveConversation(entry.localId)).resolves.toEqual({
+      status: 'attached'
+    })
 
     expect(entry.context.threadId).toBe('thread-live-local-stream')
     expect(bridge.attachChatStream).not.toHaveBeenCalled()
@@ -497,9 +501,13 @@ describe('ConversationChatRegistry', () => {
       return 'attached-identity-race'
     })
 
-    await expect(registry.restoreActiveConversation('thread-identity-race')).resolves.toBe(true)
+    await expect(registry.restoreActiveConversation('thread-identity-race')).resolves.toEqual({
+      status: 'attached'
+    })
     expect(registry.resolve('local-identity-race')).toBe(registry.resolve('thread-identity-race'))
-    await expect(registry.restoreActiveConversation('local-identity-race')).resolves.toBe(true)
+    await expect(registry.restoreActiveConversation('local-identity-race')).resolves.toEqual({
+      status: 'attached'
+    })
     await vi.waitFor(() => expect(bridge.attachChatStream).toHaveBeenCalledOnce())
 
     const entry = registry.getSnapshot().activeEntry
@@ -537,7 +545,7 @@ describe('ConversationChatRegistry', () => {
     const { bridge, registry } = registryFixture()
     const terminalRun = {
       runId: 'run-terminal-reload',
-      conversationId: 'thread-steered',
+      conversationId: 'local-steered',
       state: 'terminal' as const,
       runKind: 'single-turn' as const,
       threadId: 'thread-steered',
@@ -556,37 +564,37 @@ describe('ConversationChatRegistry', () => {
     bridge.getActiveRun = vi.fn(async () => terminalRun)
     bridge.attachChatStream = vi.fn(async () => 'unexpected-terminal-replay')
 
-    await expect(registry.restoreActiveConversation('thread-steered')).resolves.toBe(false)
+    await expect(registry.restoreActiveConversation('local-steered')).resolves.toEqual({
+      status: 'inactive',
+      history: { threadId: 'thread-steered', originConversationId: 'local-steered' }
+    })
 
-    const entry = await registry.openConversation('thread-steered', async () => ({
+    const loadHistory = async (): Promise<SidebarConversationOpenResult> => ({
       conversationId: 'thread-steered',
       threadId: 'thread-steered',
       title: 'Steered conversation',
       messages: [
-        {
-          id: 'initial-user',
-          role: 'user',
-          parts: [{ type: 'text', text: 'Initial request.' }]
-        },
+        { id: 'initial-user', role: 'user', parts: [{ type: 'text', text: 'Initial request.' }] },
         {
           id: 'initial-assistant',
           role: 'assistant',
           parts: [{ type: 'text', text: 'Initial response.' }]
         },
-        {
-          id: 'steer-user',
-          role: 'user',
-          parts: [{ type: 'text', text: 'Steer follow-up.' }]
-        },
+        { id: 'steer-user', role: 'user', parts: [{ type: 'text', text: 'Steer follow-up.' }] },
         {
           id: 'steer-assistant',
           role: 'assistant',
           parts: [{ type: 'text', text: 'Steered response.' }]
         }
       ]
-    }))
+    })
+    const entry = await registry.openConversation('thread-steered', loadHistory, {
+      originConversationId: 'local-steered'
+    })
     await flushRecoveryWork()
 
+    expect(entry.localId).toBe('local-steered')
+    expect(registry.resolve('thread-steered')).toBe(entry)
     expect(entry.messages).toHaveLength(4)
     expect(entry.messages).toEqual(
       expect.arrayContaining([

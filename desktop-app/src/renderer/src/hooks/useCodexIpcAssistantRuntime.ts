@@ -20,6 +20,7 @@ import type { ProjectSelection } from '../../../shared/projects/projectTypes'
 import type { ModelOption } from '../components/assistant-ui'
 import {
   ConversationChatRegistry,
+  type ActiveConversationRestoration,
   type ConversationChatEntry,
   type ConversationScrollSnapshot
 } from '../runtime/ConversationChatRegistry'
@@ -49,9 +50,12 @@ export type CodexIpcAssistantRuntimeState = {
   ) => ConversationChatEntry
   prepareNewConversation: (projectSelection?: ProjectSelection) => ConversationChatEntry
   activateConversation: (entry: ConversationChatEntry) => void
-  restoreActiveConversation: (conversationId: string) => Promise<boolean>
+  restoreActiveConversation: (conversationId: string) => Promise<ActiveConversationRestoration>
   restoreSingleActiveConversation: () => Promise<boolean>
-  openConversation: (input: SidebarConversationActionPayload) => Promise<void>
+  openConversation: (
+    input: SidebarConversationActionPayload,
+    originConversationId?: string
+  ) => Promise<void>
   refreshConversation: (input: SidebarConversationActionPayload) => Promise<void>
   setSelectedModelId: (modelId: string) => Promise<void>
   addLocalModel: (input: AddLocalModelInput) => Promise<void>
@@ -237,9 +241,11 @@ export function useCodexIpcAssistantRuntime(
   }, [conversationIndicators, registry])
 
   const openConversation = useCallback(
-    async (input: SidebarConversationActionPayload) => {
-      await registry.openConversation(input.conversationId, () =>
-        window.desktopApp.conversations.openConversation(input)
+    async (input: SidebarConversationActionPayload, originConversationId?: string) => {
+      await registry.openConversation(
+        input.conversationId,
+        () => window.desktopApp.conversations.openConversation(input),
+        { originConversationId }
       )
     },
     [registry]
@@ -249,7 +255,7 @@ export function useCodexIpcAssistantRuntime(
       const refreshed = await registry.openConversation(
         input.conversationId,
         () => window.desktopApp.conversations.openConversation(input),
-        true
+        { refresh: true }
       )
       if (refreshed.error) throw refreshed.error
     },

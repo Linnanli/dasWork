@@ -68,16 +68,20 @@ export class CodexAppServerSupervisor {
     })
     this.worker = worker
     this.workerExited = new Promise<void>((resolve) => {
-      worker.on('message', (event: NativeProcessEvent) => {
-        this.processes.get(event.id)?.(event)
-      })
-      worker.once('error', () => {
-        if (worker.connected) worker.disconnect()
-      })
-      worker.once('close', () => {
+      const finish = (): void => {
         for (const [id, notify] of this.processes) notify({ id, type: 'exited' })
         if (this.worker === worker) this.worker = undefined
         resolve()
+      }
+      worker.on('message', (event: NativeProcessEvent) => {
+        this.processes.get(event.id)?.(event)
+      })
+      // There are no output streams to drain. Electron's Node child can exit
+      // after IPC disconnect without emitting ChildProcess 'close'.
+      worker.once('exit', finish)
+      worker.on('error', () => {
+        if (worker.connected) worker.disconnect()
+        if (worker.pid === undefined) finish()
       })
     })
     return worker

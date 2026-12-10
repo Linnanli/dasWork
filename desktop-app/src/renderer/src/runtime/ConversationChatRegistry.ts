@@ -39,6 +39,10 @@ export type ConversationScrollSnapshot = {
 
 export type ConversationEntryStatus = 'loading' | ChatStatus
 export type ConversationRecoveryPhase = 'attached' | 'needs_resume' | 'resuming' | 'resumed'
+export type ActiveConversationRestoration =
+  | { status: 'attached' }
+  | { status: 'inactive'; history?: { threadId: string; originConversationId: string } }
+  | { status: 'superseded' }
 export type GoalCapabilityStatus = 'unknown' | 'available' | 'unsupported' | 'error'
 
 export type ConversationChatEntry = {
@@ -162,22 +166,21 @@ export class ConversationChatRegistry {
     this.activate(this.internalEntry(entry))
   }
 
-  /**
-   * Restores a renderer-local conversation before app-server has assigned its
-   * durable thread id. The main process owns that short-lived identity, so it
-   * is safe to use it to attach the replacement renderer without starting a
-   * second turn.
-   */
-  async restoreActiveConversation(conversationId: string): Promise<boolean> {
+  /** Restores a live run or resolves its durable thread for history loading. */
+  async restoreActiveConversation(conversationId: string): Promise<ActiveConversationRestoration> {
     this.assertUsable()
+    const navigationEpoch = this.navigationEpoch
     const recoverySnapshot = await this.chatBridge.getActiveSnapshot?.(conversationId)
     const activeRun =
       recoverySnapshot?.run ?? (await this.chatBridge.getActiveRun?.(conversationId))
-    if (!activeRun) return false
-    // The app-server history is already authoritative after a terminal turn.
-    // Terminal journal replay remains available for a detached MessagePort, but
-    // must not replace that complete history during application startup.
-    if (activeRun.state === 'terminal') return false
+    if (this.destroyed || this.navigationEpoch !== navigationEpoch) return { status: 'superseded' }
+    if (!activeRun) return { status: 'inactive' }
+    if (activeRun.state === 'terminal') {
+      const history = activeRun.threadId
+        ? { threadId: activeRun.threadId, originConversationId: activeRun.conversationId }
+        : undefined
+      return { status: 'inactive', history }
+    }
 
     let entry =
       this.resolveInternal(conversationId) ??
@@ -221,19 +224,26 @@ export class ConversationChatRegistry {
     if (!isRunningStatus(entry.status) && entry.recoveryPhase !== 'resuming') {
       this.resumeEntry(entry)
     }
-    return true
+    return { status: 'attached' }
   }
 
   async restoreSingleActiveConversation(): Promise<boolean> {
+    const navigationEpoch = this.navigationEpoch
     const activeRuns = await this.chatBridge.getActiveRuns?.()
-    if (!activeRuns || activeRuns.length !== 1) return false
-    return this.restoreActiveConversation(activeRuns[0].conversationId)
+    if (this.destroyed || this.navigationEpoch !== navigationEpoch || activeRuns?.length !== 1) {
+      return false
+    }
+    const restoration = await this.restoreActiveConversation(activeRuns[0].conversationId)
+    return restoration.status === 'attached'
   }
 
   async openConversation(
     conversationId: string,
     load: () => Promise<SidebarConversationOpenResult>,
-    refresh = false
+    {
+      originConversationId,
+      refresh = false
+    }: { originConversationId?: string; refresh?: boolean } = {}
   ): Promise<ConversationChatEntry> {
     this.assertUsable()
     const knownEntry = this.resolveInternal(conversationId)
@@ -251,18 +261,18 @@ export class ConversationChatRegistry {
     }
 
     const navigationEpoch = ++this.navigationEpoch
-
     const metadata = this.conversationMetadata.get(conversationId)
     const metadataProjectSelection = projectSelectionFromAssignment(metadata?.projectAssignment)
     const entry =
       knownEntry ??
       this.createEntry({
-        localId: conversationId,
+        localId: originConversationId ?? conversationId,
         projectSelection: metadataProjectSelection,
         loaded: false,
         status: 'loading',
         newConversation: false
       })
+    this.bindAlias(entry, conversationId)
     if (metadata) {
       entry.context = {
         ...entry.context,

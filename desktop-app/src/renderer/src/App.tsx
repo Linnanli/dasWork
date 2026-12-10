@@ -595,57 +595,46 @@ function App(): React.JSX.Element {
     openConversation,
     syncConversationMetadata
   })
-  const restoredActiveConversation = useRef(false)
-  const restoringActiveConversation = useRef(false)
+  const attemptedConversationRestore = useRef(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [surface, setSurface] = useState<AppSurface>({ kind: 'conversation' })
   const nativeBackdrop = useNativeBackdrop()
 
   useEffect(() => {
-    if (!conversationState.state.loaded || restoredActiveConversation.current) return
+    if (!conversationState.state.loaded || attemptedConversationRestore.current) return
+    attemptedConversationRestore.current = true
     const conversationId = readActiveConversationId()
     if (!conversationId) {
-      restoringActiveConversation.current = true
-      void restoreSingleActiveConversation().finally(() => {
-        restoredActiveConversation.current = true
-        restoringActiveConversation.current = false
-      })
+      void restoreSingleActiveConversation().catch(() => undefined)
       return
     }
-    const conversation = conversationState.state.conversations.find(
-      (candidate) => candidate.id === conversationId || candidate.threadId === conversationId
-    )
-    if (conversation) {
-      restoredActiveConversation.current = true
-      restoringActiveConversation.current = true
-      // A live run must be restored from Main's journal before falling back
-      // to app-server history. Loading both concurrently can render the same
-      // assistant message once from replay and again from the history snapshot.
-      void restoreActiveConversation(conversation.id)
-        .then(
-          (restored) =>
-            restored ? undefined : openConversation({ conversationId: conversation.id }),
-          () => openConversation({ conversationId: conversation.id })
-        )
-        .finally(() => {
-          restoringActiveConversation.current = false
-        })
-      return
-    }
+    const conversations = conversationState.state.conversations
+    const conversation =
+      conversations.find(
+        (entry) => entry.id === conversationId || entry.threadId === conversationId
+      ) ?? conversations.find((entry) => entry.originConversationId === conversationId)
 
-    restoringActiveConversation.current = true
-    void restoreActiveConversation(conversationId).then(
-      (restored) => {
-        if (!restored) clearActiveConversationId()
-        restoredActiveConversation.current = true
-        restoringActiveConversation.current = false
-      },
-      () => {
-        clearActiveConversationId()
-        restoredActiveConversation.current = true
-        restoringActiveConversation.current = false
-      }
-    )
+    const restore = async (): Promise<void> => {
+      // Main can resolve a local id even when the sidebar has not listed its thread yet.
+      const restoration = await restoreActiveConversation(conversation?.id ?? conversationId).catch(
+        () => undefined
+      )
+      if (
+        (restoration && restoration.status !== 'inactive') ||
+        readActiveConversationId() !== conversationId
+      )
+        return
+
+      const history = restoration?.history
+      const historyId = history?.threadId ?? conversation?.id
+      if (historyId) {
+        await openConversation(
+          { conversationId: historyId },
+          history?.originConversationId ?? conversation?.originConversationId
+        )
+      } else clearActiveConversationId()
+    }
+    void restore().catch(() => undefined)
   }, [
     conversationState.state.conversations,
     conversationState.state.loaded,
@@ -666,9 +655,7 @@ function App(): React.JSX.Element {
       (activeEntry.newConversation && activeEntry.messages.length > 0)
     ) {
       writeActiveConversationId(activeEntry.localId)
-      return
     }
-    if (!restoredActiveConversation.current || restoringActiveConversation.current) return
   }, [
     activeConversation?.conversationId,
     activeConversation?.threadId,

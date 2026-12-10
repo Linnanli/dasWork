@@ -253,7 +253,7 @@ const runtimeState = vi.hoisted<{
   prepareNewConversation: vi.fn(),
   activateConversation: vi.fn(),
   openConversation: vi.fn(),
-  restoreActiveConversation: vi.fn(async () => false),
+  restoreActiveConversation: vi.fn(async () => ({ status: 'inactive' })),
   restoreSingleActiveConversation: vi.fn(async () => false),
   setActiveDraft: vi.fn(),
   setActiveDraftAttachments: vi.fn(),
@@ -398,6 +398,8 @@ function resetThreadMessageState(): void {
   runtimeState.startNewConversationWithDraft.mockReset()
   runtimeState.prepareNewConversation.mockReset()
   runtimeState.activateConversation.mockReset()
+  runtimeState.restoreActiveConversation.mockReset()
+  runtimeState.restoreActiveConversation.mockResolvedValue({ status: 'inactive' })
   runtimeState.openConversation.mockReset()
   runtimeState.openConversation.mockResolvedValue(undefined)
   runtimeState.activeConversation = undefined
@@ -2550,6 +2552,33 @@ describe('App composer', () => {
 
     await renderConversation(closedConversationId)
     expect(workspaceToggle()?.getAttribute('aria-label')).toBe('打开工作区')
+  })
+
+  it('opens the history of a turn that settled during reload before the sidebar lists it', async () => {
+    const storageKey = 'daswork.active-conversation.v1'
+    const localId = 'local-terminal-before-reload'
+    const threadId = 'native-terminal-after-reload'
+    window.sessionStorage.setItem(storageKey, localId)
+    vi.mocked(window.desktopApp.conversations.getConversationList).mockResolvedValueOnce({
+      conversations: [],
+      archivedConversationIds: [],
+      loaded: true
+    })
+    runtimeState.restoreActiveConversation.mockResolvedValueOnce({
+      status: 'inactive',
+      history: { threadId, originConversationId: localId }
+    })
+
+    try {
+      await renderApp()
+      expect(runtimeState.restoreActiveConversation).toHaveBeenCalledWith(localId)
+      expect(runtimeState.openConversation).toHaveBeenCalledExactlyOnceWith(
+        { conversationId: threadId },
+        localId
+      )
+    } finally {
+      window.sessionStorage.removeItem(storageKey)
+    }
   })
 
   it('keeps the expanded file tree mounted when the current conversation binds to Codex', async () => {
