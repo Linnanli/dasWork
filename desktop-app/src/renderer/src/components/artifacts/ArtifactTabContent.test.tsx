@@ -9,6 +9,7 @@ import type { GitConversationTarget } from '../../../../shared/localGitApi'
 import { ArtifactConversationBridgeProvider } from './ArtifactConversationBridge'
 import { ArtifactTabContent } from './ArtifactTabContent'
 import type { ArtifactTabDescriptor } from './artifactTabDescriptor'
+import type { ArtifactRuntime } from './useArtifactSource'
 
 vi.mock('./presentation/PresentationRendererAdapter', () => ({
   parsePresentationInWorker: vi.fn(async () => ({
@@ -124,6 +125,10 @@ describe('ArtifactTabContent source lifecycle', () => {
     target?: GitConversationTarget
   }): React.JSX.Element {
     const [focusCount, setFocusCount] = useState(0)
+    const [runtime, setRuntime] = useState<ArtifactRuntime>({
+      artifactSourceId: sourceId,
+      artifactSourceKey: 'workspace:["workspace","deck.pptx","conversation","thread"]'
+    })
     return (
       <ArtifactConversationBridgeProvider>
         <div
@@ -140,11 +145,11 @@ describe('ArtifactTabContent source lifecycle', () => {
             }}
             workspaceId="workspace"
             target={target}
-            runtime={{
-              artifactSourceId: sourceId,
-              artifactSourceKey: 'workspace:["workspace","deck.pptx","conversation","thread"]'
+            runtime={runtime}
+            onRuntimeChange={(registration) => {
+              runtimeChanged(registration)
+              setRuntime(registration)
             }}
-            onRuntimeChange={(runtime) => runtimeChanged(runtime)}
           />
         </div>
       </ArtifactConversationBridgeProvider>
@@ -238,6 +243,7 @@ describe('ArtifactTabContent source lifecycle', () => {
       artifactSourceId: 'replacement-source',
       artifactSourceKey: 'workspace:["workspace","replacement.pptx","conversation","thread"]'
     })
+    expect(metadata).toHaveBeenCalledTimes(2)
     expect(readBinary).toHaveBeenLastCalledWith({ version: 1, sourceId: 'replacement-source' })
     expect(
       container.querySelector('[data-artifact-source-id]')?.getAttribute('data-artifact-source-id')
