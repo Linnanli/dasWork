@@ -163,7 +163,7 @@ jobs:
             artifact: desktop-macos-x64
             pattern: desktop-app/dist/*.dmg
           - name: macOS arm64 DMG
-            os: macos-14
+            os: macos-15
             command: build:mac
             arch: arm64
             smoke-kind: dmg
