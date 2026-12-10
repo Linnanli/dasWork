@@ -31,15 +31,10 @@ import { appEnv } from '@/utils/env';
 import { appendRouteQuery, backendRoutesToMenu, flattenBackendRoutes, routeIcon } from '@/utils/menu';
 import { isHttp } from '@/utils/ruoyi';
 
-function resolveMenuPath(item: RuntimeMenuItem) {
-  if (!item.path) return '';
-  return appendRouteQuery(item.path, item.backendRoute?.query);
-}
-
 function menuNode(item: RuntimeMenuItem) {
   return (
     <span className="layout-menu-node">
-      {item.icon && <span className="layout-menu-node-icon">{item.icon}</span>}
+      {item.icon && <span className="layout-menu-node-icon" aria-hidden="true">{item.icon}</span>}
       <span className="layout-menu-node-title">{item.name}</span>
     </span>
   );
@@ -337,11 +332,17 @@ export default function BasicLayout({ adapter }: { adapter?: BasicLayoutAdapter 
   );
   const menuHeaderRender = !layoutSettings.sidebarLogo || layoutSettings.navType === 'mix' ? false : renderLayoutBrand;
   const headerTitleRender = layoutSettings.sidebarLogo ? renderLayoutBrand : false;
-  const currentTitle = useMemo(() => {
-    if (adapter) return adapter.resolveRouteMeta(location.pathname, location.search)?.title;
-    const route = flattenBackendRoutes(backendRoutes).find(item => item.fullPath === location.pathname);
-    return route?.meta?.title;
-  }, [adapter, backendRoutes, location.pathname, location.search]);
+  const routesByPath = useMemo(() => new Map(flattenBackendRoutes(backendRoutes).map(route => [route.fullPath, route])), [backendRoutes]);
+  const currentTitle = adapter
+    ? adapter.resolveRouteMeta(location.pathname, location.search)?.title
+    : routesByPath.get(location.pathname)?.meta?.title;
+  const navigateMenu: MenuProps['onClick'] = ({ key }) => {
+    if (isHttp(key)) {
+      window.open(key, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    history.push(appendRouteQuery(key, routesByPath.get(key)?.query));
+  };
 
   useEffect(() => {
     document.title = layoutSettings.dynamicTitle && currentTitle ? `${currentTitle} - ${appTitle}` : appTitle;
@@ -478,31 +479,15 @@ export default function BasicLayout({ adapter }: { adapter?: BasicLayoutAdapter 
         contentStyle={proLayoutContentStyle}
         navTheme="light"
         theme={effectiveNavDark ? 'dark' : 'light'}
-        menuProps={{ theme: effectiveNavDark ? 'dark' : 'light' }}
+        menuProps={{ theme: effectiveNavDark ? 'dark' : 'light', onClick: navigateMenu }}
         fixedHeader={layoutSettings.fixedHeader}
         menuHeaderRender={menuHeaderRender}
         headerTitleRender={headerTitleRender}
         location={{ pathname: adapter?.activeMenuPath?.(location.pathname) ?? location.pathname }}
         route={{ path: '/', routes: adapter ? menuData : [{ path: '/index', name: '首页', icon: routeIcon('dashboard') }, ...menuData] }}
         onMenuHeaderClick={adapter ? event => { event.preventDefault(); history.push(adapter.home.fullPath); } : undefined}
-        menuItemRender={(item, _dom) => (
-          <button
-            type="button"
-            className="layout-menu-link"
-            onClick={() => {
-              const targetPath = resolveMenuPath(item as RuntimeMenuItem);
-              if (!targetPath) return;
-              if (isHttp(targetPath)) {
-                window.open(targetPath, '_blank', 'noopener,noreferrer');
-                return;
-              }
-              history.push(targetPath);
-            }}
-          >
-            {menuNode(item as RuntimeMenuItem)}
-          </button>
-        )}
-        subMenuItemRender={(item, _dom) => menuNode(item as RuntimeMenuItem)}
+        menuItemRender={(item) => <span className="layout-menu-link">{menuNode(item as RuntimeMenuItem)}</span>}
+        subMenuItemRender={(item) => menuNode(item as RuntimeMenuItem)}
         avatarProps={{
           src: adapter ? adapter.identity.avatarUrl || defaultAvatar : userInfo?.user.avatarUrl || defaultAvatar,
           title: adapter ? adapter.identity.title : userInfo?.user.nickName || userInfo?.user.userName,

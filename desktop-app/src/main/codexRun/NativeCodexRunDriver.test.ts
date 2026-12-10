@@ -1,6 +1,10 @@
-import { routeNativeServerRequest } from './NativeServerRequestRouter'
+import {
+  registerNativeServerRequestHandlers,
+  routeNativeServerRequest
+} from './NativeServerRequestRouter'
 import { access } from 'node:fs/promises'
 
+import { AppServerClient } from '@daswork/codex-app-server-client'
 import type { UIMessage } from 'ai'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -106,6 +110,42 @@ function deferred<T>(): {
 }
 
 describe('NativeCodexRunDriver server-request routing', () => {
+  it('dispatches an immediate user-input request after observing its turn', async () => {
+    const sendMessage = vi.fn(async () => undefined)
+    const client = new AppServerClient({
+      connect: async () => undefined,
+      disconnect: async () => undefined,
+      sendMessage,
+      sendNotification: async () => undefined,
+      on: () => () => undefined
+    })
+    const completeObservation = deferred<void>()
+    let recordedTurnId: string | undefined
+    client.onNotification('turn/started', async () => {
+      await completeObservation.promise
+      recordedTurnId = 'turn-1'
+    })
+    registerNativeServerRequestHandlers(client, async (request) => {
+      if ((request.params as { turnId?: string }).turnId !== recordedTurnId) {
+        throw new Error('Turn has not been observed')
+      }
+      return { answers: {} }
+    })
+    const start = client.dispatchMessage({
+      method: 'turn/started',
+      params: { threadId: 'thread-1', turn: { id: 'turn-1', status: 'inProgress' } }
+    })
+    const input = client.dispatchMessage({
+      id: 42,
+      method: 'item/tool/requestUserInput',
+      params: { threadId: 'thread-1', turnId: 'turn-1', itemId: 'item-1', questions: [] }
+    })
+    completeObservation.resolve()
+    await Promise.all([start, input])
+
+    expect(sendMessage).toHaveBeenCalledExactlyOnceWith({ id: 42, result: { answers: {} } })
+  })
+
   it('returns an empty turn-scoped permission grant when no approval handler is available', async () => {
     await expect(
       router().routeServerRequest(request('item/permissions/requestApproval'), {})

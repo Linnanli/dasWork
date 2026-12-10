@@ -23,7 +23,7 @@ test('初始化必填企业名称，根部门和管理员同时创建，根部�
   expect((await admin.get('/enterprise/profile')).departmentId).toBe(departments[0].id);
 
   await loginPage(page, 'test.admin');
-  await page.getByRole('button', { name: '部门管理', exact: true }).click();
+  await page.getByRole('menuitem', { name: '部门管理', exact: true }).click();
   const root = page.getByRole('row').filter({ hasText: '页面初始化企业' });
   await expect(root).toBeVisible();
   await expect(root.getByRole('button', { name: '删除', exact: true })).toHaveCount(0);

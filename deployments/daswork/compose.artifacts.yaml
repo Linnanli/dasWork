@@ -3,8 +3,8 @@ services:
   backend:
     build: !override
       context: ${DASWORK_SOURCE_ROOT:-../..}/management
-      dockerfile: ../deployments/daswork/images/backend.Dockerfile
+      dockerfile: images/backend.Dockerfile
   frontend:
     build: !override
       context: ${DASWORK_SOURCE_ROOT:-../..}/management
-      dockerfile: ../deployments/daswork/images/frontend.Dockerfile
+      dockerfile: images/frontend.Dockerfile

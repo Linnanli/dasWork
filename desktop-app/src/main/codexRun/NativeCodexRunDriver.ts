@@ -363,8 +363,8 @@ export class NativeCodexRunDriver {
         registerNativeServerRequestHandlers(client, async (request, batches) => {
           pendingRequests++
           try {
-            current()
             await observations
+            current()
             const scope = request.params as { threadId?: unknown; turnId?: unknown }
             if (
               context &&

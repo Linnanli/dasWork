@@ -57,9 +57,8 @@ export function registerNativeServerRequestHandlers(
         method,
         async (params, request) =>
           route({ method, id: request.id, params } as ServerRequest, fileChangeBatches),
-        method === 'item/fileChange/requestApproval'
-          ? { waitForQueuedNotifications: true }
-          : undefined
+        // Turn ownership and file-change data are established by earlier notifications.
+        { waitForQueuedNotifications: true }
       )
     )
   }

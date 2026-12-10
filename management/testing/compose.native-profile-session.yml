@@ -14,13 +14,13 @@ services:
     image: !reset null
     build:
       context: ..
-      dockerfile: ../deployments/daswork/images/backend.Dockerfile
+      dockerfile: images/backend.Dockerfile
   frontend:
     labels: *test-labels
     image: !reset null
     build:
       context: ..
-      dockerfile: ../deployments/daswork/images/frontend.Dockerfile
+      dockerfile: images/frontend.Dockerfile
   litellm:
     environment:
       DASWORK_NATIVE_PROFILE_SCENARIO: ${MANAGEMENT_NATIVE_PROFILE_SCENARIO:-NORMAL}

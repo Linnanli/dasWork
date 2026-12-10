@@ -17,7 +17,7 @@ export async function recover(deployment: Deployment, account: string, reason: s
   const jar = fileURLToPath(new URL('../../../backend/ruoyi-admin/target/ruoyi-admin.jar', import.meta.url));
   const args = ['docker', 'run', '--rm', '--interactive', '--tty', '--log-driver', 'none', '--user', '0:0', '--name', name,
     '--label', 'com.daswork.test-run=' + process.env.MANAGEMENT_TEST_RUN_ID, '--label', 'com.daswork.test-client=true',
-    '--label', 'com.docker.compose.project=' + deployment.project, '--network', deployment.project + '_default',
+    '--label', 'com.docker.compose.project=' + deployment.project, '--network', deployment.project + '_enterprise-data',
     '--read-only', '--memory', '768m', '--tmpfs', '/tmp:rw,noexec,nosuid,size=64m', '--tmpfs', '/app/logs:rw,noexec,nosuid,size=32m',
     '--mount', 'type=bind,src=' + jar + ',dst=/app/final.jar,readonly', '--entrypoint', 'java'];
   for (const key of Object.keys(cliEnv)) args.push('--env', key);

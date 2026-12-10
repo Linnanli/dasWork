@@ -41,6 +41,9 @@ test('真实宿主启动器加载独立命令密钥，连接隔离 PG/Redis 并�
     ports: ['127.0.0.1::6379']
   delivery-redis:
     ports: ['127.0.0.1::6379']
+networks:
+  enterprise-data:
+    internal: false
 `,
       { mode: 0o600 }
     );
@@ -122,19 +125,19 @@ test('真实宿主启动器加载独立命令密钥，连接隔离 PG/Redis 并�
     const input = {
       commandId,
       reason: '宿主接线验收',
-      name: '宿主 Provider',
-      protocolProfileId: 'OPENAI_CHAT_COMPLETIONS_V1',
-      endpoint: 'https://api.provider.test/v1'
+      name: '宿主部门',
+      code: 'HOST_ACCEPTANCE'
     };
-    const provider = await api('POST', '/ai/providers', input);
-    expect(await api('POST', '/ai/providers', input)).toEqual(provider);
-    expect((await api('GET', '/commands/' + commandId)).result).toEqual(provider);
+    const department = await api('POST', '/departments', input);
+    expect(await api('POST', '/departments', input)).toEqual(department);
+    expect((await api('GET', '/commands/' + commandId)).result).toEqual(department);
+    expect(await deployment.sql("select count(*) from sys_dept where dept_code='HOST_ACCEPTANCE'")).toBe('1');
     const stamp = await deployment.sql(
       `select command_hash_key_id from enterprise_command where command_id='${commandId}'`
     );
     expect(stamp).toBe(deployment.env.TEST_COMMAND_KEY_ID);
     expect((await api('GET', '/ai/capabilities')).readiness.credentialReady).toBe(false);
-    await api('GET', `/ai/providers/${provider.id}/credential-versions`, undefined, 200, 404);
+    await api('POST', '/ai/providers', {}, 404, 404);
     const log = await readFile(logFile, 'utf8');
     expect(
       [

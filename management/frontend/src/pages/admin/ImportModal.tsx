@@ -34,6 +34,7 @@ export default function ImportModal({ open, onClose, onSuccess, onDelivery, depa
   const committing = preview?.state === 'COMMITTING';
   const previewExpired = !committing && !!preview?.expiresAt && now >= Date.parse(preview.expiresAt);
   const deliveryItems = result?.items ?? preview?.progress?.items;
+  const resultCounts = result?.counts;
   const downloadTemplate = async () => { try { saveBlob(await importTemplate(kind), kind === 'PEOPLE' ? 'people-template.xlsx' : 'departments-template.xlsx'); } catch (failure) { setError(errorText(failure)); } };
   const validate = async () => {
     if (!file || !mode) { setError('请选择文件及新增或更新模式'); return; }
@@ -90,9 +91,12 @@ export default function ImportModal({ open, onClose, onSuccess, onDelivery, depa
       {!result && <Form form={form} layout="vertical" style={{ marginTop: 12 }}><Form.Item name="reason" label="导入原因" rules={[{ required: true, whitespace: true, max: 500 }]}><Input.TextArea maxLength={500} rows={2} disabled={command.busy || !!command.pending} /></Form.Item><Alert type="info" title="按文件顺序逐行保存，成功行会保留。部门文件请将上级放在下级之前。" style={{ marginBottom: 12 }} /><Button type="primary" loading={command.busy} disabled={!!command.pending || command.conflict || previewExpired} onClick={() => void submit().catch(() => undefined)}>{committing ? '继续导入此批次' : '逐行导入此文件'}</Button></Form>}
       {command.conflict && <Alert type="warning" title="请核对操作结果或重新上传失败行；已保存的行会保留" />}
     </>}
-    {result && <>
-      <Alert type={result.counts.errors || result.counts.failedRestored || result.counts.reviewRequired ? 'warning' : result.counts.pending ? 'info' : 'success'}
-        title={`成功 ${result.counts.added + result.counts.updated}，校验失败 ${result.counts.errors}，同步中 ${result.counts.pending ?? 0}，失败已恢复 ${result.counts.failedRestored ?? 0}，待核对 ${result.counts.reviewRequired ?? 0}`} />
+    {resultCounts && <>
+      <Alert
+        type={resultCounts.errors || resultCounts.reviewRequired ? 'warning' : resultCounts.pending ? 'info' : 'success'}
+        title={`${resultCounts.pending ? '导入正在同步' : resultCounts.reviewRequired ? '导入结果待核对' : '导入完成'}：成功 ${resultCounts.added + resultCounts.updated}，失败 ${resultCounts.errors}；新增 ${resultCounts.added}，更新 ${resultCounts.updated}，调岗 ${resultCounts.moved}`}
+        description={!!(resultCounts.pending || resultCounts.failedRestored || resultCounts.reviewRequired) && `网关同步中 ${resultCounts.pending ?? 0}，失败已恢复 ${resultCounts.failedRestored ?? 0}，待核对 ${resultCounts.reviewRequired ?? 0}`}
+      />
       <Button onClick={() => { changeInput(); setFile(undefined); setMode(undefined); form.resetFields(); }}>开始另一批导入</Button>
     </>}
     {deliveryItems && deliveryItems.length > 0 && <Table rowKey="id" size="small" dataSource={deliveryItems} pagination={{ pageSize: 20 }} columns={[{ title: '账号/部门代码', render: (_, row) => row.login || row.code || row.id }, { title: '凭据交付', render: (_, row) => row.deliveryId && row.expiresAt ? <Button onClick={() => { onClose(); onDelivery({ deliveryId: row.deliveryId!, expiresAt: row.expiresAt! }); }}>单独领取一次</Button> : '无需交付' }]} />}
