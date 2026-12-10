@@ -59,9 +59,9 @@ function extractDeb(artifactPath, temporaryRoot) {
 }
 
 function extractSnap(artifactPath, temporaryRoot) {
-  const extractDirectory = join(temporaryRoot, 'snap-root')
-  run('unsquashfs', ['-force', '-dest', extractDirectory, artifactPath])
-  const root = join(extractDirectory, 'app')
+  const root = join(temporaryRoot, 'snap-root')
+  run('unsquashfs', ['-force', '-dest', root, artifactPath])
+  // The release's x64 Snap template places the application at the archive root.
   return {
     root,
     executable: join(root, 'daswork'),

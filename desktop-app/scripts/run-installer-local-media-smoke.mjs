@@ -26,19 +26,11 @@ try {
     throw new Error(`Installed application executable not found: ${installed.executable}`)
   }
 
-  run('npm', ['run', 'verify:pdf-worker-bundle'])
-  run('npm', ['run', 'verify:review-diff-worker-bundle'])
-  run(
-    'npm',
-    [
-      'exec',
-      '--offline',
-      '--',
-      'playwright',
-      'test',
-      'tests/e2e/packaged-local-media-smoke.e2e.ts',
-      '--reporter=line'
-    ],
+  runNode('scripts/verify-pdf-worker-bundle.mjs')
+  runNode('scripts/verify-review-diff-worker-bundle.mjs')
+  runNode(
+    'node_modules/@playwright/test/cli.js',
+    ['test', 'tests/e2e/packaged-local-media-smoke.e2e.ts', '--reporter=line'],
     { DASWORK_PACKAGED_APP_EXECUTABLE: installed.executable }
   )
 } finally {
@@ -58,7 +50,7 @@ function parseOptions(args) {
   return options
 }
 
-function run(command, args, extraEnv = {}, cwd = appRoot) {
+function runNode(script, args = [], extraEnv = {}) {
   const pinnedCodexPath = join(appRoot, 'node_modules', '.bin')
   const env = {
     ...process.env,
@@ -66,9 +58,13 @@ function run(command, args, extraEnv = {}, cwd = appRoot) {
     PATH: `${pinnedCodexPath}${delimiter}${process.env.PATH ?? ''}`
   }
   delete env.CODEX_APP_SERVER_BIN
-  const executable = process.platform === 'win32' && command === 'npm' ? 'npm.cmd' : command
-  const result = spawnSync(executable, args, { cwd, env, stdio: 'inherit' })
+  const result = spawnSync(process.execPath, [script, ...args], {
+    cwd: appRoot,
+    env,
+    stdio: 'inherit'
+  })
+  if (result.error) throw result.error
   if (result.status !== 0) {
-    throw new Error(`${command} exited with status ${result.status ?? 1}`)
+    throw new Error(`${script} exited with ${result.signal ?? `status ${result.status}`}`)
   }
 }
