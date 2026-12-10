@@ -8,7 +8,7 @@ const appRoot = resolve(import.meta.dirname, '..')
 const feedRunner = resolve(import.meta.dirname, 'run-primary-runtime-feed-e2e.mjs')
 
 if (process.env.DASWORK_OFFICE_RUNTIME_SMOKE !== '1') {
-  throw new Error('Set DASWORK_OFFICE_RUNTIME_SMOKE=1 to run the OfficeCLI Runtime smoke.')
+  throw new Error('Set DASWORK_OFFICE_RUNTIME_SMOKE=1 to run the Office Runtime smoke.')
 }
 
 // Alias for the production-shaped Feed E2E. It must never accept an active

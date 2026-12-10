@@ -77,7 +77,8 @@ const primaryRuntimeE2eTimeoutMs = 600_000
 const primaryRuntimeReadinessTimeoutMs = 300_000
 
 type WorkspaceDependencies = {
-  officecli: string
+  python: string
+  pythonPackages: string
 }
 
 type RuntimeOfficeSkillSnapshot = {
@@ -117,7 +118,7 @@ type RuntimeActivationTrace = {
   manifestSequence?: number
 }
 
-const runtimeOfficeSkillSuffix = '/skills/daswork-primary-runtime/officecli/SKILL.md'
+const runtimeOfficeSkillSuffix = '/skills/daswork-primary-runtime/office-pptx/SKILL.md'
 
 if (libreOfficeReportDirectory) {
   test('AT-RT-LIBREOFFICE-SANDBOX converts DOCX, XLSX and PPTX using a real restricted macOS turn', async ({
@@ -216,6 +217,7 @@ if (libreOfficeReportDirectory) {
               return path
             }
             const node = verifiedPath('Runtime Node', true)
+            const fontConfig = verifiedPath('Office font configuration')
             const soffice = verifiedPath('- soffice')
             const pdfinfo = verifiedPath('- pdfinfo')
             const pdftoppm = verifiedPath('- pdftoppm')
@@ -253,7 +255,12 @@ if (libreOfficeReportDirectory) {
                   .join(' ') + ' || status=1'
             )
             return execCommandResponse('response-lo-convert', convert, {
-              cmd: ['status=0', ...commands, 'exit "$status"'].join('\n'),
+              cmd: [
+                `export FONTCONFIG_FILE=${shellQuote(fontConfig)}`,
+                'status=0',
+                ...commands,
+                'exit "$status"'
+              ].join('\n'),
               workdir: root,
               yield_time_ms: 30_000
             })
@@ -562,7 +569,7 @@ if (deployedRunId) {
   })
 }
 
-test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an R07 presentation through a normal command', async ({
+test('AT-E2E-01/OFFICE-RUNTIME installs a signed Feed Runtime and creates an R07 presentation through a normal command', async ({
   browserName
 }, testInfo) => {
   // The target-native calibration archive is intentionally large enough that
@@ -721,7 +728,7 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
       expect(runtimeCommandChunks.at(-1), 'The native Runtime command has exited.').not.toMatch(
         runningCommandSession
       )
-      expect(serializeDiagnosticData({ runtimeCommandOutput })).toContain('officecli:created:6')
+      expect(serializeDiagnosticData({ runtimeCommandOutput })).toContain('office:created:6')
       const convertedPdf = await readFile(join(workspace.root, 'runtime-dependencies.pdf'))
       expect(convertedPdf.subarray(0, 5).toString('ascii')).toBe('%PDF-')
 
@@ -733,9 +740,9 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
         : undefined
       expect(loaderOutput).toBeTruthy()
       const dependencies = parseWorkspaceDependencies(loaderOutput!)
-      expect(isAbsolute(dependencies.officecli)).toBe(true)
+      expect(isAbsolute(dependencies.python)).toBe(true)
       expect(loaderOutput).toContain('Use only the following verified Primary Runtime paths.')
-      expect(loaderOutput).toContain('OfficeCLI:')
+      expect(loaderOutput).toContain('Office workflow:')
       expect(loaderOutput).not.toContain('Primary Runtime root:')
 
       await expect
@@ -752,7 +759,6 @@ test('AT-E2E-01/OFFICECLI-RUNTIME installs a signed Feed Runtime and creates an 
         )
         .toBe(true)
       await verifyR07Presentation(join(workspace.root, workspace.outputFile))
-      await expectR07QaOutputs(workspace)
       evidenceRecorder.observe('artifact')
       const previewResult = await openR07PresentationPreviewAndReadArtifact(
         page,
@@ -1227,7 +1233,7 @@ async function expectRuntimeOfficeSkill(page: Page): Promise<RuntimeOfficeSkillC
           const skill = result.snapshot.skills.find(
             (candidate) =>
               candidate.enabled &&
-              candidate.name === 'officecli' &&
+              candidate.name === 'office-pptx' &&
               candidate.id.replaceAll('\\', '/').endsWith(skillSuffix)
           )
           if (!skill) return null
@@ -1246,13 +1252,13 @@ async function expectRuntimeOfficeSkill(page: Page): Promise<RuntimeOfficeSkillC
       { timeout: 120_000 }
     )
     .toMatchObject({
-      name: 'officecli',
+      name: 'office-pptx',
       scope: 'personal',
       sourceKind: 'personal',
       enabled: true,
       installed: true
     })
-  if (!runtimeSkill) throw new Error('Runtime-owned OfficeCLI skill was not listed.')
+  if (!runtimeSkill) throw new Error('Runtime-owned Office skill was not listed.')
 
   const contents = await page.evaluate(async (skill) => {
     return window.desktopApp.plugins.getSkillContents({
@@ -1262,7 +1268,7 @@ async function expectRuntimeOfficeSkill(page: Page): Promise<RuntimeOfficeSkillC
     })
   }, runtimeSkill)
   if (contents.status !== 'ready') {
-    throw new Error(`Runtime-owned OfficeCLI skill contents were unavailable: ${contents.status}`)
+    throw new Error(`Runtime-owned Office skill contents were unavailable: ${contents.status}`)
   }
   return runtimeOfficeSkillContractFromContents(runtimeSkill, contents)
 }
@@ -1350,365 +1356,31 @@ function runtimeOfficeCommandSource(
   skillContract: RuntimeOfficeSkillContract,
   loaderOutput: string
 ): string {
-  const facts = workspace.facts.map((fact) => fact.value)
-  const outputPath = join(workspace.root, workspace.outputFile)
-  const renderedSlides = join(workspace.root, workspace.renderedSlidesDirectory)
-  const layoutPath = join(workspace.root, workspace.layoutReceiptFile)
-  const validationPath = join(workspace.root, 'officecli-validation.json')
-  const imagePath = join(workspace.root, workspace.imageFile)
-  const office = dependencies.officecli
-  const commandArgs: string[][] = [
-    [office, 'create', outputPath],
+  const deckBuilder = join(appRoot, 'tests', 'fixtures', 'presentations', 'build-r07-deck.py')
+  const commandArgs = [
+    ...runtimeDocumentSmokeCommands(loaderOutput, workspace.root),
     [
-      office,
-      'add',
-      outputPath,
-      '/',
-      '--type',
-      'slide',
-      '--prop',
-      'title=封面｜AI Agent 安全市场',
-      '--prop',
-      'background=EAF2FF'
-    ],
-    [
-      office,
-      'add',
-      outputPath,
-      '/slide[1]',
-      '--type',
-      'shape',
-      '--prop',
-      'text=从市场机会到可审计的工具调用治理',
-      '--prop',
-      'x=1in',
-      '--prop',
-      'y=2in',
-      '--prop',
-      'width=8in',
-      '--prop',
-      'height=1in',
-      '--prop',
-      'font.ea=Noto Sans CJK SC',
-      '--prop',
-      'font.latin=Aptos',
-      '--prop',
-      'size=24pt',
-      '--prop',
-      'color=1F2937'
-    ],
-    [office, 'add', outputPath, '/', '--type', 'slide', '--prop', 'title=议程｜市场机会与风险'],
-    [
-      office,
-      'add',
-      outputPath,
-      '/slide[2]',
-      '--type',
-      'shape',
-      '--prop',
-      'text=市场规模、需求结构、风险优先级与下一步行动',
-      '--prop',
-      'x=1in',
-      '--prop',
-      'y=2in',
-      '--prop',
-      'width=8in',
-      '--prop',
-      'height=1in',
-      '--prop',
-      'font.ea=Noto Sans CJK SC',
-      '--prop',
-      'size=22pt'
-    ],
-    [
-      office,
-      'add',
-      outputPath,
-      '/slide[2]',
-      '--type',
-      'shape',
-      '--prop',
-      'text=01 市场规模\n2026 年市场规模\n18.4 亿元｜试点 37%',
-      '--prop',
-      'x=0.7in',
-      '--prop',
-      'y=3.1in',
-      '--prop',
-      'width=2.05in',
-      '--prop',
-      'height=2.05in',
-      '--prop',
-      'geometry=roundRect',
-      '--prop',
-      'fill=EAF2FF',
-      '--prop',
-      'line=4472C4:1.2:solid',
-      '--prop',
-      'font.ea=Noto Sans CJK SC',
-      '--prop',
-      'size=16pt',
-      '--prop',
-      'color=1F2937'
-    ],
-    [
-      office,
-      'add',
-      outputPath,
-      '/slide[2]',
-      '--type',
-      'shape',
-      '--prop',
-      'text=02 需求结构\n身份与权限治理\n占需求的 46%',
-      '--prop',
-      'x=2.95in',
-      '--prop',
-      'y=3.1in',
-      '--prop',
-      'width=2.05in',
-      '--prop',
-      'height=2.05in',
-      '--prop',
-      'geometry=roundRect',
-      '--prop',
-      'fill=EEF8F2',
-      '--prop',
-      'line=2F855A:1.2:solid',
-      '--prop',
-      'font.ea=Noto Sans CJK SC',
-      '--prop',
-      'size=16pt',
-      '--prop',
-      'color=1F2937'
-    ],
-    [
-      office,
-      'add',
-      outputPath,
-      '/slide[2]',
-      '--type',
-      'shape',
-      '--prop',
-      'text=03 风险优先级\n提示注入\n工具权限滥用',
-      '--prop',
-      'x=5.2in',
-      '--prop',
-      'y=3.1in',
-      '--prop',
-      'width=2.05in',
-      '--prop',
-      'height=2.05in',
-      '--prop',
-      'geometry=roundRect',
-      '--prop',
-      'fill=FFF4E6',
-      '--prop',
-      'line=DD6B20:1.2:solid',
-      '--prop',
-      'font.ea=Noto Sans CJK SC',
-      '--prop',
-      'size=16pt',
-      '--prop',
-      'color=1F2937'
-    ],
-    [
-      office,
-      'add',
-      outputPath,
-      '/slide[2]',
-      '--type',
-      'shape',
-      '--prop',
-      'text=04 下一步行动\n第一优先行动\n建立工具调用审计',
-      '--prop',
-      'x=7.45in',
-      '--prop',
-      'y=3.1in',
-      '--prop',
-      'width=2.05in',
-      '--prop',
-      'height=2.05in',
-      '--prop',
-      'geometry=roundRect',
-      '--prop',
-      'fill=F3E8FF',
-      '--prop',
-      'line=7E22CE:1.2:solid',
-      '--prop',
-      'font.ea=Noto Sans CJK SC',
-      '--prop',
-      'size=16pt',
-      '--prop',
-      'color=1F2937'
-    ],
-    [office, 'add', outputPath, '/', '--type', 'slide', '--prop', 'title=摘要｜核心结论'],
-    [
-      office,
-      'add',
-      outputPath,
-      '/slide[3]',
-      '--type',
-      'shape',
-      '--prop',
-      `text=${facts.join('\n')}`,
-      '--prop',
-      'x=0.9in',
-      '--prop',
-      'y=1.6in',
-      '--prop',
-      'width=8.5in',
-      '--prop',
-      'height=4in',
-      '--prop',
-      'font.ea=Noto Sans CJK SC',
-      '--prop',
-      'size=20pt'
-    ],
-    [office, 'add', outputPath, '/', '--type', 'slide', '--prop', 'title=数据表｜细分需求对比'],
-    [
-      office,
-      'add',
-      outputPath,
-      '/slide[4]',
-      '--type',
-      'table',
-      '--prop',
-      'x=0.7in',
-      '--prop',
-      'y=1.5in',
-      '--prop',
-      'width=8.6in',
-      '--prop',
-      'height=3.2in',
-      '--prop',
-      'data=细分需求,需求占比,建议控制;身份与权限治理,46%,最小权限与强制审批;提示注入防护,高优先级,输入隔离与策略检测;工具调用审计,第一优先行动,记录参数、结果与责任主体',
-      '--prop',
-      'firstRow=true',
-      '--prop',
-      'headerFill=4472C4',
-      '--prop',
-      'bodyFill=F4F6FA',
-      '--prop',
-      'border.all=1pt solid 666666'
-    ],
-    [office, 'add', outputPath, '/', '--type', 'slide', '--prop', 'title=数据图｜市场规模与渗透率'],
-    [
-      office,
-      'add',
-      outputPath,
-      '/slide[5]',
-      '--type',
-      'chart',
-      '--prop',
-      'chartType=column',
-      '--prop',
-      'x=1in',
-      '--prop',
-      'y=1.5in',
-      '--prop',
-      'width=8in',
-      '--prop',
-      'height=4in',
-      '--prop',
-      'title=市场指标',
-      '--prop',
-      'categories=市场规模（亿元）,企业试点渗透率（%）',
-      '--prop',
-      'data=市场指标:18.4,37',
-      '--prop',
-      'dataLabels=value',
-      '--prop',
-      'colors=4472C4'
-    ],
-    [office, 'add', outputPath, '/', '--type', 'slide', '--prop', 'title=图片｜安全控制图示'],
-    [
-      office,
-      'add',
-      outputPath,
-      '/slide[6]',
-      '--type',
-      'picture',
-      '--prop',
-      `src=${imagePath}`,
-      '--prop',
-      'x=0.7in',
-      '--prop',
-      'y=1.3in',
-      '--prop',
-      'width=3.2in',
-      '--prop',
-      'height=1.8in',
-      '--prop',
-      `alt=${workspace.requiredImageAltText}`
-    ],
-    [
-      office,
-      'add',
-      outputPath,
-      '/slide[6]',
-      '--type',
-      'shape',
-      '--prop',
-      `text=${facts[3]}\n${facts[4]}`,
-      '--prop',
-      'x=4.2in',
-      '--prop',
-      'y=1.5in',
-      '--prop',
-      'width=5in',
-      '--prop',
-      'height=2.5in',
-      '--prop',
-      'font.ea=Noto Sans CJK SC',
-      '--prop',
-      'size=20pt'
+      dependencies.python,
+      '-I',
+      '-B',
+      deckBuilder,
+      dependencies.pythonPackages,
+      join(workspace.root, workspace.outputFile),
+      join(workspace.root, workspace.imageFile),
+      ...workspace.facts.map((fact) => fact.value)
     ]
   ]
-  commandArgs.push(
-    [office, 'save', outputPath],
-    ...runtimeDocumentSmokeCommands(loaderOutput, workspace.root)
-  )
-  const svgCommands = Array.from({ length: 6 }, (_, index) => ({
-    args: [
-      office,
-      'view',
-      outputPath,
-      'svg',
-      '--start',
-      String(index + 1),
-      '--end',
-      String(index + 1)
-    ],
-    output: join(renderedSlides, `slide-${String(index + 1).padStart(2, '0')}.svg`)
-  }))
   if (process.platform === 'win32') {
     return [
       `Set-Location -LiteralPath ${powerShellQuote(workspace.root)}`,
-      `$env:OFFICECLI_SKIP_UPDATE = '1'`,
-      `$env:OFFICECLI_NO_AUTO_RESIDENT = '1'`,
-      `if (-not (Test-Path -LiteralPath ${powerShellQuote(skillContract.localPath)})) { throw 'Verified Runtime-owned OfficeCLI skill is unavailable.' }`,
-      `New-Item -ItemType Directory -Force -Path ${powerShellQuote(renderedSlides)} | Out-Null`,
-      ...commandArgs.map((args) => powerShellCommand(args)),
-      `${powerShellInvocation([office, 'validate', outputPath, '--json'])} | Set-Content -LiteralPath ${powerShellQuote(validationPath)} -Encoding utf8; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }`,
-      ...svgCommands.map(
-        ({ args, output }) =>
-          `${powerShellInvocation(args)} | Set-Content -LiteralPath ${powerShellQuote(output)} -Encoding utf8; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }`
-      ),
-      `Set-Content -LiteralPath ${powerShellQuote(layoutPath)} -Value ${powerShellQuote(JSON.stringify({ summary: { slide_count: 6 }, renderer: 'officecli-svg' }))} -Encoding utf8`,
-      `Write-Output 'officecli:created:6'`
+      `if (-not (Test-Path -LiteralPath ${powerShellQuote(skillContract.localPath)})) { throw 'Verified Runtime-owned Office Skill is unavailable.' }`,
+      ...commandArgs.map((args) => powerShellCommand(args))
     ].join('; ')
   }
   return [
     `cd ${shellQuote(workspace.root)}`,
-    `export OFFICECLI_SKIP_UPDATE=1 OFFICECLI_NO_AUTO_RESIDENT=1`,
     `test -f ${shellQuote(skillContract.localPath)}`,
-    `mkdir -p ${shellQuote(renderedSlides)}`,
-    ...commandArgs.map((args) => args.map(shellQuote).join(' ')),
-    `${[office, 'validate', outputPath, '--json'].map(shellQuote).join(' ')} > ${shellQuote(validationPath)}`,
-    ...svgCommands.map(
-      ({ args, output }) => `${args.map(shellQuote).join(' ')} > ${shellQuote(output)}`
-    ),
-    `printf '%s' ${shellQuote(JSON.stringify({ summary: { slide_count: 6 }, renderer: 'officecli-svg' }))} > ${shellQuote(layoutPath)}`,
-    `printf '%s' ${shellQuote('officecli:created:6')}`
+    ...commandArgs.map((args) => args.map(shellQuote).join(' '))
   ].join(' && ')
 }
 
@@ -1743,7 +1415,7 @@ function runtimeDocumentSmokeCommands(loaderOutput: string, root: string): strin
         'sys.path.insert(0, sys.argv[1])',
         'from PIL import Image',
         'from lxml import etree',
-        'import pptx, xlsxwriter, typing_extensions',
+        'import docx, openpyxl, pandas, pptx, xlsxwriter, typing_extensions',
         "Image.new('RGB', (1, 1))",
         "etree.fromstring(b'<runtime/>')",
         'with xlsxwriter.Workbook(sys.argv[2]) as workbook:',
@@ -1790,7 +1462,7 @@ function runtimeOfficeSkillContractFromContents(
   }
 ): RuntimeOfficeSkillContract {
   if (!result.localPath) {
-    throw new Error('Runtime-owned OfficeCLI skill contents did not include a localPath.')
+    throw new Error('Runtime-owned Office skill contents did not include a localPath.')
   }
   const normalizedLocalPath = result.localPath.replaceAll('\\', '/')
   if (
@@ -1798,16 +1470,14 @@ function runtimeOfficeSkillContractFromContents(
     !normalizedLocalPath.endsWith(runtimeOfficeSkillSuffix)
   ) {
     throw new Error(
-      `Runtime OfficeCLI skill contents were not loaded from the exact Runtime-owned SKILL.md: ${normalizedLocalPath}`
+      `Runtime Office skill contents were not loaded from the exact Runtime-owned SKILL.md: ${normalizedLocalPath}`
     )
   }
   if (!/\bload_workspace_dependencies\b/u.test(result.contents)) {
-    throw new Error(
-      'Runtime OfficeCLI skill instructions do not require load_workspace_dependencies.'
-    )
+    throw new Error('Runtime Office skill instructions do not require load_workspace_dependencies.')
   }
-  if (!/\bofficecli\b/iu.test(result.contents) || !/\bpptx\b/iu.test(result.contents)) {
-    throw new Error('Runtime OfficeCLI skill instructions do not cover OfficeCLI PPTX usage.')
+  if (!/\bpython-pptx\b/u.test(result.contents)) {
+    throw new Error('Runtime Office Skill does not describe the PowerPoint library.')
   }
   const skillRoot = result.localPath.slice(0, -'/SKILL.md'.length)
   return {
@@ -1821,13 +1491,12 @@ function runtimeOfficeSkillContractFromContents(
 }
 
 function parseWorkspaceDependencies(value: string): WorkspaceDependencies {
-  const officecli = readInstructionPath(value, 'OfficeCLI', false)
-  if (!officecli) {
-    throw new Error(
-      'load_workspace_dependencies did not return the required verified OfficeCLI path.'
-    )
+  const python = readInstructionPath(value, 'Runtime Python', true)
+  const pythonPackages = /^Runtime Python packages:\r?\n- ([^\r\n]+)/mu.exec(value)?.[1]
+  if (!python || !isAbsolute(python) || !pythonPackages || !isAbsolute(pythonPackages)) {
+    throw new Error('load_workspace_dependencies did not return the verified Python paths.')
   }
-  return { officecli }
+  return { python, pythonPackages }
 }
 
 function readInstructionPath(
@@ -1839,46 +1508,6 @@ function readInstructionPath(
   if (!line) return undefined
   const path = line.slice(`${label}: `.length)
   return hasVersion ? path.replace(/ \([^\n]*\)$/u, '') : path
-}
-
-async function expectR07QaOutputs(workspace: R07PresentationWorkspace): Promise<void> {
-  const [layoutSource, validationSource, renderedSlides] = await Promise.all([
-    readFile(join(workspace.root, workspace.layoutReceiptFile), 'utf8'),
-    readFile(join(workspace.root, 'officecli-validation.json'), 'utf8'),
-    readdir(join(workspace.root, workspace.renderedSlidesDirectory))
-  ])
-  // Windows PowerShell can prefix UTF-8 files with a byte order mark.
-  const layout = JSON.parse(layoutSource.trimStart()) as { summary?: { slide_count?: number } }
-  const validation = JSON.parse(validationSource.trimStart()) as {
-    success?: boolean
-    warnings?: unknown[]
-    data?: { count?: number; errors?: unknown[] }
-  }
-  expect(validation.success).toBe(true)
-  expect(validation.warnings ?? []).toHaveLength(0)
-  expect(validation.data?.count).toBe(0)
-  expect(validation.data?.errors ?? []).toHaveLength(0)
-  expect(layout.summary?.slide_count).toBeGreaterThanOrEqual(6)
-  const slideFiles = renderedSlides
-    .filter((name) => /^slide-\d+\.svg$/u.test(name))
-    .sort((left, right) => left.localeCompare(right, 'en'))
-  expect(slideFiles).toEqual(
-    Array.from({ length: 6 }, (_, index) => `slide-${String(index + 1).padStart(2, '0')}.svg`)
-  )
-  await Promise.all(
-    slideFiles.map(async (file, index) => {
-      const svg = await readFile(
-        join(workspace.root, workspace.renderedSlidesDirectory, file),
-        'utf8'
-      )
-      const width = Number(/<svg\b[^>]*\bwidth="(\d+)"/u.exec(svg)?.[1])
-      const height = Number(/<svg\b[^>]*\bheight="(\d+)"/u.exec(svg)?.[1])
-      expect(width).toBeGreaterThanOrEqual(900)
-      expect(height).toBeGreaterThanOrEqual(500)
-      expect(svg).toContain(workspace.expectedPageTypes[index]?.titleToken)
-      expect(svg).toMatch(/<(?:rect|path|foreignObject|g)\b/u)
-    })
-  )
 }
 
 async function openR07PresentationPreviewAndReadArtifact(
@@ -1953,15 +1582,8 @@ async function openR07PresentationPreviewAndReadArtifact(
     String(binary.content.generation),
     { timeout: 120_000 }
   )
-  const htmlFrame = artifact.locator('iframe.presentation-html-frame')
-  await expect(htmlFrame).toBeVisible({ timeout: 120_000 })
-  const frame = htmlFrame.contentFrame()
-  await expect(frame.locator('body')).toHaveAttribute('data-preview-ready', 'true', {
-    timeout: 120_000
-  })
-  await expect(frame.locator('.sidebar > .thumb')).toHaveCount(6)
-  await expect(frame.locator('.main > .slide-container:visible')).toHaveCount(1)
-  await expect(artifact.locator('.presentation-stage-image')).toHaveCount(0)
+  await expect(artifact.locator('.presentation-pdf-page canvas')).toBeVisible({ timeout: 120_000 })
+  await expect(artifact.locator('[data-slot="presentation-panel"]')).toContainText('1 / 6')
   const trace = {
     sourceId,
     receiptId,

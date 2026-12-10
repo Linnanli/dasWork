@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 import JSZip from 'jszip'
-import { pythonPackageMetadataPath } from '../../../../primary-runtime/bundle-manifest.mjs'
+import {
+  officeFontConfigFile,
+  officeSkillNames,
+  officeWorkflowFile,
+  pythonPackageMetadataPath,
+  requiredPythonPackages
+} from '../../../../primary-runtime/bundle-manifest.mjs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -239,13 +245,16 @@ describe('PrimaryRuntimeService', () => {
     expect(result).not.toHaveProperty('nodePackages')
     expect(result.text).toContain('Use only the following verified Primary Runtime paths.')
     expect(result.text).toContain('Runtime Python packages:')
+    expect(result.text).toContain(
+      `Office workflow: ${join(root, 'python-packages', officeWorkflowFile)}`
+    )
     expect(result.text).toContain('Runtime fonts:')
     expect(result.text).not.toContain('Primary Runtime root:')
   })
 
-  it('refuses workspace dependency paths when the OfficeCLI binary is missing', async () => {
+  it('refuses workspace dependency paths when LibreOffice is missing', async () => {
     const root = await fixtureRuntime()
-    await rm(join(root, 'bin', 'officecli'), { force: true })
+    await rm(join(root, 'bin', 'soffice'), { force: true })
     const service = new PrimaryRuntimeService({
       locator: { locate: async () => ({ kind: 'development', path: root }) },
       diagnostics: new PrimaryRuntimeDiagnostics()
@@ -262,9 +271,9 @@ describe('PrimaryRuntimeService', () => {
     })
   })
 
-  it('refuses workspace dependency paths when the OfficeCLI skill is missing or altered', async () => {
+  it('refuses workspace dependency paths when an Office skill is missing or altered', async () => {
     const root = await fixtureRuntime()
-    await rm(join(root, 'skills', 'officecli', 'SKILL.md'), { force: true })
+    await rm(join(root, 'skills', 'office-pptx', 'SKILL.md'), { force: true })
     const service = new PrimaryRuntimeService({
       locator: { locate: async () => ({ kind: 'development', path: root }) },
       diagnostics: new PrimaryRuntimeDiagnostics()
@@ -277,7 +286,7 @@ describe('PrimaryRuntimeService', () => {
     })
 
     const alteredRoot = await fixtureRuntime()
-    await writeFile(join(alteredRoot, 'skills', 'officecli', 'SKILL.md'), '# altered\n')
+    await writeFile(join(alteredRoot, 'skills', 'office-pptx', 'SKILL.md'), '# altered\n')
     const alteredService = new PrimaryRuntimeService({
       locator: { locate: async () => ({ kind: 'development', path: alteredRoot }) },
       diagnostics: new PrimaryRuntimeDiagnostics()
@@ -1143,7 +1152,7 @@ async function fixtureRuntime(
   return root
 }
 
-const fixtureSkill = '# Runtime-owned OfficeCLI skill\n'
+const fixtureSkill = '# Runtime-owned Office Skill\n'
 const fixtureSource = 'runtime source lock\n'
 
 function manifest(overrides: Partial<PrimaryRuntimeManifest> = {}): PrimaryRuntimeManifest {
@@ -1156,25 +1165,23 @@ function manifest(overrides: Partial<PrimaryRuntimeManifest> = {}): PrimaryRunti
     python: {
       path: 'bin/python',
       version: '3.12.0',
-      packages: ['python-pptx', 'Pillow', 'XlsxWriter'].map((name) => ({
+      packages: requiredPythonPackages.map((name) => ({
         name,
         version: '1.0.0',
         path: 'python-packages'
       }))
     },
-    binaries: ['officecli', 'soffice', 'pdfinfo', 'pdftoppm'].map((name) => ({
+    binaries: ['soffice', 'pdfinfo', 'pdftoppm'].map((name) => ({
       name,
       path: `bin/${name}`,
       required: true
     })),
     fonts: [{ name: 'noto-sans-cjk-sc', path: 'fonts/NotoSansCJKsc-Regular.otf' }],
-    bundledSkills: [
-      {
-        path: 'skills/officecli/SKILL.md',
-        sha256: createHash('sha256').update(fixtureSkill).digest('hex'),
-        sizeBytes: Buffer.byteLength(fixtureSkill)
-      }
-    ],
+    bundledSkills: officeSkillNames.map((name) => ({
+      path: `skills/${name}/SKILL.md`,
+      sha256: createHash('sha256').update(fixtureSkill).digest('hex'),
+      sizeBytes: Buffer.byteLength(fixtureSkill)
+    })),
     sourceDigests: [
       {
         path: 'sources.json',
@@ -1203,7 +1210,9 @@ function fixtureRuntimeFiles(): Array<{ path: string; content: string; mode?: nu
       content: `Name: ${entry.name}\nVersion: ${entry.version}\n`
     })),
     { path: fixture.fonts[0].path, content: 'font-fixture\n' },
-    { path: fixture.bundledSkills[0].path, content: fixtureSkill },
+    { path: `fonts/${officeFontConfigFile}`, content: '<fontconfig/>\n' },
+    ...fixture.bundledSkills.map(({ path }) => ({ path, content: fixtureSkill })),
+    { path: `python-packages/${officeWorkflowFile}`, content: '# fixture\n' },
     { path: fixture.sourceDigests[0].path, content: fixtureSource }
   ]
 }

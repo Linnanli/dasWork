@@ -18,13 +18,11 @@ const platformValidation = readJson(
   files.platformValidation,
   "platform validation",
 );
-const sourceLock = readJson(files.sourceLock, "source lock");
 
 assertExistingBindings({
   files,
   provenance,
   platformValidation,
-  sourceLock,
   target,
 });
 
@@ -75,7 +73,6 @@ function assertExistingBindings({
   files,
   provenance,
   platformValidation,
-  sourceLock,
   target,
 }) {
   const failures = [
@@ -97,7 +94,6 @@ function assertExistingBindings({
     provenance.noticesSha256 !== sha256(files.notices) && "notices",
     provenance.componentSmokeSha256 !== sha256(files.componentSmoke) &&
       "component-smoke",
-    provenance.patchSha256 !== sourceLock.candidate?.patch?.sha256 && "patch",
     (!provenance.builderIdentity ||
       typeof provenance.builderIdentity.runner !== "string") && "builder-identity",
     platformValidation.schemaVersion !==

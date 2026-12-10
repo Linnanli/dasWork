@@ -86,7 +86,6 @@ try {
     componentSmokeSha256: sha256(requireEntry(entryMap, "provenance/component-smoke.json")),
     inputValidationSha256: sha256(await readFile(inputReceipt)),
     commands: inputValidation.commands,
-    render: inputValidation.render,
     documentDependencies: inputValidation.documentDependencies,
     productionTrust: false,
   };

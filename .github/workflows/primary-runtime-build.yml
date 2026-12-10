@@ -31,7 +31,7 @@ on:
       - "desktop-app/scripts/tests/release-workflow.node-test.mjs"
       - "desktop-app/tests/app-tools-release-gates.json"
       - "desktop-app/tests/e2e/primary-runtime-feed.e2e.ts"
-      - "desktop-app/tests/e2e/r07-preview-capture.e2e.ts"
+      - "desktop-app/tests/fixtures/presentations/build-r07-deck.py"
       - "desktop-app/tests/fixtures/presentations/**"
       - "desktop-app/tests/e2e/support/r07Presentation.ts"
       - "desktop-app/tests/e2e/support/app.ts"
@@ -72,7 +72,7 @@ on:
       - "desktop-app/scripts/tests/release-workflow.node-test.mjs"
       - "desktop-app/tests/app-tools-release-gates.json"
       - "desktop-app/tests/e2e/primary-runtime-feed.e2e.ts"
-      - "desktop-app/tests/e2e/r07-preview-capture.e2e.ts"
+      - "desktop-app/tests/fixtures/presentations/build-r07-deck.py"
       - "desktop-app/tests/fixtures/presentations/**"
       - "desktop-app/tests/e2e/support/r07Presentation.ts"
       - "desktop-app/tests/e2e/support/app.ts"
@@ -353,7 +353,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/runtime-inputs/${{ matrix.target }}
-          key: primary-runtime-native-inputs-v2-${{ matrix.target }}-${{ steps.builder-image.outputs.image_version }}-${{ hashFiles('primary-runtime/runtime-sources.lock.json', 'primary-runtime/runtime-toolchains.lock.json', 'primary-runtime/scripts/materialize-runtime-inputs.mjs', 'primary-runtime/scripts/runtime-inputs.mjs', 'primary-runtime/scripts/source-lock.mjs', 'primary-runtime/scripts/runtime-target.mjs', 'primary-runtime/scripts/zip-writer.mjs', 'primary-runtime/patches/**') }}
+          key: primary-runtime-native-inputs-v2-${{ matrix.target }}-${{ steps.builder-image.outputs.image_version }}-${{ hashFiles('primary-runtime/runtime-sources.lock.json', 'primary-runtime/runtime-toolchains.lock.json', 'primary-runtime/bundle-manifest.mjs', 'primary-runtime/scripts/materialize-runtime-inputs.mjs', 'primary-runtime/scripts/runtime-inputs.mjs', 'primary-runtime/scripts/source-lock.mjs', 'primary-runtime/scripts/runtime-target.mjs', 'primary-runtime/scripts/zip-writer.mjs', 'primary-runtime/patches/**', 'primary-runtime/workflows/**') }}
 
       - name: Materialize target-native offline Runtime inputs
         if: steps.native-runtime-inputs-cache.outputs.cache-hit != 'true'
@@ -374,13 +374,6 @@ jobs:
           path: ${{ runner.temp }}/runtime-inputs/${{ matrix.target }}
           key: ${{ steps.native-runtime-inputs-cache.outputs.cache-primary-key }}
 
-      - name: Require native Linux executable tracing
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          test -x /usr/bin/strace
-          /usr/bin/strace --version
-
       - name: Verify input manifest and native component closure
         shell: bash
         env:
@@ -389,7 +382,8 @@ jobs:
           npm --prefix primary-runtime run verify:inputs -- \
             --target=${{ matrix.target }} \
             --input-root "$RUNNER_TEMP/runtime-inputs/${{ matrix.target }}" \
-            --receipt "$RUNNER_TEMP/component-smoke.json"
+            --receipt "$RUNNER_TEMP/component-smoke.json" \
+            --inputs-only
 
       - name: Build and verify native smoke candidate
         if: env.PRIMARY_RUNTIME_MODE == 'native-smoke'

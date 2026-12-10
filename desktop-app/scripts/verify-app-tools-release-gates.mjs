@@ -178,7 +178,7 @@ function parseRuntimeEvidence(value, filename) {
     !isSequenceBinding(value.manifest) ||
     typeof value.target !== 'string' ||
     !/^(darwin|win32|linux)-(x64|arm64)$/u.test(value.target) ||
-    !isOfficeCliSourceBinding(value.officecli, value.target) ||
+    !isSha256(value.sourceLockSha256) ||
     !isBudgetBinding(value.budget) ||
     !isActivationBinding(value.activation)
   ) {
@@ -188,7 +188,7 @@ function parseRuntimeEvidence(value, filename) {
     bundleSha256: value.bundleSha256,
     manifest: value.manifest,
     target: value.target,
-    officecli: value.officecli,
+    sourceLockSha256: value.sourceLockSha256,
     budget: value.budget,
     activation: value.activation,
     ...(value.live !== undefined ? { live: parseLiveEvidence(value.live, filename) } : {})
@@ -214,19 +214,6 @@ function isActivationBinding(value) {
     value.activeVersion.length > 0 &&
     Number.isSafeInteger(value.manifestSequence) &&
     value.manifestSequence > 0
-  )
-}
-
-function isOfficeCliSourceBinding(value, target) {
-  return (
-    isRecord(value) &&
-    value.candidateName === 'iOfficeAI/OfficeCLI' &&
-    /^v\d+\.\d+\.\d+$/u.test(value.tag) &&
-    typeof value.commit === 'string' &&
-    /^[a-f0-9]{7,40}$/u.test(value.commit) &&
-    isSha256(value.sourceLockSha256) &&
-    value.nativeAssetName === `officecli-${target}` &&
-    isSha256(value.nativeAssetSha256)
   )
 }
 
@@ -291,9 +278,9 @@ function isSkillBinding(value) {
     isRecord(value) &&
     typeof value.id === 'string' &&
     value.id.length > 0 &&
-    value.name === 'officecli' &&
+    value.name === 'office-pptx' &&
     typeof value.localPath === 'string' &&
-    value.localPath.endsWith('/skills/daswork-primary-runtime/officecli/SKILL.md') &&
+    value.localPath.endsWith('/skills/daswork-primary-runtime/office-pptx/SKILL.md') &&
     isSha256(value.instructionsSha256)
   )
 }

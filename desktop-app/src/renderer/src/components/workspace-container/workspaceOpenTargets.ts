@@ -1,5 +1,9 @@
 import type { LocalGitReviewSource } from '../../../../shared/localGitApi'
 import { normalizeFileWorkspaceRelativePath } from '../../../../shared/fileWorkspaceApi'
+import {
+  officeArtifactFormat,
+  type OfficeArtifactFormat
+} from '../../../../shared/artifactPreviewApi'
 
 import type { WorkspaceJsonValue, WorkspacePanelId, WorkspaceTabRecord } from './workspaceTypes'
 
@@ -44,8 +48,7 @@ export type ArtifactOpenSource =
 
 export type ArtifactOpenTarget = {
   type: 'artifact'
-  artifactType: 'slides'
-  importKind: 'pptx'
+  importKind: OfficeArtifactFormat
   source: ArtifactPreviewSource
   title: string
   openSource: ArtifactOpenSource
@@ -127,10 +130,10 @@ export function createWorkspaceDescriptor(
         isClosable: true
       }
     case 'artifact': {
-      const source = sanitizeArtifactSource(target.source)
+      const source = sanitizeArtifactSource(target.source, target.importKind)
       const title = sanitizedTitle(
         target.title,
-        source.kind === 'workspace-file' ? basename(source.relativePath) : '演示文稿'
+        source.kind === 'workspace-file' ? basename(source.relativePath) : 'Office 文件'
       )
       const navigation = sanitizeArtifactNavigation(target.navigation)
       const originatingTurn = sanitizeOriginatingTurn(target.originatingTurn)
@@ -140,8 +143,7 @@ export function createWorkspaceDescriptor(
         kind: 'artifact',
         title,
         props: {
-          artifactType: 'slides',
-          importKind: 'pptx',
+          importKind: target.importKind,
           source: source as unknown as WorkspaceJsonValue,
           openSource: target.openSource,
           ...(originatingTurn
@@ -159,24 +161,22 @@ export function createWorkspaceDescriptor(
   }
 }
 
-/** Only modern OpenXML PPTX files have an Artifact presentation implementation. */
-export function isPptxArtifactPath(path: string): boolean {
-  const normalized = path.trim().replaceAll('\\', '/')
-  const name = normalized.split('/').at(-1) ?? ''
-  return name.length > '.pptx'.length && name.toLocaleLowerCase().endsWith('.pptx')
-}
-
 export function artifactTabId(source: ArtifactPreviewSource): string {
   return source.kind === 'workspace-file'
     ? `artifact:workspace:${normalizeRelativePath(source.relativePath)}`
     : `artifact:local:${source.sourceId}`
 }
 
-function sanitizeArtifactSource(source: ArtifactPreviewSource): ArtifactPreviewSource {
+function sanitizeArtifactSource(
+  source: ArtifactPreviewSource,
+  format: OfficeArtifactFormat
+): ArtifactPreviewSource {
   if (source.kind === 'workspace-file') {
     const relativePath = normalizeRelativePath(source.relativePath)
-    if (!relativePath || !isPptxArtifactPath(relativePath)) {
-      throw new Error('Artifact source must be a workspace-relative PPTX path.')
+    if (!relativePath || officeArtifactFormat(relativePath) !== format) {
+      throw new Error(
+        'Artifact source must be a workspace-relative path matching the Office format.'
+      )
     }
     return { kind: 'workspace-file', relativePath }
   }

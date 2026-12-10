@@ -20,7 +20,6 @@ export {
 } from './WorkspaceContainerProvider'
 export {
   createWorkspaceDescriptor,
-  isPptxArtifactPath,
   normalizeRelativePath,
   type ArtifactNavigationTarget,
   type ArtifactOpenTarget,
@@ -30,6 +29,7 @@ export {
   type WorkspaceOpenOptions,
   type WorkspaceOpenTarget
 } from './workspaceOpenTargets'
+export { officeArtifactFormat } from '../../../../shared/artifactPreviewApi'
 export {
   createWorkspaceContentRegistry,
   WorkspaceContentRegistry,

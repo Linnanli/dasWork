@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, useState } from 'react'
+import { act, useEffect, useState, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,25 +12,35 @@ import type { ArtifactTabDescriptor } from './artifactTabDescriptor'
 
 vi.mock('./presentation/PresentationRendererAdapter', () => ({
   parsePresentationInWorker: vi.fn(async () => ({
-    document: {
-      width: 16,
-      height: 9,
-      slides: Array.from({ length: 6 }, (_, index) => ({
-        id: `slide-${index + 1}`,
-        number: index + 1,
-        name: `第 ${index + 1} 页`,
-        elements: []
-      }))
-    },
-    warnings: []
+    width: 16,
+    height: 9,
+    slides: Array.from({ length: 6 }, (_, index) => ({
+      id: `slide-${index + 1}`,
+      number: index + 1,
+      name: `第 ${index + 1} 页`,
+      elements: []
+    }))
   }))
 }))
 
-// jsdom does not load srcDoc. Frame rendering and interaction are covered by
-// PresentationHtmlView tests and the Electron presentation HTML test.
-vi.mock('./presentation/PresentationHtmlView', () => ({
-  PresentationHtmlView: ({ html }: { html: string }) => (
-    <iframe className="presentation-html-frame" srcDoc={html} sandbox="allow-same-origin" />
+vi.mock('../preview/PdfPreviewDocument', () => ({
+  PdfPreviewDocument: ({
+    children,
+    onPages
+  }: {
+    children: ReactNode
+    onPages(count: number): void
+  }) => {
+    useEffect(() => onPages(6), [onPages])
+    return children
+  }
+}))
+
+vi.mock('../preview/usePdfPageWidth', () => ({ usePdfPageWidth: () => 480 }))
+
+vi.mock('react-pdf', () => ({
+  Page: ({ pageNumber, className }: { pageNumber: number; className: string }) => (
+    <div className={className}>PDF page {pageNumber}</div>
   )
 }))
 
@@ -42,13 +52,8 @@ describe('ArtifactTabContent source lifecycle', () => {
   let generation: number
   let sourceEvent: ((event: ArtifactPreviewSourceChangeEvent) => void) | undefined
   const sourceId = 'artifact-source-test'
-  const slides = Array.from({ length: 6 })
-  const html = `<style>.slide{width:960px;height:540px}</style>
-      <div class="sidebar">${slides.map((_, index) => `<div class="thumb" data-slide="${index + 1}"><div class="thumb-inner"></div></div>`).join('')}</div>
-      <div class="main">${slides.map((_, index) => `<div class="slide-container" data-slide="${index + 1}"><div class="slide-wrapper"><div class="slide">页面 ${index + 1}</div></div></div>`).join('')}</div>`
-  const metadata = vi.fn()
   const readBinary = vi.fn()
-  const renderPresentation = vi.fn()
+  const renderOfficePdf = vi.fn()
   const prepareRoot = vi.fn()
   const registerWorkspaceSource = vi.fn()
   const runtimeChanged = vi.fn()
@@ -59,39 +64,20 @@ describe('ArtifactTabContent source lifecycle', () => {
     prepareRoot.mockReset().mockResolvedValue({ rootId: 'workspace-root' })
     registerWorkspaceSource.mockReset().mockResolvedValue({ sourceId: 'replacement-source' })
     runtimeChanged.mockReset()
-    metadata.mockReset().mockImplementation(async ({ sourceId }: { sourceId: string }) => ({
+    readBinary.mockReset()
+    renderOfficePdf.mockReset().mockImplementation(async ({ sourceId }: { sourceId: string }) => ({
       version: 1,
       sourceId,
-      metadata: { name: 'deck.pptx', size: 100, mtimeMs: generation, generation }
+      metadata: { name: 'deck.pptx', size: 100, mtimeMs: generation, generation },
+      content: { kind: 'pptx-pdf', base64: btoa('pdf'), presentationBase64: btoa('pptx') }
     }))
-    readBinary.mockReset().mockImplementation(async ({ sourceId }: { sourceId: string }) => ({
-      version: 1,
-      sourceId,
-      content: {
-        kind: 'binary',
-        encoding: 'base64',
-        generation,
-        checksum: generation.toString(16).repeat(64),
-        base64: btoa('pptx')
-      }
-    }))
-    renderPresentation
-      .mockReset()
-      .mockImplementation(async ({ sourceId }: { sourceId: string }) => ({
-        version: 1,
-        sourceId,
-        generation,
-        html,
-        slideCount: slides.length
-      }))
     Object.defineProperty(window, 'desktopApp', {
       configurable: true,
       value: {
         workspace: {
           artifacts: {
-            metadata,
             readBinary,
-            renderPresentation,
+            renderOfficePdf,
             registerWorkspaceSource,
             onEvent: (listener: typeof sourceEvent) => {
               sourceEvent = listener
@@ -134,6 +120,7 @@ describe('ArtifactTabContent source lifecycle', () => {
             artifact={{
               id: 'deck',
               title: 'deck.pptx',
+              importKind: 'pptx',
               source: { kind: 'workspace-file', relativePath },
               openSource: 'file-workspace',
               navigation
@@ -162,43 +149,21 @@ describe('ArtifactTabContent source lifecycle', () => {
 
   it('keeps the selected page when panel focus recreates equivalent source props', async () => {
     await act(async () => root.render(<Harness />))
+    await act(async () => vi.dynamicImportSettled())
     expect(container.textContent).toContain('1 / 6')
     await nextSlide()
     expect(container.querySelector('[data-focus-count]')?.getAttribute('data-focus-count')).toBe(
       '1'
     )
     expect(container.textContent).toContain('2 / 6')
-    expect(container.querySelector('.presentation-html-frame')).not.toBeNull()
-    expect(metadata).toHaveBeenCalledTimes(1)
-    expect(readBinary).toHaveBeenCalledTimes(1)
-    expect(renderPresentation).toHaveBeenCalledTimes(1)
-  })
-
-  it('uses the HTML preview without generating image pages and reloads changed generations', async () => {
-    await act(async () => root.render(<Harness />))
-    const frame = container.querySelector<HTMLIFrameElement>('.presentation-html-frame')
-    expect(frame).not.toBeNull()
-    expect(frame?.getAttribute('srcdoc')).toContain('页面 1')
-    expect(frame?.getAttribute('sandbox')).toBe('allow-same-origin')
-    expect(container.querySelector('.presentation-stage-image')).toBeNull()
-    await nextSlide()
-    expect(container.textContent).toContain('2 / 6')
-    expect(container.querySelector('.presentation-html-frame')).toBe(frame)
-    expect(renderPresentation).toHaveBeenCalledTimes(1)
-
-    generation = 2
-    await act(async () => sourceEvent?.({ version: 1, sourceId }))
-    expect(container.textContent).toContain('1 / 6')
-    expect(
-      container
-        .querySelector('[data-artifact-preview-generation]')
-        ?.getAttribute('data-artifact-preview-generation')
-    ).toBe('2')
-    expect(renderPresentation).toHaveBeenCalledTimes(2)
+    expect(container.querySelector('.presentation-pdf-page')).not.toBeNull()
+    expect(readBinary).not.toHaveBeenCalled()
+    expect(renderOfficePdf).toHaveBeenCalledTimes(1)
   })
 
   it('reloads an actual source generation change and still honors explicit page navigation', async () => {
     await act(async () => root.render(<Harness />))
+    await act(async () => vi.dynamicImportSettled())
     await nextSlide()
     generation = 2
     await act(async () => sourceEvent?.({ version: 1, sourceId }))
@@ -208,8 +173,7 @@ describe('ArtifactTabContent source lifecycle', () => {
         .querySelector('[data-artifact-preview-generation]')
         ?.getAttribute('data-artifact-preview-generation')
     ).toBe('2')
-    expect(readBinary).toHaveBeenCalledTimes(2)
-    expect(renderPresentation).toHaveBeenCalledTimes(2)
+    expect(renderOfficePdf).toHaveBeenCalledTimes(2)
     await act(async () =>
       root.render(
         <Harness
@@ -218,8 +182,7 @@ describe('ArtifactTabContent source lifecycle', () => {
       )
     )
     expect(container.textContent).toContain('4 / 6')
-    expect(readBinary).toHaveBeenCalledTimes(2)
-    expect(renderPresentation).toHaveBeenCalledTimes(2)
+    expect(renderOfficePdf).toHaveBeenCalledTimes(2)
   })
 
   it('registers a changed file path instead of reusing the previous file authorization', async () => {
@@ -238,7 +201,7 @@ describe('ArtifactTabContent source lifecycle', () => {
       artifactSourceId: 'replacement-source',
       artifactSourceKey: 'workspace:["workspace","replacement.pptx","conversation","thread"]'
     })
-    expect(readBinary).toHaveBeenLastCalledWith({ version: 1, sourceId: 'replacement-source' })
+    expect(renderOfficePdf).toHaveBeenLastCalledWith({ version: 1, sourceId: 'replacement-source' })
     expect(
       container.querySelector('[data-artifact-source-id]')?.getAttribute('data-artifact-source-id')
     ).toBe('replacement-source')
@@ -257,7 +220,7 @@ describe('ArtifactTabContent source lifecycle', () => {
       rootId: 'workspace-root',
       path: 'deck.pptx'
     })
-    expect(readBinary).toHaveBeenLastCalledWith({ version: 1, sourceId: 'replacement-source' })
+    expect(renderOfficePdf).toHaveBeenLastCalledWith({ version: 1, sourceId: 'replacement-source' })
     expect(runtimeChanged).toHaveBeenCalledWith({
       artifactSourceId: 'replacement-source',
       artifactSourceKey: `workspace:${JSON.stringify(['workspace', 'deck.pptx', target.conversationId, target.threadId])}`

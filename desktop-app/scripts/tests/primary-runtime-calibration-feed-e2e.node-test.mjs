@@ -67,9 +67,9 @@ test('P3b calibration feed runner is local-only, P1a-bound, and cannot use a tes
   assert.match(runnerSource, /p3b-main-overlap-sample-\$\{sampleIndex\}\.json/u)
   assert.match(runnerSource, /daswork-primary-runtime-main-overlap-performance\.v1/u)
   assert.match(runnerSource, /'AT-P3B-MAIN-OVERLAP'/u)
-  assert.match(runnerSource, /'AT-E2E-01\/OFFICECLI-RUNTIME'/u)
+  assert.match(runnerSource, /'AT-E2E-01\/OFFICE-RUNTIME'/u)
   assert.ok(
-    runnerSource.indexOf("'AT-E2E-01/OFFICECLI-RUNTIME'") <
+    runnerSource.indexOf("'AT-E2E-01/OFFICE-RUNTIME'") <
       runnerSource.indexOf("'AT-P3B-MAIN-OVERLAP'")
   )
   assert.match(
@@ -109,14 +109,13 @@ test('P3b calibration feed runner is local-only, P1a-bound, and cannot use a tes
     /shellCommandResponse\('response-runtime-command', runtimeCommandCallId, \{\s*\.\.\.execution,\s*command,/u
   )
   assert.match(e2eSource, /runtimeOfficeCommandSource/u)
-  assert.match(e2eSource, /OFFICECLI_SKIP_UPDATE/u)
   assert.doesNotMatch(e2eSource, /data:text\/javascript;base64/u)
   assert.match(e2eSource, /process\.platform === 'win32'[\s\S]*?powerShellInvocation\(args\)/u)
-  assert.match(e2eSource, /dependencies\.officecli/u)
+  assert.match(e2eSource, /dependencies\.python/u)
   assert.doesNotMatch(e2eSource, /invalid `,;` separators/u)
   assert.match(e2eSource, /parseWorkspaceDependencies/u)
-  assert.match(e2eSource, /readInstructionPath\(value, 'OfficeCLI', false\)/u)
-  assert.match(e2eSource, /OfficeCLI:/u)
+  assert.match(e2eSource, /readInstructionPath\(value, 'Runtime Python', true\)/u)
+  assert.match(e2eSource, /Office workflow:/u)
   assert.doesNotMatch(e2eSource, /dependencies\.soffice|dependencies\.pdftoppm/u)
   assert.match(e2eSource, /renderer approval surface/u)
   assert.match(e2eSource, /await expect\(approvalPanel\)\.toContainText\('是否允许执行以下命令？'/u)
@@ -136,7 +135,7 @@ test('P3b calibration feed runner is local-only, P1a-bound, and cannot use a tes
     /dynamicFunctionCallResponse\(`response-\$\{nextCallId\}`, nextCallId, 'write_stdin', \{\s*session_id: Number\(sessionId\),\s*chars: ''/u
   )
   assert.match(e2eSource, /'The native Runtime command has exited\.'/u)
-  assert.match(e2eSource, /officecli:created:6/u)
+  assert.match(e2eSource, /office:created:6/u)
   assert.match(e2eSource, /runPrimaryRuntimeUpdate\(\{ version: 1 \}\)/u)
   assert.match(e2eSource, /serializeDiagnosticData/u)
   assert.match(

@@ -23,19 +23,14 @@ export async function captureR07PreviewSlides(input: {
   chartLabels?: Record<keyof R07ChartLabelRegions, string>
 }): Promise<R07CapturedSlide[]> {
   const rightPanel = input.page.locator('[data-slot="right-workspace-shell"]')
-  const frame = rightPanel.locator('iframe.presentation-html-frame').contentFrame()
   const nextSlide = rightPanel.getByRole('button', { name: '下一页', exact: true })
   const captures: { file: string; png: Buffer; chartRegions?: R07ChartLabelRegions }[] = []
   for (let index = 0; index < 6; index += 1) {
     await expect(rightPanel.locator('[data-slot="presentation-panel"]')).toContainText(
       `${index + 1} / 6`
     )
-    await expect(frame.locator('body')).toHaveAttribute('data-preview-ready', 'true', {
-      timeout: 120_000
-    })
-    await expect(frame.locator('.main > .slide-container:visible')).toHaveCount(1)
-    const slide = frame.locator('.main > .slide-container:visible .slide-wrapper > .slide')
-    await expect(slide).toBeVisible()
+    const slide = rightPanel.locator(`.presentation-pdf-page[data-page-number="${index + 1}"]`)
+    await expect(slide.locator('canvas')).toBeVisible({ timeout: 120_000 })
     const chartRegions =
       index === 4 && input.chartLabels
         ? await locateChartLabels(slide, input.chartLabels)
@@ -65,9 +60,6 @@ async function locateChartLabels(
   slide: Locator,
   labels: Record<keyof R07ChartLabelRegions, string>
 ): Promise<R07ChartLabelRegions> {
-  await slide.evaluate(async (node) => {
-    await node.ownerDocument.fonts.ready
-  })
   const slideBounds = await slide.boundingBox()
   if (!slideBounds) throw new Error('R07 chart slide has no rendered bounds.')
   const measureLabel = async (label: Locator): Promise<R07ChartLabelRegions['legend']> => {
@@ -83,10 +75,11 @@ async function locateChartLabels(
       (y + bounds.height) / slideBounds.height
     ]
   }
+  const textLayer = slide.locator('.textLayer')
   const [category1, category2, legend] = await Promise.all([
-    measureLabel(slide.locator('svg').getByText(labels.category1, { exact: true })),
-    measureLabel(slide.locator('svg').getByText(labels.category2, { exact: true })),
-    measureLabel(slide.getByText(labels.legend, { exact: true }).and(slide.locator('span')))
+    measureLabel(textLayer.getByText(labels.category1, { exact: true })),
+    measureLabel(textLayer.getByText(labels.category2, { exact: true })),
+    measureLabel(textLayer.getByText(labels.legend, { exact: true }))
   ])
   return { category1, category2, legend }
 }

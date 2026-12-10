@@ -11,8 +11,7 @@ import { basename, sep } from 'node:path'
 import {
   artifactPreviewRegisterAuthorizedLocalSourceRequestSchema,
   artifactPreviewRegisterWorkspaceSourceRequestSchema,
-  artifactPreviewSourceRequestSchema,
-  artifactPresentationRenderRequestSchema
+  artifactPreviewSourceRequestSchema
 } from '../../shared/artifactPreviewApi'
 
 import {
@@ -76,7 +75,7 @@ import {
   type ArtifactPreviewAuthorizedLocalFile
 } from '../artifacts/ArtifactPreviewSourceService'
 import { ArtifactPreviewSourceManifest } from '../artifacts/ArtifactPreviewSourceManifest'
-import { PresentationArtifactPreviewService } from '../artifacts/PresentationArtifactPreviewService'
+import { OfficeArtifactPreviewService } from '../artifacts/OfficeArtifactPreviewService'
 import type { WorkspaceDependencyLoadResult } from '../primaryRuntime'
 
 type WorkspaceRoot = { path: string; label: string }
@@ -87,7 +86,7 @@ type WindowWorkspaceServices = {
   rootWatchers: Map<string, FSWatcher>
   files: FileWorkspaceService
   artifacts: ArtifactPreviewSourceService
-  presentationPreviews: PresentationArtifactPreviewService
+  officePreviews: OfficeArtifactPreviewService
   browser: BrowserWorkspaceService
   dispose(): void
 }
@@ -257,10 +256,10 @@ export function registerRightWorkspaceIpc({
     return requireServices(event).artifacts.readBinary(request.sourceId)
   })
   ipcMain.handle(
-    rightWorkspaceIpcChannels.renderArtifactPresentation,
+    rightWorkspaceIpcChannels.renderArtifactOfficePdf,
     async (event, payload: unknown) => {
-      const request = artifactPresentationRenderRequestSchema.parse(payload)
-      return requireServices(event).presentationPreviews.render(request.sourceId)
+      const request = artifactPreviewSourceRequestSchema.parse(payload)
+      return requireServices(event).officePreviews.render(request.sourceId)
     }
   )
   ipcMain.handle(rightWorkspaceIpcChannels.releaseArtifactSource, (event, payload: unknown) => {
@@ -518,7 +517,7 @@ function createWindowServices(
       })
     }
   })
-  const presentationPreviews = new PresentationArtifactPreviewService({
+  const officePreviews = new OfficeArtifactPreviewService({
     artifacts,
     loadDependencies: loadPrimaryRuntimeDependencies
   })
@@ -535,7 +534,7 @@ function createWindowServices(
     rootWatchers,
     files,
     artifacts,
-    presentationPreviews,
+    officePreviews,
     browser,
     dispose() {
       removeBrowserListener()

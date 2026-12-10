@@ -20,7 +20,7 @@ import type {
   WorkspaceOpenOptions,
   WorkspaceOpenTarget
 } from './workspaceOpenTargets'
-import { isPptxArtifactPath } from './workspaceOpenTargets'
+import { officeArtifactFormat } from '../../../../shared/artifactPreviewApi'
 import type {
   WorkspacePanelId,
   WorkspacePanelState,
@@ -124,13 +124,13 @@ export function createWorkspaceContentRegistry(): WorkspaceContentRegistry {
           tab={asFileTab(tab)}
           workspaceId={context.workspaceId}
           target={context.target}
-          onOpenFile={(relativePath, title, mode = 'preview') =>
+          onOpenFile={(relativePath, title, mode = 'preview') => {
+            const importKind = officeArtifactFormat(relativePath)
             context.openTarget(
-              isPptxArtifactPath(relativePath)
+              importKind
                 ? {
                     type: 'artifact',
-                    artifactType: 'slides',
-                    importKind: 'pptx',
+                    importKind,
                     source: { kind: 'workspace-file', relativePath },
                     title: title ?? relativePath,
                     openSource: 'file-workspace'
@@ -138,7 +138,7 @@ export function createWorkspaceContentRegistry(): WorkspaceContentRegistry {
                 : { type: 'file', relativePath, title },
               fileOpenOptions(tab, context.panelId, mode)
             )
-          }
+          }}
         />
       )
     })
@@ -153,6 +153,23 @@ export function createWorkspaceContentRegistry(): WorkspaceContentRegistry {
             target={context.target}
             runtime={context.runtime}
             onRuntimeChange={(runtime) => context.setRuntime(tab.id, runtime)}
+            onReselect={(sourceId, title) =>
+              context.openTarget(
+                {
+                  type: 'artifact',
+                  importKind: artifact.importKind,
+                  source: { kind: 'authorized-local', sourceId },
+                  title,
+                  openSource: artifact.openSource,
+                  attachmentPreview: artifact.attachmentPreview
+                },
+                {
+                  panelId: context.panelId,
+                  mode: tab.isPreview ? 'preview' : 'pinned',
+                  replaceTabId: tab.id
+                }
+              )
+            }
           />
         ) : (
           <WorkspaceRestoreFailure title={tab.title} />
