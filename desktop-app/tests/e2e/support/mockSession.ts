@@ -24,7 +24,6 @@ export type MockSession = {
   baseUrl: string
   caPath: string
   workbenchCodexHome: string
-  nativeLauncher?: string
   nativeCommandPath: string
   close(): Promise<void>
 }
@@ -221,20 +220,7 @@ export async function startMockSession(
       return { baseUrl, caPath: tls.caPath, workbenchCodexHome, nativeCommandPath: root, close }
     }
     const quote = (value: string): string => "'" + value.replaceAll("'", "'\\''") + "'"
-    const nativeLauncher = join(root, 'native-app-server')
-    await writeFile(
-      nativeLauncher,
-      '#!/bin/sh\nif [ "$1" = "--version" ]; then exec ' +
-        quote(native) +
-        ' --version; fi\nSSL_CERT_FILE=' +
-        quote(tls.caPath) +
-        ' exec ' +
-        quote(native) +
-        ' app-server "$@"\n',
-      { mode: 0o700 }
-    )
-    // Callers that deliberately use the normal `codex app-server` command need
-    // the same owned CA. Preserve its CLI arguments and execute the real binary.
+    // Preserve the normal CLI arguments and supply the CA for this test service.
     await writeFile(
       join(root, 'codex'),
       '#!/bin/sh\nSSL_CERT_FILE=' + quote(tls.caPath) + ' exec ' + quote(native) + ' "$@"\n',
@@ -244,7 +230,6 @@ export async function startMockSession(
       baseUrl,
       caPath: tls.caPath,
       workbenchCodexHome,
-      nativeLauncher,
       nativeCommandPath: root,
       close
     }

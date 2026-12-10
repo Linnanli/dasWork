@@ -1,4 +1,5 @@
 import type {
+    CodexPacketObserver,
     CodexTransport,
     CodexTransportEventMap,
     JsonRpcMessage,
@@ -7,6 +8,8 @@ import type {
 export interface WebSocketTransportSettings {
     url?: string;
     headers?: Record<string, string>;
+    openSocket?: (signal: AbortSignal) => Promise<WebSocket>;
+    onPacket?: CodexPacketObserver;
 }
 
 type ListenerStore = {
@@ -25,6 +28,7 @@ export class WebSocketTransport implements CodexTransport
 {
     private readonly settings: WebSocketTransportSettings;
     private socket: WebSocket | null = null;
+    private opening: AbortController | undefined;
     private readonly listeners: ListenerStore = {
         message: new Set(),
         error: new Set(),
@@ -43,17 +47,27 @@ export class WebSocketTransport implements CodexTransport
             return;
         }
 
-        const WebSocketCtor = (globalThis as { WebSocket?: WebSocketConstructor }).WebSocket;
-        if (!WebSocketCtor) 
+        const controller = new AbortController();
+        this.opening = controller;
+        let socket: WebSocket;
+        try
         {
-            throw new Error("WebSocket is not available in this runtime.");
+            socket = this.settings.openSocket
+                ? await this.settings.openSocket(controller.signal)
+                : this.createSocket();
         }
-
-        const socket = new WebSocketCtor(
-            this.settings.url ?? DEFAULT_WS_URL,
-            undefined,
-            this.settings.headers ? { headers: this.settings.headers } : undefined,
-        );
+        finally
+        {
+            if (this.opening === controller)
+            {
+                this.opening = undefined;
+            }
+        }
+        if (controller.signal.aborted)
+        {
+            socket.close();
+            throw new Error("WebSocket connection was cancelled.");
+        }
 
         this.socket = socket;
 
@@ -72,6 +86,15 @@ export class WebSocketTransport implements CodexTransport
             this.socket = null;
             this.emit("close", event.code, null);
         });
+
+        if (socket.readyState === socket.OPEN)
+        {
+            return;
+        }
+        if (socket.readyState !== socket.CONNECTING)
+        {
+            throw new Error("WebSocket closed while connecting.");
+        }
 
         await new Promise<void>((resolve, reject) => 
         {
@@ -92,6 +115,20 @@ export class WebSocketTransport implements CodexTransport
             socket.addEventListener("open", onOpen, { once: true });
             socket.addEventListener("error", onError, { once: true });
         });
+    }
+
+    private createSocket(): WebSocket
+    {
+        const WebSocketCtor = (globalThis as { WebSocket?: WebSocketConstructor }).WebSocket;
+        if (!WebSocketCtor)
+        {
+            throw new Error("WebSocket is not available in this runtime.");
+        }
+        return new WebSocketCtor(
+            this.settings.url ?? DEFAULT_WS_URL,
+            undefined,
+            this.settings.headers ? { headers: this.settings.headers } : undefined,
+        );
     }
 
     async disconnect(): Promise<void> 
@@ -130,6 +167,7 @@ export class WebSocketTransport implements CodexTransport
             return Promise.reject(new Error("WebSocketTransport is not connected."));
         }
 
+        this.settings.onPacket?.({ direction: "outbound", message });
         this.socket.send(JSON.stringify(message));
 
         return Promise.resolve();
@@ -166,6 +204,7 @@ export class WebSocketTransport implements CodexTransport
             }
 
             const message = JSON.parse(raw) as JsonRpcMessage;
+            this.settings.onPacket?.({ direction: "inbound", message });
             this.emit("message", message);
         }
         catch (error) 

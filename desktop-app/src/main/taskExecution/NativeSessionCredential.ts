@@ -64,6 +64,12 @@ export class NativeSessionCredential {
     }
   }
 
+  useConnection(client: AccountClient): void {
+    this.lifetime.requireCurrent()
+    if (!this.client) throw unavailable()
+    this.client = client
+  }
+
   async clearKey(): Promise<void> {
     await this.client?.request<LogoutAccountResponse>('account/logout', undefined, 1000)
   }

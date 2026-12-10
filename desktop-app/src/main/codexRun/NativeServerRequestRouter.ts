@@ -10,10 +10,10 @@ export type NativeServerRequestHandlers = Pick<
 
 export function registerNativeServerRequestHandlers(
   client: AppServerClient,
-  route: (request: ServerRequest, batches: Map<string, unknown[]>) => Promise<unknown>
+  route: (request: ServerRequest, batches: Map<string, unknown[]>) => Promise<unknown>,
+  fileChangeBatches = new Map<string, unknown[]>()
 ): () => void {
   const removers: Array<() => void> = []
-  const fileChangeBatches = new Map<string, unknown[]>()
   removers.push(
     client.onNotification('item/started', (params) => {
       const item = isRecord(params) ? params.item : undefined

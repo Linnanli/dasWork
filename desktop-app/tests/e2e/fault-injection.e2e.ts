@@ -25,8 +25,6 @@ import {
   startMockBackend
 } from './support/mockBackend'
 
-const realCodexCommand = process.env.DASWORK_E2E_REAL_CODEX_BIN || 'codex'
-
 test('P002-E2E-01 restores the local conversation when reload precedes thread binding', async ({
   browserName
 }, testInfo) => {
@@ -660,7 +658,8 @@ test('P002-E2E-09 retries one broken React render unit without replaying the tur
 
     const injected = await page.evaluate(() => {
       const assistant = document.querySelector('[data-role="assistant"]') as
-        (HTMLElement & Record<string, unknown>) | null
+        | (HTMLElement & Record<string, unknown>)
+        | null
       if (!assistant) return false
       const fiberKey = Object.keys(assistant).find((key) => key.startsWith('__reactFiber$'))
       if (!fiberKey) return false
@@ -1017,11 +1016,6 @@ test('P002-E2E-06A reattaches the same active turn after only the desktop-facing
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const relayDirectory = await mkdtemp(join(tmpdir(), 'daswork-p002-relay-'))
-  const proxyPidPath = join(relayDirectory, 'proxy.pid')
-  const relayPidPath = join(relayDirectory, 'relay.pid')
-  const relayReadyPath = join(relayDirectory, 'relay.ready')
-  const relaySocketPath = join(relayDirectory, 'relay.sock')
   const releaseCompletion = deferred()
   const partialText = 'The first transport delivered this prefix.'
   const finalText = `${partialText} The resumed transport delivered this suffix.`
@@ -1064,32 +1058,43 @@ test('P002-E2E-06A reattaches the same active turn after only the desktop-facing
   let app: ElectronApplication | undefined
 
   try {
-    app = await launchApp(backend, logs, {
-      environment: {
-        CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/persistent-app-server-proxy.mjs'),
-        DASWORK_E2E_APP_SERVER_PID_PATH: proxyPidPath,
-        DASWORK_E2E_PERSISTENT_RELAY_SOCKET: relaySocketPath,
-        DASWORK_E2E_RELAY_READY_PATH: relayReadyPath,
-        DASWORK_E2E_RELAY_PID_PATH: relayPidPath,
-        DASWORK_E2E_REAL_CODEX_BIN: realCodexCommand
-      }
-    })
+    app = await launchApp(backend, logs)
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
 
     await sendMessage(page, 'Keep this active turn alive while only its transport is replaced.')
     await expect(page.locator('[data-role="assistant"]')).toContainText(partialText)
-    await expect.poll(() => readFile(relayReadyPath, 'utf8').catch(() => '')).toBe('ready\n')
-
-    process.kill(await readAppServerPid(proxyPidPath), 'SIGKILL')
+    const listener = nativeListener(logs)
+    const [originalTurn] = outboundCodexRequestParams(logs, 'turn/start')
+    const disconnected = await app.evaluate((_electron, port) => {
+      // Close the real Main-to-native TCP socket. The real listener stays alive.
+      const main = process as NodeJS.Process & {
+        _getActiveHandles(): import('node:net').Socket[]
+      }
+      const socket = main
+        ._getActiveHandles()
+        .find((handle) => handle.remoteAddress === '127.0.0.1' && handle.remotePort === port)
+      socket?.destroy()
+      return Boolean(socket)
+    }, listener.port)
+    expect(disconnected).toBe(true)
     await expect
       .poll(() => logs.filter((line) => line.includes('"method":"thread/resume"')).length)
       .toBe(1)
+    expect(outboundCodexRequestParams(logs, 'thread/resume')).toEqual([
+      expect.objectContaining({ threadId: originalTurn.threadId })
+    ])
+    expect(nativeListener(logs)).toEqual(listener)
+    expect(process.kill(listener.pid, 0)).toBe(true)
     releaseCompletion.resolve()
 
-    await expect(page.locator('[data-role="assistant"]')).toContainText(finalText)
+    const reply = page.locator('[data-role="assistant"]')
+    await expect(reply).toHaveCount(1)
+    await expect(reply).toContainText(finalText)
+    expect((await reply.innerText()).split(partialText)).toHaveLength(2)
     await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled()
     expect(providerResponseBodies(backend)).toHaveLength(1)
+    expect(outboundCodexRequestParams(logs, 'turn/start')).toHaveLength(1)
     await expect
       .poll(() => logs.filter((line) => line.includes('"method":"turn/started"')).length)
       .toBe(1)
@@ -1102,22 +1107,14 @@ test('P002-E2E-06A reattaches the same active turn after only the desktop-facing
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)
     await backend.close()
-    await stopPersistentRelay(relayPidPath)
-    await cleanupTempDirs([relayDirectory])
   }
 })
 
-test('P002-E2E-06B settles as interrupted when the restarted app-server has no active turn', async ({
+test('P002-E2E-06B settles as interrupted when the original app-server exits', async ({
   browserName
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const relayDirectory = await mkdtemp(join(tmpdir(), 'daswork-p002-restart-'))
-  const proxyPidPath = join(relayDirectory, 'proxy.pid')
-  const relayPidPath = join(relayDirectory, 'relay.pid')
-  const relayReadyPath = join(relayDirectory, 'relay.ready')
-  const relayRestartPath = join(relayDirectory, 'relay.restart')
-  const relaySocketPath = join(relayDirectory, 'relay.sock')
   const releaseCompletion = deferred()
   const partialText = 'History survives although the active turn no longer exists.'
   const backend = await startMockBackend({
@@ -1146,17 +1143,7 @@ test('P002-E2E-06B settles as interrupted when the restarted app-server has no a
   let app: ElectronApplication | undefined
 
   try {
-    app = await launchApp(backend, logs, {
-      environment: {
-        CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/persistent-app-server-proxy.mjs'),
-        DASWORK_E2E_APP_SERVER_PID_PATH: proxyPidPath,
-        DASWORK_E2E_PERSISTENT_RELAY_SOCKET: relaySocketPath,
-        DASWORK_E2E_RELAY_READY_PATH: relayReadyPath,
-        DASWORK_E2E_RELAY_PID_PATH: relayPidPath,
-        DASWORK_E2E_RELAY_RESTART_PATH: relayRestartPath,
-        DASWORK_E2E_REAL_CODEX_BIN: realCodexCommand
-      }
-    })
+    app = await launchApp(backend, logs)
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
 
@@ -1165,7 +1152,7 @@ test('P002-E2E-06B settles as interrupted when the restarted app-server has no a
     const [initialTurn] = outboundCodexRequestParams(logs, 'turn/start')
     expect(initialTurn?.threadId).toEqual(expect.any(String))
     const beforeRestart = logs.length
-    await writeFile(relayRestartPath, 'restart\n', 'utf8')
+    process.kill(nativeListener(logs).pid, 'SIGKILL')
 
     await expect(page.locator('[data-role="assistant"]')).toContainText(partialText)
     await expect(page.locator('[data-slot="aui_assistant-message-cancelled"]')).toHaveCount(1)
@@ -1185,10 +1172,17 @@ test('P002-E2E-06B settles as interrupted when the restarted app-server has no a
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)
     await backend.close()
-    await stopPersistentRelay(relayPidPath)
-    await cleanupTempDirs([relayDirectory])
   }
 })
+
+function nativeListener(logs: string[]): { pid: number; port: number } {
+  const listeners = logs.flatMap((line) => {
+    const match = /\[codex native listener\] (\{"pid":\d+,"port":\d+\})/.exec(line)
+    return match ? [JSON.parse(match[1]) as { pid: number; port: number }] : []
+  })
+  expect(listeners).toHaveLength(1)
+  return listeners[0]
+}
 
 async function readAppServerPid(pidPath: string): Promise<number> {
   const deadline = Date.now() + 10_000
@@ -1206,18 +1200,4 @@ async function readAppServerPid(pidPath: string): Promise<number> {
   throw new Error(
     `Timed out waiting for the test wrapper to report the app-server PID: ${String(latestError)}`
   )
-}
-
-async function stopPersistentRelay(relayPidPath: string): Promise<void> {
-  try {
-    process.kill(await readAppServerPid(relayPidPath), 'SIGTERM')
-  } catch (error) {
-    if (
-      !(error instanceof Error) ||
-      !('code' in error) ||
-      (error.code !== 'ESRCH' && error.code !== 'ENOENT')
-    ) {
-      throw error
-    }
-  }
 }

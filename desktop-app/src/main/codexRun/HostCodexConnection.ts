@@ -22,7 +22,7 @@ const CANONICAL_CAPABILITIES = {
  */
 export class HostCodexConnection {
   private connection: CodexAppServerConnection | undefined
-  private ready: Promise<void> | undefined
+  private initializing: Promise<void> | undefined
   private initializedGeneration: number | undefined
   private hostHandlerConnection: CodexAppServerConnection | undefined
   private unregisterHostHandlers: (() => void) | undefined
@@ -54,7 +54,6 @@ export class HostCodexConnection {
         throw error
       }
       await client.disconnect()
-      this.ready = undefined
     }
     throw new Error('Codex host connection could not stabilize after transport recovery')
   }
@@ -112,18 +111,21 @@ export class HostCodexConnection {
 
   private async ensureReady(): Promise<void> {
     if (this.closed) throw new Error('Codex host connection is shutting down')
-    const generation = this.connection?.getDiagnostics().generation
-    if (!this.ready || this.initializedGeneration !== generation) {
-      this.ready = this.initialize().catch((error) => {
-        this.ready = undefined
-        throw error
-      })
-    }
-    return this.ready
+    const diagnostics = this.connection?.getDiagnostics()
+    if (
+      diagnostics?.physicalConnectionActive &&
+      diagnostics.generation === this.initializedGeneration
+    )
+      return
+    this.initializing ??= this.initialize().finally(() => {
+      this.initializing = undefined
+    })
+    await this.initializing
   }
 
   private async initialize(): Promise<void> {
     await this.verifyVersion(this.launch)
+    if (this.closed) throw new Error('Codex host connection is shutting down')
     const connection = this.connection ?? createCodexNativeSharedConnection(this.launch).connection
     this.ensureHostHandlers(connection)
     const client = new AppServerClient(connection.createTransport())

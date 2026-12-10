@@ -20,6 +20,7 @@ import {
 import { createCodexClientInfo } from '../codexClientInfo'
 import type { CodexRunDriverInput } from '../codexRun/CodexRunDriver'
 import { HostCodexConnection } from '../codexRun/HostCodexConnection'
+import { OwnedCodexAppServer } from '../codexRun/OwnedCodexAppServer'
 import type { NativeRunConnection } from '../codexRun/NativeRunContext'
 import { nativeTurnPositionSchema, type NativeTurnPosition } from './NativeTurnPosition'
 import {
@@ -365,6 +366,8 @@ function probeHelper(paths: NativeCreationPaths, env: NodeJS.ProcessEnv): Promis
 /** Owns one original native connection, private credential recipient and typed Main-only turn entry. */
 export class NativeCreation {
   private host?: HostCodexConnection
+  private process?: OwnedCodexAppServer
+  private removeProcessExit?: () => void
   private lease?: Awaited<ReturnType<HostCodexConnection['acquireLease']>>
   private pendingLease?: Promise<Awaited<ReturnType<HostCodexConnection['acquireLease']>>>
   private channel?: NativeCredentialChannel
@@ -525,19 +528,26 @@ export class NativeCreation {
         await probeHelper(verified, launch.env)
         current()
       }
-      // A retained logical lease prevents idle restart. Unexpected transport loss closes this original cache, never reconnects it.
       stage = 'NATIVE_CONNECTION'
-      creation.host = new HostCodexConnection(launch)
-      creation.pendingLease = creation.host.acquireLease()
-      creation.lease = await creation.pendingLease
+      // The built-in CLI supports reconnecting to its own local listener. An
+      // explicit executable override supplies a single stdio protocol connection.
+      if (
+        input.lifetime === 'persistent' &&
+        intent.schemaVersion === 3 &&
+        !launch.env?.CODEX_APP_SERVER_BIN
+      ) {
+        creation.process = new OwnedCodexAppServer(launch)
+        creation.removeProcessExit = creation.process.onExit(() => {
+          void creation.close().catch(() => undefined)
+        })
+      }
+      creation.host = new HostCodexConnection(launch, creation.process?.connection)
+      const lease = await creation.acquireLease()
       current()
-      creation.removeTermination = creation.lease.client.onTransportTermination(() => {
-        void creation.close().catch(() => undefined)
-      })
       if (input.workbench?.skills) {
         stage = 'SKILL_ROOTS'
         const { extraRoots } = workbenchSkillsSchema.parse(input.workbench.skills)
-        await creation.lease.client.request<SkillsExtraRootsSetResponse>(
+        await lease.client.request<SkillsExtraRootsSetResponse>(
           'skills/extraRoots/set',
           { extraRoots } satisfies SkillsExtraRootsSetParams,
           5_000
@@ -579,9 +589,6 @@ export class NativeCreation {
         sandboxPolicy: policy.sandboxPolicy
       }
       creation.providerId = receipt.providerId
-      creation.generation = creation.host.diagnostics()?.generation
-      if (!Number.isSafeInteger(creation.generation) || creation.generation! < 0)
-        throw unavailable()
       return creation
     } catch {
       // Bounded stage only: provider errors, credentials and private configuration stay out of logs.
@@ -619,12 +626,15 @@ export class NativeCreation {
     expected: string,
     operation: (client: CodexHistoryClient) => Promise<T>
   ): Promise<T> {
-    if (this.stopped || expected !== this.id || !this.host) throw unavailable()
+    if (expected !== this.id || !this.connectionIsCurrent()) throw unavailable()
     return operation(
       createCodexHistoryClient({
         clientInfo: createCodexClientInfo('daswork_workbench_history', 'DasWork Workbench History'),
         experimentalApi: true,
-        acquireClient: () => this.host!.acquireLease(expected)
+        acquireClient: () => {
+          if (!this.connectionIsCurrent()) throw unavailable()
+          return this.host!.acquireLease(expected)
+        }
       })
     )
   }
@@ -655,13 +665,13 @@ export class NativeCreation {
   connection(model: string): NativeRunConnection {
     const client = this.lease?.client
     if (!client || !this.thread || !this.settings || !this.providerId) throw unavailable()
+    const generation = this.generation!
     const requireConnection = (): void => {
-      if (this.stopped || !this.host || this.host.diagnostics()?.generation !== this.generation)
-        throw unavailable()
+      if (!this.connectionIsCurrent() || generation !== this.generation) throw unavailable()
     }
     return {
       client,
-      generation: this.generation!,
+      generation,
       thread: this.thread,
       settings: { ...this.settings, modelId: model },
       boundary: {
@@ -678,6 +688,18 @@ export class NativeCreation {
           requireLocalEnvironment: true
         }
       },
+      ...(this.process && {
+        reconnect: async (id: string) => {
+          if (!this.process?.alive || this.stopped || id !== this.id) throw unavailable()
+          this.input.requireCurrent()
+          const lease = await this.acquireLease(id)
+          this.input.requireCurrent()
+          if (!this.process.alive || this.stopped || this.generation === generation)
+            throw unavailable()
+          this.sessionCredential!.useConnection(lease.client)
+          return this.connection(model)
+        }
+      }),
       requireConnection,
       bindThread: (id) => {
         requireConnection()
@@ -687,6 +709,44 @@ export class NativeCreation {
       release: () => this.close()
     }
   }
+  private connectionIsCurrent(): boolean {
+    if (this.stopped || this.generation === undefined) return false
+    const diagnostics = this.host?.diagnostics()
+    return (
+      diagnostics?.generation === this.generation &&
+      (!this.process || diagnostics.physicalConnectionActive)
+    )
+  }
+
+  private async acquireLease(
+    id?: string
+  ): Promise<Awaited<ReturnType<HostCodexConnection['acquireLease']>>> {
+    const previous = this.lease
+    const pending = this.host!.acquireLease(id)
+    this.pendingLease = pending
+    const lease = await pending
+    if (this.stopped || (this.process && !this.process.alive)) throw unavailable()
+    const diagnostics = this.host?.diagnostics()
+    const generation = diagnostics?.generation
+    if (
+      generation === undefined ||
+      !Number.isSafeInteger(generation) ||
+      generation < 0 ||
+      (this.process && !diagnostics?.physicalConnectionActive)
+    )
+      throw unavailable()
+    this.lease = lease
+    this.generation = generation
+    this.removeTermination?.()
+    if (!this.process) {
+      this.removeTermination = lease.client.onTransportTermination(() => {
+        void this.close().catch(() => undefined)
+      })
+    }
+    await previous?.release()
+    return lease
+  }
+
   close(): Promise<void> {
     this.stopped = true
     return this.sessionCredential?.close() ?? this.channel?.close() ?? this.stopNative()
@@ -696,10 +756,14 @@ export class NativeCreation {
     this.stopped = true
     this.removeTermination?.()
     this.removeTermination = undefined
+    this.removeProcessExit?.()
+    this.removeProcessExit = undefined
     this.stopping = (async () => {
-      const lease = await this.pendingLease?.catch(() => undefined)
-      await lease?.release().catch(() => undefined)
-      await this.host?.shutdown()
+      const pending = await this.pendingLease?.catch(() => undefined)
+      await Promise.all(
+        [...new Set([this.lease, pending])].map((lease) => lease?.release().catch(() => undefined))
+      )
+      await this.host?.shutdown().finally(() => this.process?.shutdown())
       this.lease = undefined
     })()
     return this.stopping

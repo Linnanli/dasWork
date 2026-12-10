@@ -1,4 +1,8 @@
-import { CodexAppServerConnection, StdioTransport } from '@daswork/codex-app-server-client'
+import {
+  CodexAppServerConnection,
+  StdioTransport,
+  type CodexPacketObserver
+} from '@daswork/codex-app-server-client'
 
 import type { CodexAppServerLaunchOptions } from '../codexAppServerLaunch'
 
@@ -25,10 +29,7 @@ export function createCodexNativeSharedConnection(
         args: launch.args,
         cwd: launch.cwd,
         env: sanitizedCodexHostEnv(launch.env),
-        ...(process.env.CODEX_ASP_DEBUG_PACKETS === '1' && {
-          onPacket: (packet) =>
-            console.debug('[codex packet]', JSON.stringify(redactAppServerDebugPacket(packet)))
-        })
+        onPacket: codexPacketObserver()
       }),
     idleTimeoutMs: 300_000
   })
@@ -42,7 +43,13 @@ export function createCodexNativeSharedConnection(
   }
 }
 
-function sanitizedCodexHostEnv(env: NodeJS.ProcessEnv | undefined): Record<string, string> {
+export function codexPacketObserver(): CodexPacketObserver | undefined {
+  if (process.env.CODEX_ASP_DEBUG_PACKETS !== '1') return
+  return (packet) =>
+    console.debug('[codex packet]', JSON.stringify(redactAppServerDebugPacket(packet)))
+}
+
+export function sanitizedCodexHostEnv(env: NodeJS.ProcessEnv | undefined): Record<string, string> {
   const result = Object.fromEntries(
     Object.entries(env ?? {}).filter(
       (entry): entry is [string, string] =>

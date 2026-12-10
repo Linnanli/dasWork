@@ -1,4 +1,4 @@
-import type { NativeRunContext, NativeTerminalTurn } from './NativeRunContext'
+import type { NativeRunConnection, NativeRunContext, NativeTerminalTurn } from './NativeRunContext'
 import {
   WorkbenchActivity,
   verifyNativeTurnPosition,
@@ -13,6 +13,7 @@ import type { UIMessage } from 'ai'
 import {
   agentLifecycleEvents,
   type AppServerClient,
+  type JsonRpcId,
   type CollaborationMode,
   type CodexExistingTurnRecoveryState,
   CodexRunEventNormalizer,
@@ -24,6 +25,7 @@ import {
   JsonRpcError
 } from '@daswork/codex-app-server-client'
 
+import type { ThreadResumeResponse } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/ThreadResumeResponse'
 import type { LocalClientModel } from '../localModels/LocalClientModel'
 import type { CodexAppServerLaunchOptions } from '../codexAppServerLaunch'
 import type { CodexTurnLifecycleEvent, ThreadGoalSummary } from '../../shared/codexIpcApi'
@@ -196,6 +198,11 @@ export class NativeCodexRunDriver {
     rejectSession: (error: unknown) => void
   ): Promise<void> {
     const context = input.context
+    let connection: NativeRunConnection | undefined = context
+    let recovery: Promise<void> | undefined
+    let removeClientListeners: (() => void) | undefined
+    const requestResults = new Map<JsonRpcId, Promise<unknown>>()
+    const fileChangeBatches = new Map<string, unknown[]>()
     let client: AppServerClient | undefined
     let inputAdapter: CodexRunInputAdapter | undefined
     let nativeSession: NativeCodexRunSession | undefined
@@ -219,8 +226,8 @@ export class NativeCodexRunDriver {
     const publishRecovery = (): void =>
       input.onExistingTurnRecoveryState?.(normalizer.snapshotExistingTurnRecoveryState())
     const current = (): void => {
-      context?.requireConnection()
       context?.requireCurrent()
+      connection?.requireConnection()
       if (input.signal.aborted || nativeSession?.stopRequested) throw new Error('session_stopped')
     }
     const emit = (method: string, params: unknown): void => {
@@ -240,7 +247,6 @@ export class NativeCodexRunDriver {
       )
         return
       if (pendingRequests !== 0) return
-      context?.requireConnection()
       activity?.requireTerminal(latestTerminal)
       ending = true
       nativeSession?.complete()
@@ -280,17 +286,15 @@ export class NativeCodexRunDriver {
         await finish()
       }
     }
-    try {
-      current()
-      client = context?.client ?? (await this.getHost().acquire(input.resumeThreadId))
-      normalizer.restoreExistingTurnRecoveryState(input.existingTurnRecoveryState)
-      const enqueue = (work: () => Promise<void>): Promise<void> => {
-        observations = observations.then(work)
-        void observations.catch((error) => queue.fail(error))
-        return observations
-      }
-      removers.push(
-        client.onAnyNotification((method, params) => {
+    const enqueue = (work: () => Promise<void>): Promise<void> => {
+      observations = observations.then(work)
+      void observations.catch((error) => queue.fail(error))
+      return observations
+    }
+    const subscribe = (attached: AppServerClient): void => {
+      const unsubscribers: Array<() => void> = []
+      unsubscribers.push(
+        attached.onAnyNotification((method, params) => {
           const scope = isRecord(params) ? params : undefined
           if (threadId && typeof scope?.threadId === 'string' && scope.threadId !== threadId) return
           resumeFence?.observe(method, params)
@@ -305,6 +309,10 @@ export class NativeCodexRunDriver {
               if (!threadId || scope?.threadId !== threadId || !isRecord(scope.turn)) return
               await observeTurn(scope.turn as NativeTerminalTurn)
               return
+            }
+            if (method === 'serverRequest/resolved') {
+              const id = scope?.requestId
+              if (typeof id === 'number' || typeof id === 'string') requestResults.delete(id)
             }
             activity?.observe(method, params)
             if (context && /^(modelProvider\/authRecovery|thread\/realtime\/)/.test(method))
@@ -359,32 +367,111 @@ export class NativeCodexRunDriver {
           })
         })
       )
-      removers.push(
-        registerNativeServerRequestHandlers(client, async (request, batches) => {
-          pendingRequests++
-          try {
-            await observations
-            current()
-            const scope = request.params as { threadId?: unknown; turnId?: unknown }
-            if (
-              context &&
-              (scope.threadId !== threadId ||
-                !nativeSession?.turnId ||
-                (scope.turnId !== nativeSession.turnId &&
-                  !(request.method === 'mcpServer/elicitation/request' && scope.turnId === null)))
-            )
-              throw new Error('foreign_server_request')
-            const result = await routeNativeServerRequest(request, input, batches)
-            current()
-            return result
-          } finally {
-            pendingRequests--
-            if (pendingRequests === 0 && latestTerminal)
-              void enqueue(finish).catch((error) => queue.fail(error))
+      unsubscribers.push(
+        registerNativeServerRequestHandlers(
+          attached,
+          async (request, batches) => {
+            pendingRequests++
+            try {
+              await observations
+              current()
+              const scope = request.params as { threadId?: unknown; turnId?: unknown }
+              if (
+                context &&
+                (scope.threadId !== threadId ||
+                  !nativeSession?.turnId ||
+                  (scope.turnId !== nativeSession.turnId &&
+                    !(request.method === 'mcpServer/elicitation/request' && scope.turnId === null)))
+              )
+                throw new Error('foreign_server_request')
+              let result = requestResults.get(request.id)
+              if (!result) {
+                if (requestResults.size >= 512) throw new Error('native_request_capacity_exceeded')
+                result = routeNativeServerRequest(request, input, batches)
+                if (context?.reconnect) requestResults.set(request.id, result)
+              }
+              const value = await result
+              current()
+              return value
+            } finally {
+              pendingRequests--
+              if (pendingRequests === 0 && latestTerminal)
+                void enqueue(finish).catch((error) => queue.fail(error))
+            }
+          },
+          fileChangeBatches
+        )
+      )
+      unsubscribers.push(
+        attached.onTransportTermination((error) => {
+          const reconnect = connection?.reconnect
+          if (!reconnect || recovery) {
+            queue.fail(error)
+            return
           }
+          recovery = attached.waitForQueuedNotifications().then(() =>
+            enqueue(async () => {
+              if (ending) return
+              let checkpoint = 'ORIGINAL_TURN'
+              try {
+                const turnId = nativeSession?.turnId
+                if (!threadId || !nativeSession?.submitted || !turnId)
+                  throw new Error('active_turn_unavailable')
+                context?.requireCurrent()
+                checkpoint = 'ATTACH_CONNECTION'
+                connection = await reconnect(threadId)
+                current()
+                client = connection.client
+                nativeSession.replaceConnection(connection)
+                removeClientListeners?.()
+                subscribe(client)
+                checkpoint = 'RESUME_SNAPSHOT'
+                const result = await client.request<ThreadResumeResponse>(
+                  'thread/resume',
+                  {
+                    threadId,
+                    excludeTurns: true,
+                    initialTurnsPage: { limit: 1, itemsView: 'full', sortDirection: 'desc' }
+                  },
+                  5_000
+                )
+                current()
+                const turn = result.initialTurnsPage?.data.find((entry) => entry.id === turnId)
+                const settings = connection.boundary.settings
+                if (
+                  result.thread.id !== threadId ||
+                  result.modelProvider !== settings.modelProvider ||
+                  result.cwd !== settings.cwd ||
+                  result.approvalPolicy !== settings.approvalPolicy ||
+                  !matchesWorkbenchSandboxPolicy(
+                    result.sandbox,
+                    settings.sandboxPolicy,
+                    settings.cwd
+                  ) ||
+                  !turn
+                )
+                  throw new Error('active_turn_unavailable')
+                for (const event of normalizer.mapExistingTurnSnapshot(turn)) queue.push(event)
+                publishRecovery()
+                if (turn.status !== 'inProgress') await observeTurn(turn)
+              } catch {
+                console.warn('[workbench-native] ATTACH_FAILED', { checkpoint })
+                // Leave the actual transport loss as the terminal cause so the
+                // workflow reconciles only its original history and outcome.
+                throw error
+              }
+            })
+          )
+          void recovery.catch((failure) => queue.fail(failure))
         })
       )
-      removers.push(client.onTransportTermination((error) => queue.fail(error)))
+      removeClientListeners = () => unsubscribers.forEach((unsubscribe) => unsubscribe())
+    }
+    try {
+      current()
+      client = context?.client ?? (await this.getHost().acquire(input.resumeThreadId))
+      normalizer.restoreExistingTurnRecoveryState(input.existingTurnRecoveryState)
+      subscribe(client)
       inputAdapter = new CodexRunInputAdapter({
         loadTask: (id) =>
           context
@@ -520,9 +607,8 @@ export class NativeCodexRunDriver {
         })
         await nativeSession!.beforeExecution()
         nativeSession!.markSubmitted()
-        const result = await client!.request<{ turnId?: string; turn?: NativeTerminalTurn }>(
-          'turn/start',
-          {
+        const result = await client!
+          .request<{ turnId?: string; turn?: NativeTerminalTurn }>('turn/start', {
             threadId,
             clientUserMessageId: input.clientUserMessageId,
             input: resolved.input,
@@ -535,8 +621,18 @@ export class NativeCodexRunDriver {
             summary: 'auto',
             collaborationMode: input.collaborationMode,
             ...(context?.purpose === 'ephemeral-generation' ? { environments: [] } : {})
-          }
-        )
+          })
+          .catch(async (error) => {
+            if (
+              !recovery ||
+              !(error instanceof CodexProviderError) ||
+              !isCodexTransportLossCode(error.code)
+            )
+              throw error
+            await recovery
+            return undefined
+          })
+        if (!result) return
         const turn =
           result.turn ??
           (result.turnId ? { id: result.turnId, status: 'inProgress' as const } : undefined)
@@ -583,6 +679,7 @@ export class NativeCodexRunDriver {
       rejectSession(error)
       queue.fail(error)
     } finally {
+      removeClientListeners?.()
       for (const remove of removers.reverse()) remove()
       await nativeSession?.settleStop()
       nativeSession?.complete()
@@ -604,6 +701,7 @@ export class NativeCodexRunSession {
   private currentTurnId: string | undefined
   private interruptPromise?: Promise<void>
   private stopPromise?: Promise<void>
+  private attachedConnection?: NativeRunConnection
   private readonly steerAttempts = new Set<string>()
   stopRequested = false
   submitted = false
@@ -630,6 +728,11 @@ export class NativeCodexRunSession {
   isActive(): boolean {
     return this.active && !this.stopRequested
   }
+  replaceConnection(connection: NativeRunConnection): void {
+    this.options.client = connection.client
+    this.attachedConnection = connection
+  }
+
   requireCurrent(): Promise<void> {
     return this.options.requireCurrent()
   }
@@ -727,7 +830,7 @@ export class NativeCodexRunSession {
     // Keep observing the original connection. An interrupt ACK is not a terminal outcome.
     this.interruptPromise = (async () => {
       // Authority can expire while Stop is needed; only the original connection may carry it.
-      this.options.runInput.context?.requireConnection()
+      ;(this.attachedConnection ?? this.options.runInput.context)?.requireConnection()
       await this.options.client.request(
         'turn/interrupt',
         { threadId: this.threadId, turnId: this.currentTurnId },

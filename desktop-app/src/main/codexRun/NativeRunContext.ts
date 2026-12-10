@@ -10,7 +10,7 @@ import type {
 
 export type NativeTerminalTurn = Pick<Turn, 'id' | 'status'>
 
-/** Main only. A pinned original connection, never an RPC/credential bridge to Renderer. */
+/** Main-only lease tied to one connection generation of the original process. */
 export type NativeRunConnection = {
   readonly client: AppServerClient
   readonly generation: number
@@ -32,6 +32,7 @@ export type NativeRunConnection = {
     settings: WorkbenchActivitySettings
     scope: WorkbenchActivityScope
   }
+  reconnect?(threadId: string): Promise<NativeRunConnection>
   requireConnection(): void
   bindThread(threadId: string): void
   release(): Promise<void>

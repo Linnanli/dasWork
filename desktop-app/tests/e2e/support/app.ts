@@ -103,7 +103,7 @@ export async function launchApp(
           TEMP: e2eTempRoot(),
           TMP: e2eTempRoot(),
           DASWORK_ENTERPRISE_API_BASE_URL: session?.baseUrl ?? backend.baseUrl,
-          CODEX_APP_SERVER_BIN: session?.nativeLauncher,
+          CODEX_APP_SERVER_BIN: undefined,
           NODE_EXTRA_CA_CERTS: session?.caPath ?? process.env.NODE_EXTRA_CA_CERTS,
           ...options.environment,
           ...(configuredAppServer ? { CODEX_APP_SERVER_BIN: configuredAppServer } : {}),
