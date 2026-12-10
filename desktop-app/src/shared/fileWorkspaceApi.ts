@@ -298,6 +298,7 @@ export const fileWorkspaceEventSchema = z
   .object({
     version: z.literal(FILE_WORKSPACE_API_VERSION),
     type: z.literal('changed'),
+    workspaceId: rootIdSchema,
     rootId: rootIdSchema,
     path: fileWorkspaceRelativePathSchema.optional()
   })

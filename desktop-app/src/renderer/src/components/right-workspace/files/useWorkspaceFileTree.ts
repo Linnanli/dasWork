@@ -8,6 +8,7 @@ import {
   type FileWorkspaceSearchMatch
 } from '../../../../../shared/fileWorkspaceApi'
 import type { GitConversationTarget } from '../../../../../shared/localGitApi'
+import type { RightWorkspacePrepareFileRootResult } from '../../../../../shared/rightWorkspaceApi'
 import {
   buildWorkspaceFileTreeModel,
   normalizeWorkspaceDirectoryPath,
@@ -15,6 +16,7 @@ import {
 } from './workspaceFileTreeModel'
 
 type DirectoryCache = Record<string, FileWorkspaceDirectoryListing | undefined>
+const emptyDirectories: DirectoryCache = {}
 
 type UseWorkspaceFileTreeOptions = {
   initialExpandedPaths: readonly string[]
@@ -64,8 +66,10 @@ export function useWorkspaceFileTree({
   workspaceId,
   onExpandedPathsChange
 }: UseWorkspaceFileTreeOptions): WorkspaceFileTreeController {
-  const [rootId, setRootId] = useState<string>()
-  const [rootLabel, setRootLabel] = useState('Files')
+  const [root, setRoot] = useState<RightWorkspacePrepareFileRootResult>()
+  const [rootError, setRootError] = useState<string>()
+  const [preparingRoot, setPreparingRoot] = useState(false)
+  const rootId = root?.rootId
   const [directories, setDirectories] = useState<DirectoryCache>({})
   const [expandedPaths, setExpandedPathsState] = useState<Set<string>>(
     () => new Set(normalizeExpandedPaths(initialExpandedPaths))
@@ -204,9 +208,7 @@ export function useWorkspaceFileTree({
       }
       if (!isCurrentRequest(generation, requestRootId)) return false
       if (options.directory) setError(undefined)
-      setExpandedPathsState(
-        (current) => new Set([...current, ...directoryPaths.filter(Boolean)])
-      )
+      setExpandedPathsState((current) => new Set([...current, ...directoryPaths.filter(Boolean)]))
       return true
     },
     [isCurrentRequest, loadDirectory]
@@ -215,16 +217,20 @@ export function useWorkspaceFileTree({
   const ensureDirectory = useCallback(
     async (path: string): Promise<void> => {
       const normalizedPath = normalizeWorkspaceDirectoryPath(path)
-      if (!normalizedPath) return
+      const requestRootId = rootIdRef.current
+      const generation = generationRef.current
+      if (!normalizedPath || !requestRootId) return
       setError(undefined)
       try {
-        await loadDirectory(normalizedPath)
+        await loadDirectory(normalizedPath, { generation, rootId: requestRootId })
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : '无法读取目录。')
+        if (isCurrentRequest(generation, requestRootId)) {
+          setError(cause instanceof Error ? cause.message : '无法读取目录。')
+        }
         throw cause
       }
     },
-    [loadDirectory]
+    [isCurrentRequest, loadDirectory]
   )
 
   const refresh = useCallback(async (): Promise<void> => {
@@ -235,7 +241,7 @@ export function useWorkspaceFileTree({
     setError(undefined)
     try {
       await Promise.all(
-        Object.keys(directoriesRef.current).map((path) =>
+        [...new Set(['', ...Object.keys(directoriesRef.current)])].map((path) =>
           loadDirectory(path, { force: true, generation, rootId: requestRootId })
         )
       )
@@ -252,8 +258,12 @@ export function useWorkspaceFileTree({
   }, [isCurrentRequest, loadDirectory])
 
   const retry = useCallback((): void => {
-    setRootRetryVersion((current) => current + 1)
-  }, [])
+    if (rootIdRef.current) {
+      void refresh()
+    } else {
+      setRootRetryVersion((current) => current + 1)
+    }
+  }, [refresh])
 
   const syncExpandedPaths = useCallback((paths: readonly string[]): void => {
     const normalizedPaths = normalizeExpandedPaths(paths)
@@ -269,8 +279,40 @@ export function useWorkspaceFileTree({
   }, [])
 
   useEffect(() => {
+    let active = true
+    void Promise.resolve().then(async () => {
+      if (!active) return
+      setRootError(undefined)
+      if (!stableTarget) {
+        setRoot(undefined)
+        setPreparingRoot(false)
+        return
+      }
+      setPreparingRoot(true)
+      try {
+        const resolved = await window.desktopApp.workspace.files.prepareRoot({
+          workspaceId,
+          target: stableTarget
+        })
+        if (!active) return
+        setRoot((current) => (current?.rootId === resolved.rootId ? current : resolved))
+      } catch (cause) {
+        if (!active) return
+        setRoot(undefined)
+        setRootError(cause instanceof Error ? cause.message : '无法读取项目文件。')
+      } finally {
+        if (active) setPreparingRoot(false)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [rootRetryVersion, stableTarget, workspaceId])
+
+  useEffect(() => {
     const generation = ++generationRef.current
-    rootIdRef.current = undefined
+    const previousRootId = rootIdRef.current
+    rootIdRef.current = root?.rootId
     directoriesRef.current = {}
     inFlightRef.current.clear()
     queuedDirectoryRefreshesRef.current.clear()
@@ -280,30 +322,25 @@ export function useWorkspaceFileTree({
     }
     let active = true
     void Promise.resolve()
-      .then(() => {
-        if (!active || generation !== generationRef.current) return undefined
-        setRootId(undefined)
-        setRootLabel('Files')
+      .then(async () => {
+        if (!active || generation !== generationRef.current) return
         setDirectories({})
-        setExpandedPathsState(new Set(normalizeExpandedPaths(initialExpandedPathsRef.current)))
+        const initialPaths = previousRootId
+          ? []
+          : normalizeExpandedPaths(initialExpandedPathsRef.current)
+        setExpandedPathsState(new Set(initialPaths))
         setSearch('')
         setSearchResult(undefined)
         setSearching(false)
         setLoadingPaths(new Set())
         setError(undefined)
         setContentRefreshKey((current) => current + 1)
-        if (!stableTarget) return undefined
+        if (!root) return
         setLoading(true)
-        return window.desktopApp.workspace.files.prepareRoot({ workspaceId, target: stableTarget })
-      })
-      .then(async (root) => {
-        if (!root || !active || generation !== generationRef.current) return
-        rootIdRef.current = root.rootId
-        setRootId(root.rootId)
-        setRootLabel(root.label)
         await loadDirectory('', { force: true, generation, rootId: root.rootId })
-        for (const expandedPath of normalizeExpandedPaths(initialExpandedPathsRef.current)) {
+        for (const expandedPath of initialPaths) {
           for (const directoryPath of workspaceDirectoryAncestors(expandedPath)) {
+            if (!active || generation !== generationRef.current) return
             await loadDirectory(directoryPath, { generation, rootId: root.rootId })
           }
         }
@@ -318,20 +355,21 @@ export function useWorkspaceFileTree({
     return () => {
       active = false
     }
-  }, [loadDirectory, rootRetryVersion, stableTarget, workspaceId])
+  }, [loadDirectory, root])
 
   useEffect(() => {
     onExpandedPathsChange?.([...expandedPaths])
   }, [expandedPaths, onExpandedPathsChange])
 
   useEffect(() => {
-    if (!rootId || !selectedPath) return
+    if (!root || !selectedPath) return
     void Promise.resolve().then(() =>
       revealPath(selectedPath, { directory: selectedPathIsDirectory })
     )
-  }, [revealPath, rootId, selectedPath, selectedPathIsDirectory])
+  }, [revealPath, root, selectedPath, selectedPathIsDirectory])
 
   useEffect(() => {
+    const rootId = root?.rootId
     if (!rootId) return
     const flushFileEvents = (): void => {
       fileEventTimerRef.current = undefined
@@ -357,7 +395,7 @@ export function useWorkspaceFileTree({
         fileEventTimerRef.current = window.setTimeout(flushFileEvents, 100)
       }
     })
-  }, [loadDirectory, rootId])
+  }, [loadDirectory, root])
 
   useEffect(
     () => () => {
@@ -367,6 +405,7 @@ export function useWorkspaceFileTree({
   )
 
   useEffect(() => {
+    const rootId = root?.rootId
     if (!rootId) return undefined
     const requestRootId = rootId
     const generation = generationRef.current
@@ -444,7 +483,7 @@ export function useWorkspaceFileTree({
         }
       }
     }
-  }, [isCurrentRequest, rootId])
+  }, [isCurrentRequest, root])
 
   useEffect(() => {
     const query = search.trim()
@@ -488,21 +527,25 @@ export function useWorkspaceFileTree({
       })
   }, [rootId, search])
 
-  const treeModel = useMemo(() => buildWorkspaceFileTreeModel(directories), [directories])
+  const currentDirectories = directories['']?.rootId === rootId ? directories : emptyDirectories
+  const treeModel = useMemo(
+    () => buildWorkspaceFileTreeModel(currentDirectories),
+    [currentDirectories]
+  )
 
   return {
     contentRefreshKey,
-    directories,
+    directories: currentDirectories,
     ensureDirectory,
-    error,
+    error: rootError ?? error,
     expandedPaths,
-    loading,
+    loading: preparingRoot || loading,
     loadingPaths,
     refresh,
     retry,
     revealPath,
     rootId,
-    rootLabel,
+    rootLabel: root?.label ?? 'Files',
     search,
     searchResult,
     searching,

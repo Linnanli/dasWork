@@ -27,6 +27,8 @@ import type {
 
 type WorkspaceContainerContextValue = {
   state: WorkspaceContainerState
+  liveScope: string
+  storageScope: string
   dispatch(action: WorkspaceContainerAction): void
   panelTabs(panelId: WorkspacePanelId): readonly WorkspaceTabRecord[]
   activeTab(panelId: WorkspacePanelId): WorkspaceTabRecord | undefined
@@ -37,19 +39,20 @@ const WorkspaceContainerContext = createContext<WorkspaceContainerContextValue |
 
 type ScopedWorkspaceState = {
   projectScope: string
+  liveScope: string
   workspace: WorkspaceContainerState
 }
 
 type ScopedWorkspaceAction =
   | { type: 'dispatch'; action: WorkspaceContainerAction }
-  | { type: 'switch-scope'; projectScope: string; workspace: WorkspaceContainerState }
+  | { type: 'switch-scope'; next: ScopedWorkspaceState }
 
 function scopedWorkspaceReducer(
   state: ScopedWorkspaceState,
   action: ScopedWorkspaceAction
 ): ScopedWorkspaceState {
   if (action.type === 'switch-scope') {
-    return { projectScope: action.projectScope, workspace: action.workspace }
+    return action.next
   }
   return { ...state, workspace: workspaceContainerReducer(state.workspace, action.action) }
 }
@@ -71,6 +74,7 @@ export function WorkspaceContainerProvider({
       fallbackProjectScopes: initialFallbackProjectScopes
     }): ScopedWorkspaceState => ({
       projectScope: initialProjectScope,
+      liveScope: initialProjectScope,
       workspace: loadWorkspaceContainerState(
         browserStorage(),
         initialProjectScope,
@@ -86,12 +90,19 @@ export function WorkspaceContainerProvider({
 
   useLayoutEffect(() => {
     if (scopedState.projectScope === projectScope) return
+    // A draft scope becomes an alias when Codex assigns the permanent thread id.
+    const sameWorkspace = fallbackProjectScopes.includes(scopedState.projectScope)
     dispatchScoped({
       type: 'switch-scope',
-      projectScope,
-      workspace: loadWorkspaceContainerState(browserStorage(), projectScope, fallbackProjectScopes)
+      next: {
+        projectScope,
+        liveScope: sameWorkspace ? scopedState.liveScope : projectScope,
+        workspace: sameWorkspace
+          ? scopedState.workspace
+          : loadWorkspaceContainerState(browserStorage(), projectScope, fallbackProjectScopes)
+      }
     })
-  }, [fallbackProjectScopes, projectScope, scopedState.projectScope])
+  }, [fallbackProjectScopes, projectScope, scopedState])
 
   useEffect(() => {
     persistWorkspaceContainerState(browserStorage(), scopedState.projectScope, state)
@@ -100,6 +111,8 @@ export function WorkspaceContainerProvider({
   const value = useMemo<WorkspaceContainerContextValue>(
     () => ({
       state,
+      liveScope: scopedState.liveScope,
+      storageScope: scopedState.projectScope,
       dispatch,
       panelTabs: (panelId) => panelTabs(state, panelId),
       activeTab: (panelId) => {
@@ -108,7 +121,7 @@ export function WorkspaceContainerProvider({
       },
       tabRuntime: (tabId) => state.runtime[tabId]
     }),
-    [dispatch, state]
+    [dispatch, scopedState.liveScope, scopedState.projectScope, state]
   )
 
   return (

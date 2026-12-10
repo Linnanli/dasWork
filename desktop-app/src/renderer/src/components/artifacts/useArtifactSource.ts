@@ -148,7 +148,8 @@ export function useArtifactSource({
   useEffect(() => {
     if (!relativePath) return
     return window.desktopApp.workspace.files.onEvent((event) => {
-      if (event.rootId === workspaceId && (!event.path || event.path === relativePath)) refresh()
+      if (event.workspaceId === workspaceId && (!event.path || event.path === relativePath))
+        refresh()
     })
   }, [relativePath, refresh, workspaceId])
 

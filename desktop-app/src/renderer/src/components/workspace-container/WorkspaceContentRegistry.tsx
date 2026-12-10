@@ -31,6 +31,7 @@ import type {
 export type WorkspaceContentRenderContext = {
   panelId: WorkspacePanelId
   panel: WorkspacePanelState
+  storageWorkspaceId?: string
   workspaceId: string
   target?: GitConversationTarget
   runtime: WorkspaceTabRuntime | undefined
@@ -123,6 +124,7 @@ export function createWorkspaceContentRegistry(): WorkspaceContentRegistry {
         <FileWorkspace
           tab={asFileTab(tab)}
           workspaceId={context.workspaceId}
+          preferencesId={context.storageWorkspaceId}
           target={context.target}
           onOpenFile={(relativePath, title, mode = 'preview') =>
             context.openTarget(

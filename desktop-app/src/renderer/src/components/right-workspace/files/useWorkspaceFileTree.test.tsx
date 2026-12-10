@@ -242,8 +242,14 @@ describe('useWorkspaceFileTree', () => {
 
     await render()
     act(() => {
-      onEvent?.({ version: 1, type: 'changed', rootId: 'root-1', path: 'README.md' })
-      onEvent?.({ version: 1, type: 'changed', rootId: 'root-1', path: 'CHANGELOG.md' })
+      const change = {
+        version: 1,
+        type: 'changed',
+        workspaceId: 'workspace-1',
+        rootId: 'root-1'
+      } as const
+      onEvent?.({ ...change, path: 'README.md' })
+      onEvent?.({ ...change, path: 'CHANGELOG.md' })
     })
     await act(async () => {
       await vi.advanceTimersByTimeAsync(100)

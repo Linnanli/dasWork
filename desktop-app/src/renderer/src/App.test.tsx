@@ -2552,6 +2552,60 @@ describe('App composer', () => {
     expect(workspaceToggle()?.getAttribute('aria-label')).toBe('打开工作区')
   })
 
+  it('keeps the expanded file tree mounted when the current conversation binds to Codex', async () => {
+    const conversationId = 'file-tree-before-binding'
+    const threadId = 'file-tree-bound-thread'
+    window.localStorage.removeItem(`workspace-container:v2:${conversationId}`)
+    window.localStorage.removeItem(`workspace-container:v2:${threadId}`)
+    const preferencesKey = (scope: string): string => `file-workspace-tree:conversation:${scope}`
+    window.localStorage.removeItem(preferencesKey(conversationId))
+    window.localStorage.removeItem(preferencesKey(threadId))
+    runtimeState.activeEntry.localId = conversationId
+    runtimeState.activeEntry.context = { conversationId }
+    const files = window.desktopApp.workspace.files
+    vi.mocked(files.listDirectory).mockImplementation(async ({ rootId, path = '' }) => ({
+      version: 1,
+      rootId,
+      path,
+      entries:
+        path === ''
+          ? [{ name: 'src', path: 'src', kind: 'directory', size: 0, mtimeMs: 0 }]
+          : [{ name: 'fixture.ts', path: 'src/fixture.ts', kind: 'file', size: 1, mtimeMs: 0 }],
+      truncated: false
+    }))
+    await renderApp()
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="打开工作区"]')?.click()
+    })
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="Open Files"]')?.click()
+    })
+    const findRow = (path: string): HTMLButtonElement | null | undefined =>
+      container
+        .querySelector('file-tree-container')
+        ?.shadowRoot?.querySelector(`button[data-item-path="${path}"]`)
+    await vi.waitFor(() => expect(findRow('src/')).toBeTruthy())
+    await act(async () => findRow('src/')?.click())
+    await vi.waitFor(() => expect(findRow('src/fixture.ts')).toBeTruthy())
+    const fileRow = findRow('src/fixture.ts')
+
+    runtimeState.activeEntry.context = { conversationId, threadId }
+    runtimeState.activeConversation = runtimeState.activeEntry.context
+    await renderApp()
+
+    expect(findRow('src/fixture.ts')).toBe(fileRow)
+    expect(files.listDirectory).toHaveBeenCalledTimes(2)
+    expect(files.prepareRoot).toHaveBeenLastCalledWith({
+      workspaceId: `conversation:${conversationId}`,
+      target: { conversationId, threadId }
+    })
+    expect(JSON.parse(window.localStorage.getItem(preferencesKey(threadId)) ?? '{}')).toMatchObject(
+      {
+        expandedPaths: ['src']
+      }
+    )
+  })
+
   it('uses the active conversation project for context and hides its project picker', async () => {
     const listContext = vi.mocked(window.desktopApp.composerContext.list)
     runtimeState.activeConversation = {

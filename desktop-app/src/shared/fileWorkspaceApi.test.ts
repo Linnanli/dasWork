@@ -72,7 +72,8 @@ describe('file workspace API schemas', () => {
       fileWorkspaceEventSchema.safeParse({
         version: FILE_WORKSPACE_API_VERSION,
         type: 'changed',
-        rootId: 'project-1',
+        workspaceId: 'project-1',
+        rootId: 'root-1',
         path: 'src/main.ts'
       }).success
     ).toBe(true)
@@ -80,7 +81,8 @@ describe('file workspace API schemas', () => {
       fileWorkspaceEventSchema.safeParse({
         version: FILE_WORKSPACE_API_VERSION,
         type: 'changed',
-        rootId: 'project-1',
+        workspaceId: 'project-1',
+        rootId: 'root-1',
         path: '../outside.ts'
       }).success
     ).toBe(false)

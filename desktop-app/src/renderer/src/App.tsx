@@ -865,10 +865,7 @@ function App(): React.JSX.Element {
                       nativeBackdrop && nativeBackdropSurfaceClass
                     )}
                   >
-                    <ConversationWorkspaceLayout
-                      target={gitRepositoryIdentity}
-                      workspaceId={`conversation:${workspaceProjectScope}`}
-                    >
+                    <ConversationWorkspaceLayout target={gitRepositoryIdentity}>
                       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border border-border/50 bg-background shadow-[0_18px_60px_-48px_rgba(15,23,42,0.75)]">
                         <ActiveConversationPane
                           key={activeEntry.localId}
@@ -1266,15 +1263,15 @@ function ArtifactConversationActionsRegistrar({ entry }: { entry: ConversationCh
 
 function ConversationWorkspaceLayout({
   children,
-  target,
-  workspaceId
+  target
 }: {
   children: ReactNode
   target: GitConversationTarget
-  workspaceId: string
 }): React.JSX.Element {
   countConversationStreamPerformance('conversationWorkspaceLayout')
   const container = useWorkspaceContainer()
+  const workspaceId = `conversation:${container.liveScope}`
+  const storageWorkspaceId = `conversation:${container.storageScope}`
   const registry = useMemo(() => createWorkspaceContentRegistry(), [])
   const terminalCloseDialog = useTerminalCloseDialog()
   const [workspaceHeaderActionWidth, setWorkspaceHeaderActionWidth] = useState(0)
@@ -1338,6 +1335,7 @@ function ConversationWorkspaceLayout({
               {registry.render(tab, {
                 panelId,
                 panel,
+                storageWorkspaceId,
                 workspaceId,
                 target,
                 runtime: container.tabRuntime(tab.id),
