@@ -529,6 +529,7 @@ test('ARTIFACT-E2E-02 previews a linked XLSX and reopens a sent local DOCX', asy
   let app: ElectronApplication | undefined
 
   try {
+    await initializeProject(projectRoot)
     const workbook = new ExcelJS.Workbook()
     workbook.addWorksheet('明细').getCell('A1').value = 'Budget'
     const summary = workbook.addWorksheet('汇总')
@@ -600,6 +601,121 @@ test('ARTIFACT-E2E-02 previews a linked XLSX and reopens a sent local DOCX', asy
     await cleanupTempDirs([projectRoot, attachmentRoot])
   }
 })
+
+test('RW-E2E-PDF opens PDF from files, results, and chat attachments', async ({
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
+  test.setTimeout(120_000)
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-pdf-project-'))
+  const attachmentRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-pdf-attachment-'))
+  const attachmentPath = join(attachmentRoot, 'attachment.pdf')
+  const backend = await startMockBackend({
+    responses: [
+      assistantMessageResponse('report-pdf', 'report-message', '[审阅报告](report.pdf)'),
+      assistantMessageResponse('attachment-pdf', 'attachment-message', '已收到 PDF 附件。')
+    ]
+  })
+  const logs: string[] = []
+  let app: ElectronApplication | undefined
+
+  try {
+    await initializeProject(projectRoot)
+    const pdf = twoPagePdf()
+    await Promise.all([
+      writeFile(join(projectRoot, 'report.pdf'), pdf),
+      writeFile(join(projectRoot, 'tree.pdf'), pdf),
+      writeFile(attachmentPath, pdf)
+    ])
+    app = await launchApp(backend, logs)
+    await app.evaluate(({ dialog }, path) => {
+      let picks = 0
+      Object.assign(dialog, {
+        showMessageBox: async () => ({ response: 0, checkboxChecked: false }),
+        showOpenDialog: async () => {
+          picks += 1
+          return { canceled: picks > 1, filePaths: picks === 1 ? [path] : [], bookmarks: [] }
+        }
+      })
+    }, attachmentPath)
+    const page = await app.firstWindow()
+    collectRendererLogs(page, logs)
+    const panel = page.locator('[data-slot="right-workspace-shell"]')
+    const pdfPreview = panel.locator('[data-slot="pdf-preview"]:visible')
+    const text = pdfPreview.locator('.textLayer')
+    const expectFirstPage = async (): Promise<void> => {
+      await expect(pdfPreview.locator('canvas')).toBeVisible()
+      await expect(text).toContainText('First PDF page')
+    }
+
+    await createLocalProject(page, 'PDF review', projectRoot)
+    await openRightWorkspace(page)
+    await openWorkspaceMenuItem(page, 'Files')
+    await panel.getByRole('treeitem', { name: 'tree.pdf', exact: true }).click()
+    await expectFirstPage()
+    await pdfPreview.getByRole('button', { name: '下一页' }).click()
+    await expect(text).toContainText('Second PDF page')
+
+    await page.getByRole('button', { name: '添加文件和更多', exact: true }).click()
+    await page.getByRole('option', { name: 'Files and folders', exact: true }).click()
+    const attachment = page.getByRole('button', { name: /打开 PDF 预览/ })
+    await attachment.click()
+    await expectFirstPage()
+    await sendComposerMessage(page, '请查看 PDF 附件并打开审阅报告。')
+
+    await expect(page.getByRole('button', { name: '审阅报告', exact: true })).toBeVisible({
+      timeout: 60_000
+    })
+    await page.getByRole('button', { name: '审阅报告', exact: true }).click()
+    await expectFirstPage()
+    await panel.getByRole('button', { name: /关闭(report\.pdf|审阅报告)标签页/ }).click()
+    const card = page
+      .locator('[data-slot="end-resource-card-unit"]')
+      .filter({ hasText: '审阅报告' })
+    await card.getByRole('button', { name: '打开 审阅报告', exact: true }).click()
+    await expectFirstPage()
+
+    await sendComposerMessage(page, '请确认收到。')
+    await expect(page.getByText('已收到 PDF 附件。', { exact: true })).toBeVisible()
+    await page.reload()
+    await attachment.click()
+    await expectFirstPage()
+    await expect(panel.getByRole('heading', { name: 'attachment.pdf', exact: true })).toBeVisible()
+  } finally {
+    await attachDiagnostics(testInfo, logs, backend, app)
+    await closeApp(app)
+    await backend.close()
+    await cleanupTempDirs([projectRoot, attachmentRoot])
+  }
+})
+
+function twoPagePdf(): string {
+  const stream = (value: string): string =>
+    `<< /Length ${value.length} >>\nstream\n${value}\nendstream`
+  const page = (content: number): string =>
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents ${content} 0 R >>`
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    page(6),
+    page(7),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    stream('BT /F1 18 Tf 40 700 Td (First PDF page) Tj ET'),
+    stream('BT /F1 18 Tf 40 700 Td (Second PDF page) Tj ET'),
+    stream(' '.repeat(1024 * 1024))
+  ]
+  let contents = '%PDF-1.4\n'
+  const offsets = objects.map((object, index) => {
+    const offset = contents.length
+    contents += `${index + 1} 0 obj\n${object}\nendobj\n`
+    return offset.toString().padStart(10, '0') + ' 00000 n \n'
+  })
+  return (
+    contents +
+    `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.join('')}` +
+    `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${contents.length}\n%%EOF\n`
+  )
+}
 
 test('RW-E2E-05 asks before closing a running terminal from its tab close control', async ({
   browserName

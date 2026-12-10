@@ -716,11 +716,12 @@ export function runtimePayloadPaths(target, toolchain) {
     if (!closure) throw new Error(`Primary Runtime toolchain lacks the ${recipe} recipe for ${target}.`);
     return closure.entrypoints;
   };
-  const [pdfinfo, pdftoppm] = binaryPaths("poppler");
+  const poppler = Object.fromEntries(binaryPaths("poppler").map((path) => [basename(path, ".exe"), path]));
+  const pandoc = `dependencies/python/packages/pypandoc/files/pandoc${windows ? ".exe" : ""}`;
   return {
     node: windows ? "dependencies/node/node.exe" : "dependencies/node/bin/node",
     python: windows ? "dependencies/python/python.exe" : "dependencies/python/bin/python",
     pythonPackages: "dependencies/python/packages",
-    binaries: { pdfinfo, pdftoppm, soffice: binaryPaths("libreoffice")[0] },
+    binaries: { ...poppler, pandoc, soffice: binaryPaths("libreoffice")[0] },
   };
 }

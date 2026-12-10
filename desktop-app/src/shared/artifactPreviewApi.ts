@@ -6,6 +6,13 @@ export const ARTIFACT_PREVIEW_API_VERSION = 1 as const
 export const ARTIFACT_PREVIEW_MAX_BYTES = 40 * 1024 * 1024
 
 export type OfficeArtifactFormat = 'docx' | 'xlsx' | 'pptx'
+export type ArtifactPreviewFormat = OfficeArtifactFormat | 'pdf'
+
+export function artifactPreviewFormat(path: string): ArtifactPreviewFormat | undefined {
+  const name = path.trim().split(/[/\\]/u).at(-1) ?? ''
+  if (name.length > 4 && /\.pdf$/iu.test(name)) return 'pdf'
+  return officeArtifactFormat(name)
+}
 
 export function officeArtifactFormat(path: string): OfficeArtifactFormat | undefined {
   const name = path.trim().split(/[/\\]/u).at(-1) ?? ''
@@ -21,6 +28,21 @@ export function officeArtifactFormat(path: string): OfficeArtifactFormat | undef
 }
 
 const sourceIdSchema = z.string().regex(/^[A-Za-z0-9_-]{16,256}$/u)
+const previewSourceFragment = '#daswork-preview='
+
+/** The opaque reference only selects an already authorized source. File sends still use the path. */
+export function fileUrlWithPreviewSource(fileUrl: string, sourceId: string): string {
+  const url = new URL(fileUrl)
+  url.hash = `${previewSourceFragment}${sourceIdSchema.parse(sourceId)}`
+  return url.href
+}
+
+export function previewSourceIdFromFileUrl(fileUrl: unknown): string | undefined {
+  if (typeof fileUrl !== 'string' || !fileUrl.startsWith('file:')) return undefined
+  const hash = URL.parse(fileUrl)?.hash
+  if (!hash?.startsWith(previewSourceFragment)) return undefined
+  return sourceIdSchema.safeParse(hash.slice(previewSourceFragment.length)).data
+}
 const rootIdSchema = z.string().min(1).max(512)
 const opaqueCapabilitySchema = z.string().regex(/^[A-Za-z0-9_-]{16,512}$/u)
 

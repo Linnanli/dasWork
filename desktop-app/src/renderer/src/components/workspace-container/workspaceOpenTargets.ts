@@ -1,8 +1,8 @@
 import type { LocalGitReviewSource } from '../../../../shared/localGitApi'
 import { normalizeFileWorkspaceRelativePath } from '../../../../shared/fileWorkspaceApi'
 import {
-  officeArtifactFormat,
-  type OfficeArtifactFormat
+  artifactPreviewFormat,
+  type ArtifactPreviewFormat
 } from '../../../../shared/artifactPreviewApi'
 
 import type { WorkspaceJsonValue, WorkspacePanelId, WorkspaceTabRecord } from './workspaceTypes'
@@ -48,7 +48,7 @@ export type ArtifactOpenSource =
 
 export type ArtifactOpenTarget = {
   type: 'artifact'
-  importKind: OfficeArtifactFormat
+  importKind: ArtifactPreviewFormat
   source: ArtifactPreviewSource
   title: string
   openSource: ArtifactOpenSource
@@ -133,7 +133,7 @@ export function createWorkspaceDescriptor(
       const source = sanitizeArtifactSource(target.source, target.importKind)
       const title = sanitizedTitle(
         target.title,
-        source.kind === 'workspace-file' ? basename(source.relativePath) : 'Office 文件'
+        source.kind === 'workspace-file' ? basename(source.relativePath) : '文件预览'
       )
       const navigation = sanitizeArtifactNavigation(target.navigation)
       const originatingTurn = sanitizeOriginatingTurn(target.originatingTurn)
@@ -169,13 +169,13 @@ export function artifactTabId(source: ArtifactPreviewSource): string {
 
 function sanitizeArtifactSource(
   source: ArtifactPreviewSource,
-  format: OfficeArtifactFormat
+  format: ArtifactPreviewFormat
 ): ArtifactPreviewSource {
   if (source.kind === 'workspace-file') {
     const relativePath = normalizeRelativePath(source.relativePath)
-    if (!relativePath || officeArtifactFormat(relativePath) !== format) {
+    if (!relativePath || artifactPreviewFormat(relativePath) !== format) {
       throw new Error(
-        'Artifact source must be a workspace-relative path matching the Office format.'
+        'Artifact source must be a workspace-relative path matching the preview format.'
       )
     }
     return { kind: 'workspace-file', relativePath }

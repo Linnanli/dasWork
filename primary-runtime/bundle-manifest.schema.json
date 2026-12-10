@@ -17,7 +17,7 @@
   ],
   "properties": {
     "bundleFormatVersion": {
-      "const": 4
+      "enum": [4, 5]
     },
     "bundleVersion": {
       "type": "string",
@@ -209,7 +209,7 @@
           "path": {
             "type": "string",
             "minLength": 1,
-            "pattern": "^skills/[A-Za-z0-9._-]+/SKILL\\.md$"
+            "pattern": "^skills/[A-Za-z0-9][A-Za-z0-9_-]*/(?:[A-Za-z0-9_][A-Za-z0-9._-]*/)*[A-Za-z0-9_][A-Za-z0-9._-]*$"
           },
           "sha256": {
             "type": "string",
@@ -217,7 +217,7 @@
           },
           "sizeBytes": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0
           }
         }
       }

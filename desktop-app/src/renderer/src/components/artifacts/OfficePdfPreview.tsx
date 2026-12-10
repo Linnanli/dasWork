@@ -54,8 +54,8 @@ export default function OfficePdfPreview({
   return (
     <PdfPreviewDocument bytes={bytes} className="h-full min-h-0" onPages={setPages}>
       {pages > 0 &&
-        (content.kind === 'docx-pdf' ? (
-          <WordPages pages={pages} />
+        (content.kind !== 'pptx-pdf' ? (
+          <DocumentPages pages={pages} pdf={content.kind === 'pdf'} />
         ) : outline === undefined ? (
           <p className="p-3 text-xs text-muted-foreground">正在准备幻灯片导航…</p>
         ) : (
@@ -83,12 +83,15 @@ export default function OfficePdfPreview({
   )
 }
 
-function WordPages({ pages }: { pages: number }): React.JSX.Element {
+function DocumentPages({ pages, pdf }: { pages: number; pdf: boolean }): React.JSX.Element {
   const [page, setPage] = useState(1)
   const previewRef = useRef<HTMLDivElement>(null)
   const width = usePdfPageWidth(previewRef)
   return (
-    <div className="flex h-full min-h-0 flex-col" data-slot="word-pdf-preview">
+    <div
+      className="flex h-full min-h-0 flex-col"
+      data-slot={pdf ? 'pdf-preview' : 'word-pdf-preview'}
+    >
       <nav
         aria-label="文档页码"
         className="flex shrink-0 items-center justify-center gap-3 border-b px-3 py-1"

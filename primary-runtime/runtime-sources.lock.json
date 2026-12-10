@@ -1,12 +1,12 @@
 {
   "schemaVersion": "daswork-primary-runtime-sources.v3",
-  "builderVersion": "1.4.0",
+  "builderVersion": "1.5.0",
   "candidate": {
-    "name": "@deepseek-ai/dsh-skill-office",
-    "version": "0.2.2-rc.5",
-    "source": "https://registry.npmjs.org/@deepseek-ai/dsh-skill-office/-/dsh-skill-office-0.2.2-rc.5.tgz",
-    "sha256": "8d9c18feb48b0dcbea1fb42c661d8b5f8316e62370f511a1d99ca9f9f0450569",
-    "license": "MIT"
+    "name": "anthropics/skills",
+    "version": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "source": "https://codeload.github.com/anthropics/skills/tar.gz/c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "sha256": "062674b4487dead9dd9b4a3689129bed7fe967d5e63a688672cbb34f2d8758d8",
+    "license": "Apache-2.0"
   },
   "components": {
     "node": [
@@ -244,6 +244,279 @@
           "win32-x64",
           "linux-x64"
         ]
+      },
+      {
+        "name": "bmp-js",
+        "version": "0.1.0",
+        "source": "https://registry.npmjs.org/bmp-js/-/bmp-js-0.1.0.tgz",
+        "sha256": "2fcd95c52df269b230ee622cbae00ed1d576b6bbc15af7042ce7ca7600efdd89",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "docx",
+        "version": "9.6.0",
+        "source": "https://registry.npmjs.org/docx/-/docx-9.6.0.tgz",
+        "sha256": "c249b84655afcc794be2451d8f76605a9c3f6eccc4c36fbf6cb29fe3afeb91b5",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "hash.js",
+        "version": "1.1.7",
+        "source": "https://registry.npmjs.org/hash.js/-/hash.js-1.1.7.tgz",
+        "sha256": "8eadfe0cbd33052fedb65ed4bf9acfe4645eafaabf877d99e3b1d9d771668ca6",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "idb-keyval",
+        "version": "6.3.0",
+        "source": "https://registry.npmjs.org/idb-keyval/-/idb-keyval-6.3.0.tgz",
+        "sha256": "ad954ae198923389ec250e730ba776d4eccc4d4c9acf6fd5a7114c0c80c43112",
+        "license": "Apache-2.0",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "immediate",
+        "version": "3.0.6",
+        "source": "https://registry.npmjs.org/immediate/-/immediate-3.0.6.tgz",
+        "sha256": "98c792f39650b00818c05dcc407902034dc4092f368596b37658d44f28739d11",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "is-url",
+        "version": "1.2.4",
+        "source": "https://registry.npmjs.org/is-url/-/is-url-1.2.4.tgz",
+        "sha256": "405c35f4f482de299df33c8d0169f454f77e92be69cd8a6521c64977bf2398f9",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "minimalistic-assert",
+        "version": "1.0.1",
+        "source": "https://registry.npmjs.org/minimalistic-assert/-/minimalistic-assert-1.0.1.tgz",
+        "sha256": "f16522c947d6dbe3a99f5ff4296ccc253090b838959abdddc45fe81edb03f3a0",
+        "license": "ISC",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "nanoid",
+        "version": "5.1.16",
+        "source": "https://registry.npmjs.org/nanoid/-/nanoid-5.1.16.tgz",
+        "sha256": "d3fd9cbdc9e6c8f9617a92e6b06a308c56a62c744f748e393d10203866c1b3f8",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "node-fetch",
+        "version": "2.7.0",
+        "source": "https://registry.npmjs.org/node-fetch/-/node-fetch-2.7.0.tgz",
+        "sha256": "a70348669b01db602faf140e984e61b01c4380f9b4bf5e460b7960902412832b",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "opencollective-postinstall",
+        "version": "2.0.3",
+        "source": "https://registry.npmjs.org/opencollective-postinstall/-/opencollective-postinstall-2.0.3.tgz",
+        "sha256": "865d0227a25d1f944edfc4fa7d32eebd8ebdbd70c1ac2f64363e5bb16dd1bf35",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "regenerator-runtime",
+        "version": "0.13.11",
+        "source": "https://registry.npmjs.org/regenerator-runtime/-/regenerator-runtime-0.13.11.tgz",
+        "sha256": "96a0a849ceb83d2cd717d775dc60ddb7c2384564f76a75d0d1e6849af04c2b8c",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "sax",
+        "version": "1.6.1",
+        "source": "https://registry.npmjs.org/sax/-/sax-1.6.1.tgz",
+        "sha256": "6e9abf03478608b80894bb8b6421271a0e583504f785f749a700d6bb35be85bd",
+        "license": "BlueOak-1.0.0",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "tesseract.js",
+        "version": "6.0.1",
+        "source": "https://registry.npmjs.org/tesseract.js/-/tesseract.js-6.0.1.tgz",
+        "sha256": "4a208f2560a527ea9fc339ba2fdf125c13bca6638c194a149379601a1418d0ed",
+        "license": "Apache-2.0",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "tesseract.js-core",
+        "version": "6.0.0",
+        "source": "https://registry.npmjs.org/tesseract.js-core/-/tesseract.js-core-6.0.0.tgz",
+        "sha256": "197b53b6bc42b7270c99b079e438992096d71a2b9b8237c6349491bd22fbd5a0",
+        "license": "Apache-2.0",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "tr46",
+        "version": "0.0.3",
+        "source": "https://registry.npmjs.org/tr46/-/tr46-0.0.3.tgz",
+        "sha256": "164ae1eb32cea353551bbc7f9358dcaae4ffabbe65ec37a92ca464a9570a2a0a",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "wasm-feature-detect",
+        "version": "1.10.1",
+        "source": "https://registry.npmjs.org/wasm-feature-detect/-/wasm-feature-detect-1.10.1.tgz",
+        "sha256": "59b5b70799e6f82c0822ceec9d8aee4a9efd5687bc50b2be77cea1a950e780a5",
+        "license": "Apache-2.0",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "webidl-conversions",
+        "version": "3.0.1",
+        "source": "https://registry.npmjs.org/webidl-conversions/-/webidl-conversions-3.0.1.tgz",
+        "sha256": "e4dfc34b40947c2cf0038cd95fa6de21f4dac93224a7ad8e169205f5c2e22da8",
+        "license": "BSD-2-Clause",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "whatwg-url",
+        "version": "5.0.0",
+        "source": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-5.0.0.tgz",
+        "sha256": "b09dc471f573a876eeac3902b8c1da62af5cdbbca2c6fba4a06f119f89cb7ed3",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "xml",
+        "version": "1.0.1",
+        "source": "https://registry.npmjs.org/xml/-/xml-1.0.1.tgz",
+        "sha256": "38032bd701fa20427b2ee31ed55e6761ce1a881a6eabcd90005ebe74ab04a623",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "xml-js",
+        "version": "1.6.11",
+        "source": "https://registry.npmjs.org/xml-js/-/xml-js-1.6.11.tgz",
+        "sha256": "7fa22b957f335efef3ead84aaa8285e2f3b08dbfeee18f9f41021a1a0c584369",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "zlibjs",
+        "version": "0.3.1",
+        "source": "https://registry.npmjs.org/zlibjs/-/zlibjs-0.3.1.tgz",
+        "sha256": "f0f47a703ce0ec4f254c1ae5da122cb02cc8048088d8064eb793a1c60d78521b",
+        "license": "MIT",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
       }
     ],
     "python": [
@@ -409,6 +682,188 @@
         "source": "https://files.pythonhosted.org/packages/95/32/1a225d6164441be760d75c2c42e2780dc0873fe382da3e98a2e1e48361e5/tzdata-2025.2.tar.gz",
         "sha256": "b60a638fcc0daffadf82fe0f57e53d06bdec2f36c4df66280ae79bce6bd6f2b9",
         "license": "Apache-2.0",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "defusedxml",
+        "version": "0.7.1",
+        "license": "PSF-2.0",
+        "source": "https://files.pythonhosted.org/packages/0f/d5/c66da9b79e5bdb124974bfe172b4daf3c984ebd9c2a06e2b8a4dc7331c72/defusedxml-0.7.1.tar.gz",
+        "sha256": "1bb3032db185915b62d7c6209c5a8792be6a32ab2fedacc84e01b52c51aa3e69",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "pdf2image",
+        "version": "1.17.1",
+        "license": "MIT",
+        "source": "https://files.pythonhosted.org/packages/a0/8e/d9244ea63c6d339e6d9b8d742d2d9e74374e5e38f4637634917658fd01ac/pdf2image-1.17.1.tar.gz",
+        "sha256": "8b78401a5536f794da666a1f4002befc2d5898bd4c14b819a05cca16865425c8",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "pypdf",
+        "version": "6.21.4",
+        "license": "BSD-3-Clause",
+        "source": "https://files.pythonhosted.org/packages/1e/e1/ec8f4d155c997c45917153a5521e60d6ee6389d68abdcbc8e44e564caffc/pypdf-6.21.4.tar.gz",
+        "sha256": "c8817e3f888d47a087872ded69812c1ef30cacb871d6e053e0c00bbaf0bc2163",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "pdfplumber",
+        "version": "0.11.9",
+        "license": "MIT",
+        "source": "https://files.pythonhosted.org/packages/38/37/9ca3519e92a8434eb93be570b131476cc0a4e840bb39c62ddb7813a39d53/pdfplumber-0.11.9.tar.gz",
+        "sha256": "481224b678b2bbdbf376e2c39bf914144eef7c3d301b4a28eebf0f7f6109d6dc",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "pdfminer.six",
+        "version": "20251230",
+        "license": "MIT",
+        "source": "https://files.pythonhosted.org/packages/46/9a/d79d8fa6d47a0338846bb558b39b9963b8eb2dfedec61867c138c1b17eeb/pdfminer_six-20251230.tar.gz",
+        "sha256": "e8f68a14c57e00c2d7276d26519ea64be1b48f91db1cdc776faa80528ca06c1e",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "pypdfium2",
+        "version": "5.15.2",
+        "license": "Apache-2.0 OR BSD-3-Clause",
+        "source": "https://files.pythonhosted.org/packages/fb/47/8555ff96dd676dd7b2029b8c98a8afd255f5f9eef4a2f4a0445566a323bb/pypdfium2-5.15.2.tar.gz",
+        "sha256": "0185193bbdf0cc39f0bf31954c25f12edb81048bcb628ea4fc3dccf8d2ce2aef",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "reportlab",
+        "version": "4.4.10",
+        "license": "BSD-3-Clause",
+        "source": "https://files.pythonhosted.org/packages/48/57/28bfbf0a775b618b6e4d854ef8dd3f5c8988e5d614d8898703502a35f61c/reportlab-4.4.10.tar.gz",
+        "sha256": "5cbbb34ac3546039d0086deb2938cdec06b12da3cdb836e813258eb33cd28487",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "charset-normalizer",
+        "version": "3.5.3",
+        "license": "MIT",
+        "source": "https://files.pythonhosted.org/packages/c2/c3/cae6d3bdefd96a941ffc247c714ac4babc488a69012e11c058f6c17c6c47/charset_normalizer-3.5.3.tar.gz",
+        "sha256": "a250888753faa289e2997962fbb17c4960cbdb58575533ca6fceee68c224bdff",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "cryptography",
+        "version": "48.0.1",
+        "license": "Apache-2.0 OR BSD-3-Clause",
+        "source": "https://files.pythonhosted.org/packages/12/45/870e7f4bef50e5f53b9f51d4428aee5290eedf58ba443f16b1ebb7ab8e66/cryptography-48.0.1.tar.gz",
+        "sha256": "266f4ee051abb2f725b74ef8072b521ce1feacf685a3364fa6a6b45548db791a",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "cffi",
+        "version": "2.1.1",
+        "license": "MIT-0",
+        "source": "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz",
+        "sha256": "dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "pycparser",
+        "version": "3.12",
+        "license": "BSD-3-Clause",
+        "source": "https://files.pythonhosted.org/packages/cb/27/eeb9f307bf07060f3d9f9aa0fb8c15b01bdfded0a941e4b2719c7f94cacd/pycparser-3.12.tar.gz",
+        "sha256": "f03387877eab82ce01bbdfd0ba7252ee55a90b1c708d5129e2ce915475cf1db6",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "pypandoc-binary",
+        "version": "1.17",
+        "license": "MIT AND GPL-2.0-or-later",
+        "source": "https://files.pythonhosted.org/packages/80/85/681a54111f0948821a5cf87ce30a88bb0a3f6848af5112c912abac4a2b77/pypandoc_binary-1.17-py3-none-macosx_10_9_x86_64.whl",
+        "sha256": "734726dc618ef276343e272e1a6b4567e59c2ef9ef41d5533042deac3b0531f1",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "pikepdf",
+        "version": "10.13.0.post1",
+        "license": "MPL-2.0",
+        "source": "https://files.pythonhosted.org/packages/1c/0e/6e74dd213537b71c945743a4b3112dbb430896ad68b8a6ad22e4468455d4/pikepdf-10.13.0.post1.tar.gz",
+        "sha256": "4b73f926ebae81f04bf14527af330bd00bb268be767e0f189f7c4c3e4ad7ae0a",
+        "platforms": [
+          "darwin-x64",
+          "darwin-arm64",
+          "win32-x64",
+          "linux-x64"
+        ]
+      },
+      {
+        "name": "packaging",
+        "version": "26.2",
+        "license": "Apache-2.0 OR BSD-2-Clause",
+        "source": "https://files.pythonhosted.org/packages/d7/f1/e7a6dd94a8d4a5626c03e4e99c87f241ba9e350cd9e6d75123f992427270/packaging-26.2.tar.gz",
+        "sha256": "ff452ff5a3e828ce110190feff1178bb1f2ea2281fa2075aadb987c2fb221661",
         "platforms": [
           "darwin-x64",
           "darwin-arm64",

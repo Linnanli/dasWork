@@ -1,4 +1,4 @@
-import { officeFontConfigFile, officeSkillNames, officeWorkflowFile, pythonPackageMetadataPath, runtimeBundleFormatVersion } from "../bundle-manifest.mjs";
+import { officeFontConfigFile, documentSkillNames, officeWorkflowFile, pythonPackageMetadataPath, runtimeBundleFormatVersion } from "../bundle-manifest.mjs";
 import { runtimePayloadPaths } from "../scripts/runtime-inputs.mjs";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
@@ -445,9 +445,11 @@ test("builds and verifies a complete Runtime archive from offline inputs", async
     assert.equal(runtimeManifest.bundleFormatVersion, runtimeBundleFormatVersion);
     assert.equal(runtimeManifest.syntheticTestOnly, undefined);
     assert.deepEqual(
-      runtimeManifest.bundledSkills.map((skill) => skill.path).sort(),
-      officeSkillNames.map((name) => `skills/${name}/SKILL.md`).sort(),
+      runtimeManifest.bundledSkills.map((skill) => skill.path).filter((path) => path.endsWith("/SKILL.md")).sort(),
+      documentSkillNames.map((name) => `skills/${name}/SKILL.md`).sort(),
     );
+    assert.ok(runtimeManifest.bundledSkills.some(({ path }) => path === "skills/pdf/scripts/fill_fillable_fields.py"));
+    assert.ok(runtimeManifest.bundledSkills.some(({ path }) => path === "skills/pdf/scripts/ocr_pdf.py"));
     assert.ok(runtimeManifest.bundledSkills.every((skill) => /^[a-f0-9]{64}$/u.test(skill.sha256)));
     assert.ok(runtimeManifest.binaries.some((binary) => binary.name === "soffice"));
     assert.ok(runtimeManifest.node.path);
@@ -621,11 +623,11 @@ function validApprovedLock() {
     schemaVersion: "daswork-primary-runtime-sources.v3",
     builderVersion: "1.4.0",
     candidate: {
-      name: "@deepseek-ai/dsh-skill-office",
-      version: "0.2.2-rc.5",
-      source: "https://example.test/office-skills.tgz",
+      name: "anthropics/skills",
+      version: "1".repeat(40),
+      source: `https://codeload.github.com/anthropics/skills/tar.gz/${"1".repeat(40)}`,
       sha256: "1".repeat(64),
-      license: "MIT",
+      license: "Apache-2.0",
     },
     components: {
       node: [],

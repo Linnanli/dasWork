@@ -7,7 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
-import { runtimeBundleFormatVersion } from "../bundle-manifest.mjs";
+import { assertRuntimeBundleManifest, runtimeBundleFormatVersion } from "../bundle-manifest.mjs";
 import { isRuntimeInputPath } from "./runtime-inputs.mjs";
 import { sha256 } from "./source-lock.mjs";
 import { assertNativeRuntimeTarget, parseRuntimeTargetOption } from "./runtime-target.mjs";
@@ -19,7 +19,9 @@ const target = assertNativeRuntimeTarget(options.target);
 const archive = await readFile(options.archivePath);
 const entries = readStoredZipArchive(archive);
 const entryMap = new Map(entries.map((entry) => [entry.path, entry.data]));
-const runtimeManifest = JSON.parse(requireEntry(entryMap, "runtime.json").toString("utf8"));
+const runtimeManifest = assertRuntimeBundleManifest(
+  JSON.parse(requireEntry(entryMap, "runtime.json").toString("utf8")),
+);
 const inputManifest = JSON.parse(
   requireEntry(entryMap, "provenance/runtime-inputs.manifest.json").toString("utf8"),
 );
@@ -57,6 +59,15 @@ try {
     join(inputRoot, "runtime-inputs.manifest.json"),
     requireEntry(entryMap, "provenance/runtime-inputs.manifest.json"),
   );
+  for (const skill of runtimeManifest.bundledSkills) {
+    const bytes = requireEntry(entryMap, skill.path);
+    if (bytes.byteLength !== skill.sizeBytes || sha256(bytes) !== skill.sha256) {
+      throw new Error(`AT-RT-PLATFORM-01 blocked: skill file ${skill.path} differs from its manifest.`);
+    }
+    const path = join(directory, skill.path);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, bytes);
+  }
   const inputReceipt = join(directory, "input-validation.json");
   const verifier = fileURLToPath(
     new URL("./verify-runtime-inputs.mjs", import.meta.url),
@@ -67,6 +78,8 @@ try {
     target,
     "--input-root",
     inputRoot,
+    "--skills-root",
+    join(directory, "skills"),
     "--receipt",
     inputReceipt,
     "--source-lock",

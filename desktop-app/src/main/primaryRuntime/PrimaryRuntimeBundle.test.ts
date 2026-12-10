@@ -6,6 +6,7 @@ import { promisify } from 'node:util'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { runtimeBundleFormatVersion } from '../../../../primary-runtime/bundle-manifest.mjs'
 import { PrimaryRuntimeDiagnostics } from './PrimaryRuntimeDiagnostics'
 import { PrimaryRuntimeInstaller } from './PrimaryRuntimeInstaller'
 
@@ -83,7 +84,10 @@ describe('Primary Runtime bundle contract', () => {
       const diagnostic = await diagnostics.diagnose(installed.activeRoot)
       expect(diagnostic).toMatchObject({
         status: 'ready',
-        manifest: { bundleFormatVersion: 4, bundleVersion: descriptor.version },
+        manifest: {
+          bundleFormatVersion: runtimeBundleFormatVersion,
+          bundleVersion: descriptor.version
+        },
         dependencies: {
           binaries: expect.arrayContaining([expect.objectContaining({ name: 'soffice' })])
         }

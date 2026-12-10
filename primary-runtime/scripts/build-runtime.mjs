@@ -42,13 +42,13 @@ import { writeDeflatedZipArchive } from "./zip-writer.mjs";
 import {
   assertRuntimeBundleFiles,
   assertRuntimeBundleManifest,
-  officeSkillNames,
+  documentSkillNames,
   runtimeBundleFormatVersion,
 } from "../bundle-manifest.mjs";
 
 const builderName = "@daswork/primary-runtime-builder";
 const outputArchiveName = "primary-runtime.zip";
-const officeSkillsLicense = await readFile(new URL("../licenses/bisheng-office-skills.txt", import.meta.url), "utf8");
+const documentSkillsLicense = await readFile(new URL("../skills/docx/LICENSE.txt", import.meta.url), "utf8");
 
 const argumentsValue = parseArgs(process.argv.slice(2));
 if (!argumentsValue.target || !argumentsValue.inputRootWasExplicit) {
@@ -287,16 +287,7 @@ function buildRuntimeManifest({
 
 function bundledSkillFileManifest(entries) {
   return entries
-    .map((entry) => {
-      if (!/^skills\/[A-Za-z0-9._-]+\/SKILL\.md$/u.test(entry.path)) {
-        throw new Error(`AT-RT-BUILD-01 blocked: bundled skill entry has invalid path ${entry.path}.`);
-      }
-      return {
-        path: entry.path,
-        sha256: entry.sha256,
-        sizeBytes: entry.sizeBytes,
-      };
-    })
+    .map(({ path, sha256, sizeBytes }) => ({ path, sha256, sizeBytes }))
     .sort((left, right) => left.path.localeCompare(right.path));
 }
 
@@ -321,7 +312,7 @@ async function collectBundledSkillEntries() {
   const entries = [];
   await collectDirectory({ root, directory: root, entries });
   return entries
-    .filter((entry) => officeSkillNames.some((name) => entry.path === `${name}/SKILL.md`))
+    .filter((entry) => documentSkillNames.includes(entry.path.split("/")[0]))
     .map((entry) => ({ ...entry, path: `skills/${entry.path}` }));
 }
 
@@ -383,8 +374,8 @@ function thirdPartyNotices(lock, toolchains, target) {
   return [
     "DasWork Primary Runtime third-party notices",
     "",
-    `Office Skills: ${lock.candidate.name}@${lock.candidate.version} ${lock.candidate.license} ${lock.candidate.source} ${lock.candidate.sha256}`,
-    officeSkillsLicense.trimEnd(),
+    `Anthropic document Skills: ${lock.candidate.name}@${lock.candidate.version} ${lock.candidate.license} ${lock.candidate.source} ${lock.candidate.sha256}`,
+    documentSkillsLicense.trimEnd(),
     "",
     ...Object.entries(lock.components).flatMap(([group, components]) =>
       components.map(

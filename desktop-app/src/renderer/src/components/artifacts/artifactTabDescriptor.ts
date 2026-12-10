@@ -1,5 +1,5 @@
 import type { WorkspaceTabRecord } from '../workspace-container/workspaceTypes'
-import type { OfficeArtifactFormat } from '../../../../shared/artifactPreviewApi'
+import type { ArtifactPreviewFormat } from '../../../../shared/artifactPreviewApi'
 import type {
   ArtifactNavigationTarget,
   ArtifactOpenSource,
@@ -10,7 +10,7 @@ import type {
 export type ArtifactTabDescriptor = {
   id: string
   title: string
-  importKind: OfficeArtifactFormat
+  importKind: ArtifactPreviewFormat
   source: ArtifactPreviewSource
   openSource: ArtifactOpenSource
   originatingTurn?: ArtifactOriginatingTurn
@@ -22,7 +22,10 @@ export function artifactTabDescriptor(tab: WorkspaceTabRecord): ArtifactTabDescr
   const { importKind } = tab.props
   if (
     tab.kind !== 'artifact' ||
-    (importKind !== 'pptx' && importKind !== 'docx' && importKind !== 'xlsx')
+    (importKind !== 'pptx' &&
+      importKind !== 'docx' &&
+      importKind !== 'xlsx' &&
+      importKind !== 'pdf')
   ) {
     return undefined
   }

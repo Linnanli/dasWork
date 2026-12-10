@@ -118,7 +118,7 @@ type RuntimeActivationTrace = {
   manifestSequence?: number
 }
 
-const runtimeOfficeSkillSuffix = '/skills/daswork-primary-runtime/office-pptx/SKILL.md'
+const runtimeOfficeSkillSuffix = '/skills/daswork-primary-runtime/pptx/SKILL.md'
 
 if (libreOfficeReportDirectory) {
   test('AT-RT-LIBREOFFICE-SANDBOX converts DOCX, XLSX and PPTX using a real restricted macOS turn', async ({
@@ -1233,7 +1233,7 @@ async function expectRuntimeOfficeSkill(page: Page): Promise<RuntimeOfficeSkillC
           const skill = result.snapshot.skills.find(
             (candidate) =>
               candidate.enabled &&
-              candidate.name === 'office-pptx' &&
+              candidate.name === 'pptx' &&
               candidate.id.replaceAll('\\', '/').endsWith(skillSuffix)
           )
           if (!skill) return null
@@ -1252,7 +1252,7 @@ async function expectRuntimeOfficeSkill(page: Page): Promise<RuntimeOfficeSkillC
       { timeout: 120_000 }
     )
     .toMatchObject({
-      name: 'office-pptx',
+      name: 'pptx',
       scope: 'personal',
       sourceKind: 'personal',
       enabled: true,

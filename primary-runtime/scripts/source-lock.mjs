@@ -119,11 +119,11 @@ function isValidCandidate(candidate) {
   return (
     isPlainObject(candidate) &&
     !hasUnexpectedKeys(candidate, candidateKeys) &&
-    candidate.name === "@deepseek-ai/dsh-skill-office" &&
-    isExactVersion(candidate.version) &&
-    isHttpsUrl(candidate.source) &&
+    candidate.name === "anthropics/skills" &&
+    /^[a-f0-9]{40}$/u.test(candidate.version) &&
+    candidate.source === `https://codeload.github.com/anthropics/skills/tar.gz/${candidate.version}` &&
     isSha256(candidate.sha256) &&
-    candidate.license === "MIT"
+    candidate.license === "Apache-2.0"
   );
 }
 

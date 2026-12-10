@@ -278,9 +278,9 @@ function isSkillBinding(value) {
     isRecord(value) &&
     typeof value.id === 'string' &&
     value.id.length > 0 &&
-    value.name === 'office-pptx' &&
+    value.name === 'pptx' &&
     typeof value.localPath === 'string' &&
-    value.localPath.endsWith('/skills/daswork-primary-runtime/office-pptx/SKILL.md') &&
+    value.localPath.endsWith('/skills/daswork-primary-runtime/pptx/SKILL.md') &&
     isSha256(value.instructionsSha256)
   )
 }

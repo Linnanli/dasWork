@@ -3,7 +3,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react
 import {
   ARTIFACT_PREVIEW_API_VERSION,
   isArtifactPreviewUnavailableResult,
-  officeArtifactFormat,
+  artifactPreviewFormat,
   type ArtifactOfficePdfResult,
   type ArtifactPreviewMetadata,
   type ArtifactPreviewReadBinaryResult,
@@ -18,7 +18,9 @@ type SuccessfulRead = Extract<
   ArtifactOfficePdfResult | ArtifactPreviewReadBinaryResult,
   { content: unknown }
 >
-export type ArtifactPreviewContent = Exclude<SuccessfulRead['content'], { kind: 'too-large' }>
+export type ArtifactPreviewContent =
+  | Exclude<SuccessfulRead['content'], { kind: 'too-large' }>
+  | { kind: 'pdf'; base64: string }
 
 type SourceState = {
   sourceId?: string
@@ -83,7 +85,9 @@ export function useArtifactSource({
       sourceId: string
     ): Promise<ArtifactOfficePdfResult | ArtifactPreviewReadBinaryResult> => {
       const request = { version: ARTIFACT_PREVIEW_API_VERSION, sourceId }
-      return importKind === 'xlsx' ? api.readBinary(request) : api.renderOfficePdf(request)
+      return importKind === 'xlsx' || importKind === 'pdf'
+        ? api.readBinary(request)
+        : api.renderOfficePdf(request)
     }
     const publish = (result: SourceState): void => {
       if (active) setLoaded({ key: requestKey, value: result })
@@ -121,7 +125,7 @@ export function useArtifactSource({
           publish({ loading: false, error: unavailableMessage(result.unavailable), canReselect })
           return
         }
-        if (officeArtifactFormat(result.metadata.name) !== importKind) {
+        if (artifactPreviewFormat(result.metadata.name) !== importKind) {
           publish({
             loading: false,
             error: '所选文件格式与预览类型不一致。',
@@ -135,13 +139,18 @@ export function useArtifactSource({
           loading: false,
           ...(result.content.kind === 'too-large'
             ? { tooLarge: true }
-            : { content: result.content })
+            : {
+                content:
+                  importKind === 'pdf' && result.content.kind === 'binary'
+                    ? { kind: 'pdf', base64: result.content.base64 }
+                    : result.content
+              })
         })
       } catch (error) {
         publish({
           sourceId,
           loading: false,
-          error: error instanceof Error ? error.message : '无法读取 Office 文件。'
+          error: error instanceof Error ? error.message : '无法读取预览文件。'
         })
       }
     }
