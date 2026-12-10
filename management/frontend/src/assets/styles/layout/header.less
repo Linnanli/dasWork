@@ -4,6 +4,27 @@
   padding: 0;
 }
 
+.layout-account-name {
+  max-inline-size: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ant-pro-layout {
+  &.screen-xs,
+  &.screen-sm {
+    .ant-pro-global-header-right-content {
+      // ProLayout measures the previous action row and sets the width minimum inline.
+      min-inline-size: 0 !important;
+    }
+
+    .layout-account-name {
+      display: none;
+    }
+  }
+}
+
 .layout-brand-link {
   display: inline-flex;
   align-items: center;

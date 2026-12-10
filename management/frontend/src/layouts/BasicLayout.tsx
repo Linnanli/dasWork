@@ -1,8 +1,8 @@
 ﻿import type { CSSProperties, ReactNode } from 'react';
-import { LogoutOutlined, SettingOutlined, UserOutlined } from '@ant-design/icons';
+import { EllipsisOutlined, LogoutOutlined, SettingOutlined, UserOutlined } from '@ant-design/icons';
 import { ProLayout } from '@ant-design/pro-components';
 import { history, Outlet, useLocation } from '@umijs/max';
-import { Button, ConfigProvider, Dropdown, message, Spin, Tooltip, theme as antdTheme, type MenuProps } from 'antd';
+import { Avatar, Button, ConfigProvider, Dropdown, message, Popover, Space, Spin, Tooltip, theme as antdTheme, type MenuProps } from 'antd';
 import enUS from 'antd/locale/en_US';
 import zhCN from 'antd/locale/zh_CN';
 import 'dayjs/locale/zh-cn';
@@ -409,13 +409,13 @@ export default function BasicLayout({ adapter }: { adapter?: BasicLayoutAdapter 
   const userMenu: MenuProps['items'] = [
     {
       key: 'profile',
-      icon: <UserOutlined />,
+      icon: <UserOutlined aria-hidden="true" />,
       label: adapter?.profile.title ?? '个人中心',
       onClick: () => history.push(adapter?.profile.path ?? '/user/profile')
     },
     {
       key: 'setting',
-      icon: <SettingOutlined />,
+      icon: <SettingOutlined aria-hidden="true" />,
       label: '布局设置',
       onClick: () => setSettingsOpen(true)
     },
@@ -424,7 +424,7 @@ export default function BasicLayout({ adapter }: { adapter?: BasicLayoutAdapter 
     },
     {
       key: 'logout',
-      icon: <LogoutOutlined />,
+      icon: <LogoutOutlined aria-hidden="true" />,
       label: '退出登录',
       onClick: async () => {
         if (adapter) { await adapter.onLogout(); return; }
@@ -450,6 +450,24 @@ export default function BasicLayout({ adapter }: { adapter?: BasicLayoutAdapter 
       </div>
     );
   }
+
+  const accountName = adapter ? adapter.identity.title : userInfo?.user.nickName || userInfo?.user.userName;
+  const layoutActions = [
+    <ExternalLinkButton key="git" type="git" />,
+    <ExternalLinkButton key="doc" type="doc" />,
+    <Screenfull key="screenfull" />,
+    <LocaleSelect key="locale" value={appLocale} onChange={setAppLocale} />,
+    <SizeSelect key="size" value={componentSize} onChange={setComponentSize} />,
+    <Tooltip key="setting" title="布局设置">
+      <Button
+        type="text"
+        className="layout-action-button"
+        icon={<SettingOutlined />}
+        aria-label="布局设置"
+        onClick={() => setSettingsOpen(true)}
+      />
+    </Tooltip>
+  ];
 
   return (
     <ConfigProvider
@@ -489,31 +507,28 @@ export default function BasicLayout({ adapter }: { adapter?: BasicLayoutAdapter 
         menuItemRender={(item) => <span className="layout-menu-link">{menuNode(item as RuntimeMenuItem)}</span>}
         subMenuItemRender={(item) => menuNode(item as RuntimeMenuItem)}
         avatarProps={{
-          src: adapter ? adapter.identity.avatarUrl || defaultAvatar : userInfo?.user.avatarUrl || defaultAvatar,
-          title: adapter ? adapter.identity.title : userInfo?.user.nickName || userInfo?.user.userName,
-          render: (_, dom) => (
+          src: (adapter ? adapter.identity.avatarUrl : userInfo?.user.avatarUrl) || defaultAvatar,
+          render: ({ src }) => (
             <Dropdown menu={{ items: userMenu }} placement="bottomRight" trigger={['click']}>
-              {dom}
+              <Button
+                type="text"
+                size="large"
+                aria-label={accountName ? `${accountName}的账号菜单` : '账号菜单'}
+                icon={<Avatar size={28} src={src} />}
+              >
+                {accountName && <span className="layout-account-name">{accountName}</span>}
+              </Button>
             </Dropdown>
           )
         }}
-        actionsRender={() => [
+        actionsRender={({ isMobile }) => [
           <MenuSearch key="search" routes={adapter?.routes} />,
           ...(adapter ? adapter.extraActions ?? [] : [<MessageBox key="message" userId={userInfo?.user.userId} />]),
-          <ExternalLinkButton key="git" type="git" />,
-          <ExternalLinkButton key="doc" type="doc" />,
-          <Screenfull key="screenfull" />,
-          <LocaleSelect key="locale" value={appLocale} onChange={setAppLocale} />,
-          <SizeSelect key="size" value={componentSize} onChange={setComponentSize} />,
-          <Tooltip key="setting" title="布局设置">
-            <Button
-              type="text"
-              className="layout-action-button"
-              icon={<SettingOutlined />}
-              aria-label="布局设置"
-              onClick={() => setSettingsOpen(true)}
-            />
-          </Tooltip>
+          ...(isMobile ? [
+            <Popover key="more" placement="bottomRight" trigger="click" content={<Space wrap>{layoutActions}</Space>}>
+              <Button type="text" className="layout-action-button" icon={<EllipsisOutlined />} aria-label="更多操作" />
+            </Popover>
+          ] : layoutActions)
         ]}
       >
         {layoutSettings.tagsView && (
