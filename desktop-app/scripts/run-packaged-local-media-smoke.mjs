@@ -6,6 +6,7 @@ const appRoot = resolve(import.meta.dirname, '..')
 
 run('npm', ['run', 'build'])
 run('npm', ['run', 'verify:pdf-worker-bundle'])
+run('npm', ['run', 'verify:pptx-worker-bundle'])
 run('npm', ['run', 'verify:review-diff-worker-bundle'])
 run('npx', ['electron-builder', '--dir'])
 
@@ -18,7 +19,7 @@ run(
   'npx',
   ['playwright', 'test', 'tests/e2e/packaged-local-media-smoke.e2e.ts', '--reporter=line'],
   {
-    DASCOWORK_PACKAGED_APP_EXECUTABLE: executable
+    DASWORK_PACKAGED_APP_EXECUTABLE: executable
   }
 )
 
@@ -36,8 +37,8 @@ function run(command, args, extraEnv = {}) {
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function packagedExecutable(distRoot) {
-  if (process.platform === 'win32') return join(distRoot, 'win-unpacked', 'desktop-app.exe')
-  if (process.platform === 'linux') return join(distRoot, 'linux-unpacked', 'desktop-app')
+  if (process.platform === 'win32') return join(distRoot, 'win-unpacked', 'daswork.exe')
+  if (process.platform === 'linux') return join(distRoot, 'linux-unpacked', 'daswork')
 
   const macDirectory = readdirSync(distRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && entry.name.startsWith('mac'))
@@ -47,6 +48,6 @@ function packagedExecutable(distRoot) {
       return Number(right === preferred) - Number(left === preferred)
     })[0]
   return macDirectory
-    ? join(distRoot, macDirectory, 'desktop-app.app', 'Contents', 'MacOS', 'desktop-app')
+    ? join(distRoot, macDirectory, 'DasWork.app', 'Contents', 'MacOS', 'DasWork')
     : undefined
 }

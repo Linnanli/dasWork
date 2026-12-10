@@ -1,0 +1,16 @@
+{
+  "name": "@daswork/primary-runtime-feed",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test tests/*.node-test.mjs",
+    "test:publish-contract": "node --test tests/feed-contract.node-test.mjs tests/final-release.node-test.mjs",
+    "generate:engineering-key": "node scripts/generate-engineering-signing-key.mjs",
+    "dev:import": "node scripts/dev-import.mjs",
+    "dev:serve": "node scripts/dev-serve.mjs"
+  }
+}

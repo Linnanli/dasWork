@@ -215,7 +215,9 @@ describe('queued follow-up components', () => {
       await Promise.resolve()
     })
 
-    expect(document.activeElement).toBe(button('第 1 条排队消息的更多操作'))
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(button('第 1 条排队消息的更多操作'))
+    })
   })
 
   it('E10/E11/F20 shows a paused queue banner and exposes Resume', async () => {

@@ -1,4 +1,4 @@
-name: Desktop prerelease
+name: Desktop internal build
 
 on:
   push:
@@ -19,18 +19,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          submodules: true
 
       - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            desktop-app/package-lock.json
-            desktop-app/vendors/ai-sdk-provider-codex-asp/package-lock.json
-
-      - name: Install provider dependencies
-        run: npm ci
-        working-directory: desktop-app/vendors/ai-sdk-provider-codex-asp
+          cache-dependency-path: desktop-app/package-lock.json
 
       - name: Install desktop dependencies
         run: npm ci
@@ -42,16 +37,50 @@ jobs:
           echo "$GITHUB_WORKSPACE/desktop-app/node_modules/.bin" >> "$GITHUB_PATH"
           node desktop-app/scripts/verify-pinned-codex-cli.mjs
 
-      - name: Generate Codex app-server protocol types
-        run: npm run codex:generate-types
-        working-directory: desktop-app/vendors/ai-sdk-provider-codex-asp
+      - name: Prepare Codex workspace sandbox on Linux
+        shell: bash
+        run: bash desktop-app/scripts/prepare-codex-linux-sandbox.sh
 
-      - name: Provider lint, typecheck, and tests
-        working-directory: desktop-app/vendors/ai-sdk-provider-codex-asp
+      - name: Build AI-free Codex app-server client
+        run: npm run build:codex-app-server-client
+        working-directory: desktop-app
+
+      - name: Verify generated Codex app-server protocol contract
+        run: npm run verify:codex-app-server-protocol-contract
+        working-directory: desktop-app
+
+      - name: Smoke-test real Codex app-server contract
+        run: npm run verify:real-codex-app-server-contract
+        working-directory: desktop-app
+
+      - name: Verify native Codex runtime boundaries
+        shell: bash
+        working-directory: desktop-app
         run: |
-          npm run lint
-          npm run typecheck
-          npm test
+          set -o pipefail
+          mkdir -p test-results/contracts
+          node scripts/verify-codex-native-runtime-boundaries.mjs | tee test-results/contracts/native-runtime-boundaries.json
+
+      - name: Verify App Tools release-gate specification
+        run: npm run verify:app-tools-release-gate-spec
+        working-directory: desktop-app
+
+      - name: Verify Primary Runtime builder and feed contracts
+        run: |
+          npm --prefix primary-runtime test
+          npm --prefix primary-runtime/feed test
+
+      - name: Upload native runtime boundary report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-runtime-boundaries
+          if-no-files-found: warn
+          path: desktop-app/test-results/contracts/native-runtime-boundaries.json
+
+      - name: AI-free client lint, typecheck, and tests
+        run: npm --prefix vendors/codex-app-server-client run qa
+        working-directory: desktop-app
 
       - name: Desktop lint, typecheck, and tests
         working-directory: desktop-app
@@ -60,30 +89,34 @@ jobs:
           npm run typecheck
           npm test
 
-      - name: Enable Codex workspace sandbox on Linux
-        shell: bash
+      - name: Install Linux desktop test keyring
         run: |
-          if sysctl -a 2>/dev/null | grep -q '^kernel.apparmor_restrict_unprivileged_userns'; then
-            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          fi
-          if sysctl -a 2>/dev/null | grep -q '^kernel.unprivileged_userns_clone'; then
-            sudo sysctl -w kernel.unprivileged_userns_clone=1
+          if ! command -v gnome-keyring-daemon >/dev/null; then
+            sudo apt-get install --yes gnome-keyring
           fi
 
       - name: Verify test-plan coverage contract
-        run: xvfb-run --auto-servernum npm --prefix desktop-app run test:plan-coverage
+        run: >-
+          bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh
+          xvfb-run --auto-servernum npm --prefix desktop-app run test:plan-coverage
 
       - name: Run Mock E2E
-        run: xvfb-run --auto-servernum npm --prefix desktop-app run test:e2e -- --reporter=line
+        run: >-
+          bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh
+          xvfb-run --auto-servernum npm --prefix desktop-app run test:e2e -- --reporter=line
 
       - name: Run packaged smoke
-        run: xvfb-run --auto-servernum npm --prefix desktop-app run test:e2e:packaged
+        run: >-
+          bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh
+          xvfb-run --auto-servernum npm --prefix desktop-app run test:e2e:packaged
 
       - name: Check change scope
         shell: bash
         run: |
           base="$(git rev-parse HEAD^)"
-          git diff --check "$base" HEAD
+          git diff --check "$base" HEAD -- desktop-app primary-runtime docs/test-plan.md \
+            .omx/plans/primary-runtime-reference-architecture-and-live-presentations-plan.md \
+            '.github/workflows/desktop-*.yml' '.github/workflows/primary-runtime-*.yml'
           if git diff --name-only "$base" HEAD -- codex/codex-rs/app-server | grep -q .; then
             echo "Changes to codex/codex-rs/app-server are outside this project boundary." >&2
             exit 1
@@ -149,13 +182,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            desktop-app/package-lock.json
-            desktop-app/vendors/ai-sdk-provider-codex-asp/package-lock.json
-
-      - name: Install provider dependencies
-        run: npm ci
-        working-directory: desktop-app/vendors/ai-sdk-provider-codex-asp
+          cache-dependency-path: desktop-app/package-lock.json
 
       - name: Install desktop dependencies
         run: npm ci
@@ -167,33 +194,46 @@ jobs:
           echo "$GITHUB_WORKSPACE/desktop-app/node_modules/.bin" >> "$GITHUB_PATH"
           node desktop-app/scripts/verify-pinned-codex-cli.mjs
 
-      - name: Generate Codex app-server protocol types
-        run: npm run codex:generate-types
-        working-directory: desktop-app/vendors/ai-sdk-provider-codex-asp
+      - name: Prepare Codex workspace sandbox on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: bash desktop-app/scripts/prepare-codex-linux-sandbox.sh
+
+      - name: Build AI-free Codex app-server client
+        run: npm run build:codex-app-server-client
+        working-directory: desktop-app
+
+      - name: Set packaged Primary Runtime manifest trust
+        env:
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: ${{ vars.DASWORK_PRIMARY_RUNTIME_MANIFEST_URL }}
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: ${{ vars.DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL }}
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: ${{ vars.DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS }}
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON: ${{ vars.DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON }}
+        shell: bash
+        run: |
+          if [[ -z "${DASWORK_PRIMARY_RUNTIME_MANIFEST_URL}${DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL}${DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS}${DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON}" ]]; then
+            node scripts/write-primary-runtime-product-config.mjs --disabled
+          else
+            node scripts/write-primary-runtime-product-config.mjs
+          fi
+        working-directory: desktop-app
 
       - name: Build installer
         run: npm run ${{ matrix.command }} -- --${{ matrix.arch }}
         working-directory: desktop-app
 
-      - name: Enable Codex workspace sandbox on Linux
+      - name: Install Linux installer smoke dependencies
         if: runner.os == 'Linux'
         shell: bash
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes squashfs-tools
-          if sysctl -a 2>/dev/null | grep -q '^kernel.apparmor_restrict_unprivileged_userns'; then
-            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          fi
-          if sysctl -a 2>/dev/null | grep -q '^kernel.unprivileged_userns_clone'; then
-            sudo sysctl -w kernel.unprivileged_userns_clone=1
-          fi
+        run: sudo apt-get install --yes squashfs-tools gnome-keyring
 
       - name: Smoke-test Linux installer
         if: runner.os == 'Linux'
         shell: bash
         run: |
           for kind in appimage deb snap; do
-            xvfb-run --auto-servernum node scripts/run-installer-local-media-smoke.mjs \
+            bash scripts/run-linux-runtime-desktop-e2e.sh \
+              xvfb-run --auto-servernum node scripts/run-installer-local-media-smoke.mjs \
               --kind "$kind" --arch "${{ matrix.arch }}"
           done
         working-directory: desktop-app
@@ -211,57 +251,3 @@ jobs:
           name: ${{ matrix.artifact }}
           if-no-files-found: error
           path: ${{ matrix.pattern }}
-
-  release:
-    name: Publish prerelease
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: write
-
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-
-      - name: Download installer artifacts
-        uses: actions/download-artifact@v8
-        with:
-          path: release-assets
-          pattern: desktop-*
-          merge-multiple: true
-
-      - name: Verify release assets
-        run: node desktop-app/scripts/verify-release-assets.mjs release-assets
-
-      - name: Create or update GitHub prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: main-${{ github.sha }}
-        shell: bash
-        run: |
-          release_notes="$(printf '%s\n\n%s\n\n%s\n' \
-            "Automated test prerelease for commit ${GITHUB_SHA}." \
-            "These installers are prebuilt test artifacts from the main branch. macOS builds are not notarized and Windows builds are not signed, so first launch may show operating system security prompts." \
-            "This release includes SHA256SUMS for asset verification. It does not include API keys, Codex login state, or backend credentials. The installed app requires the user's local Codex CLI to be installed, logged in, and visible on PATH."
-          )"
-
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release edit "$RELEASE_TAG" \
-              --title "$RELEASE_TAG" \
-              --notes "$release_notes" \
-              --prerelease
-          else
-            gh release create "$RELEASE_TAG" \
-              --title "$RELEASE_TAG" \
-              --notes "$release_notes" \
-              --prerelease \
-              --target "$GITHUB_SHA"
-          fi
-
-          gh release upload "$RELEASE_TAG" release-assets/* --clobber

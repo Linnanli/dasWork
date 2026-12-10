@@ -14,7 +14,7 @@ import {
   launchApp
 } from './support/app'
 import { ensureLocalProjectSelected, sendComposerMessage } from './support/chatActions'
-import { startMockBackend } from './support/mockBackend'
+import { assistantMessageResponse, startMockBackend } from './support/mockBackend'
 
 type ApprovalMode = 'request-approval' | 'approve-for-me' | 'full-access'
 
@@ -125,11 +125,15 @@ test('restores approval settings after reload and app relaunch', async ({
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const serverStateDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-approval-relaunch-server-'))
-  const userDataDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-approval-relaunch-user-data-'))
-  const codexHomeDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-approval-relaunch-codex-home-'))
+  const serverStateDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-relaunch-server-'))
+  const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-relaunch-user-data-'))
+  const codexHomeDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-relaunch-codex-home-'))
   const rpcLogPath = join(serverStateDir, 'approval-rpc.jsonl')
-  const backend = await startMockBackend({ responses: [] })
+  const backend = await startMockBackend({
+    responses: [
+      assistantMessageResponse('restore', 'restore-reply', 'The original turn completed.')
+    ]
+  })
   const logs: string[] = []
   const launchOptions = {
     userDataDir,
@@ -137,7 +141,7 @@ test('restores approval settings after reload and app relaunch', async ({
     preserveDataDirectories: true,
     environment: {
       CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/approval-modes-app-server.mjs'),
-      DASCOWORK_E2E_APPROVAL_RPC_LOG_PATH: rpcLogPath
+      DASWORK_E2E_APPROVAL_RPC_LOG_PATH: rpcLogPath
     }
   }
   let app: ElectronApplication | undefined
@@ -197,9 +201,13 @@ async function withApprovalModeScenario(
     rpcLogPath: string
   }) => Promise<void>
 ): Promise<void> {
-  const serverStateDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-approval-modes-'))
+  const serverStateDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-modes-'))
   const rpcLogPath = join(serverStateDir, 'approval-rpc.jsonl')
-  const backend = await startMockBackend({ responses: [] })
+  const backend = await startMockBackend({
+    responses: [1, 2, 3].map((index) =>
+      assistantMessageResponse(`mode-${index}`, `mode-reply-${index}`, `Turn ${index} completed.`)
+    )
+  })
   const logs: string[] = []
   let app: ElectronApplication | undefined
 
@@ -207,7 +215,7 @@ async function withApprovalModeScenario(
     app = await launchApp(backend, logs, {
       environment: {
         CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/approval-modes-app-server.mjs'),
-        DASCOWORK_E2E_APPROVAL_RPC_LOG_PATH: rpcLogPath
+        DASWORK_E2E_APPROVAL_RPC_LOG_PATH: rpcLogPath
       }
     })
     const page = await app.firstWindow()
@@ -370,7 +378,8 @@ async function openPersistedConversation(page: Page, conversationId: string): Pr
   expect(title).toBeTruthy()
   await page
     .locator('[data-slot="codex-sidebar"]')
-    .getByRole('button', { name: title!, exact: true })
+    .getByRole('button')
+    .filter({ has: page.getByText(title!, { exact: true }) })
     .click()
 }
 

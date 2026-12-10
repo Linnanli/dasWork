@@ -1,0 +1,187 @@
+{
+  "scope": "开发期 LiteLLM 1.106.0 网关退役及 1.109.1 社区候选复测",
+  "status": "PASS_LOCAL_LEGACY_RETIREMENT",
+  "recordedAt": "2026-11-29T15:40:30+08:00",
+  "workingTreeBase": "6ca8550506a031ee51ead3277f653894ab901409",
+  "priorAcceptance": "2026-11-28-v109-local-parity.json",
+  "shutdownAndStorage": {
+    "oldGatewayReleased": false,
+    "crossVersionBusinessDataMigration": false,
+    "oldDataVolumes": [
+      "daswork_enterprise-postgres-data",
+      "daswork_enterprise-redis-data",
+      "daswork_native-postgres-data"
+    ],
+    "oldDataVolumesObservedAfterIsolationTeardown": true,
+    "oldCredentialsOrTlsUsedForNewProject": false,
+    "isolatedComposeProject": "daswork-v109-retirement-check",
+    "isolatedTestContainersRemoved": true,
+    "productionDeploymentTouched": false
+  },
+  "sameCandidate": {
+    "imageId": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07",
+    "version": "1.109.1",
+    "edition": "community",
+    "licenseValid": false,
+    "upstreamEnterprisePresent": false,
+    "dasworkExtensionPresent": true,
+    "rebuilt": false,
+    "imageLayerAndOfflineImportEvidence": "2026-11-29-v109-architecture.json"
+  },
+  "isolation": {
+    "freshBusinessPostgresAndNativePostgresAndRedis": true,
+    "healthyServicesAtStartup": 7,
+    "finishedNativeMigrations": 225,
+    "failedNativeMigrations": 0,
+    "javaListenerTcpProbe": {
+      "8080": "OPEN",
+      "9443": "OPEN",
+      "9444": "CONNECTION_REFUSED"
+    },
+    "recovery": "并行开发环境和后续推理样本运行时 Docker 中的 Java 或 LiteLLM 曾被 OOM 终止。隔离样本分开运行，Java 会话复测使用本轮专用 384 MiB JVM 堆上限。"
+  },
+  "management": {
+    "licensedComparisonImage": "ghcr.io/berriai/litellm@sha256:192404922cf3ede22cfef2692a0f0e9915413c2d72e623b5d3cf0eabb0bc5eb9",
+    "licensedComparisonEvidence": "2026-11-28-v109-local-parity.json#management_review",
+    "probe": "deployments/daswork/tests/verify_native_management.py",
+    "matchesDatedLicensedProjection": true,
+    "expectedNonParity": "本项目服务账号的带标签签发返回 403 且新增零行，授权对照允许此请求。",
+    "checkedAuditDimensions": [
+      "对象",
+      "事件动作",
+      "操作者",
+      "操作者 Key 标识",
+      "前后快照字段",
+      "顶层与元数据标签"
+    ],
+    "auditRows": 16,
+    "rowsByTable": {
+      "LiteLLM_ProxyModelTable": 5,
+      "LiteLLM_TeamTable": 2,
+      "LiteLLM_UserTable": 2,
+      "LiteLLM_VerificationToken": 7
+    },
+    "canonicalAuditProjectionSha256": "6af2afe4b7452c40284ac01d16e4474d199f9fb546a0555b698931d88d844386",
+    "result": {
+      "edition": "community",
+      "organization_models": {
+        "user_model": {
+          "http": 200,
+          "row_count": 1,
+          "models_match": true
+        },
+        "key_model": {
+          "http": 403,
+          "row_count": 0,
+          "models_match": false
+        },
+        "all_models": {
+          "http": 400,
+          "row_count": 0,
+          "models_match": false
+        }
+      },
+      "service_account_with_tags": {
+        "http": 403,
+        "created_rows": 0
+      },
+      "single_key_rebind_preserved_metadata": true,
+      "untagged_service_account_http": 200,
+      "batch_deleted_keys": 2,
+      "no_plaintext_credentials": true,
+      "organization_and_budget_audit_rows": 0
+    }
+  },
+  "javaDesktopHttpKeyLifecycle": {
+    "employeeEntitlement": "synthetic model assigned",
+    "sessionKeyIssued": true,
+    "sameKeyUpdatedToNewTeam": true,
+    "oldDepartmentTagRemoved": true,
+    "originalExpiryAndUserPreserved": true,
+    "keyAbsentAfterLogout": true,
+    "inferenceRequestsDuringKeyLifecycle": 0
+  },
+  "pricing": {
+    "rowOrder": [
+      "Java",
+      "LiteLLM"
+    ],
+    "dateResponse": 422,
+    "errorCode": "NATIVE_PRICE_DATES_UNSUPPORTED",
+    "dateRowDelta": [
+      0,
+      0
+    ],
+    "windowSaveState": "SAVED",
+    "windowRowDelta": [
+      1,
+      1
+    ],
+    "offPeakDatesSupported": false,
+    "offPeakDatesState": "NOT_PRESENT"
+  },
+  "nativeBudgetCache": {
+    "acceptedExceptionRetained": true,
+    "newCommunitySample": {
+      "edition": {
+        "type": "community",
+        "valid": false
+      },
+      "patch_http": 200,
+      "first_admitted_http": 200,
+      "first_charge_amount": 8.08e-06,
+      "first_held_when_second_returned": true,
+      "balance_period_reset_and_linked_budget_preserved_at_commit": true,
+      "target_limit": 90,
+      "seconds_from_first_auth_to_hot": 1.597,
+      "immediate_status": 422,
+      "immediate_sends": 0,
+      "immediate_paid_rows": 0,
+      "after_cache_status": 422,
+      "after_cache_sends": 0,
+      "after_cache_paid_rows": 0
+    },
+    "datedLicensedComparison": {
+      "seconds_from_first_auth_to_hot": 1.596,
+      "immediate_status": 200,
+      "immediate_sends": 1,
+      "immediate_paid_rows": 1,
+      "after_cache_status": 422
+    },
+    "usesSyntheticProvider": true
+  },
+  "verification": {
+    "deploymentPythonTestsPassed": 33,
+    "javaUnitTestsPassed": 116,
+    "javaDesktopSessionIntegrationTestsPassed": 8,
+    "managementFrontendUnitTestsPassed": 154,
+    "frontendFixtureTypeCheck": "PASS",
+    "frontendProductionBuild": "PASS",
+    "browserTestDiscovery": {
+      "files": 58,
+      "tests": 147
+    },
+    "gatewayPythonFixtureSyntax": "PASS",
+    "electronEndToEndRerun": false,
+    "electronEndToEndPriorEvidence": "2026-11-28-v109-local-parity.json",
+    "paidProviderCalls": 0,
+    "javaSessionContractDurationSeconds": 86400
+  },
+  "defaultDevelopmentDeployment": {
+    "project": "daswork-community-v109",
+    "communityGatewayImageId": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07",
+    "backendImageId": "sha256:771820ff5bea37ab0faa3fc5ccd298cc80bc61672768f1620d9eb1b72ef8be66",
+    "frontendImageId": "sha256:da0503e8f0b48152c930892a5983a1e3078f3678504ce032068f0e075de197f6",
+    "defaultLauncherUpAndSmoke": "PASS",
+    "runningAndHealthyServices": 7,
+    "managementSetupState": "NOT_INITIALIZED",
+    "finishedNativeMigrations": 225,
+    "failedNativeMigrations": 0,
+    "oldConfigArchive": "deployments/daswork/.local/deployment.legacy-1.106.env",
+    "oldBuildReceiptArchive": "deployments/daswork/.local/build.legacy-1.106.json",
+    "oldTlsRetained": true,
+    "oldVolumesRetained": true,
+    "dockerNetworking": "本机 Docker 地址池已满，本轮独立项目使用按 Compose 项目标记预创建的 bridge 网络。仓库继续使用 Compose 默认网络分配。",
+    "backendBuild": "工作区 Java JAR 经仓库镜像配方重新打包。公开基础镜像下载超时，Local Docker 使用已有 Eclipse Temurin 21 基础镜像缓存。"
+  }
+}

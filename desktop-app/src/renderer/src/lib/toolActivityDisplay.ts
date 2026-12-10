@@ -86,22 +86,41 @@ export type ToolActivityDisplayModel = {
   items: readonly ToolItemDisplay[]
 }
 
+export type ToolActivityDisplayOptions = {
+  pendingLabel?: string
+}
+
 const MAX_TRIGGER_COMMAND_CHARS = 96
 const MAX_ACTIVE_COMMAND_CHARS = 72
 const MAX_SHELL_OUTPUT_CHARS = 20_000
 
-export function buildToolActivityDisplayModel(unit: ToolGroupUnit): ToolActivityDisplayModel {
+export function buildToolActivityDisplayModel(
+  unit: ToolGroupUnit,
+  options: ToolActivityDisplayOptions = {}
+): ToolActivityDisplayModel {
   const items = unit.children.map((item) => buildToolItemDisplay(item, unit))
   return {
-    group: buildToolGroupDisplay(unit, items),
+    group: buildToolGroupDisplay(unit, items, options),
     items
   }
 }
 
 export function buildToolGroupDisplay(
   unit: ToolGroupUnit,
-  items: readonly ToolItemDisplay[] = unit.children.map((item) => buildToolItemDisplay(item, unit))
+  items: readonly ToolItemDisplay[] = unit.children.map((item) => buildToolItemDisplay(item, unit)),
+  options: ToolActivityDisplayOptions = {}
 ): ToolGroupDisplay {
+  if (unit.kind === 'image-view') {
+    return {
+      label: `已查看 ${unit.children.length} 张图片`,
+      icon: 'image-view',
+      status: toolGroupActivityStatus(unit, items),
+      showShimmer: false,
+      count: unit.children.length,
+      expandable: true,
+      detailRows: []
+    }
+  }
   const status = toolGroupActivityStatus(unit, items)
   const showThinkingFallback = unit.showThinkingFallback === true
   const showShimmer =
@@ -112,7 +131,7 @@ export function buildToolGroupDisplay(
 
   return {
     label: showThinkingFallback
-      ? pendingAssistantMessageText
+      ? (options.pendingLabel ?? pendingAssistantMessageText)
       : toolGroupLabel(unit, items, showShimmer),
     icon: showThinkingFallback ? undefined : toolGroupIcon(unit),
     status,

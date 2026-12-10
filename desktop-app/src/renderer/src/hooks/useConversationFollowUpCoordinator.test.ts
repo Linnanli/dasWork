@@ -49,6 +49,26 @@ async function assertSteerPlanEvidence(
 }
 
 describe('conversation follow-up coordinator', () => {
+  it('does not prepare or send a queued successor while the original managed execution is unresolved', async () => {
+    const sendMessage = vi.fn()
+    const entry = createReadyEntry(sendMessage)
+    entry.executionRecovery = {
+      source: 'native',
+      phase: 'UNKNOWN',
+      observation: 'CURRENT',
+      localCacheState: null
+    }
+    const api = createApi({ prepareNextTurn: vi.fn(async () => preparedTurn(createItem('queue'))) })
+    await expect(dispatchFollowUpHead(api, entry, createItem('queue'))).rejects.toThrow(
+      '原执行状态尚未确认'
+    )
+    expect(api.prepareNextTurn).not.toHaveBeenCalled()
+    expect(sendMessage).not.toHaveBeenCalled()
+    entry.executionRecovery = undefined
+    await dispatchFollowUpHead(api, entry, createItem('queue'))
+    expect(api.prepareNextTurn).toHaveBeenCalledOnce()
+    expect(sendMessage).toHaveBeenCalledOnce()
+  })
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
@@ -278,13 +298,13 @@ describe('conversation follow-up coordinator', () => {
         {
           type: 'file',
           filename: 'implementation.ts',
-          mediaType: 'application/vnd.dascowork.local-file',
+          mediaType: 'application/vnd.daswork.local-file',
           url: 'file:///repo/src/implementation.ts'
         },
         {
           type: 'file',
           filename: 'docs',
-          mediaType: 'application/vnd.dascowork.local-folder',
+          mediaType: 'application/vnd.daswork.local-folder',
           url: 'file:///repo/docs'
         }
       ]

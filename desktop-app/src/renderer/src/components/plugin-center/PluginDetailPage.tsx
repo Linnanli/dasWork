@@ -2,49 +2,86 @@ import * as React from 'react'
 import {
   AppWindowIcon,
   ArrowRightIcon,
+  ChevronDownIcon,
   ExternalLinkIcon,
+  LockKeyholeIcon,
   Loader2Icon,
+  MessageSquareIcon,
+  MoreHorizontalIcon,
   PuzzleIcon,
-  ServerIcon
+  ServerIcon,
+  SettingsIcon,
+  Trash2Icon
 } from 'lucide-react'
 
 import type {
+  PluginCenterApp,
+  PluginCenterMcpSnapshot,
   PluginCenterPlugin,
   PluginCenterPluginDetail
 } from '../../../../shared/pluginCenterApi'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { OptimisticSkillSwitch } from './OptimisticSkillSwitch'
 import { PluginImage } from './PluginImage'
+import { PluginSkillCard } from './PluginSkillCard'
 
 type PluginDetailSkill = PluginCenterPluginDetail['skills'][number]
 type PluginDetailApp = PluginCenterPluginDetail['apps'][number]
+type PluginDetailAppGroup = { category: string; apps: PluginDetailApp[] }
+type PluginDetailMcpServer =
+  | PluginCenterMcpSnapshot['userServers'][number]
+  | PluginCenterMcpSnapshot['pluginServers'][number]
 
 export function PluginDetailPage({
   detail,
+  directoryApps,
+  mcpServers,
   pending,
   pendingAppId,
   pendingSkillId,
   onInstall,
   onToggle,
-  onAppToggle,
   onSkillToggle,
   onUninstall,
   onActivatePrompt,
+  onTry,
   onConnectApp,
+  onReconnectApp,
+  onDisconnectApp,
+  onOpenAppTools,
+  onMcpToggle,
+  onOpenMcpSettings,
+  onOpenSkill,
   onOpenExternal
 }: {
   detail: PluginCenterPluginDetail
+  directoryApps: PluginCenterApp[]
+  mcpServers: PluginCenterMcpSnapshot
   pending: boolean
   pendingAppId?: string
   pendingSkillId?: string
   onInstall: (plugin: PluginCenterPlugin) => void
   onToggle: (plugin: PluginCenterPlugin, enabled: boolean) => void
-  onAppToggle: (app: PluginDetailApp, enabled: boolean) => void
-  onSkillToggle: (skill: PluginDetailSkill, enabled: boolean) => void
+  onSkillToggle: (skill: PluginDetailSkill, enabled: boolean) => Promise<boolean>
   onUninstall: (plugin: PluginCenterPlugin) => void
   onActivatePrompt: (prompt: string) => void
+  onTry: () => void
   onConnectApp: (app: PluginDetailApp) => void
+  onReconnectApp: (app: PluginDetailApp) => void
+  onDisconnectApp: (app: PluginDetailApp) => void
+  onOpenAppTools: (app: PluginDetailApp) => void
+  onMcpToggle: (server: PluginDetailMcpServer, enabled: boolean) => Promise<boolean>
+  onOpenMcpSettings: () => void
+  onOpenSkill: (skill: PluginDetailSkill) => void
   onOpenExternal: (url: string) => void
 }): React.JSX.Element {
   const plugin = detail.plugin
@@ -71,6 +108,7 @@ export function PluginDetailPage({
           pending={pending}
           onInstall={onInstall}
           onToggle={onToggle}
+          onTry={onTry}
           onUninstall={onUninstall}
         />
       </section>
@@ -139,11 +177,17 @@ export function PluginDetailPage({
 
       <Includes
         detail={detail}
+        directoryApps={directoryApps}
+        mcpServers={mcpServers}
         pendingAppId={pendingAppId}
         pendingSkillId={pendingSkillId}
-        onAppToggle={onAppToggle}
         onConnectApp={onConnectApp}
-        onOpenExternal={onOpenExternal}
+        onReconnectApp={onReconnectApp}
+        onDisconnectApp={onDisconnectApp}
+        onOpenAppTools={onOpenAppTools}
+        onMcpToggle={onMcpToggle}
+        onOpenMcpSettings={onOpenMcpSettings}
+        onOpenSkill={onOpenSkill}
         onSkillToggle={onSkillToggle}
       />
       <Information detail={detail} onOpenExternal={onOpenExternal} />
@@ -193,12 +237,14 @@ function PluginActions({
   pending,
   onInstall,
   onToggle,
+  onTry,
   onUninstall
 }: {
   plugin: PluginCenterPlugin
   pending: boolean
   onInstall: (plugin: PluginCenterPlugin) => void
   onToggle: (plugin: PluginCenterPlugin, enabled: boolean) => void
+  onTry: () => void
   onUninstall: (plugin: PluginCenterPlugin) => void
 }): React.JSX.Element {
   if (!plugin.installed) {
@@ -215,25 +261,58 @@ function PluginActions({
       </Button>
     )
   }
+
+  const actionDisabled = pending || !plugin.enabled
   return (
     <div className="flex flex-wrap gap-2 sm:justify-end">
+      {!plugin.enabled && (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={pending || !plugin.canToggle}
+          title={plugin.restriction?.message}
+          onClick={() => onToggle(plugin, true)}
+        >
+          {pending && <Loader2Icon className="size-4 animate-spin" />}
+          启用
+        </Button>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            disabled={pending}
+            aria-label="更多插件操作"
+            title="更多操作"
+          >
+            <MoreHorizontalIcon className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+            disabled={!plugin.canUninstall}
+            onSelect={() => onUninstall(plugin)}
+          >
+            <Trash2Icon className="size-4" />
+            卸载
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Button
         type="button"
-        variant="outline"
-        disabled={pending || !plugin.canToggle}
-        title={plugin.restriction?.message}
-        onClick={() => onToggle(plugin, !plugin.enabled)}
+        disabled={actionDisabled}
+        title={!plugin.enabled ? '请先启用插件' : undefined}
+        onClick={onTry}
       >
-        {pending && <Loader2Icon className="size-4 animate-spin" />}
-        {plugin.enabled ? '停用' : '启用'}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        disabled={pending || !plugin.canUninstall}
-        onClick={() => onUninstall(plugin)}
-      >
-        卸载
+        {pending ? (
+          <Loader2Icon className="size-4 animate-spin" />
+        ) : (
+          <MessageSquareIcon className="size-4" />
+        )}
+        立即试用
       </Button>
     </div>
   )
@@ -241,167 +320,526 @@ function PluginActions({
 
 function Includes({
   detail,
+  directoryApps,
+  mcpServers: mcpSnapshot,
   pendingAppId,
   pendingSkillId,
-  onAppToggle,
   onConnectApp,
-  onOpenExternal,
+  onReconnectApp,
+  onDisconnectApp,
+  onOpenAppTools,
+  onMcpToggle,
+  onOpenMcpSettings,
+  onOpenSkill,
   onSkillToggle
 }: {
   detail: PluginCenterPluginDetail
+  directoryApps: PluginCenterApp[]
+  mcpServers: PluginCenterMcpSnapshot
   pendingAppId?: string
   pendingSkillId?: string
-  onAppToggle: (app: PluginDetailApp, enabled: boolean) => void
   onConnectApp: (app: PluginDetailApp) => void
-  onOpenExternal: (url: string) => void
-  onSkillToggle: (skill: PluginDetailSkill, enabled: boolean) => void
+  onReconnectApp: (app: PluginDetailApp) => void
+  onDisconnectApp: (app: PluginDetailApp) => void
+  onOpenAppTools: (app: PluginDetailApp) => void
+  onMcpToggle: (server: PluginDetailMcpServer, enabled: boolean) => Promise<boolean>
+  onOpenMcpSettings: () => void
+  onOpenSkill: (skill: PluginDetailSkill) => void
+  onSkillToggle: (skill: PluginDetailSkill, enabled: boolean) => Promise<boolean>
 }): React.JSX.Element | null {
   if (detail.apps.length === 0 && detail.skills.length === 0 && detail.mcpServers.length === 0) {
     return null
   }
+  const appGroups = groupAppsByCategory(detail.apps)
+  const hasMultipleAppCategories = appGroups.length > 1
+  const mcpServers = resolvePluginMcpServers(directoryApps, detail, detail.mcpServers, mcpSnapshot)
   return (
     <section className="space-y-5">
       {detail.apps.length > 0 && (
         <IncludedSection title={`应用 ${detail.apps.length}`}>
-          {detail.apps.map((app) => {
-            const needsConnection =
-              detail.plugin.installed && !app.accessible && Boolean(app.installUrl)
-            return (
+          <div className="flex flex-col gap-3">
+            {appGroups.map((group, index) => (
               <div
-                key={app.id}
-                data-slot="plugin-detail-app"
-                className="group flex min-w-0 items-center gap-3 rounded-lg px-[var(--detail-page-inline-inset)] py-3 transition-colors hover:bg-foreground/5"
+                key={group.category}
+                className={cn(
+                  'flex flex-col gap-2',
+                  hasMultipleAppCategories && index > 0 && 'pt-2'
+                )}
               >
-                <PluginImage
-                  icon={app.icon ?? detail.plugin.icon}
-                  title={app.name}
-                  fallback={<AppWindowIcon className="size-4" />}
-                  className="size-9 shrink-0 rounded-lg border bg-transparent object-contain"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-base font-medium">{app.name}</div>
-                  <p className="line-clamp-1 text-sm leading-relaxed text-muted-foreground">
-                    {app.description ?? '此应用未提供简短说明。'}
-                  </p>
-                </div>
-                {app.accessible && (
-                  <Switch
-                    checked={app.enabled}
-                    disabled={pendingAppId === app.id || !app.canToggle}
-                    aria-label={`${app.name} ${app.enabled ? '停用' : '启用'}`}
-                    title={app.restriction?.message}
-                    onCheckedChange={(enabled) => onAppToggle(app, enabled)}
-                  />
-                )}
-                {needsConnection && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0 rounded-lg px-4"
-                    disabled={pendingAppId === app.id || Boolean(app.restriction)}
-                    aria-label={`连接 ${app.name}`}
-                    title={app.restriction?.message}
-                    onClick={() => onConnectApp(app)}
+                {hasMultipleAppCategories && (
+                  <div
+                    data-slot="plugin-detail-app-category"
+                    className="px-[var(--detail-page-inline-inset)] text-sm text-muted-foreground"
                   >
-                    连接
-                  </Button>
+                    {group.category}
+                  </div>
                 )}
-                {app.accessible && app.installUrl && (
-                  <ExternalButton
-                    url={app.installUrl}
-                    label={`打开 ${app.name}`}
-                    onOpen={onOpenExternal}
-                  />
-                )}
+                <ExpandableIncludedList
+                  items={group.apps}
+                  getItemKey={(app) => app.id}
+                  getItemPreview={(app) => app.name}
+                  renderItem={(app) => (
+                    <PluginDetailAppRow
+                      app={app}
+                      plugin={detail.plugin}
+                      pending={pendingAppId === app.id}
+                      onConnect={onConnectApp}
+                      onDisconnect={onDisconnectApp}
+                      onOpen={onOpenAppTools}
+                      onReconnect={onReconnectApp}
+                    />
+                  )}
+                />
               </div>
-            )
-          })}
-        </IncludedSection>
-      )}
-      {detail.skills.length > 0 && (
-        <IncludedSection title={`技能 ${detail.skills.length}`}>
-          {detail.skills.map((skill) => (
-            <div
-              key={skill.id}
-              data-slot="plugin-detail-skill"
-              className="group flex min-w-0 items-center gap-3 rounded-lg px-[var(--detail-page-inline-inset)] py-3 transition-colors hover:bg-foreground/5"
-            >
-              <PluginImage
-                icon={skill.icon}
-                title={skill.displayName ?? skill.name}
-                fallback={<SkillCubeIcon />}
-                className="size-8 shrink-0 rounded-none border-0 bg-transparent object-contain"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-base font-medium">
-                  {skill.displayName ?? skill.name}
-                </div>
-                {skill.description && (
-                  <p className="line-clamp-1 text-sm leading-relaxed text-muted-foreground">
-                    {skill.description}
-                  </p>
-                )}
-              </div>
-              <Switch
-                checked={skill.enabled}
-                disabled={pendingSkillId === skill.id || !skill.canToggle}
-                aria-label={`${skill.displayName ?? skill.name} ${skill.enabled ? '停用' : '启用'}`}
-                title={skill.canToggle ? undefined : '请先安装并启用所属插件'}
-                onCheckedChange={(enabled) => onSkillToggle(skill, enabled)}
-              />
-            </div>
-          ))}
+            ))}
+          </div>
         </IncludedSection>
       )}
       {detail.mcpServers.length > 0 && (
         <IncludedSection title={`MCP 服务器 ${detail.mcpServers.length}`}>
-          {detail.mcpServers.map((name) => (
-            <div
-              key={name}
-              data-slot="plugin-detail-mcp-server"
-              className="flex min-w-0 items-center gap-3 rounded-lg px-[var(--detail-page-inline-inset)] py-3 text-base transition-colors hover:bg-foreground/5"
-            >
-              <ServerIcon className="size-4 text-muted-foreground" />
-              <span className="min-w-0 truncate font-medium">{name}</span>
-            </div>
-          ))}
+          <ExpandableIncludedList
+            items={mcpServers}
+            getItemKey={(server) => (server.kind === 'app' ? server.app.id : server.name)}
+            getItemPreview={(server) => (server.kind === 'app' ? server.app.name : server.name)}
+            renderItem={(server) => {
+              if (server.kind === 'app') {
+                return (
+                  <PluginDetailAppRow
+                    app={server.app}
+                    plugin={detail.plugin}
+                    pending={pendingAppId === server.app.id}
+                    onConnect={onConnectApp}
+                    onDisconnect={onDisconnectApp}
+                    onOpen={onOpenAppTools}
+                    onReconnect={onReconnectApp}
+                  />
+                )
+              }
+              return (
+                <PluginMcpServerRow
+                  server={server.server}
+                  name={server.name}
+                  pending={pendingAppId === server.server?.id}
+                  onToggle={onMcpToggle}
+                  onOpenSettings={onOpenMcpSettings}
+                />
+              )
+            }}
+          />
+        </IncludedSection>
+      )}
+      {detail.skills.length > 0 && (
+        <IncludedSection title={`技能 ${detail.skills.length}`}>
+          <ExpandableIncludedList
+            items={detail.skills}
+            getItemKey={(skill) => skill.id}
+            getItemPreview={(skill) => skill.displayName ?? skill.name}
+            renderItem={(skill) => (
+              <PluginSkillCard
+                dataSlot="plugin-detail-skill-row"
+                ariaLabel={`查看技能 ${skill.displayName ?? skill.name}`}
+                title={skill.displayName ?? skill.name}
+                description={skill.description}
+                icon={skill.icon}
+                enabled={skill.enabled}
+                canToggle={skill.canToggle}
+                pending={pendingSkillId === skill.id}
+                onOpen={() => onOpenSkill(skill)}
+                onToggle={(enabled) => onSkillToggle(skill, enabled)}
+              />
+            )}
+          />
         </IncludedSection>
       )}
     </section>
   )
 }
 
-function SkillCubeIcon(): React.JSX.Element {
+function groupAppsByCategory(apps: PluginDetailApp[]): PluginDetailAppGroup[] {
+  const groups = new Map<string, PluginDetailApp[]>()
+  for (const app of apps) {
+    const category = app.category?.trim() || '其他'
+    const group = groups.get(category)
+    if (group) {
+      group.push(app)
+    } else {
+      groups.set(category, [app])
+    }
+  }
+  return Array.from(groups, ([category, groupedApps]) => ({ category, apps: groupedApps }))
+}
+
+type ResolvedPluginMcpServer =
+  | { kind: 'app'; app: PluginDetailApp }
+  | { kind: 'config'; name: string; server?: PluginDetailMcpServer }
+
+function resolvePluginMcpServers(
+  apps: PluginCenterApp[],
+  detail: PluginCenterPluginDetail,
+  pluginServerNames: string[],
+  mcpSnapshot: PluginCenterMcpSnapshot
+): ResolvedPluginMcpServer[] {
+  const configuredServers = [...mcpSnapshot.userServers, ...mcpSnapshot.pluginServers]
+  return pluginServerNames.map((name) => {
+    const app =
+      findMatchingApp(detail.apps, name) ?? directoryAppAsDetailApp(findMatchingApp(apps, name))
+    const server = findMatchingMcpServer(configuredServers, name)
+    return app ? { kind: 'app', app } : { kind: 'config', name, ...(server ? { server } : {}) }
+  })
+}
+
+function findMatchingApp<T extends { id: string; name: string }>(
+  apps: T[],
+  serverName: string
+): T | null {
+  const normalizedServerName = normalizeMcpIdentity(serverName)
   return (
-    <svg
-      data-slot="plugin-detail-skill-icon"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className="size-6"
+    apps.find((app) => appAliases(app).some((candidate) => candidate === normalizedServerName)) ??
+    null
+  )
+}
+
+function appAliases(app: { id: string; name: string }): string[] {
+  const aliases = [app.id, app.name]
+  if ('pluginDisplayNames' in app && Array.isArray(app.pluginDisplayNames)) {
+    aliases.push(...app.pluginDisplayNames)
+  }
+  if ('labels' in app && app.labels && typeof app.labels === 'object') {
+    aliases.push(...Object.keys(app.labels), ...Object.values(app.labels))
+  }
+  return aliases.map(normalizeMcpIdentity)
+}
+
+function findMatchingMcpServer(
+  servers: PluginDetailMcpServer[],
+  serverName: string
+): PluginDetailMcpServer | null {
+  const normalizedServerName = normalizeMcpIdentity(serverName)
+  return (
+    servers.find(
+      (server) =>
+        normalizeMcpIdentity(server.id) === normalizedServerName ||
+        normalizeMcpIdentity(server.name) === normalizedServerName
+    ) ?? null
+  )
+}
+
+function directoryAppAsDetailApp(app: PluginCenterApp | null): PluginDetailApp | null {
+  if (!app) return null
+  const name = app.displayName ?? app.name
+  return {
+    id: app.id,
+    name,
+    ...(app.description ? { description: app.description } : {}),
+    ...(app.installUrl ? { installUrl: app.installUrl } : {}),
+    ...(app.icon ? { icon: app.icon } : {}),
+    mention: { path: `app://${app.id}`, name },
+    multiAccountCapability: 'unknown',
+    enabled: app.enabled,
+    accessible: app.accessible,
+    canToggle: app.canToggle,
+    ...(app.restriction ? { restriction: app.restriction } : {})
+  }
+}
+
+function normalizeMcpIdentity(value: string | undefined): string {
+  return (value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^connector[_-]/, '')
+    .replace(/^mcp[_-]/, '')
+    .replace(/[\s_-]+/g, '')
+}
+
+function PluginDetailAppRow({
+  app,
+  plugin,
+  pending,
+  onConnect,
+  onDisconnect,
+  onOpen,
+  onReconnect
+}: {
+  app: PluginDetailApp
+  plugin: PluginCenterPlugin
+  pending: boolean
+  onConnect: (app: PluginDetailApp) => void
+  onDisconnect: (app: PluginDetailApp) => void
+  onOpen: (app: PluginDetailApp) => void
+  onReconnect: (app: PluginDetailApp) => void
+}): React.JSX.Element {
+  const blocked = app.restriction?.editable === false
+  const hasConnectedMenu = plugin.installed && app.accessible && app.enabled
+
+  return (
+    <div
+      data-slot="plugin-detail-app-row"
+      role="button"
+      tabIndex={0}
+      aria-label={`查看应用 ${app.name}`}
+      className="group flex min-w-0 cursor-pointer items-center gap-3 rounded-lg px-[var(--detail-page-inline-inset)] py-3 text-left transition-colors hover:bg-foreground/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      onClick={() => onOpen(app)}
+      onKeyDown={(event) => handleCapabilityRowKeyDown(event, () => onOpen(app))}
     >
-      <path
-        fill="#F7D57C"
-        d="M10.56 11.133v11.939h-.035a2.318 2.318 0 0 1-1.288-.412l-4.175-2.85a2.555 2.555 0 0 1-.787-.876A2.392 2.392 0 0 1 4 17.81V7.96c0-.374.08-.725.242-1.052l6.318 4.226Z"
-      />
-      <path
-        fill="#FF8082"
-        d="M19.725 5.447A2.2 2.2 0 0 1 20 6.522v9.862c0 .409-.104.796-.313 1.163-.2.366-.48.658-.837.875l-7 4.3c-.399.243-.828.36-1.29.35V11.121l9.144-5.711.02.037Z"
-      />
-      <path
-        fill="#9279D8"
-        d="M20 16.384c0 .409-.104.796-.313 1.163-.2.366-.48.658-.837.875l-7 4.3c-.399.243-.828.36-1.29.35v-5.75l9.144-5.71c.01.01.296-.175.296-.175v4.947Z"
-      />
-      <path
-        fill="#C1ACFF"
-        d="M10.56 17.335v5.737h-.035a2.318 2.318 0 0 1-1.288-.412l-4.175-2.85a2.555 2.555 0 0 1-.787-.876A2.392 2.392 0 0 1 4 17.81v-4.84l6.56 4.366Z"
-      />
-      <path
-        fill="#FBC484"
-        d="M4.242 6.907a2.285 2.285 0 0 1 .896-.985L12.1 1.646c.4-.25.834-.37 1.3-.362.467 0 .896.132 1.287.399l4.288 2.925c.312.216.554.484.728.8l-9.143 5.712v.012L4.242 6.907Z"
-      />
-    </svg>
+      <div data-slot="plugin-detail-app-open" className="flex min-w-0 flex-1 items-center gap-3">
+        <PluginImage
+          icon={app.icon ?? plugin.icon}
+          title={app.name}
+          fallback={<AppWindowIcon className="size-4" />}
+          className="size-9 shrink-0 rounded-lg border bg-transparent object-contain"
+        />
+        <span className="min-w-0 flex-1">
+          <span data-slot="plugin-detail-app-name" className="block truncate text-base font-medium">
+            {app.name}
+          </span>
+          <span
+            data-slot="plugin-detail-app-description"
+            className="block line-clamp-1 text-sm leading-relaxed text-muted-foreground"
+          >
+            {app.description ?? '此应用未提供简短说明。'}
+          </span>
+        </span>
+      </div>
+      <div className="shrink-0" onClick={stopCapabilityPreview} onKeyDown={stopCapabilityPreview}>
+        {!plugin.installed && null}
+        {plugin.installed && !app.accessible && blocked && (
+          <span
+            className="flex size-8 items-center justify-center text-muted-foreground"
+            title={app.restriction?.message}
+            aria-label={app.restriction?.message ?? '此应用已锁定'}
+          >
+            <LockKeyholeIcon className="size-4" />
+          </span>
+        )}
+        {hasConnectedMenu && (
+          <ConnectedAppMenu
+            app={app}
+            pending={pending}
+            onDisconnect={onDisconnect}
+            onReconnect={onReconnect}
+          />
+        )}
+        {plugin.installed && !hasConnectedMenu && !(blocked && !app.accessible) && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="rounded-lg px-4"
+            disabled={pending || blocked || (!app.accessible && !app.installUrl)}
+            aria-label={`连接 ${app.name}`}
+            title={app.restriction?.message}
+            onClick={() => onConnect(app)}
+          >
+            {pending && <Loader2Icon className="size-3.5 animate-spin" />}
+            连接
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function PluginMcpServerRow({
+  name,
+  server,
+  pending,
+  onToggle,
+  onOpenSettings
+}: {
+  name: string
+  server?: PluginDetailMcpServer
+  pending: boolean
+  onToggle: (server: PluginDetailMcpServer, enabled: boolean) => Promise<boolean>
+  onOpenSettings: () => void
+}): React.JSX.Element {
+  const serverName = server?.displayName ?? server?.name ?? name
+  const connected = server?.connected === true
+  const details = server
+    ? `${connected ? '已连接' : '未连接'}${server.toolCount > 0 ? ` · ${server.toolCount} 个工具` : ''}`
+    : '尚未设置'
+  const canToggle = server?.canToggle === true
+
+  return (
+    <div
+      data-slot="plugin-detail-mcp-server"
+      className="flex min-w-0 items-center gap-3 rounded-lg px-[var(--detail-page-inline-inset)] py-3 text-base transition-colors hover:bg-foreground/5"
+    >
+      <ServerIcon className="size-4 shrink-0 text-muted-foreground" />
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">{serverName}</div>
+        <div className="truncate text-sm text-muted-foreground">{details}</div>
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`${server ? '打开' : '设置'} ${serverName} MCP`}
+        title={server ? '打开设置' : '设置 MCP'}
+        onClick={onOpenSettings}
+      >
+        <SettingsIcon className="size-4" />
+      </Button>
+      {server && (
+        <OptimisticMcpSwitch server={server} disabled={pending || !canToggle} onToggle={onToggle} />
+      )}
+    </div>
+  )
+}
+
+function OptimisticMcpSwitch({
+  server,
+  disabled,
+  onToggle
+}: {
+  server: PluginDetailMcpServer
+  disabled: boolean
+  onToggle: (server: PluginDetailMcpServer, enabled: boolean) => Promise<boolean>
+}): React.JSX.Element {
+  const disabledReason = server.restriction?.message ?? '此 MCP 服务器不可修改'
+
+  return (
+    <div onClick={stopCapabilityPreview} onKeyDown={stopCapabilityPreview}>
+      <CapabilityTooltip enabled={disabled} message={disabledReason}>
+        <OptimisticSkillSwitch
+          enabled={server.enabled}
+          disabled={disabled}
+          getAriaLabel={(enabled) =>
+            `${server.displayName ?? server.name} ${enabled ? '停用' : '启用'}`
+          }
+          onToggle={(enabled) => onToggle(server, enabled)}
+        />
+      </CapabilityTooltip>
+    </div>
+  )
+}
+
+function CapabilityTooltip({
+  enabled,
+  message,
+  children
+}: {
+  enabled: boolean
+  message: string
+  children: React.ReactElement
+}): React.JSX.Element {
+  if (!enabled) return children
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex">{children}</span>
+        </TooltipTrigger>
+        <TooltipContent>{message}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+}
+
+function ExpandableIncludedList<T>({
+  items,
+  getItemKey,
+  getItemPreview,
+  renderItem
+}: {
+  items: T[]
+  getItemKey: (item: T) => string
+  getItemPreview: (item: T) => string
+  renderItem: (item: T) => React.ReactNode
+}): React.JSX.Element {
+  const [expanded, setExpanded] = React.useState(false)
+  const visibleItems = expanded ? items : items.slice(0, 5)
+  const hiddenItems = items.slice(5)
+
+  return (
+    <div className="flex flex-col gap-1">
+      {visibleItems.map((item) => (
+        <React.Fragment key={getItemKey(item)}>{renderItem(item)}</React.Fragment>
+      ))}
+      {hiddenItems.length > 0 && (
+        <button
+          type="button"
+          className="flex min-h-10 items-center gap-2 rounded-lg px-[var(--detail-page-inline-inset)] text-left text-sm text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((current) => !current)}
+        >
+          <ChevronDownIcon
+            className={cn('size-4 transition-transform', expanded && 'rotate-180')}
+          />
+          <span>{expanded ? '收起' : `查看更多 ${hiddenItems.length} 项`}</span>
+          {!expanded && (
+            <span className="min-w-0 truncate text-xs">
+              {hiddenItems.slice(0, 3).map(getItemPreview).join('、')}
+            </span>
+          )}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function handleCapabilityRowKeyDown(
+  event: React.KeyboardEvent<HTMLElement>,
+  onOpen: () => void
+): void {
+  if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
+  event.preventDefault()
+  onOpen()
+}
+
+function stopCapabilityPreview(event: React.SyntheticEvent): void {
+  event.stopPropagation()
+}
+
+function ConnectedAppMenu({
+  app,
+  pending,
+  onDisconnect,
+  onReconnect
+}: {
+  app: PluginDetailApp
+  pending: boolean
+  onDisconnect: (app: PluginDetailApp) => void
+  onReconnect: (app: PluginDetailApp) => void
+}): React.JSX.Element {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="gap-1.5 rounded-lg px-3"
+          disabled={pending}
+          aria-label={`${app.name} 已连接，打开管理菜单`}
+        >
+          {pending ? (
+            <Loader2Icon className="size-3.5 animate-spin" />
+          ) : (
+            <span className="size-2 rounded-full bg-emerald-500" />
+          )}
+          已连接
+          <ChevronDownIcon className="size-3.5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem disabled={!app.installUrl} onSelect={() => onReconnect(app)}>
+          重新连接
+        </DropdownMenuItem>
+        {app.multiAccountCapability === 'supported' && (
+          <DropdownMenuItem disabled={!app.settingsUrl} onSelect={() => onDisconnect(app)}>
+            添加账户
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          disabled={!app.settingsUrl}
+          className="text-destructive focus:text-destructive"
+          onSelect={() => onDisconnect(app)}
+        >
+          断开连接
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

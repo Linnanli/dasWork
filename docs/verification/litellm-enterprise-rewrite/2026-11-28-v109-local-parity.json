@@ -1,0 +1,5263 @@
+{
+  "scope": "LiteLLM 1.109.1 local community replacement: five operations, scoped key tags, organization model authority, native management audit writes and single-image Java/Desktop/budget/reporting verification.",
+  "status": "local_acceptance_complete_with_management_review_and_approved_timed_organization_budget_exception",
+  "official": {
+    "observed_at": "2026-11-28T14:39:34+08:00",
+    "image": "ghcr.io/berriai/litellm@sha256:192404922cf3ede22cfef2692a0f0e9915413c2d72e623b5d3cf0eabb0bc5eb9",
+    "license": {
+      "type": "enterprise",
+      "valid": true
+    },
+    "create": {
+      "response": {
+        "status": 200,
+        "category": null,
+        "organization_id": "fixture-a",
+        "organization_alias": "fixture-a",
+        "budget_id": "fixture-a-monthly",
+        "created_by": "default_user_id",
+        "spend": 0.0,
+        "metadata": {},
+        "linked_budget": {
+          "budget_id": "fixture-a-monthly",
+          "max_budget": 100.0,
+          "budget_duration": "1mo",
+          "budget_reset_at": null
+        },
+        "members": [],
+        "teams": []
+      },
+      "before": {
+        "organizations": [],
+        "budget": [
+          {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 100,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00"
+          }
+        ]
+      },
+      "after": {
+        "organizations": [
+          {
+            "organization_id": "fixture-a",
+            "organization_alias": "fixture-a",
+            "budget_id": "fixture-a-monthly",
+            "created_by": "default_user_id",
+            "metadata": {},
+            "spend": 0
+          }
+        ],
+        "budget": [
+          {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 100,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00"
+          }
+        ]
+      },
+      "duplicate": {
+        "status": 500,
+        "category": "internal_server_error",
+        "organization_returned": false
+      },
+      "ordinary_member": {
+        "status": 401,
+        "category": "401",
+        "reason": "organization_access",
+        "organization_returned": false
+      },
+      "both_fail_unchanged": true
+    },
+    "read": {
+      "proxy_admin": {
+        "status": 200,
+        "category": null,
+        "organization_id": "fixture-a",
+        "organization_alias": "fixture-a",
+        "budget_id": "fixture-a-monthly",
+        "created_by": "default_user_id",
+        "spend": 0.0,
+        "metadata": {},
+        "linked_budget": {
+          "budget_id": "fixture-a-monthly",
+          "max_budget": 100.0,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00Z"
+        },
+        "members": [
+          [
+            "fixture-employee",
+            "internal_user"
+          ],
+          [
+            "fixture-member",
+            "internal_user"
+          ],
+          [
+            "fixture-orgadmin",
+            "org_admin"
+          ],
+          [
+            "fixture-teamadmin",
+            "internal_user"
+          ]
+        ],
+        "teams": [
+          "fixture-new",
+          "fixture-old"
+        ]
+      },
+      "org_admin_own": {
+        "status": 200,
+        "category": null,
+        "organization_id": "fixture-a",
+        "organization_alias": "fixture-a",
+        "budget_id": "fixture-a-monthly",
+        "created_by": "default_user_id",
+        "spend": 0.0,
+        "metadata": {},
+        "linked_budget": {
+          "budget_id": "fixture-a-monthly",
+          "max_budget": 100.0,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00Z"
+        },
+        "members": [
+          [
+            "fixture-employee",
+            "internal_user"
+          ],
+          [
+            "fixture-member",
+            "internal_user"
+          ],
+          [
+            "fixture-orgadmin",
+            "org_admin"
+          ],
+          [
+            "fixture-teamadmin",
+            "internal_user"
+          ]
+        ],
+        "teams": [
+          "fixture-new",
+          "fixture-old"
+        ]
+      },
+      "org_admin_cross": {
+        "status": 401,
+        "category": "401",
+        "reason": "organization_access",
+        "organization_returned": false
+      },
+      "team_admin": {
+        "status": 401,
+        "category": "401",
+        "reason": "organization_access",
+        "organization_returned": false
+      },
+      "ordinary_member": {
+        "status": 401,
+        "category": "401",
+        "reason": "organization_access",
+        "organization_returned": false
+      },
+      "unauthenticated": {
+        "status": 401,
+        "category": "401",
+        "reason": "authentication",
+        "organization_returned": false
+      }
+    },
+    "update": {
+      "proxy_admin": {
+        "status": 200,
+        "category": null,
+        "organization_id": "fixture-a",
+        "organization_alias": "fixture-a",
+        "budget_id": "fixture-a-monthly",
+        "created_by": "default_user_id",
+        "spend": 95.00000808,
+        "metadata": {
+          "fixture": true
+        },
+        "linked_budget": {
+          "budget_id": "fixture-a-monthly",
+          "max_budget": 90.0,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00Z"
+        },
+        "members": [
+          [
+            "fixture-employee",
+            "internal_user"
+          ],
+          [
+            "fixture-member",
+            "internal_user"
+          ],
+          [
+            "fixture-orgadmin",
+            "org_admin"
+          ],
+          [
+            "fixture-teamadmin",
+            "internal_user"
+          ]
+        ],
+        "teams": [
+          "fixture-new",
+          "fixture-old"
+        ]
+      },
+      "before": {
+        "organization": [
+          {
+            "organization_id": "fixture-a",
+            "organization_alias": "fixture-a",
+            "budget_id": "fixture-a-monthly",
+            "created_by": "default_user_id",
+            "metadata": {
+              "fixture": true
+            },
+            "spend": 95.00000808
+          }
+        ],
+        "budget": [
+          {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 100,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00"
+          }
+        ]
+      },
+      "after": {
+        "organization": [
+          {
+            "organization_id": "fixture-a",
+            "organization_alias": "fixture-a",
+            "budget_id": "fixture-a-monthly",
+            "created_by": "default_user_id",
+            "metadata": {
+              "fixture": true
+            },
+            "spend": 95.00000808
+          }
+        ],
+        "budget": [
+          {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 90,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00"
+          }
+        ]
+      },
+      "hot": {
+        "before": {
+          "status": 200,
+          "category": null,
+          "call_id": "c3782167-9012-4c22-b7b4-37a3ac678637",
+          "bytes": 1232,
+          "request_call_id": "c3782167-9012-4c22-b7b4-37a3ac678637",
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true,
+          "upstream_sends": 1
+        },
+        "immediate": {
+          "status": 422,
+          "category": "422",
+          "call_id": null,
+          "bytes": 175,
+          "request_call_id": "123b1662-b86b-46a0-865f-0a373a188be1",
+          "upstream_sends": 0,
+          "elapsed_seconds": 0.033
+        },
+        "settled": {
+          "status": 422,
+          "category": "422",
+          "call_id": null,
+          "bytes": 175,
+          "request_call_id": "783e3662-2121-4227-ab07-c07047014f6b",
+          "upstream_sends": 0
+        },
+        "after_cache": null,
+        "post_update_success_charges": []
+      },
+      "org_admin_own": {
+        "status": 200,
+        "category": null,
+        "organization_id": "fixture-a",
+        "organization_alias": "fixture-a",
+        "budget_id": "fixture-a-monthly",
+        "created_by": "default_user_id",
+        "spend": 95.00000808,
+        "metadata": {
+          "fixture": true
+        },
+        "linked_budget": {
+          "budget_id": "fixture-a-monthly",
+          "max_budget": 91.0,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00Z"
+        },
+        "members": [
+          [
+            "fixture-employee",
+            "internal_user"
+          ],
+          [
+            "fixture-member",
+            "internal_user"
+          ],
+          [
+            "fixture-orgadmin",
+            "org_admin"
+          ],
+          [
+            "fixture-teamadmin",
+            "internal_user"
+          ]
+        ],
+        "teams": [
+          "fixture-new",
+          "fixture-old"
+        ]
+      },
+      "org_admin_own_budget": [
+        {
+          "budget_id": "fixture-a-monthly",
+          "max_budget": 91,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        }
+      ],
+      "org_admin_cross": {
+        "status": 403,
+        "category": null,
+        "reason": "organization_scope",
+        "organization_returned": false
+      },
+      "team_admin": {
+        "status": 403,
+        "category": null,
+        "reason": "organization_scope",
+        "organization_returned": false
+      },
+      "ordinary_member": {
+        "status": 403,
+        "category": null,
+        "reason": "organization_scope",
+        "organization_returned": false
+      },
+      "unauthenticated": {
+        "status": 401,
+        "category": "401",
+        "reason": "authentication",
+        "organization_returned": false
+      },
+      "negative": {
+        "status": 400,
+        "category": null,
+        "reason": "invalid_max_budget",
+        "organization_returned": false
+      },
+      "denied_unchanged": true
+    },
+    "generate": {
+      "success": {
+        "status": 200,
+        "category": null
+      },
+      "exact_list": {
+        "rows": [
+          {
+            "key_alias": "dw-session-fixture-session",
+            "org_id": "fixture-a",
+            "organization_id": null,
+            "team_id": "fixture-old",
+            "user_id": "fixture-employee",
+            "models": [
+              "all-team-models"
+            ],
+            "allowed_routes": [
+              "/responses",
+              "/v1/responses"
+            ],
+            "expires": "2026-11-28T06:49:32.610000Z",
+            "blocked": false,
+            "metadata": {
+              "tags": [
+                "fixture-old-tag",
+                "fixture-ancestor"
+              ],
+              "dw_contract": "LITELLM_SESSION_V1",
+              "dw_session_ref": "fixture-session",
+              "dw_policy_epoch": 1,
+              "dw_organization_version": 1
+            }
+          }
+        ],
+        "count": 1
+      },
+      "state": [
+        {
+          "key_alias": "dw-session-fixture-session",
+          "organization_id": "fixture-a",
+          "team_id": "fixture-old",
+          "user_id": "fixture-employee",
+          "models": [
+            "all-team-models"
+          ],
+          "allowed_routes": [
+            "/responses",
+            "/v1/responses"
+          ],
+          "expires": "2026-11-28T06:49:32.61",
+          "blocked": false,
+          "metadata": {
+            "tags": [
+              "fixture-old-tag",
+              "fixture-ancestor"
+            ],
+            "dw_contract": "LITELLM_SESSION_V1",
+            "dw_session_ref": "fixture-session",
+            "dw_policy_epoch": 1,
+            "dw_organization_version": 1
+          }
+        }
+      ],
+      "effective_duration_seconds": 600,
+      "response_fingerprint_matches": true,
+      "duplicate": {
+        "status": 400,
+        "category": "400",
+        "reason": "key_alias_rejected",
+        "organization_returned": false
+      },
+      "ordinary_member_for_other": {
+        "status": 403,
+        "category": "403",
+        "organization_returned": false
+      },
+      "denial_preserved_existing_key": true,
+      "denied_alias_rows": 0
+    },
+    "rebind": {
+      "success": {
+        "status": 200,
+        "category": null
+      },
+      "exact_list": {
+        "rows": [
+          {
+            "key_alias": "dw-session-fixture-session",
+            "org_id": "fixture-a",
+            "organization_id": null,
+            "team_id": "fixture-new",
+            "user_id": "fixture-employee",
+            "models": [
+              "all-team-models"
+            ],
+            "allowed_routes": [
+              "/responses",
+              "/v1/responses"
+            ],
+            "expires": "2026-11-28T06:49:32.610000Z",
+            "blocked": true,
+            "metadata": {
+              "tags": [
+                "fixture-new-tag",
+                "fixture-ancestor"
+              ],
+              "dw_contract": "LITELLM_SESSION_V1",
+              "dw_session_ref": "fixture-session",
+              "dw_policy_epoch": 2,
+              "dw_organization_version": 2
+            }
+          }
+        ],
+        "count": 1
+      },
+      "state": [
+        {
+          "key_alias": "dw-session-fixture-session",
+          "organization_id": "fixture-a",
+          "team_id": "fixture-new",
+          "user_id": "fixture-employee",
+          "models": [
+            "all-team-models"
+          ],
+          "allowed_routes": [
+            "/responses",
+            "/v1/responses"
+          ],
+          "expires": "2026-11-28T06:49:32.61",
+          "blocked": true,
+          "metadata": {
+            "tags": [
+              "fixture-new-tag",
+              "fixture-ancestor"
+            ],
+            "dw_contract": "LITELLM_SESSION_V1",
+            "dw_session_ref": "fixture-session",
+            "dw_policy_epoch": 2,
+            "dw_organization_version": 2
+          }
+        }
+      ],
+      "identity_and_expiry_preserved": true,
+      "foreign_member": {
+        "status": 403,
+        "category": "403",
+        "organization_returned": false
+      },
+      "denied_unchanged": true
+    },
+    "timed_native_budget": {
+      "edition": {
+        "type": "enterprise",
+        "valid": true
+      },
+      "patch_http": 200,
+      "first_admitted_http": 200,
+      "first_charge_amount": 8.08e-06,
+      "first_held_when_second_returned": true,
+      "balance_period_reset_and_linked_budget_preserved_at_commit": true,
+      "target_limit": 90,
+      "seconds_from_first_auth_to_hot": 1.596,
+      "immediate_status": 200,
+      "immediate_sends": 1,
+      "immediate_paid_rows": 1,
+      "after_cache_status": 422,
+      "after_cache_sends": 0,
+      "after_cache_paid_rows": 0
+    }
+  },
+  "community_base": {
+    "observed_at": "2026-11-28T14:39:22+08:00",
+    "image_audit": {
+      "extensionReference": null,
+      "imageId": "sha256:eb627bc80f4c5b522e32648d9cd017c0c2fb31c8421128ba5e3e56b09d3922d1",
+      "layers": [
+        {
+          "blob": "blobs/sha256/40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861",
+          "regularFiles": 2677
+        },
+        {
+          "blob": "blobs/sha256/0a69011ed158588d2bf9488e89d3d989cc15d52fd68278803ba5dc62d6497a9a",
+          "regularFiles": 202
+        },
+        {
+          "blob": "blobs/sha256/3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593",
+          "regularFiles": 1594
+        },
+        {
+          "blob": "blobs/sha256/c088b11f575c53e71a48f8de0cfa600db1494dca79ea344a688fef8f5db5adde",
+          "regularFiles": 0
+        },
+        {
+          "blob": "blobs/sha256/9017645b4b4b65c69b9dd68d4ce4e35bca21b27741ceb9d8d848b1e2538f739d",
+          "regularFiles": 2
+        },
+        {
+          "blob": "blobs/sha256/6470295424cea6d8a071b4209b3d4c9aabf8d18e4f50349efa5d52031a096a99",
+          "regularFiles": 24
+        },
+        {
+          "blob": "blobs/sha256/95c4f922bfc6e2aec7ce9689fa87aef3790bf5efdc34ade5816099e287ef7401",
+          "regularFiles": 0
+        },
+        {
+          "blob": "blobs/sha256/9e94ffc151fbaf60650a9b7d9def282fe00cb56459339d9ad3b14e883e160cce",
+          "regularFiles": 1
+        },
+        {
+          "blob": "blobs/sha256/b3e323b1056487d47cbf674509bd8a55cf468872fdf213bb10e71c1f65a03b14",
+          "regularFiles": 20080
+        },
+        {
+          "blob": "blobs/sha256/723321a179ac1f5b1e0061a392dc4c5f02a689839e80e5ab1b8afbfcc0c3c22c",
+          "regularFiles": 1
+        },
+        {
+          "blob": "blobs/sha256/a815087e595baec503328e6f544e55d1a5c8b2f9dcbe8ed6c40a44290705197c",
+          "regularFiles": 135
+        },
+        {
+          "blob": "blobs/sha256/85313139b299693abc5b91175fd2b85a5e0cb038b7e684c3d46fffa4a7e50208",
+          "regularFiles": 179
+        }
+      ],
+      "platform": "linux/amd64",
+      "runtime": {
+        "distributions": {
+          "litellm": "1.109.1",
+          "litellm-proxy-extras": "0.4.113",
+          "prisma": "0.11.0"
+        },
+        "extension": null,
+        "licenseEnvironmentPresent": false,
+        "nativeBridge": "/app/.venv/lib/python3.13/site-packages/litellm/rust_bridge/_native.abi3.so",
+        "prismaCli": "5.4.2",
+        "proxyModule": "litellm.proxy.proxy_server",
+        "upstreamEnterpriseImportable": false
+      },
+      "sourceCommit": "60994805fe6fe0b4f27c4bd7a9a91053152166a1",
+      "sourceInputSha256": "2d9e06fd6cbd3876b878913b68fc288266d0849aa920c28444aa884d355030c4",
+      "sourceTree": "d44eb4226d2b6b252151b35aa41f14ecaac134b2",
+      "status": "PASS",
+      "variant": "community-v109-base"
+    },
+    "smoke": {
+      "image_id": "sha256:eb627bc80f4c5b522e32648d9cd017c0c2fb31c8421128ba5e3e56b09d3922d1",
+      "fixture_config": "deployment native.yaml with local HTTPS CA and 2 second batch interval",
+      "initial_public_tables": 0,
+      "migrations_applied": 225,
+      "last_migration": "20261028000000_subscription_accounts",
+      "readiness_http": 200,
+      "license": {
+        "type": "community",
+        "valid": false
+      },
+      "process": {
+        "license_environment_present": false,
+        "official_enterprise_importable": false
+      },
+      "ordinary_key_http": 200,
+      "responses": {
+        "status": 200,
+        "usage": {
+          "input_tokens": 4,
+          "output_tokens": 2,
+          "total_tokens": 6
+        },
+        "delivered_fixture_text": true,
+        "upstream_sends": 1,
+        "spend": 8.08e-06
+      },
+      "tagged_key_update": {
+        "status": 403,
+        "category": "403",
+        "key_rows_before": 1,
+        "key_rows_after": 1,
+        "key_row_unchanged": true
+      },
+      "top_level_tag_only_update": {
+        "status": 403,
+        "category": "403"
+      },
+      "tagged_key_generate_control": {
+        "status": 403,
+        "category": "403"
+      }
+    }
+  },
+  "team_options": {
+    "official": {
+      "observed_at": "2026-11-28T14:39:12+08:00",
+      "license": {
+        "type": "enterprise",
+        "valid": true
+      },
+      "observations": {
+        "java_shaped_explicit": {
+          "status": 200,
+          "category": null,
+          "requested_organization": "team_org",
+          "persisted_organization": "team_org",
+          "list_organization": "team_org",
+          "requested_duration": "86400s",
+          "effective_duration_seconds": 86400,
+          "team_matches": true,
+          "team_duration": null
+        },
+        "omit_org": {
+          "status": 200,
+          "category": null,
+          "requested_organization": null,
+          "persisted_organization": "team_org",
+          "list_organization": "team_org",
+          "requested_duration": "600s",
+          "effective_duration_seconds": 600,
+          "team_matches": true,
+          "team_duration": null
+        },
+        "conflicting_org": {
+          "status": 200,
+          "category": null,
+          "requested_organization": "other_org",
+          "persisted_organization": "team_org",
+          "list_organization": "team_org",
+          "requested_duration": "600s",
+          "effective_duration_seconds": 600,
+          "team_matches": true,
+          "team_duration": null
+        },
+        "configured_team_explicit_duration": {
+          "status": 200,
+          "category": null,
+          "requested_organization": "team_org",
+          "persisted_organization": "team_org",
+          "list_organization": "team_org",
+          "requested_duration": "600s",
+          "effective_duration_seconds": 3600,
+          "team_matches": true,
+          "team_duration": "60m"
+        },
+        "configured_team_omit_duration": {
+          "status": 200,
+          "category": null,
+          "requested_organization": "team_org",
+          "persisted_organization": "team_org",
+          "list_organization": "team_org",
+          "requested_duration": null,
+          "effective_duration_seconds": 3600,
+          "team_matches": true,
+          "team_duration": "60m"
+        },
+        "unconfigured_team_omit_duration": {
+          "status": 200,
+          "category": null,
+          "requested_organization": "team_org",
+          "persisted_organization": "team_org",
+          "list_organization": "team_org",
+          "requested_duration": null,
+          "effective_duration_seconds": null,
+          "team_matches": true,
+          "team_duration": null
+        }
+      }
+    },
+    "community_base": {
+      "observed_at": "2026-11-28T14:40:52+08:00",
+      "license": {
+        "type": "community",
+        "valid": false
+      },
+      "observations": {
+        "java_shaped_explicit": {
+          "status": 200,
+          "category": null,
+          "requested_organization": "team_org",
+          "persisted_organization": "team_org",
+          "list_organization": "team_org",
+          "requested_duration": "86400s",
+          "effective_duration_seconds": 86400,
+          "team_matches": true,
+          "team_duration": null
+        },
+        "omit_org": {
+          "status": 200,
+          "category": null,
+          "requested_organization": null,
+          "persisted_organization": null,
+          "list_organization": null,
+          "requested_duration": "600s",
+          "effective_duration_seconds": 600,
+          "team_matches": true,
+          "team_duration": null
+        },
+        "conflicting_org": {
+          "status": 200,
+          "category": null,
+          "requested_organization": "other_org",
+          "persisted_organization": "other_org",
+          "list_organization": "other_org",
+          "requested_duration": "600s",
+          "effective_duration_seconds": 600,
+          "team_matches": true,
+          "team_duration": null
+        },
+        "configured_team_explicit_duration": {
+          "status": 200,
+          "category": null,
+          "requested_organization": "team_org",
+          "persisted_organization": "team_org",
+          "list_organization": "team_org",
+          "requested_duration": "600s",
+          "effective_duration_seconds": 600,
+          "team_matches": true,
+          "team_duration": "60m"
+        },
+        "configured_team_omit_duration": {
+          "status": 200,
+          "category": null,
+          "requested_organization": "team_org",
+          "persisted_organization": "team_org",
+          "list_organization": "team_org",
+          "requested_duration": null,
+          "effective_duration_seconds": null,
+          "team_matches": true,
+          "team_duration": "60m"
+        },
+        "unconfigured_team_omit_duration": {
+          "status": 200,
+          "category": null,
+          "requested_organization": "team_org",
+          "persisted_organization": "team_org",
+          "list_organization": "team_org",
+          "requested_duration": null,
+          "effective_duration_seconds": null,
+          "team_matches": true,
+          "team_duration": null
+        }
+      }
+    },
+    "comparison_scope": "Native probes with synthetic inputs. The real Java session is verified with the candidate.",
+    "final_image_real_session": {
+      "explicit_org_matches_team": true,
+      "team_duration_override": false,
+      "stored_lifetime_seconds": 86399.997,
+      "expected_java_duration_seconds": 86400
+    }
+  },
+  "first_candidate_trial": {
+    "image_id": "sha256:8b4843369c6bff2c47bda60382e2d667ec87516696f87656ae6beaba34202fe6",
+    "direct_operations": {
+      "create": "consistent",
+      "read": "consistent",
+      "update": "consistent",
+      "generate": "consistent",
+      "rebind": "consistent"
+    },
+    "desktop_and_reports": {
+      "real_desktop_and_java": true,
+      "same_key_two_routes": true,
+      "charged_once_each": true,
+      "daily_counts_tokens_and_spend": true,
+      "java_logs_and_csv": true,
+      "logout_revokes": true
+    },
+    "daily_increments": {
+      "organization": {
+        "delta": [
+          2,
+          8,
+          4,
+          "0.000016160000000000003"
+        ],
+        "dates": [
+          "2026-11-28"
+        ]
+      },
+      "a": {
+        "delta": [
+          1,
+          4,
+          2,
+          "0.000008080000000000002"
+        ],
+        "dates": [
+          "2026-11-28"
+        ]
+      },
+      "b": {
+        "delta": [
+          1,
+          4,
+          2,
+          "0.000008080000000000002"
+        ],
+        "dates": [
+          "2026-11-28"
+        ]
+      },
+      "ancestor": {
+        "delta": [
+          2,
+          8,
+          4,
+          "0.000016160000000000003"
+        ],
+        "dates": [
+          "2026-11-28"
+        ]
+      }
+    },
+    "java_daily_increments": {
+      "organization": [
+        2,
+        8,
+        4,
+        "0.000016160000000000003"
+      ],
+      "a": [
+        1,
+        4,
+        2,
+        "0.000008080000000000002"
+      ],
+      "b": [
+        1,
+        4,
+        2,
+        "0.000008080000000000002"
+      ],
+      "ancestor": [
+        2,
+        8,
+        4,
+        "0.000016160000000000003"
+      ]
+    },
+    "java_department_reports_require_separate_diagnostic_pin": true,
+    "need_replay_against_final_image": true,
+    "status": "superseded_by_optional_package_detection_fix",
+    "build": {
+      "receipt": {
+        "sourceCommit": "59446d33ac210e0adc2872c29a82e220c5089917",
+        "workingTreeDirty": true,
+        "fromHostArtifacts": false,
+        "images": {
+          "litellm": "sha256:8b4843369c6bff2c47bda60382e2d667ec87516696f87656ae6beaba34202fe6"
+        }
+      },
+      "image_audit": {
+        "extensionReference": "b822a984fa8f7a610f6be9f6652e4353ec9636f4",
+        "imageId": "sha256:8b4843369c6bff2c47bda60382e2d667ec87516696f87656ae6beaba34202fe6",
+        "layers": [
+          {
+            "blob": "blobs/sha256/40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861",
+            "regularFiles": 2677
+          },
+          {
+            "blob": "blobs/sha256/0a69011ed158588d2bf9488e89d3d989cc15d52fd68278803ba5dc62d6497a9a",
+            "regularFiles": 202
+          },
+          {
+            "blob": "blobs/sha256/3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593",
+            "regularFiles": 1594
+          },
+          {
+            "blob": "blobs/sha256/c088b11f575c53e71a48f8de0cfa600db1494dca79ea344a688fef8f5db5adde",
+            "regularFiles": 0
+          },
+          {
+            "blob": "blobs/sha256/9017645b4b4b65c69b9dd68d4ce4e35bca21b27741ceb9d8d848b1e2538f739d",
+            "regularFiles": 2
+          },
+          {
+            "blob": "blobs/sha256/6470295424cea6d8a071b4209b3d4c9aabf8d18e4f50349efa5d52031a096a99",
+            "regularFiles": 24
+          },
+          {
+            "blob": "blobs/sha256/95c4f922bfc6e2aec7ce9689fa87aef3790bf5efdc34ade5816099e287ef7401",
+            "regularFiles": 0
+          },
+          {
+            "blob": "blobs/sha256/9e94ffc151fbaf60650a9b7d9def282fe00cb56459339d9ad3b14e883e160cce",
+            "regularFiles": 1
+          },
+          {
+            "blob": "blobs/sha256/9de77ec620bbe0f4624bcacf97d7afc90ed3426769820a2dd4456a5173a925cf",
+            "regularFiles": 20095
+          },
+          {
+            "blob": "blobs/sha256/4c42b79f64f52026fdc63788aca4d0790b4d6ce9e783c271414c1c38bf233337",
+            "regularFiles": 1
+          },
+          {
+            "blob": "blobs/sha256/9ba0edfa79beed67a8c6c736e084753240fafd28987af0dce7d9bffff847ee9c",
+            "regularFiles": 135
+          },
+          {
+            "blob": "blobs/sha256/83db10ee3bda42fb7e9675603ac0748ed5eb257f68d7c60a8c41a6dd9f8a5653",
+            "regularFiles": 179
+          }
+        ],
+        "platform": "linux/amd64",
+        "runtime": {
+          "distributions": {
+            "litellm": "1.109.1",
+            "litellm-proxy-extras": "0.4.113",
+            "prisma": "0.11.0"
+          },
+          "extension": {
+            "module": "/app/.venv/lib/python3.13/site-packages/daswork_enterprise/__init__.py",
+            "version": "0.1.0"
+          },
+          "licenseEnvironmentPresent": false,
+          "nativeBridge": "/app/.venv/lib/python3.13/site-packages/litellm/rust_bridge/_native.abi3.so",
+          "prismaCli": "5.4.2",
+          "proxyModule": "litellm.proxy.proxy_server",
+          "upstreamEnterpriseImportable": false
+        },
+        "sourceCommit": "60994805fe6fe0b4f27c4bd7a9a91053152166a1",
+        "sourceInputSha256": "ff6f5229817bafe236d33cfd10c1c266e00d311ce76e1501b2b7a7c87105a5dc",
+        "sourceTree": "d44eb4226d2b6b252151b35aa41f14ecaac134b2",
+        "status": "PASS",
+        "variant": "community-v109"
+      },
+      "routes": {
+        "owners": [
+          [
+            "POST",
+            "/organization/new",
+            "daswork_enterprise.proxy.management_endpoints.organization_endpoints"
+          ],
+          [
+            "PATCH",
+            "/organization/update",
+            "daswork_enterprise.proxy.management_endpoints.organization_endpoints"
+          ],
+          [
+            "GET",
+            "/organization/info",
+            "daswork_enterprise.proxy.management_endpoints.organization_endpoints"
+          ],
+          [
+            "POST",
+            "/organization/info",
+            "litellm.proxy.management_endpoints.organization_endpoints"
+          ]
+        ],
+        "one_each": true,
+        "in_openapi": true
+      },
+      "deployment_tests": 32
+    },
+    "run": {
+      "observed_at": "2026-11-28T14:57:31+08:00",
+      "image_id": "sha256:8b4843369c6bff2c47bda60382e2d667ec87516696f87656ae6beaba34202fe6",
+      "startup": {
+        "command": "./daswork up",
+        "healthy_product_services": 7,
+        "management_and_inference_ingress": "PASS",
+        "readiness": 200,
+        "license": {
+          "type": "community",
+          "valid": false,
+          "environment_present": false
+        },
+        "upstream_enterprise_importable": false,
+        "extension_distribution": "daswork-enterprise",
+        "active_image_matches_build": true
+      },
+      "java": {
+        "jar_sha256": "bea659fdd20984009cce26a0d62d1ee4d697a9dc10e86c42b9cc61ff1fd1178c",
+        "setup": {
+          "setup": true,
+          "organization_and_departments": 6,
+          "employees": 5
+        },
+        "managed_model": {
+          "model_alias": "v109-product",
+          "credential_secret_redacted": true,
+          "pricing": {
+            "input_cost_per_token": "0.00000101",
+            "output_cost_per_token": "0.00000202"
+          },
+          "health": "PASSED",
+          "provider": "ENABLED",
+          "model": "CONFIRMED",
+          "grant": true
+        },
+        "targeted_contract_tests": {
+          "passed": 70,
+          "failures": 0,
+          "classes": {
+            "DesktopAuthSessionKeyTest": 5,
+            "NativeV1AdminAdapterTest": 60,
+            "NativeSessionKeyContractTest": 5
+          }
+        }
+      },
+      "interrupted_trial": {
+        "reason": "Docker VM OOM",
+        "oom_killed": true,
+        "exit_code": 137,
+        "failed_to_observe": [
+          "all five direct parity cases",
+          "desktop inference and reports"
+        ],
+        "recovery": "stopped four test-owned idle reference services; capped the isolated Java JVM heap"
+      },
+      "fixture": {
+        "synthetic_https_provider": true,
+        "proxy_batch_write_seconds": 2,
+        "native_port_loopback_only": true,
+        "separate_volumes": true
+      },
+      "same_image_recovery_smoke": "2026-11-28T15:07:00+08:00",
+      "team_admin_fixture": {
+        "licensed_enrollment_http": 200,
+        "community_enrollment_http": 400,
+        "persisted_team_admin_access_verified": true,
+        "product_enrollment_role": "user",
+        "product_requires_team_admin_enrollment": false,
+        "candidate_role_seed": "add via native user enrollment and set the existing role in the isolated database before generating its test Key"
+      }
+    },
+    "observed_direct": {
+      "observed_at": "2026-11-28T15:07:56+08:00",
+      "image": "daswork/litellm-community:v109-local-20261128",
+      "license": {
+        "type": "community",
+        "valid": false
+      },
+      "team_admin_enrollment_http": 400,
+      "create": {
+        "response": {
+          "status": 200,
+          "category": null,
+          "organization_id": "fixture-a",
+          "organization_alias": "fixture-a",
+          "budget_id": "fixture-a-monthly",
+          "created_by": "default_user_id",
+          "spend": 0.0,
+          "metadata": {},
+          "linked_budget": {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 100.0,
+            "budget_duration": "1mo",
+            "budget_reset_at": null
+          },
+          "members": [],
+          "teams": []
+        },
+        "before": {
+          "organizations": [],
+          "budget": [
+            {
+              "budget_id": "fixture-a-monthly",
+              "max_budget": 100,
+              "budget_duration": "1mo",
+              "budget_reset_at": "2026-11-30T16:00:00"
+            }
+          ]
+        },
+        "after": {
+          "organizations": [
+            {
+              "organization_id": "fixture-a",
+              "organization_alias": "fixture-a",
+              "budget_id": "fixture-a-monthly",
+              "created_by": "default_user_id",
+              "metadata": {},
+              "spend": 0
+            }
+          ],
+          "budget": [
+            {
+              "budget_id": "fixture-a-monthly",
+              "max_budget": 100,
+              "budget_duration": "1mo",
+              "budget_reset_at": "2026-11-30T16:00:00"
+            }
+          ]
+        },
+        "duplicate": {
+          "status": 500,
+          "category": "internal_server_error",
+          "organization_returned": false
+        },
+        "ordinary_member": {
+          "status": 401,
+          "category": "401",
+          "reason": "organization_access",
+          "organization_returned": false
+        },
+        "both_fail_unchanged": true
+      },
+      "read": {
+        "proxy_admin": {
+          "status": 200,
+          "category": null,
+          "organization_id": "fixture-a",
+          "organization_alias": "fixture-a",
+          "budget_id": "fixture-a-monthly",
+          "created_by": "default_user_id",
+          "spend": 0.0,
+          "metadata": {},
+          "linked_budget": {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 100.0,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00Z"
+          },
+          "members": [
+            [
+              "fixture-employee",
+              "internal_user"
+            ],
+            [
+              "fixture-member",
+              "internal_user"
+            ],
+            [
+              "fixture-orgadmin",
+              "org_admin"
+            ],
+            [
+              "fixture-teamadmin",
+              "internal_user"
+            ]
+          ],
+          "teams": [
+            "fixture-new",
+            "fixture-old"
+          ]
+        },
+        "org_admin_own": {
+          "status": 200,
+          "category": null,
+          "organization_id": "fixture-a",
+          "organization_alias": "fixture-a",
+          "budget_id": "fixture-a-monthly",
+          "created_by": "default_user_id",
+          "spend": 0.0,
+          "metadata": {},
+          "linked_budget": {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 100.0,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00Z"
+          },
+          "members": [
+            [
+              "fixture-employee",
+              "internal_user"
+            ],
+            [
+              "fixture-member",
+              "internal_user"
+            ],
+            [
+              "fixture-orgadmin",
+              "org_admin"
+            ],
+            [
+              "fixture-teamadmin",
+              "internal_user"
+            ]
+          ],
+          "teams": [
+            "fixture-new",
+            "fixture-old"
+          ]
+        },
+        "org_admin_cross": {
+          "status": 401,
+          "category": "401",
+          "reason": "organization_access",
+          "organization_returned": false
+        },
+        "team_admin": {
+          "status": 401,
+          "category": "401",
+          "reason": "organization_access",
+          "organization_returned": false
+        },
+        "ordinary_member": {
+          "status": 401,
+          "category": "401",
+          "reason": "organization_access",
+          "organization_returned": false
+        },
+        "unauthenticated": {
+          "status": 401,
+          "category": "401",
+          "reason": "authentication",
+          "organization_returned": false
+        }
+      },
+      "update": {
+        "proxy_admin": {
+          "status": 200,
+          "category": null,
+          "organization_id": "fixture-a",
+          "organization_alias": "fixture-a",
+          "budget_id": "fixture-a-monthly",
+          "created_by": "default_user_id",
+          "spend": 95.00000808,
+          "metadata": {
+            "fixture": true
+          },
+          "linked_budget": {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 90.0,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00Z"
+          },
+          "members": [
+            [
+              "fixture-employee",
+              "internal_user"
+            ],
+            [
+              "fixture-member",
+              "internal_user"
+            ],
+            [
+              "fixture-orgadmin",
+              "org_admin"
+            ],
+            [
+              "fixture-teamadmin",
+              "internal_user"
+            ]
+          ],
+          "teams": [
+            "fixture-new",
+            "fixture-old"
+          ]
+        },
+        "before": {
+          "organization": [
+            {
+              "organization_id": "fixture-a",
+              "organization_alias": "fixture-a",
+              "budget_id": "fixture-a-monthly",
+              "created_by": "default_user_id",
+              "metadata": {
+                "fixture": true
+              },
+              "spend": 95.00000808
+            }
+          ],
+          "budget": [
+            {
+              "budget_id": "fixture-a-monthly",
+              "max_budget": 100,
+              "budget_duration": "1mo",
+              "budget_reset_at": "2026-11-30T16:00:00"
+            }
+          ]
+        },
+        "after": {
+          "organization": [
+            {
+              "organization_id": "fixture-a",
+              "organization_alias": "fixture-a",
+              "budget_id": "fixture-a-monthly",
+              "created_by": "default_user_id",
+              "metadata": {
+                "fixture": true
+              },
+              "spend": 95.00000808
+            }
+          ],
+          "budget": [
+            {
+              "budget_id": "fixture-a-monthly",
+              "max_budget": 90,
+              "budget_duration": "1mo",
+              "budget_reset_at": "2026-11-30T16:00:00"
+            }
+          ]
+        },
+        "hot": {
+          "before": {
+            "status": 200,
+            "category": null,
+            "call_id": "d3695b62-7068-4563-ad27-f7a64bbb453f",
+            "bytes": 1232,
+            "request_call_id": "d3695b62-7068-4563-ad27-f7a64bbb453f",
+            "usage": {
+              "input_tokens": 4,
+              "output_tokens": 2,
+              "total_tokens": 6
+            },
+            "delivered_fixture_text": true,
+            "upstream_sends": 1
+          },
+          "immediate": {
+            "status": 422,
+            "category": "422",
+            "call_id": null,
+            "bytes": 175,
+            "request_call_id": "974d1c23-b7ef-4eea-8f67-97bccee01094",
+            "upstream_sends": 0,
+            "elapsed_seconds": 0.073
+          },
+          "settled": {
+            "status": 422,
+            "category": "422",
+            "call_id": null,
+            "bytes": 175,
+            "request_call_id": "e3f4a439-7368-4764-b0ee-540bb73fcf20",
+            "upstream_sends": 0
+          },
+          "after_cache": null,
+          "post_update_success_charges": []
+        },
+        "org_admin_own": {
+          "status": 200,
+          "category": null,
+          "organization_id": "fixture-a",
+          "organization_alias": "fixture-a",
+          "budget_id": "fixture-a-monthly",
+          "created_by": "default_user_id",
+          "spend": 95.00000808,
+          "metadata": {
+            "fixture": true
+          },
+          "linked_budget": {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 91.0,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00Z"
+          },
+          "members": [
+            [
+              "fixture-employee",
+              "internal_user"
+            ],
+            [
+              "fixture-member",
+              "internal_user"
+            ],
+            [
+              "fixture-orgadmin",
+              "org_admin"
+            ],
+            [
+              "fixture-teamadmin",
+              "internal_user"
+            ]
+          ],
+          "teams": [
+            "fixture-new",
+            "fixture-old"
+          ]
+        },
+        "org_admin_own_budget": [
+          {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 91,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00"
+          }
+        ],
+        "org_admin_cross": {
+          "status": 403,
+          "category": null,
+          "reason": "organization_scope",
+          "organization_returned": false
+        },
+        "team_admin": {
+          "status": 403,
+          "category": null,
+          "reason": "organization_scope",
+          "organization_returned": false
+        },
+        "ordinary_member": {
+          "status": 403,
+          "category": null,
+          "reason": "organization_scope",
+          "organization_returned": false
+        },
+        "unauthenticated": {
+          "status": 401,
+          "category": "401",
+          "reason": "authentication",
+          "organization_returned": false
+        },
+        "negative": {
+          "status": 400,
+          "category": null,
+          "reason": "invalid_max_budget",
+          "organization_returned": false
+        },
+        "denied_unchanged": true
+      },
+      "generate": {
+        "success": {
+          "status": 200,
+          "category": null
+        },
+        "exact_list": {
+          "rows": [
+            {
+              "key_alias": "dw-session-fixture-session",
+              "org_id": "fixture-a",
+              "organization_id": null,
+              "team_id": "fixture-old",
+              "user_id": "fixture-employee",
+              "models": [
+                "all-team-models"
+              ],
+              "allowed_routes": [
+                "/responses",
+                "/v1/responses"
+              ],
+              "expires": "2026-11-28T07:17:54.568000Z",
+              "blocked": false,
+              "metadata": {
+                "tags": [
+                  "fixture-old-tag",
+                  "fixture-ancestor"
+                ],
+                "dw_contract": "LITELLM_SESSION_V1",
+                "dw_session_ref": "fixture-session",
+                "dw_policy_epoch": 1,
+                "dw_organization_version": 1
+              }
+            }
+          ],
+          "count": 1
+        },
+        "state": [
+          {
+            "key_alias": "dw-session-fixture-session",
+            "organization_id": "fixture-a",
+            "team_id": "fixture-old",
+            "user_id": "fixture-employee",
+            "models": [
+              "all-team-models"
+            ],
+            "allowed_routes": [
+              "/responses",
+              "/v1/responses"
+            ],
+            "expires": "2026-11-28T07:17:54.568",
+            "blocked": false,
+            "metadata": {
+              "tags": [
+                "fixture-old-tag",
+                "fixture-ancestor"
+              ],
+              "dw_contract": "LITELLM_SESSION_V1",
+              "dw_session_ref": "fixture-session",
+              "dw_policy_epoch": 1,
+              "dw_organization_version": 1
+            }
+          }
+        ],
+        "effective_duration_seconds": 600,
+        "response_fingerprint_matches": true,
+        "duplicate": {
+          "status": 400,
+          "category": "400",
+          "reason": "key_alias_rejected",
+          "organization_returned": false
+        },
+        "ordinary_member_for_other": {
+          "status": 403,
+          "category": "403",
+          "organization_returned": false
+        },
+        "denial_preserved_existing_key": true,
+        "denied_alias_rows": 0
+      },
+      "rebind": {
+        "success": {
+          "status": 200,
+          "category": null
+        },
+        "exact_list": {
+          "rows": [
+            {
+              "key_alias": "dw-session-fixture-session",
+              "org_id": "fixture-a",
+              "organization_id": null,
+              "team_id": "fixture-new",
+              "user_id": "fixture-employee",
+              "models": [
+                "all-team-models"
+              ],
+              "allowed_routes": [
+                "/responses",
+                "/v1/responses"
+              ],
+              "expires": "2026-11-28T07:17:54.568000Z",
+              "blocked": true,
+              "metadata": {
+                "tags": [
+                  "fixture-new-tag",
+                  "fixture-ancestor"
+                ],
+                "dw_contract": "LITELLM_SESSION_V1",
+                "dw_session_ref": "fixture-session",
+                "dw_policy_epoch": 2,
+                "dw_organization_version": 2
+              }
+            }
+          ],
+          "count": 1
+        },
+        "state": [
+          {
+            "key_alias": "dw-session-fixture-session",
+            "organization_id": "fixture-a",
+            "team_id": "fixture-new",
+            "user_id": "fixture-employee",
+            "models": [
+              "all-team-models"
+            ],
+            "allowed_routes": [
+              "/responses",
+              "/v1/responses"
+            ],
+            "expires": "2026-11-28T07:17:54.568",
+            "blocked": true,
+            "metadata": {
+              "tags": [
+                "fixture-new-tag",
+                "fixture-ancestor"
+              ],
+              "dw_contract": "LITELLM_SESSION_V1",
+              "dw_session_ref": "fixture-session",
+              "dw_policy_epoch": 2,
+              "dw_organization_version": 2
+            }
+          }
+        ],
+        "identity_and_expiry_preserved": true,
+        "foreign_member": {
+          "status": 403,
+          "category": "403",
+          "organization_returned": false
+        },
+        "denied_unchanged": true
+      }
+    },
+    "verdicts": {
+      "image_id": "sha256:8b4843369c6bff2c47bda60382e2d667ec87516696f87656ae6beaba34202fe6",
+      "operations": {
+        "create": "consistent",
+        "read": "consistent",
+        "update": "consistent",
+        "generate": "consistent",
+        "rebind": "consistent"
+      },
+      "per_fixture_values_compared_by_effect": [
+        "absolute expiry",
+        "call identifiers",
+        "request latency"
+      ],
+      "effective_fixture_lifetime_seconds": 600,
+      "rebind_kept_original_expiry": true
+    }
+  },
+  "cache_window_candidate": {
+    "image_id": "sha256:4513cab65d11fd9b7113d9f6ae7773cbcfc3948fe3ea37bf23c3e48a6c58a092",
+    "status": "superseded_by_budget_cache_invalidation",
+    "build": {
+      "receipt": {
+        "sourceCommit": "59446d33ac210e0adc2872c29a82e220c5089917",
+        "workingTreeDirty": true,
+        "fromHostArtifacts": false,
+        "images": {
+          "litellm": "sha256:4513cab65d11fd9b7113d9f6ae7773cbcfc3948fe3ea37bf23c3e48a6c58a092"
+        }
+      },
+      "image_audit": {
+        "extensionReference": "b822a984fa8f7a610f6be9f6652e4353ec9636f4",
+        "imageId": "sha256:4513cab65d11fd9b7113d9f6ae7773cbcfc3948fe3ea37bf23c3e48a6c58a092",
+        "layers": [
+          {
+            "blob": "blobs/sha256/40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861",
+            "regularFiles": 2677
+          },
+          {
+            "blob": "blobs/sha256/0a69011ed158588d2bf9488e89d3d989cc15d52fd68278803ba5dc62d6497a9a",
+            "regularFiles": 202
+          },
+          {
+            "blob": "blobs/sha256/3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593",
+            "regularFiles": 1594
+          },
+          {
+            "blob": "blobs/sha256/c088b11f575c53e71a48f8de0cfa600db1494dca79ea344a688fef8f5db5adde",
+            "regularFiles": 0
+          },
+          {
+            "blob": "blobs/sha256/9017645b4b4b65c69b9dd68d4ce4e35bca21b27741ceb9d8d848b1e2538f739d",
+            "regularFiles": 2
+          },
+          {
+            "blob": "blobs/sha256/6470295424cea6d8a071b4209b3d4c9aabf8d18e4f50349efa5d52031a096a99",
+            "regularFiles": 24
+          },
+          {
+            "blob": "blobs/sha256/95c4f922bfc6e2aec7ce9689fa87aef3790bf5efdc34ade5816099e287ef7401",
+            "regularFiles": 0
+          },
+          {
+            "blob": "blobs/sha256/9e94ffc151fbaf60650a9b7d9def282fe00cb56459339d9ad3b14e883e160cce",
+            "regularFiles": 1
+          },
+          {
+            "blob": "blobs/sha256/9254b401a75530e0bb4233d87ba9c46e29c1d0480e5bbef76c456c8b5b0048bc",
+            "regularFiles": 20095
+          },
+          {
+            "blob": "blobs/sha256/8c727befa06e0af0eef36b9a356dc5fcb57ebbf86b73844b7f568a9b1bb11633",
+            "regularFiles": 1
+          },
+          {
+            "blob": "blobs/sha256/c19c4f993f9c73968e7ccf38e220ebfa164d96af7b8e897bd3baeb09d9156bdd",
+            "regularFiles": 135
+          },
+          {
+            "blob": "blobs/sha256/c129ab5018ef753f24a7594631bc2cc57e30690310d4d1223bc82feb5fecafa8",
+            "regularFiles": 179
+          }
+        ],
+        "platform": "linux/amd64",
+        "runtime": {
+          "distributions": {
+            "litellm": "1.109.1",
+            "litellm-proxy-extras": "0.4.113",
+            "prisma": "0.11.0"
+          },
+          "extension": {
+            "module": "/app/.venv/lib/python3.13/site-packages/daswork_enterprise/__init__.py",
+            "version": "0.1.0"
+          },
+          "licenseEnvironmentPresent": false,
+          "nativeBridge": "/app/.venv/lib/python3.13/site-packages/litellm/rust_bridge/_native.abi3.so",
+          "prismaCli": "5.4.2",
+          "proxyModule": "litellm.proxy.proxy_server",
+          "upstreamEnterpriseImportable": false
+        },
+        "sourceCommit": "60994805fe6fe0b4f27c4bd7a9a91053152166a1",
+        "sourceInputSha256": "3e432214a2d8f9f245af3974d8d07b444697cc07af92a7eab546909509af7c39",
+        "sourceTree": "d44eb4226d2b6b252151b35aa41f14ecaac134b2",
+        "status": "PASS",
+        "variant": "community-v109"
+      },
+      "deployment_tests": {
+        "tests_run": 32,
+        "passed": true,
+        "includes_compose_config": true
+      },
+      "routes": {
+        "owners": [
+          [
+            "POST",
+            "/organization/new",
+            "daswork_enterprise.proxy.management_endpoints.organization_endpoints"
+          ],
+          [
+            "PATCH",
+            "/organization/update",
+            "daswork_enterprise.proxy.management_endpoints.organization_endpoints"
+          ],
+          [
+            "GET",
+            "/organization/info",
+            "daswork_enterprise.proxy.management_endpoints.organization_endpoints"
+          ],
+          [
+            "POST",
+            "/organization/info",
+            "litellm.proxy.management_endpoints.organization_endpoints"
+          ]
+        ],
+        "one_each": true,
+        "in_openapi": true
+      }
+    },
+    "run": {
+      "runtime": {
+        "image_id": "sha256:4513cab65d11fd9b7113d9f6ae7773cbcfc3948fe3ea37bf23c3e48a6c58a092",
+        "healthy": true,
+        "health_readiness": 200,
+        "license": {
+          "type": "community",
+          "valid": false
+        },
+        "license_environment_present": false,
+        "prisma_migrations": {
+          "complete": 225,
+          "unresolved": 0
+        }
+      },
+      "image_id": "sha256:4513cab65d11fd9b7113d9f6ae7773cbcfc3948fe3ea37bf23c3e48a6c58a092",
+      "desktop_and_reporting": {
+        "image": "sha256:4513cab65d11fd9b7113d9f6ae7773cbcfc3948fe3ea37bf23c3e48a6c58a092",
+        "dates": {
+          "startDate": "2026-11-28",
+          "endDate": "2026-11-28"
+        },
+        "checks": {
+          "real_desktop_and_java": true,
+          "same_key_two_routes": true,
+          "charged_once_each": true,
+          "daily_counts_tokens_and_spend": true,
+          "java_logs_and_csv": true,
+          "logout_revokes": true
+        },
+        "real_session_team_policy": {
+          "explicit_org_matches_team": true,
+          "team_duration_override": false,
+          "stored_lifetime_seconds": 86399.996,
+          "expected_java_duration_seconds": 86400
+        },
+        "in_flight_rebind": {
+          "first_provider_still_held": true,
+          "same_key_identity_and_expiry": true,
+          "reads_same_fingerprint": true,
+          "exact_key_count": 1,
+          "old_team": "dw-team-f1498a91-e7ef-4266-942c-cabbfc26fb04",
+          "new_team": "dw-team-9be69b84-216a-49db-b3c9-893ba2a427d8",
+          "old_labels": [
+            "dw-department-09b48bb8-a82a-4139-a28a-e3b40e70b884",
+            "dw-department-2581e221-5fc6-4a31-825c-36b4279b12a9",
+            "dw-department-f1498a91-e7ef-4266-942c-cabbfc26fb04"
+          ],
+          "new_labels": [
+            "dw-department-09b48bb8-a82a-4139-a28a-e3b40e70b884",
+            "dw-department-2581e221-5fc6-4a31-825c-36b4279b12a9",
+            "dw-department-9be69b84-216a-49db-b3c9-893ba2a427d8"
+          ],
+          "key_lifetime_seconds": 86400
+        },
+        "checkpoint": "complete",
+        "second": {
+          "status": 200,
+          "request_call_id": "555c6984-560e-4eea-9c74-de60f611f701",
+          "returned_call_id": "555c6984-560e-4eea-9c74-de60f611f701",
+          "delivered": true
+        },
+        "desktop": {
+          "app_server_version": "codex-cli 0.158.0-alpha.2.1",
+          "client": {
+            "electron": "39.8.10",
+            "packaged": false
+          },
+          "first_stream_visible": true,
+          "logout_returns_login": true
+        },
+        "revoked": {
+          "http": 401,
+          "upstream_sends": 0,
+          "row_removed": true,
+          "spend": 0,
+          "successful_charges": 0
+        },
+        "supplier": [
+          {
+            "path": "/v1/chat/completions",
+            "stream": true,
+            "outcome": "200",
+            "sends": 1
+          },
+          {
+            "path": "/v1/chat/completions",
+            "stream": false,
+            "outcome": "200",
+            "sends": 1
+          }
+        ],
+        "ledger": [
+          {
+            "request_id": "chatcmpl-fixture-13",
+            "litellm_call_id": "f128abdc-c7c4-4567-a742-2fe76903d5d3",
+            "model_group": "dw-model-2126581013080829952",
+            "spend": 8.08e-06,
+            "team_id": "dw-team-f1498a91-e7ef-4266-942c-cabbfc26fb04",
+            "organization_id": "dw-organization-58f692fd-cf54-4729-a335-d09a97b77540",
+            "request_tags": [
+              "dw-department-09b48bb8-a82a-4139-a28a-e3b40e70b884",
+              "dw-department-2581e221-5fc6-4a31-825c-36b4279b12a9",
+              "dw-department-f1498a91-e7ef-4266-942c-cabbfc26fb04",
+              "Credential: dw-provider-2126581007502405632-managed",
+              "User-Agent: daswork_desktop",
+              "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+            ],
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "total_tokens": 6,
+            "status": "success",
+            "cache_hit": "False"
+          },
+          {
+            "request_id": "chatcmpl-fixture-14",
+            "litellm_call_id": "555c6984-560e-4eea-9c74-de60f611f701",
+            "model_group": "dw-model-2126581013080829952",
+            "spend": 8.08e-06,
+            "team_id": "dw-team-9be69b84-216a-49db-b3c9-893ba2a427d8",
+            "organization_id": "dw-organization-58f692fd-cf54-4729-a335-d09a97b77540",
+            "request_tags": [
+              "dw-department-09b48bb8-a82a-4139-a28a-e3b40e70b884",
+              "dw-department-2581e221-5fc6-4a31-825c-36b4279b12a9",
+              "dw-department-9be69b84-216a-49db-b3c9-893ba2a427d8",
+              "dw-fixture-client-tag",
+              "Credential: dw-provider-2126581007502405632-managed"
+            ],
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "total_tokens": 6,
+            "status": "success",
+            "cache_hit": "None"
+          }
+        ],
+        "ledger_fingerprint_matches_session": true,
+        "daily": {
+          "organization": {
+            "delta": [
+              2,
+              8,
+              4,
+              "0.00001616"
+            ],
+            "dates": [
+              "2026-11-28"
+            ]
+          },
+          "a": {
+            "delta": [
+              1,
+              4,
+              2,
+              "0.00000808"
+            ],
+            "dates": [
+              "2026-11-28"
+            ]
+          },
+          "b": {
+            "delta": [
+              1,
+              4,
+              2,
+              "0.00000808"
+            ],
+            "dates": [
+              "2026-11-28"
+            ]
+          },
+          "ancestor": {
+            "delta": [
+              2,
+              8,
+              4,
+              "0.00001616"
+            ],
+            "dates": [
+              "2026-11-28"
+            ]
+          }
+        },
+        "java_logs": [
+          {
+            "http": 200,
+            "total": 1,
+            "rows": [
+              {
+                "call": "f128abdc-c7c4-4567-a742-2fe76903d5d3",
+                "amount": "0.00000808",
+                "status": "success"
+              }
+            ]
+          },
+          {
+            "http": 200,
+            "total": 1,
+            "rows": [
+              {
+                "call": "555c6984-560e-4eea-9c74-de60f611f701",
+                "amount": "0.00000808",
+                "status": "success"
+              }
+            ]
+          }
+        ],
+        "java_summary": {
+          "before": {
+            "http": 200,
+            "state": "OBSERVED",
+            "days": [],
+            "total": {
+              "nativeCalls": "0",
+              "successfulCalls": "0",
+              "failedCalls": "0",
+              "inputTokens": "0",
+              "outputTokens": "0",
+              "totalTokens": "0",
+              "rawSpend": "0.0"
+            },
+            "boundary": null,
+            "reasons": [
+              "BUSINESS_USAGE_NOT_INTEGRATED",
+              "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+              "CURRENCY_UNVERIFIED",
+              "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+              "COMPLETENESS_UNCONFIRMED",
+              "NON_MODEL_KIND_NOT_EXCLUDED"
+            ]
+          },
+          "after": {
+            "http": 200,
+            "state": "OBSERVED",
+            "days": [
+              {
+                "nativeDate": "2026-11-28",
+                "counters": {
+                  "nativeCalls": "2",
+                  "successfulCalls": "2",
+                  "failedCalls": "0",
+                  "inputTokens": "8",
+                  "outputTokens": "4",
+                  "totalTokens": "12",
+                  "rawSpend": "0.00001616"
+                },
+                "timing": {
+                  "state": "OBSERVED",
+                  "sampleScope": "SUCCESSFUL_NON_INTERNAL_RECORDED_CALLS",
+                  "totalResponseTimeMs": "8409",
+                  "timedRequests": "2",
+                  "meanResponseTimeMs": "4204.5",
+                  "reasonCode": null
+                },
+                "cacheTokens": {
+                  "state": "OBSERVED",
+                  "readInputTokens": "0",
+                  "creationInputTokens": "0",
+                  "reasonCode": null
+                }
+              }
+            ],
+            "total": {
+              "nativeCalls": "2",
+              "successfulCalls": "2",
+              "failedCalls": "0",
+              "inputTokens": "8",
+              "outputTokens": "4",
+              "totalTokens": "12",
+              "rawSpend": "0.00001616"
+            },
+            "boundary": null,
+            "reasons": [
+              "BUSINESS_USAGE_NOT_INTEGRATED",
+              "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+              "CURRENCY_UNVERIFIED",
+              "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+              "COMPLETENESS_UNCONFIRMED",
+              "NON_MODEL_KIND_NOT_EXCLUDED"
+            ]
+          }
+        },
+        "java_department_reports": {
+          "a": {
+            "before": {
+              "http": 200,
+              "state": "OBSERVED",
+              "days": [],
+              "total": {
+                "nativeCalls": "0",
+                "successfulCalls": "0",
+                "failedCalls": "0",
+                "inputTokens": "0",
+                "outputTokens": "0",
+                "totalTokens": "0",
+                "cacheReadInputTokens": "0",
+                "cacheCreationInputTokens": "0",
+                "rawSpend": "0.0"
+              },
+              "boundary": "UNVERIFIED",
+              "reasons": [
+                "CURRENCY_UNVERIFIED",
+                "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+                "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+                "COMPLETENESS_UNCONFIRMED",
+                "PAGINATION_NOT_ATOMIC",
+                "NON_MODEL_KIND_NOT_EXCLUDED",
+                "NOT_A_CURRENT_BUDGET_COUNTER"
+              ]
+            },
+            "after": {
+              "http": 200,
+              "state": "OBSERVED",
+              "days": [
+                {
+                  "nativeDate": "2026-11-28",
+                  "counters": {
+                    "nativeCalls": "1",
+                    "successfulCalls": "1",
+                    "failedCalls": "0",
+                    "inputTokens": "4",
+                    "outputTokens": "2",
+                    "totalTokens": "6",
+                    "cacheReadInputTokens": "0",
+                    "cacheCreationInputTokens": "0",
+                    "rawSpend": "0.00000808"
+                  }
+                }
+              ],
+              "total": {
+                "nativeCalls": "1",
+                "successfulCalls": "1",
+                "failedCalls": "0",
+                "inputTokens": "4",
+                "outputTokens": "2",
+                "totalTokens": "6",
+                "cacheReadInputTokens": "0",
+                "cacheCreationInputTokens": "0",
+                "rawSpend": "0.00000808"
+              },
+              "boundary": "UNVERIFIED",
+              "reasons": [
+                "CURRENCY_UNVERIFIED",
+                "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+                "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+                "COMPLETENESS_UNCONFIRMED",
+                "PAGINATION_NOT_ATOMIC",
+                "NON_MODEL_KIND_NOT_EXCLUDED",
+                "NOT_A_CURRENT_BUDGET_COUNTER"
+              ]
+            }
+          },
+          "b": {
+            "before": {
+              "http": 200,
+              "state": "OBSERVED",
+              "days": [],
+              "total": {
+                "nativeCalls": "0",
+                "successfulCalls": "0",
+                "failedCalls": "0",
+                "inputTokens": "0",
+                "outputTokens": "0",
+                "totalTokens": "0",
+                "cacheReadInputTokens": "0",
+                "cacheCreationInputTokens": "0",
+                "rawSpend": "0.0"
+              },
+              "boundary": "UNVERIFIED",
+              "reasons": [
+                "CURRENCY_UNVERIFIED",
+                "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+                "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+                "COMPLETENESS_UNCONFIRMED",
+                "PAGINATION_NOT_ATOMIC",
+                "NON_MODEL_KIND_NOT_EXCLUDED",
+                "NOT_A_CURRENT_BUDGET_COUNTER"
+              ]
+            },
+            "after": {
+              "http": 200,
+              "state": "OBSERVED",
+              "days": [
+                {
+                  "nativeDate": "2026-11-28",
+                  "counters": {
+                    "nativeCalls": "1",
+                    "successfulCalls": "1",
+                    "failedCalls": "0",
+                    "inputTokens": "4",
+                    "outputTokens": "2",
+                    "totalTokens": "6",
+                    "cacheReadInputTokens": "0",
+                    "cacheCreationInputTokens": "0",
+                    "rawSpend": "0.00000808"
+                  }
+                }
+              ],
+              "total": {
+                "nativeCalls": "1",
+                "successfulCalls": "1",
+                "failedCalls": "0",
+                "inputTokens": "4",
+                "outputTokens": "2",
+                "totalTokens": "6",
+                "cacheReadInputTokens": "0",
+                "cacheCreationInputTokens": "0",
+                "rawSpend": "0.00000808"
+              },
+              "boundary": "UNVERIFIED",
+              "reasons": [
+                "CURRENCY_UNVERIFIED",
+                "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+                "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+                "COMPLETENESS_UNCONFIRMED",
+                "PAGINATION_NOT_ATOMIC",
+                "NON_MODEL_KIND_NOT_EXCLUDED",
+                "NOT_A_CURRENT_BUDGET_COUNTER"
+              ]
+            }
+          },
+          "ancestor": {
+            "before": {
+              "http": 200,
+              "state": "OBSERVED",
+              "days": [],
+              "total": {
+                "nativeCalls": "0",
+                "successfulCalls": "0",
+                "failedCalls": "0",
+                "inputTokens": "0",
+                "outputTokens": "0",
+                "totalTokens": "0",
+                "cacheReadInputTokens": "0",
+                "cacheCreationInputTokens": "0",
+                "rawSpend": "0.0"
+              },
+              "boundary": "UNVERIFIED",
+              "reasons": [
+                "CURRENCY_UNVERIFIED",
+                "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+                "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+                "COMPLETENESS_UNCONFIRMED",
+                "PAGINATION_NOT_ATOMIC",
+                "NON_MODEL_KIND_NOT_EXCLUDED",
+                "NOT_A_CURRENT_BUDGET_COUNTER"
+              ]
+            },
+            "after": {
+              "http": 200,
+              "state": "OBSERVED",
+              "days": [
+                {
+                  "nativeDate": "2026-11-28",
+                  "counters": {
+                    "nativeCalls": "2",
+                    "successfulCalls": "2",
+                    "failedCalls": "0",
+                    "inputTokens": "8",
+                    "outputTokens": "4",
+                    "totalTokens": "12",
+                    "cacheReadInputTokens": "0",
+                    "cacheCreationInputTokens": "0",
+                    "rawSpend": "0.00001616"
+                  }
+                }
+              ],
+              "total": {
+                "nativeCalls": "2",
+                "successfulCalls": "2",
+                "failedCalls": "0",
+                "inputTokens": "8",
+                "outputTokens": "4",
+                "totalTokens": "12",
+                "cacheReadInputTokens": "0",
+                "cacheCreationInputTokens": "0",
+                "rawSpend": "0.00001616"
+              },
+              "boundary": "UNVERIFIED",
+              "reasons": [
+                "CURRENCY_UNVERIFIED",
+                "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+                "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+                "COMPLETENESS_UNCONFIRMED",
+                "PAGINATION_NOT_ATOMIC",
+                "NON_MODEL_KIND_NOT_EXCLUDED",
+                "NOT_A_CURRENT_BUDGET_COUNTER"
+              ]
+            }
+          }
+        },
+        "other_departments_logs": [
+          {
+            "http": 403,
+            "total": null,
+            "rows": []
+          },
+          {
+            "http": 403,
+            "total": null,
+            "rows": []
+          }
+        ],
+        "csv": {
+          "native_http": 200,
+          "java_http": 200,
+          "records": 1,
+          "same_bytes": true,
+          "sha256": "785a4c25acbc4bbaa2ce9444c7728ceb1879a1489e99ad83e217fa6f08ff96dd",
+          "organization_only": true,
+          "attachment": true
+        },
+        "java_report_delta": {
+          "organization": [
+            2,
+            8,
+            4,
+            "0.00001616"
+          ],
+          "a": [
+            1,
+            4,
+            2,
+            "0.00000808"
+          ],
+          "b": [
+            1,
+            4,
+            2,
+            "0.00000808"
+          ],
+          "ancestor": [
+            2,
+            8,
+            4,
+            "0.00001616"
+          ]
+        }
+      },
+      "management_setup": {
+        "setup": true,
+        "organization_and_departments": 6,
+        "employees": 5
+      },
+      "managed_model": {
+        "model_alias": "v109-product",
+        "credential_secret_redacted": true,
+        "pricing": {
+          "input_cost_per_token": "0.00000101",
+          "output_cost_per_token": "0.00000202"
+        },
+        "health": "PASSED",
+        "provider": "ENABLED",
+        "model": "CONFIRMED",
+        "grant": true
+      },
+      "diagnostic_subject": {
+        "read_only_file": true,
+        "digest": "3fc06ea8d42f6bae141761be65cfb72e068237c8e801fac1bfedda2479dfba0c",
+        "native_organization_is_separate": true,
+        "native_budget_preexists": true,
+        "team_and_ordinary_user_prepared": true
+      },
+      "first_java_budget_observation": {
+        "setup": "Prior spend set directly in PostgreSQL in a previously used fixture.",
+        "readback_limit": 90,
+        "first_post_commit_http": 200,
+        "supplier_sends": 1,
+        "additional_spend": 8.08e-06,
+        "same_key_after_settlement_http": 422
+      },
+      "java_budget_with_settled_spend": {
+        "before": {
+          "organization_id": "dw-organization-58f692fd-cf54-4729-a335-d09a97b77540",
+          "budget_id": "dw-budget-58f692fd-cf54-4729-a335-d09a97b77540",
+          "spend": 95.00002424,
+          "max_budget": 100,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        },
+        "after": {
+          "organization_id": "dw-organization-58f692fd-cf54-4729-a335-d09a97b77540",
+          "budget_id": "dw-budget-58f692fd-cf54-4729-a335-d09a97b77540",
+          "spend": 95.00002424,
+          "max_budget": 90,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        },
+        "after_inference": {
+          "organization_id": "dw-organization-58f692fd-cf54-4729-a335-d09a97b77540",
+          "budget_id": "dw-budget-58f692fd-cf54-4729-a335-d09a97b77540",
+          "spend": 95.00002424,
+          "max_budget": 90,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        },
+        "java_accepted_operation": true,
+        "java_denied_preview_http": 403,
+        "upstream_sends_warm": 1,
+        "warm_cost": 8.08e-06,
+        "same_key_first_denial": 422,
+        "denial_return_seconds": 0.097,
+        "upstream_sends_denied": 0,
+        "denied_charges": 0,
+        "java_control_write_state": "VERIFIED",
+        "java_effective_limit": "90.0",
+        "java_effective_spend": "95.00002424",
+        "scope": "Settled prior synthetic balance from the first observation, real Java adjustment and actual proxy requests"
+      },
+      "model_grant_blocked_key": {
+        "java_grant_saved": true,
+        "native_blocked": true,
+        "exact_key_count": 1,
+        "key_identity_expiry_preserved": true,
+        "denied_http": 401,
+        "sends": 0,
+        "billable_charges": 0
+      },
+      "expense_detail_isolated_between_organizations": {
+        "foreign_real_charge_count": 1,
+        "foreign_real_charge": 8.08e-06,
+        "foreign_call_visible_to_java_org": false,
+        "java_http": 200,
+        "java_row_count": 0,
+        "own_calls_visible_to_native_foreign_org": [
+          {
+            "http": 200,
+            "visible_rows": 0
+          },
+          {
+            "http": 200,
+            "visible_rows": 0
+          }
+        ]
+      },
+      "ingress_routes": {
+        "from": "2026-11-28T07:38:20+00:00",
+        "until": "2026-11-28T07:38:56+00:00",
+        "observed": [
+          {
+            "method": "POST",
+            "path": "/v1/responses",
+            "http": 200
+          },
+          {
+            "method": "POST",
+            "path": "/responses",
+            "http": 200
+          },
+          {
+            "method": "POST",
+            "path": "/responses",
+            "http": 401
+          }
+        ]
+      },
+      "java_budget_short_cache_window": {
+        "balance_prior": 95.00002424,
+        "same_org_budget_managed_by_java": true,
+        "first_admitted_http": 200,
+        "first_was_held_when_hot_returned": true,
+        "observed_write_after_auth_seconds": 1.59,
+        "second_http_after_decrease": 200,
+        "second_sends": 1,
+        "second_charges": 1,
+        "before": {
+          "spend": 95.00002424,
+          "max_budget": 100,
+          "budget_id": "dw-budget-58f692fd-cf54-4729-a335-d09a97b77540",
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        },
+        "committed": {
+          "spend": 95.00002424,
+          "max_budget": 90,
+          "budget_id": "dw-budget-58f692fd-cf54-4729-a335-d09a97b77540",
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        },
+        "after": {
+          "spend": 95.0000404,
+          "max_budget": 90,
+          "budget_id": "dw-budget-58f692fd-cf54-4729-a335-d09a97b77540",
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        }
+      }
+    },
+    "observed_direct": {
+      "observed_at": "2026-11-28T15:36:06+08:00",
+      "image": "sha256:4513cab65d11fd9b7113d9f6ae7773cbcfc3948fe3ea37bf23c3e48a6c58a092",
+      "license": {
+        "type": "community",
+        "valid": false
+      },
+      "team_admin_enrollment_http": 400,
+      "create": {
+        "response": {
+          "status": 200,
+          "category": null,
+          "organization_id": "fixture-a",
+          "organization_alias": "fixture-a",
+          "budget_id": "fixture-a-monthly",
+          "created_by": "default_user_id",
+          "spend": 0.0,
+          "metadata": {},
+          "linked_budget": {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 100.0,
+            "budget_duration": "1mo",
+            "budget_reset_at": null
+          },
+          "members": [],
+          "teams": []
+        },
+        "before": {
+          "organizations": [],
+          "budget": [
+            {
+              "budget_id": "fixture-a-monthly",
+              "max_budget": 100,
+              "budget_duration": "1mo",
+              "budget_reset_at": "2026-11-30T16:00:00"
+            }
+          ]
+        },
+        "after": {
+          "organizations": [
+            {
+              "organization_id": "fixture-a",
+              "organization_alias": "fixture-a",
+              "budget_id": "fixture-a-monthly",
+              "created_by": "default_user_id",
+              "metadata": {},
+              "spend": 0
+            }
+          ],
+          "budget": [
+            {
+              "budget_id": "fixture-a-monthly",
+              "max_budget": 100,
+              "budget_duration": "1mo",
+              "budget_reset_at": "2026-11-30T16:00:00"
+            }
+          ]
+        },
+        "duplicate": {
+          "status": 500,
+          "category": "internal_server_error",
+          "organization_returned": false
+        },
+        "ordinary_member": {
+          "status": 401,
+          "category": "401",
+          "reason": "organization_access",
+          "organization_returned": false
+        },
+        "both_fail_unchanged": true
+      },
+      "read": {
+        "proxy_admin": {
+          "status": 200,
+          "category": null,
+          "organization_id": "fixture-a",
+          "organization_alias": "fixture-a",
+          "budget_id": "fixture-a-monthly",
+          "created_by": "default_user_id",
+          "spend": 0.0,
+          "metadata": {},
+          "linked_budget": {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 100.0,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00Z"
+          },
+          "members": [
+            [
+              "fixture-employee",
+              "internal_user"
+            ],
+            [
+              "fixture-member",
+              "internal_user"
+            ],
+            [
+              "fixture-orgadmin",
+              "org_admin"
+            ],
+            [
+              "fixture-teamadmin",
+              "internal_user"
+            ]
+          ],
+          "teams": [
+            "fixture-new",
+            "fixture-old"
+          ]
+        },
+        "org_admin_own": {
+          "status": 200,
+          "category": null,
+          "organization_id": "fixture-a",
+          "organization_alias": "fixture-a",
+          "budget_id": "fixture-a-monthly",
+          "created_by": "default_user_id",
+          "spend": 0.0,
+          "metadata": {},
+          "linked_budget": {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 100.0,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00Z"
+          },
+          "members": [
+            [
+              "fixture-employee",
+              "internal_user"
+            ],
+            [
+              "fixture-member",
+              "internal_user"
+            ],
+            [
+              "fixture-orgadmin",
+              "org_admin"
+            ],
+            [
+              "fixture-teamadmin",
+              "internal_user"
+            ]
+          ],
+          "teams": [
+            "fixture-new",
+            "fixture-old"
+          ]
+        },
+        "org_admin_cross": {
+          "status": 401,
+          "category": "401",
+          "reason": "organization_access",
+          "organization_returned": false
+        },
+        "team_admin": {
+          "status": 401,
+          "category": "401",
+          "reason": "organization_access",
+          "organization_returned": false
+        },
+        "ordinary_member": {
+          "status": 401,
+          "category": "401",
+          "reason": "organization_access",
+          "organization_returned": false
+        },
+        "unauthenticated": {
+          "status": 401,
+          "category": "401",
+          "reason": "authentication",
+          "organization_returned": false
+        }
+      },
+      "update": {
+        "proxy_admin": {
+          "status": 200,
+          "category": null,
+          "organization_id": "fixture-a",
+          "organization_alias": "fixture-a",
+          "budget_id": "fixture-a-monthly",
+          "created_by": "default_user_id",
+          "spend": 95.00000808,
+          "metadata": {
+            "fixture": true
+          },
+          "linked_budget": {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 90.0,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00Z"
+          },
+          "members": [
+            [
+              "fixture-employee",
+              "internal_user"
+            ],
+            [
+              "fixture-member",
+              "internal_user"
+            ],
+            [
+              "fixture-orgadmin",
+              "org_admin"
+            ],
+            [
+              "fixture-teamadmin",
+              "internal_user"
+            ]
+          ],
+          "teams": [
+            "fixture-new",
+            "fixture-old"
+          ]
+        },
+        "before": {
+          "organization": [
+            {
+              "organization_id": "fixture-a",
+              "organization_alias": "fixture-a",
+              "budget_id": "fixture-a-monthly",
+              "created_by": "default_user_id",
+              "metadata": {
+                "fixture": true
+              },
+              "spend": 95.00000808
+            }
+          ],
+          "budget": [
+            {
+              "budget_id": "fixture-a-monthly",
+              "max_budget": 100,
+              "budget_duration": "1mo",
+              "budget_reset_at": "2026-11-30T16:00:00"
+            }
+          ]
+        },
+        "after": {
+          "organization": [
+            {
+              "organization_id": "fixture-a",
+              "organization_alias": "fixture-a",
+              "budget_id": "fixture-a-monthly",
+              "created_by": "default_user_id",
+              "metadata": {
+                "fixture": true
+              },
+              "spend": 95.00000808
+            }
+          ],
+          "budget": [
+            {
+              "budget_id": "fixture-a-monthly",
+              "max_budget": 90,
+              "budget_duration": "1mo",
+              "budget_reset_at": "2026-11-30T16:00:00"
+            }
+          ]
+        },
+        "hot": {
+          "before": {
+            "status": 200,
+            "category": null,
+            "call_id": "68fcebac-b743-497d-8e57-077c051b8278",
+            "bytes": 1232,
+            "request_call_id": "68fcebac-b743-497d-8e57-077c051b8278",
+            "usage": {
+              "input_tokens": 4,
+              "output_tokens": 2,
+              "total_tokens": 6
+            },
+            "delivered_fixture_text": true,
+            "upstream_sends": 1
+          },
+          "immediate": {
+            "status": 422,
+            "category": "422",
+            "call_id": null,
+            "bytes": 175,
+            "request_call_id": "928e774a-4d93-4f1b-8892-993c8d74c524",
+            "upstream_sends": 0,
+            "elapsed_seconds": 0.039
+          },
+          "settled": {
+            "status": 422,
+            "category": "422",
+            "call_id": null,
+            "bytes": 175,
+            "request_call_id": "4b019a7b-6413-4b84-a33f-9212f2fe0b5e",
+            "upstream_sends": 0
+          },
+          "after_cache": null,
+          "post_update_success_charges": []
+        },
+        "org_admin_own": {
+          "status": 200,
+          "category": null,
+          "organization_id": "fixture-a",
+          "organization_alias": "fixture-a",
+          "budget_id": "fixture-a-monthly",
+          "created_by": "default_user_id",
+          "spend": 95.00000808,
+          "metadata": {
+            "fixture": true
+          },
+          "linked_budget": {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 91.0,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00Z"
+          },
+          "members": [
+            [
+              "fixture-employee",
+              "internal_user"
+            ],
+            [
+              "fixture-member",
+              "internal_user"
+            ],
+            [
+              "fixture-orgadmin",
+              "org_admin"
+            ],
+            [
+              "fixture-teamadmin",
+              "internal_user"
+            ]
+          ],
+          "teams": [
+            "fixture-new",
+            "fixture-old"
+          ]
+        },
+        "org_admin_own_budget": [
+          {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 91,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00"
+          }
+        ],
+        "org_admin_cross": {
+          "status": 403,
+          "category": null,
+          "reason": "organization_scope",
+          "organization_returned": false
+        },
+        "team_admin": {
+          "status": 403,
+          "category": null,
+          "reason": "organization_scope",
+          "organization_returned": false
+        },
+        "ordinary_member": {
+          "status": 403,
+          "category": null,
+          "reason": "organization_scope",
+          "organization_returned": false
+        },
+        "unauthenticated": {
+          "status": 401,
+          "category": "401",
+          "reason": "authentication",
+          "organization_returned": false
+        },
+        "negative": {
+          "status": 400,
+          "category": null,
+          "reason": "invalid_max_budget",
+          "organization_returned": false
+        },
+        "denied_unchanged": true
+      },
+      "generate": {
+        "success": {
+          "status": 200,
+          "category": null
+        },
+        "exact_list": {
+          "rows": [
+            {
+              "key_alias": "dw-session-fixture-session",
+              "org_id": "fixture-a",
+              "organization_id": null,
+              "team_id": "fixture-old",
+              "user_id": "fixture-employee",
+              "models": [
+                "all-team-models"
+              ],
+              "allowed_routes": [
+                "/responses",
+                "/v1/responses"
+              ],
+              "expires": "2026-11-28T07:46:05.041000Z",
+              "blocked": false,
+              "metadata": {
+                "tags": [
+                  "fixture-old-tag",
+                  "fixture-ancestor"
+                ],
+                "dw_contract": "LITELLM_SESSION_V1",
+                "dw_session_ref": "fixture-session",
+                "dw_policy_epoch": 1,
+                "dw_organization_version": 1
+              }
+            }
+          ],
+          "count": 1
+        },
+        "state": [
+          {
+            "key_alias": "dw-session-fixture-session",
+            "organization_id": "fixture-a",
+            "team_id": "fixture-old",
+            "user_id": "fixture-employee",
+            "models": [
+              "all-team-models"
+            ],
+            "allowed_routes": [
+              "/responses",
+              "/v1/responses"
+            ],
+            "expires": "2026-11-28T07:46:05.041",
+            "blocked": false,
+            "metadata": {
+              "tags": [
+                "fixture-old-tag",
+                "fixture-ancestor"
+              ],
+              "dw_contract": "LITELLM_SESSION_V1",
+              "dw_session_ref": "fixture-session",
+              "dw_policy_epoch": 1,
+              "dw_organization_version": 1
+            }
+          }
+        ],
+        "effective_duration_seconds": 600,
+        "response_fingerprint_matches": true,
+        "duplicate": {
+          "status": 400,
+          "category": "400",
+          "reason": "key_alias_rejected",
+          "organization_returned": false
+        },
+        "ordinary_member_for_other": {
+          "status": 403,
+          "category": "403",
+          "organization_returned": false
+        },
+        "denial_preserved_existing_key": true,
+        "denied_alias_rows": 0
+      },
+      "rebind": {
+        "success": {
+          "status": 200,
+          "category": null
+        },
+        "exact_list": {
+          "rows": [
+            {
+              "key_alias": "dw-session-fixture-session",
+              "org_id": "fixture-a",
+              "organization_id": null,
+              "team_id": "fixture-new",
+              "user_id": "fixture-employee",
+              "models": [
+                "all-team-models"
+              ],
+              "allowed_routes": [
+                "/responses",
+                "/v1/responses"
+              ],
+              "expires": "2026-11-28T07:46:05.041000Z",
+              "blocked": true,
+              "metadata": {
+                "tags": [
+                  "fixture-new-tag",
+                  "fixture-ancestor"
+                ],
+                "dw_contract": "LITELLM_SESSION_V1",
+                "dw_session_ref": "fixture-session",
+                "dw_policy_epoch": 2,
+                "dw_organization_version": 2
+              }
+            }
+          ],
+          "count": 1
+        },
+        "state": [
+          {
+            "key_alias": "dw-session-fixture-session",
+            "organization_id": "fixture-a",
+            "team_id": "fixture-new",
+            "user_id": "fixture-employee",
+            "models": [
+              "all-team-models"
+            ],
+            "allowed_routes": [
+              "/responses",
+              "/v1/responses"
+            ],
+            "expires": "2026-11-28T07:46:05.041",
+            "blocked": true,
+            "metadata": {
+              "tags": [
+                "fixture-new-tag",
+                "fixture-ancestor"
+              ],
+              "dw_contract": "LITELLM_SESSION_V1",
+              "dw_session_ref": "fixture-session",
+              "dw_policy_epoch": 2,
+              "dw_organization_version": 2
+            }
+          }
+        ],
+        "identity_and_expiry_preserved": true,
+        "foreign_member": {
+          "status": 403,
+          "category": "403",
+          "organization_returned": false
+        },
+        "denied_unchanged": true
+      }
+    },
+    "verdicts_before_timed_observation": {
+      "image_id": "sha256:4513cab65d11fd9b7113d9f6ae7773cbcfc3948fe3ea37bf23c3e48a6c58a092",
+      "operations": {
+        "create": "consistent",
+        "read": "consistent",
+        "update": "consistent",
+        "generate": "consistent",
+        "rebind": "consistent"
+      },
+      "per_fixture_values_compared_by_effect": [
+        "absolute expiry",
+        "call identifiers",
+        "request latency"
+      ],
+      "effective_fixture_lifetime_seconds": 600,
+      "rebind_kept_original_expiry": true
+    }
+  },
+  "candidate_build": {
+    "receipt": {
+      "sourceCommit": "59446d33ac210e0adc2872c29a82e220c5089917",
+      "workingTreeDirty": true,
+      "fromHostArtifacts": false,
+      "images": {
+        "litellm": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07"
+      }
+    },
+    "image_audit": {
+      "extensionReference": "b822a984fa8f7a610f6be9f6652e4353ec9636f4",
+      "imageId": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07",
+      "layers": [
+        {
+          "blob": "blobs/sha256/40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861",
+          "regularFiles": 2677
+        },
+        {
+          "blob": "blobs/sha256/0a69011ed158588d2bf9488e89d3d989cc15d52fd68278803ba5dc62d6497a9a",
+          "regularFiles": 202
+        },
+        {
+          "blob": "blobs/sha256/3b257888febeb496f2539820ae69d5eb2e09f90322d9aba63200a05876f73593",
+          "regularFiles": 1594
+        },
+        {
+          "blob": "blobs/sha256/c088b11f575c53e71a48f8de0cfa600db1494dca79ea344a688fef8f5db5adde",
+          "regularFiles": 0
+        },
+        {
+          "blob": "blobs/sha256/9017645b4b4b65c69b9dd68d4ce4e35bca21b27741ceb9d8d848b1e2538f739d",
+          "regularFiles": 2
+        },
+        {
+          "blob": "blobs/sha256/6470295424cea6d8a071b4209b3d4c9aabf8d18e4f50349efa5d52031a096a99",
+          "regularFiles": 24
+        },
+        {
+          "blob": "blobs/sha256/95c4f922bfc6e2aec7ce9689fa87aef3790bf5efdc34ade5816099e287ef7401",
+          "regularFiles": 0
+        },
+        {
+          "blob": "blobs/sha256/9e94ffc151fbaf60650a9b7d9def282fe00cb56459339d9ad3b14e883e160cce",
+          "regularFiles": 1
+        },
+        {
+          "blob": "blobs/sha256/ff98e5e84362d45b592efe397476f4511989d4c975e74e2f1274dac400b9b5c3",
+          "regularFiles": 20097
+        },
+        {
+          "blob": "blobs/sha256/f27ca3c4816d3f04beeb85aca4acc9893c4518fb8124afb57fef62ceb27dba23",
+          "regularFiles": 1
+        },
+        {
+          "blob": "blobs/sha256/4da819e4771bd22b25e104cb227321cc942f8df86ff6168fbda79be46e4a6ec3",
+          "regularFiles": 135
+        },
+        {
+          "blob": "blobs/sha256/41203ad5db9788a16b52ebcf006921ffe11b30b1998e7255821e640e1e057ec0",
+          "regularFiles": 179
+        }
+      ],
+      "platform": "linux/amd64",
+      "runtime": {
+        "distributions": {
+          "litellm": "1.109.1",
+          "litellm-proxy-extras": "0.4.113",
+          "prisma": "0.11.0"
+        },
+        "extension": {
+          "module": "/app/.venv/lib/python3.13/site-packages/daswork_enterprise/__init__.py",
+          "version": "0.1.0"
+        },
+        "licenseEnvironmentPresent": false,
+        "nativeBridge": "/app/.venv/lib/python3.13/site-packages/litellm/rust_bridge/_native.abi3.so",
+        "prismaCli": "5.4.2",
+        "proxyModule": "litellm.proxy.proxy_server",
+        "upstreamEnterpriseImportable": false
+      },
+      "sourceCommit": "60994805fe6fe0b4f27c4bd7a9a91053152166a1",
+      "sourceInputSha256": "dc6393458347a20fd0413726d8ac9b98c64f3d61cdf3433e6f6ac3b102710f4c",
+      "sourceTree": "d44eb4226d2b6b252151b35aa41f14ecaac134b2",
+      "status": "PASS",
+      "variant": "community-v109"
+    },
+    "routes": {
+      "owners": [
+        [
+          "POST",
+          "/organization/new",
+          "daswork_enterprise.proxy.management_endpoints.organization_endpoints"
+        ],
+        [
+          "PATCH",
+          "/organization/update",
+          "daswork_enterprise.proxy.management_endpoints.organization_endpoints"
+        ],
+        [
+          "GET",
+          "/organization/info",
+          "daswork_enterprise.proxy.management_endpoints.organization_endpoints"
+        ],
+        [
+          "POST",
+          "/organization/info",
+          "litellm.proxy.management_endpoints.organization_endpoints"
+        ]
+      ],
+      "one_each": true,
+      "in_openapi": true
+    },
+    "deployment_tests": {
+      "tests_run": 32,
+      "passed": true,
+      "includes_compose_config": true,
+      "observed_at": "2026-11-28T21:41:04+08:00",
+      "command": "DASWORK_COMPOSE_TEST=1 python3 -B -m unittest discover -s deployments/daswork/tests"
+    }
+  },
+  "candidate": {
+    "observed_at": "2026-11-28T21:18:38+08:00",
+    "image": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07",
+    "license": {
+      "type": "community",
+      "valid": false
+    },
+    "team_admin_enrollment_http": 400,
+    "create": {
+      "response": {
+        "status": 200,
+        "category": null,
+        "organization_id": "fixture-a",
+        "organization_alias": "fixture-a",
+        "budget_id": "fixture-a-monthly",
+        "created_by": "default_user_id",
+        "spend": 0.0,
+        "metadata": {},
+        "linked_budget": {
+          "budget_id": "fixture-a-monthly",
+          "max_budget": 100.0,
+          "budget_duration": "1mo",
+          "budget_reset_at": null
+        },
+        "members": [],
+        "teams": []
+      },
+      "before": {
+        "organizations": [],
+        "budget": [
+          {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 100,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00"
+          }
+        ]
+      },
+      "after": {
+        "organizations": [
+          {
+            "organization_id": "fixture-a",
+            "organization_alias": "fixture-a",
+            "budget_id": "fixture-a-monthly",
+            "created_by": "default_user_id",
+            "metadata": {},
+            "spend": 0
+          }
+        ],
+        "budget": [
+          {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 100,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00"
+          }
+        ]
+      },
+      "duplicate": {
+        "status": 500,
+        "category": "internal_server_error",
+        "organization_returned": false
+      },
+      "ordinary_member": {
+        "status": 401,
+        "category": "401",
+        "reason": "organization_access",
+        "organization_returned": false
+      },
+      "both_fail_unchanged": true
+    },
+    "read": {
+      "proxy_admin": {
+        "status": 200,
+        "category": null,
+        "organization_id": "fixture-a",
+        "organization_alias": "fixture-a",
+        "budget_id": "fixture-a-monthly",
+        "created_by": "default_user_id",
+        "spend": 0.0,
+        "metadata": {},
+        "linked_budget": {
+          "budget_id": "fixture-a-monthly",
+          "max_budget": 100.0,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00Z"
+        },
+        "members": [
+          [
+            "fixture-employee",
+            "internal_user"
+          ],
+          [
+            "fixture-member",
+            "internal_user"
+          ],
+          [
+            "fixture-orgadmin",
+            "org_admin"
+          ],
+          [
+            "fixture-teamadmin",
+            "internal_user"
+          ]
+        ],
+        "teams": [
+          "fixture-new",
+          "fixture-old"
+        ]
+      },
+      "org_admin_own": {
+        "status": 200,
+        "category": null,
+        "organization_id": "fixture-a",
+        "organization_alias": "fixture-a",
+        "budget_id": "fixture-a-monthly",
+        "created_by": "default_user_id",
+        "spend": 0.0,
+        "metadata": {},
+        "linked_budget": {
+          "budget_id": "fixture-a-monthly",
+          "max_budget": 100.0,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00Z"
+        },
+        "members": [
+          [
+            "fixture-employee",
+            "internal_user"
+          ],
+          [
+            "fixture-member",
+            "internal_user"
+          ],
+          [
+            "fixture-orgadmin",
+            "org_admin"
+          ],
+          [
+            "fixture-teamadmin",
+            "internal_user"
+          ]
+        ],
+        "teams": [
+          "fixture-new",
+          "fixture-old"
+        ]
+      },
+      "org_admin_cross": {
+        "status": 401,
+        "category": "401",
+        "reason": "organization_access",
+        "organization_returned": false
+      },
+      "team_admin": {
+        "status": 401,
+        "category": "401",
+        "reason": "organization_access",
+        "organization_returned": false
+      },
+      "ordinary_member": {
+        "status": 401,
+        "category": "401",
+        "reason": "organization_access",
+        "organization_returned": false
+      },
+      "unauthenticated": {
+        "status": 401,
+        "category": "401",
+        "reason": "authentication",
+        "organization_returned": false
+      }
+    },
+    "update": {
+      "proxy_admin": {
+        "status": 200,
+        "category": null,
+        "organization_id": "fixture-a",
+        "organization_alias": "fixture-a",
+        "budget_id": "fixture-a-monthly",
+        "created_by": "default_user_id",
+        "spend": 95.00000808,
+        "metadata": {
+          "fixture": true
+        },
+        "linked_budget": {
+          "budget_id": "fixture-a-monthly",
+          "max_budget": 90.0,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00Z"
+        },
+        "members": [
+          [
+            "fixture-employee",
+            "internal_user"
+          ],
+          [
+            "fixture-member",
+            "internal_user"
+          ],
+          [
+            "fixture-orgadmin",
+            "org_admin"
+          ],
+          [
+            "fixture-teamadmin",
+            "internal_user"
+          ]
+        ],
+        "teams": [
+          "fixture-new",
+          "fixture-old"
+        ]
+      },
+      "before": {
+        "organization": [
+          {
+            "organization_id": "fixture-a",
+            "organization_alias": "fixture-a",
+            "budget_id": "fixture-a-monthly",
+            "created_by": "default_user_id",
+            "metadata": {
+              "fixture": true
+            },
+            "spend": 95.00000808
+          }
+        ],
+        "budget": [
+          {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 100,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00"
+          }
+        ]
+      },
+      "after": {
+        "organization": [
+          {
+            "organization_id": "fixture-a",
+            "organization_alias": "fixture-a",
+            "budget_id": "fixture-a-monthly",
+            "created_by": "default_user_id",
+            "metadata": {
+              "fixture": true
+            },
+            "spend": 95.00000808
+          }
+        ],
+        "budget": [
+          {
+            "budget_id": "fixture-a-monthly",
+            "max_budget": 90,
+            "budget_duration": "1mo",
+            "budget_reset_at": "2026-11-30T16:00:00"
+          }
+        ]
+      },
+      "hot": {
+        "before": {
+          "status": 200,
+          "category": null,
+          "call_id": "a0588643-78f8-4c5b-af4c-a06bb84c3868",
+          "bytes": 1232,
+          "request_call_id": "a0588643-78f8-4c5b-af4c-a06bb84c3868",
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true,
+          "upstream_sends": 1
+        },
+        "immediate": {
+          "status": 422,
+          "category": "422",
+          "call_id": null,
+          "bytes": 175,
+          "request_call_id": "909bafa4-389d-4a7d-82f6-07029b0f99fc",
+          "upstream_sends": 0,
+          "elapsed_seconds": 0.075
+        },
+        "settled": {
+          "status": 422,
+          "category": "422",
+          "call_id": null,
+          "bytes": 175,
+          "request_call_id": "0fb4688f-282c-4579-80b4-d10d95b7c534",
+          "upstream_sends": 0
+        },
+        "after_cache": null,
+        "post_update_success_charges": []
+      },
+      "org_admin_own": {
+        "status": 200,
+        "category": null,
+        "organization_id": "fixture-a",
+        "organization_alias": "fixture-a",
+        "budget_id": "fixture-a-monthly",
+        "created_by": "default_user_id",
+        "spend": 95.00000808,
+        "metadata": {
+          "fixture": true
+        },
+        "linked_budget": {
+          "budget_id": "fixture-a-monthly",
+          "max_budget": 91.0,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00Z"
+        },
+        "members": [
+          [
+            "fixture-employee",
+            "internal_user"
+          ],
+          [
+            "fixture-member",
+            "internal_user"
+          ],
+          [
+            "fixture-orgadmin",
+            "org_admin"
+          ],
+          [
+            "fixture-teamadmin",
+            "internal_user"
+          ]
+        ],
+        "teams": [
+          "fixture-new",
+          "fixture-old"
+        ]
+      },
+      "org_admin_own_budget": [
+        {
+          "budget_id": "fixture-a-monthly",
+          "max_budget": 91,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        }
+      ],
+      "org_admin_cross": {
+        "status": 403,
+        "category": null,
+        "reason": "organization_scope",
+        "organization_returned": false
+      },
+      "team_admin": {
+        "status": 403,
+        "category": null,
+        "reason": "organization_scope",
+        "organization_returned": false
+      },
+      "ordinary_member": {
+        "status": 403,
+        "category": null,
+        "reason": "organization_scope",
+        "organization_returned": false
+      },
+      "unauthenticated": {
+        "status": 401,
+        "category": "401",
+        "reason": "authentication",
+        "organization_returned": false
+      },
+      "negative": {
+        "status": 400,
+        "category": null,
+        "reason": "invalid_max_budget",
+        "organization_returned": false
+      },
+      "denied_unchanged": true
+    },
+    "generate": {
+      "success": {
+        "status": 200,
+        "category": null
+      },
+      "exact_list": {
+        "rows": [
+          {
+            "key_alias": "dw-session-fixture-session",
+            "org_id": "fixture-a",
+            "organization_id": null,
+            "team_id": "fixture-old",
+            "user_id": "fixture-employee",
+            "models": [
+              "all-team-models"
+            ],
+            "allowed_routes": [
+              "/responses",
+              "/v1/responses"
+            ],
+            "expires": "2026-11-28T13:28:36.512000Z",
+            "blocked": false,
+            "metadata": {
+              "tags": [
+                "fixture-old-tag",
+                "fixture-ancestor"
+              ],
+              "dw_contract": "LITELLM_SESSION_V1",
+              "dw_session_ref": "fixture-session",
+              "dw_policy_epoch": 1,
+              "dw_organization_version": 1
+            }
+          }
+        ],
+        "count": 1
+      },
+      "state": [
+        {
+          "key_alias": "dw-session-fixture-session",
+          "organization_id": "fixture-a",
+          "team_id": "fixture-old",
+          "user_id": "fixture-employee",
+          "models": [
+            "all-team-models"
+          ],
+          "allowed_routes": [
+            "/responses",
+            "/v1/responses"
+          ],
+          "expires": "2026-11-28T13:28:36.512",
+          "blocked": false,
+          "metadata": {
+            "tags": [
+              "fixture-old-tag",
+              "fixture-ancestor"
+            ],
+            "dw_contract": "LITELLM_SESSION_V1",
+            "dw_session_ref": "fixture-session",
+            "dw_policy_epoch": 1,
+            "dw_organization_version": 1
+          }
+        }
+      ],
+      "effective_duration_seconds": 600,
+      "response_fingerprint_matches": true,
+      "duplicate": {
+        "status": 400,
+        "category": "400",
+        "reason": "key_alias_rejected",
+        "organization_returned": false
+      },
+      "ordinary_member_for_other": {
+        "status": 403,
+        "category": "403",
+        "organization_returned": false
+      },
+      "denial_preserved_existing_key": true,
+      "denied_alias_rows": 0
+    },
+    "rebind": {
+      "success": {
+        "status": 200,
+        "category": null
+      },
+      "exact_list": {
+        "rows": [
+          {
+            "key_alias": "dw-session-fixture-session",
+            "org_id": "fixture-a",
+            "organization_id": null,
+            "team_id": "fixture-new",
+            "user_id": "fixture-employee",
+            "models": [
+              "all-team-models"
+            ],
+            "allowed_routes": [
+              "/responses",
+              "/v1/responses"
+            ],
+            "expires": "2026-11-28T13:28:36.512000Z",
+            "blocked": true,
+            "metadata": {
+              "tags": [
+                "fixture-new-tag",
+                "fixture-ancestor"
+              ],
+              "dw_contract": "LITELLM_SESSION_V1",
+              "dw_session_ref": "fixture-session",
+              "dw_policy_epoch": 2,
+              "dw_organization_version": 2
+            }
+          }
+        ],
+        "count": 1
+      },
+      "state": [
+        {
+          "key_alias": "dw-session-fixture-session",
+          "organization_id": "fixture-a",
+          "team_id": "fixture-new",
+          "user_id": "fixture-employee",
+          "models": [
+            "all-team-models"
+          ],
+          "allowed_routes": [
+            "/responses",
+            "/v1/responses"
+          ],
+          "expires": "2026-11-28T13:28:36.512",
+          "blocked": true,
+          "metadata": {
+            "tags": [
+              "fixture-new-tag",
+              "fixture-ancestor"
+            ],
+            "dw_contract": "LITELLM_SESSION_V1",
+            "dw_session_ref": "fixture-session",
+            "dw_policy_epoch": 2,
+            "dw_organization_version": 2
+          }
+        }
+      ],
+      "identity_and_expiry_preserved": true,
+      "foreign_member": {
+        "status": 403,
+        "category": "403",
+        "organization_returned": false
+      },
+      "denied_unchanged": true
+    },
+    "timed_native_budget": {
+      "edition": {
+        "type": "community",
+        "valid": false
+      },
+      "patch_http": 200,
+      "first_admitted_http": 200,
+      "first_charge_amount": 8.08e-06,
+      "first_held_when_second_returned": true,
+      "balance_period_reset_and_linked_budget_preserved_at_commit": true,
+      "target_limit": 90,
+      "seconds_from_first_auth_to_hot": 1.599,
+      "immediate_status": 422,
+      "immediate_sends": 0,
+      "immediate_paid_rows": 0,
+      "after_cache_status": 422,
+      "after_cache_sends": 0,
+      "after_cache_paid_rows": 0
+    }
+  },
+  "direct_verdicts": {
+    "image_id": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07",
+    "operations": {
+      "create": "consistent",
+      "read": "consistent",
+      "update": "different",
+      "generate": "consistent",
+      "rebind": "consistent"
+    },
+    "per_fixture_values_compared_by_effect": [
+      "absolute expiry",
+      "call identifiers",
+      "request latency"
+    ],
+    "effective_fixture_lifetime_seconds": 600,
+    "rebind_kept_original_expiry": true,
+    "ordinary_cases": {
+      "create": "consistent",
+      "read": "consistent",
+      "update": "consistent",
+      "generate": "consistent",
+      "rebind": "consistent"
+    },
+    "timed_organization_adjustment": {
+      "official_after_commit_http": 200,
+      "official_sends": 1,
+      "official_charges": 1,
+      "candidate_after_commit_http": 422,
+      "candidate_sends": 0,
+      "candidate_charges": 0,
+      "both_after_cache_http": 422,
+      "patch_response_and_budget_state_match": true
+    }
+  },
+  "candidate_run": {
+    "observed_at": "2026-11-28T21:41:55+08:00",
+    "image_id": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07",
+    "startup": {
+      "command": "./daswork up",
+      "healthy_product_services": 7,
+      "management_and_inference_ingress": "PASS",
+      "readiness": 200,
+      "license": {
+        "type": "community",
+        "valid": false
+      },
+      "upstream_enterprise_importable": false,
+      "extension_distribution": "daswork-enterprise",
+      "active_image_matches_build": true
+    },
+    "runtime": {
+      "image_id": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07",
+      "healthy": true,
+      "health_readiness": 200,
+      "license": {
+        "type": "community",
+        "valid": false
+      },
+      "license_environment_present": false,
+      "prisma_migrations": {
+        "complete": 225,
+        "unresolved": 0
+      }
+    },
+    "fixture": {
+      "isolated_fresh_volumes": true,
+      "provider": "Local counting HTTPS upstream",
+      "proxy_batch_write_seconds": 2,
+      "upstream_num_retries": 0,
+      "native_port_loopback_only": true,
+      "interrupted_java_run": {
+        "checkpoint": "CREATE_BUDGET UNKNOWN, CREATE_ENTITY NOT_STARTED",
+        "native_budget_rows": 0,
+        "native_organization_rows": 0,
+        "gateway_oom_killed": true,
+        "docker_memory_bytes": 4103028736,
+        "recovery": "Kept the interrupted test database; repeated Java/business workflows on fresh Java PostgreSQL and Redis volumes using the same candidate image and native database, after independent image tests finished."
+      },
+      "resumed_after_desktop": {
+        "gateway_oom_killed": true,
+        "exit_code": 137,
+        "exited_at": "2026-11-28T21:29:41+08:00",
+        "completed_before_interruption": "Real Desktop requests, both ledger rows, daily aggregates, CSV comparison and logout.",
+        "recovery": "Retained the native and business volumes and candidate image. Reduced the isolated Java heap ceiling from 384 to 224 MiB, restarted the test frontend to resolve the refreshed backend address, and continued with a new independent browser department."
+      }
+    },
+    "java": {
+      "jar_sha256": "bea659fdd20984009cce26a0d62d1ee4d697a9dc10e86c42b9cc61ff1fd1178c",
+      "setup": {
+        "setup": true,
+        "organization_and_departments": 6,
+        "employees": 5
+      },
+      "managed_model": {
+        "model_alias": "v109-product",
+        "credential_secret_redacted": true,
+        "pricing": {
+          "input_cost_per_token": "0.00000101",
+          "output_cost_per_token": "0.00000202"
+        },
+        "health": "PASSED",
+        "provider": "ENABLED",
+        "model": "CONFIRMED",
+        "grant": true
+      },
+      "targeted_contract_tests": {
+        "passed": 70,
+        "failures": 0,
+        "classes": {
+          "DesktopAuthSessionKeyTest": 5,
+          "NativeV1AdminAdapterTest": 60,
+          "NativeSessionKeyContractTest": 5
+        },
+        "observed_at": "2026-11-28T21:07:55+08:00"
+      }
+    },
+    "management_browser": {
+      "chromium": "156.0.8078.4",
+      "login_landing": "/system/user",
+      "provider_page": "/admin/models",
+      "actual_table_visible": true,
+      "configured_provider_visible": true,
+      "actual_department_created": true,
+      "native_subject_input": "2126672126026821632",
+      "parent_set": true,
+      "frontend_readback_visible": true,
+      "native_subject_verified": true,
+      "frontend_index_sha256": "f5e63f2ea1045bdf57f69ea058d156baaf75a7b03ee360918597e5a7a4aa1283"
+    },
+    "diagnostic_subject": {
+      "read_only_file": true,
+      "digest": "5a850fe3ade3366a7e874f409710a6fdfb67b405b7c056bd223a9f11acdedaa5",
+      "native_organization_is_separate": true,
+      "native_budget_preexists": true,
+      "team_and_ordinary_user_prepared": true
+    },
+    "desktop_and_reporting": {
+      "image": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07",
+      "dates": {
+        "startDate": "2026-11-28",
+        "endDate": "2026-11-28"
+      },
+      "checks": {
+        "real_desktop_and_java": true,
+        "same_key_two_routes": true,
+        "charged_once_each": true,
+        "daily_counts_tokens_and_spend": true,
+        "java_logs_and_csv": true,
+        "logout_revokes": true
+      },
+      "real_session_team_policy": {
+        "explicit_org_matches_team": true,
+        "team_duration_override": false,
+        "stored_lifetime_seconds": 86399.997,
+        "expected_java_duration_seconds": 86400
+      },
+      "in_flight_rebind": {
+        "first_provider_still_held": true,
+        "same_key_identity_and_expiry": true,
+        "reads_same_fingerprint": true,
+        "exact_key_count": 1,
+        "old_team": "dw-team-428e34e8-9f98-4a23-8094-d472312d844c",
+        "new_team": "dw-team-d3316d52-b735-4c64-86fd-7a96621fbfc7",
+        "old_labels": [
+          "dw-department-18ebdf05-da90-4024-82bb-67c4339f245e",
+          "dw-department-d0e80fa2-f46c-4765-8b40-180b20a200ad",
+          "dw-department-428e34e8-9f98-4a23-8094-d472312d844c"
+        ],
+        "new_labels": [
+          "dw-department-18ebdf05-da90-4024-82bb-67c4339f245e",
+          "dw-department-d0e80fa2-f46c-4765-8b40-180b20a200ad",
+          "dw-department-d3316d52-b735-4c64-86fd-7a96621fbfc7"
+        ],
+        "key_lifetime_seconds": 86400
+      },
+      "checkpoint": "complete",
+      "second": {
+        "status": 200,
+        "request_call_id": "a26c0d48-14f3-47d8-88bd-4c7c78320847",
+        "returned_call_id": "a26c0d48-14f3-47d8-88bd-4c7c78320847",
+        "delivered": true
+      },
+      "desktop": {
+        "app_server_version": "codex-cli 0.158.0-alpha.2.1",
+        "client": {
+          "electron": "39.8.10",
+          "packaged": false
+        },
+        "first_stream_visible": true,
+        "logout_returns_login": true
+      },
+      "revoked": {
+        "http": 401,
+        "upstream_sends": 0,
+        "row_removed": true,
+        "spend": 0,
+        "successful_charges": 0
+      },
+      "supplier": [
+        {
+          "path": "/v1/chat/completions",
+          "stream": true,
+          "outcome": "200",
+          "sends": 1
+        },
+        {
+          "path": "/v1/chat/completions",
+          "stream": false,
+          "outcome": "200",
+          "sends": 1
+        }
+      ],
+      "ledger": [
+        {
+          "request_id": "chatcmpl-fixture-37",
+          "litellm_call_id": "588fde88-2f6d-4014-939e-baadd3357e06",
+          "model_group": "dw-model-2126669244685271040",
+          "spend": 8.08e-06,
+          "team_id": "dw-team-428e34e8-9f98-4a23-8094-d472312d844c",
+          "organization_id": "dw-organization-6aa37fdf-f271-4734-90e1-4d703c2f598b",
+          "request_tags": [
+            "dw-department-18ebdf05-da90-4024-82bb-67c4339f245e",
+            "dw-department-d0e80fa2-f46c-4765-8b40-180b20a200ad",
+            "dw-department-428e34e8-9f98-4a23-8094-d472312d844c",
+            "Credential: dw-provider-2126669242160300032-managed",
+            "User-Agent: daswork_desktop",
+            "User-Agent: daswork_desktop/0.158.0-alpha.2.1 (Mac OS 26.5.2; x86_64) unknown (daswork_desktop; 1.0.0)"
+          ],
+          "prompt_tokens": 4,
+          "completion_tokens": 2,
+          "total_tokens": 6,
+          "status": "success",
+          "cache_hit": "False"
+        },
+        {
+          "request_id": "chatcmpl-fixture-38",
+          "litellm_call_id": "a26c0d48-14f3-47d8-88bd-4c7c78320847",
+          "model_group": "dw-model-2126669244685271040",
+          "spend": 8.08e-06,
+          "team_id": "dw-team-d3316d52-b735-4c64-86fd-7a96621fbfc7",
+          "organization_id": "dw-organization-6aa37fdf-f271-4734-90e1-4d703c2f598b",
+          "request_tags": [
+            "dw-department-18ebdf05-da90-4024-82bb-67c4339f245e",
+            "dw-department-d0e80fa2-f46c-4765-8b40-180b20a200ad",
+            "dw-department-d3316d52-b735-4c64-86fd-7a96621fbfc7",
+            "dw-fixture-client-tag",
+            "Credential: dw-provider-2126669242160300032-managed"
+          ],
+          "prompt_tokens": 4,
+          "completion_tokens": 2,
+          "total_tokens": 6,
+          "status": "success",
+          "cache_hit": "None"
+        }
+      ],
+      "ledger_fingerprint_matches_session": true,
+      "daily": {
+        "organization": {
+          "delta": [
+            2,
+            8,
+            4,
+            "0.00001616"
+          ],
+          "dates": [
+            "2026-11-28"
+          ]
+        },
+        "a": {
+          "delta": [
+            1,
+            4,
+            2,
+            "0.00000808"
+          ],
+          "dates": [
+            "2026-11-28"
+          ]
+        },
+        "b": {
+          "delta": [
+            1,
+            4,
+            2,
+            "0.00000808"
+          ],
+          "dates": [
+            "2026-11-28"
+          ]
+        },
+        "ancestor": {
+          "delta": [
+            2,
+            8,
+            4,
+            "0.00001616"
+          ],
+          "dates": [
+            "2026-11-28"
+          ]
+        }
+      },
+      "java_logs": [
+        {
+          "http": 200,
+          "total": 1,
+          "rows": [
+            {
+              "call": "588fde88-2f6d-4014-939e-baadd3357e06",
+              "amount": "0.00000808",
+              "status": "success"
+            }
+          ]
+        },
+        {
+          "http": 200,
+          "total": 1,
+          "rows": [
+            {
+              "call": "a26c0d48-14f3-47d8-88bd-4c7c78320847",
+              "amount": "0.00000808",
+              "status": "success"
+            }
+          ]
+        }
+      ],
+      "java_summary": {
+        "before": {
+          "http": 200,
+          "state": "OBSERVED",
+          "days": [],
+          "total": {
+            "nativeCalls": "0",
+            "successfulCalls": "0",
+            "failedCalls": "0",
+            "inputTokens": "0",
+            "outputTokens": "0",
+            "totalTokens": "0",
+            "rawSpend": "0.0"
+          },
+          "boundary": null,
+          "reasons": [
+            "BUSINESS_USAGE_NOT_INTEGRATED",
+            "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+            "CURRENCY_UNVERIFIED",
+            "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+            "COMPLETENESS_UNCONFIRMED",
+            "NON_MODEL_KIND_NOT_EXCLUDED"
+          ]
+        },
+        "after": {
+          "http": 200,
+          "state": "OBSERVED",
+          "days": [
+            {
+              "nativeDate": "2026-11-28",
+              "counters": {
+                "nativeCalls": "2",
+                "successfulCalls": "2",
+                "failedCalls": "0",
+                "inputTokens": "8",
+                "outputTokens": "4",
+                "totalTokens": "12",
+                "rawSpend": "0.00001616"
+              },
+              "timing": {
+                "state": "OBSERVED",
+                "sampleScope": "SUCCESSFUL_NON_INTERNAL_RECORDED_CALLS",
+                "totalResponseTimeMs": "4463",
+                "timedRequests": "2",
+                "meanResponseTimeMs": "2231.5",
+                "reasonCode": null
+              },
+              "cacheTokens": {
+                "state": "OBSERVED",
+                "readInputTokens": "0",
+                "creationInputTokens": "0",
+                "reasonCode": null
+              }
+            }
+          ],
+          "total": {
+            "nativeCalls": "2",
+            "successfulCalls": "2",
+            "failedCalls": "0",
+            "inputTokens": "8",
+            "outputTokens": "4",
+            "totalTokens": "12",
+            "rawSpend": "0.00001616"
+          },
+          "boundary": null,
+          "reasons": [
+            "BUSINESS_USAGE_NOT_INTEGRATED",
+            "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+            "CURRENCY_UNVERIFIED",
+            "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+            "COMPLETENESS_UNCONFIRMED",
+            "NON_MODEL_KIND_NOT_EXCLUDED"
+          ]
+        }
+      },
+      "java_department_reports": {
+        "a": {
+          "before": {
+            "http": 200,
+            "state": "OBSERVED",
+            "days": [],
+            "total": {
+              "nativeCalls": "0",
+              "successfulCalls": "0",
+              "failedCalls": "0",
+              "inputTokens": "0",
+              "outputTokens": "0",
+              "totalTokens": "0",
+              "cacheReadInputTokens": "0",
+              "cacheCreationInputTokens": "0",
+              "rawSpend": "0.0"
+            },
+            "boundary": "UNVERIFIED",
+            "reasons": [
+              "CURRENCY_UNVERIFIED",
+              "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+              "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+              "COMPLETENESS_UNCONFIRMED",
+              "PAGINATION_NOT_ATOMIC",
+              "NON_MODEL_KIND_NOT_EXCLUDED",
+              "NOT_A_CURRENT_BUDGET_COUNTER"
+            ]
+          },
+          "after": {
+            "http": 200,
+            "state": "OBSERVED",
+            "days": [
+              {
+                "nativeDate": "2026-11-28",
+                "counters": {
+                  "nativeCalls": "1",
+                  "successfulCalls": "1",
+                  "failedCalls": "0",
+                  "inputTokens": "4",
+                  "outputTokens": "2",
+                  "totalTokens": "6",
+                  "cacheReadInputTokens": "0",
+                  "cacheCreationInputTokens": "0",
+                  "rawSpend": "0.00000808"
+                }
+              }
+            ],
+            "total": {
+              "nativeCalls": "1",
+              "successfulCalls": "1",
+              "failedCalls": "0",
+              "inputTokens": "4",
+              "outputTokens": "2",
+              "totalTokens": "6",
+              "cacheReadInputTokens": "0",
+              "cacheCreationInputTokens": "0",
+              "rawSpend": "0.00000808"
+            },
+            "boundary": "UNVERIFIED",
+            "reasons": [
+              "CURRENCY_UNVERIFIED",
+              "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+              "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+              "COMPLETENESS_UNCONFIRMED",
+              "PAGINATION_NOT_ATOMIC",
+              "NON_MODEL_KIND_NOT_EXCLUDED",
+              "NOT_A_CURRENT_BUDGET_COUNTER"
+            ]
+          }
+        },
+        "b": {
+          "before": {
+            "http": 200,
+            "state": "OBSERVED",
+            "days": [],
+            "total": {
+              "nativeCalls": "0",
+              "successfulCalls": "0",
+              "failedCalls": "0",
+              "inputTokens": "0",
+              "outputTokens": "0",
+              "totalTokens": "0",
+              "cacheReadInputTokens": "0",
+              "cacheCreationInputTokens": "0",
+              "rawSpend": "0.0"
+            },
+            "boundary": "UNVERIFIED",
+            "reasons": [
+              "CURRENCY_UNVERIFIED",
+              "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+              "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+              "COMPLETENESS_UNCONFIRMED",
+              "PAGINATION_NOT_ATOMIC",
+              "NON_MODEL_KIND_NOT_EXCLUDED",
+              "NOT_A_CURRENT_BUDGET_COUNTER"
+            ]
+          },
+          "after": {
+            "http": 200,
+            "state": "OBSERVED",
+            "days": [
+              {
+                "nativeDate": "2026-11-28",
+                "counters": {
+                  "nativeCalls": "1",
+                  "successfulCalls": "1",
+                  "failedCalls": "0",
+                  "inputTokens": "4",
+                  "outputTokens": "2",
+                  "totalTokens": "6",
+                  "cacheReadInputTokens": "0",
+                  "cacheCreationInputTokens": "0",
+                  "rawSpend": "0.00000808"
+                }
+              }
+            ],
+            "total": {
+              "nativeCalls": "1",
+              "successfulCalls": "1",
+              "failedCalls": "0",
+              "inputTokens": "4",
+              "outputTokens": "2",
+              "totalTokens": "6",
+              "cacheReadInputTokens": "0",
+              "cacheCreationInputTokens": "0",
+              "rawSpend": "0.00000808"
+            },
+            "boundary": "UNVERIFIED",
+            "reasons": [
+              "CURRENCY_UNVERIFIED",
+              "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+              "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+              "COMPLETENESS_UNCONFIRMED",
+              "PAGINATION_NOT_ATOMIC",
+              "NON_MODEL_KIND_NOT_EXCLUDED",
+              "NOT_A_CURRENT_BUDGET_COUNTER"
+            ]
+          }
+        },
+        "ancestor": {
+          "before": {
+            "http": 200,
+            "state": "OBSERVED",
+            "days": [],
+            "total": {
+              "nativeCalls": "0",
+              "successfulCalls": "0",
+              "failedCalls": "0",
+              "inputTokens": "0",
+              "outputTokens": "0",
+              "totalTokens": "0",
+              "cacheReadInputTokens": "0",
+              "cacheCreationInputTokens": "0",
+              "rawSpend": "0.0"
+            },
+            "boundary": "UNVERIFIED",
+            "reasons": [
+              "CURRENCY_UNVERIFIED",
+              "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+              "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+              "COMPLETENESS_UNCONFIRMED",
+              "PAGINATION_NOT_ATOMIC",
+              "NON_MODEL_KIND_NOT_EXCLUDED",
+              "NOT_A_CURRENT_BUDGET_COUNTER"
+            ]
+          },
+          "after": {
+            "http": 200,
+            "state": "OBSERVED",
+            "days": [
+              {
+                "nativeDate": "2026-11-28",
+                "counters": {
+                  "nativeCalls": "2",
+                  "successfulCalls": "2",
+                  "failedCalls": "0",
+                  "inputTokens": "8",
+                  "outputTokens": "4",
+                  "totalTokens": "12",
+                  "cacheReadInputTokens": "0",
+                  "cacheCreationInputTokens": "0",
+                  "rawSpend": "0.00001616"
+                }
+              }
+            ],
+            "total": {
+              "nativeCalls": "2",
+              "successfulCalls": "2",
+              "failedCalls": "0",
+              "inputTokens": "8",
+              "outputTokens": "4",
+              "totalTokens": "12",
+              "cacheReadInputTokens": "0",
+              "cacheCreationInputTokens": "0",
+              "rawSpend": "0.00001616"
+            },
+            "boundary": "UNVERIFIED",
+            "reasons": [
+              "CURRENCY_UNVERIFIED",
+              "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+              "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+              "COMPLETENESS_UNCONFIRMED",
+              "PAGINATION_NOT_ATOMIC",
+              "NON_MODEL_KIND_NOT_EXCLUDED",
+              "NOT_A_CURRENT_BUDGET_COUNTER"
+            ]
+          }
+        }
+      },
+      "other_departments_logs": [
+        {
+          "http": 403,
+          "total": null,
+          "rows": []
+        },
+        {
+          "http": 403,
+          "total": null,
+          "rows": []
+        }
+      ],
+      "csv": {
+        "native_http": 200,
+        "java_http": 200,
+        "records": 1,
+        "same_bytes": true,
+        "sha256": "4c6f07e13dcd8b2dda7ff2e5e5176a395ea9a872c7f42d62716d33925ebf9dec",
+        "organization_only": true,
+        "attachment": true
+      },
+      "java_report_delta": {
+        "organization": [
+          2,
+          8,
+          4,
+          "0.00001616"
+        ],
+        "a": [
+          1,
+          4,
+          2,
+          "0.00000808"
+        ],
+        "b": [
+          1,
+          4,
+          2,
+          "0.00000808"
+        ],
+        "ancestor": [
+          2,
+          8,
+          4,
+          "0.00001616"
+        ]
+      }
+    },
+    "ingress_routes": {
+      "from": "2026-11-28T13:28:31+00:00",
+      "until": "2026-11-28T13:29:01+00:00",
+      "observed": [
+        {
+          "method": "POST",
+          "path": "/v1/responses",
+          "http": 200
+        },
+        {
+          "method": "POST",
+          "path": "/responses",
+          "http": 200
+        },
+        {
+          "method": "POST",
+          "path": "/responses",
+          "http": 401
+        }
+      ]
+    },
+    "concurrent_java_transfer": {
+      "statuses": [
+        200,
+        409
+      ],
+      "checks": {
+        "single_winner": true,
+        "original_key_identity_expiry_preserved": true,
+        "key_and_spend_follow_winning_department": true
+      },
+      "requests": 1,
+      "amount": 8.08e-06
+    },
+    "model_grant_blocked_key": {
+      "java_grant_saved": true,
+      "native_blocked": true,
+      "exact_key_count": 1,
+      "key_identity_expiry_preserved": true,
+      "denied_http": 401,
+      "sends": 0,
+      "billable_charges": 0
+    },
+    "expense_detail_isolated_between_organizations": {
+      "foreign_real_charge_count": 1,
+      "foreign_real_charge": 8.08e-06,
+      "foreign_call_visible_to_java_org": false,
+      "java_http": 200,
+      "java_row_count": 0,
+      "own_calls_visible_to_native_foreign_org": [
+        {
+          "http": 200,
+          "visible_rows": 0
+        },
+        {
+          "http": 200,
+          "visible_rows": 0
+        }
+      ]
+    },
+    "budgets": {
+      "java_organization_hot_key": {
+        "before": {
+          "organization_id": "dw-organization-6aa37fdf-f271-4734-90e1-4d703c2f598b",
+          "budget_id": "dw-budget-6aa37fdf-f271-4734-90e1-4d703c2f598b",
+          "spend": 95.00000808,
+          "max_budget": 100,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        },
+        "after": {
+          "organization_id": "dw-organization-6aa37fdf-f271-4734-90e1-4d703c2f598b",
+          "budget_id": "dw-budget-6aa37fdf-f271-4734-90e1-4d703c2f598b",
+          "spend": 95.00000808,
+          "max_budget": 90,
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        },
+        "java_accepted_operation": true,
+        "java_denied_preview_http": 403,
+        "upstream_sends_warm": 1,
+        "warm_cost": 8.08e-06,
+        "same_key_first_denial": 422,
+        "denial_return_seconds": 0.789,
+        "upstream_sends_denied": 0,
+        "denied_charges": 0,
+        "java_control_write_state": "VERIFIED",
+        "java_effective_limit": "90.0",
+        "java_effective_spend": "95.00000808",
+        "scope": "Synthetic prior balance, real Java adjustment and actual proxy requests"
+      },
+      "shared_ancestor": {
+        "held_first": true,
+        "first": {
+          "http": 200,
+          "upstream_sends": 1,
+          "charges": 1,
+          "amount": 8.08e-06
+        },
+        "peer": {
+          "http": 422,
+          "upstream_sends": 0,
+          "charges": 0,
+          "amount": 0
+        }
+      },
+      "organization_only_low_limit": {
+        "http": 422,
+        "upstream_sends": 0,
+        "charges": 0,
+        "amount": 0
+      },
+      "native_short_cache_window": {
+        "edition": {
+          "type": "community",
+          "valid": false
+        },
+        "patch_http": 200,
+        "first_admitted_http": 200,
+        "first_charge_amount": 8.08e-06,
+        "first_held_when_second_returned": true,
+        "balance_period_reset_and_linked_budget_preserved_at_commit": true,
+        "target_limit": 90,
+        "seconds_from_first_auth_to_hot": 1.599,
+        "immediate_status": 422,
+        "immediate_sends": 0,
+        "immediate_paid_rows": 0,
+        "after_cache_status": 422,
+        "after_cache_sends": 0,
+        "after_cache_paid_rows": 0
+      },
+      "java_short_cache_window": {
+        "balance_prior": 95.00000808,
+        "same_org_budget_managed_by_java": true,
+        "first_admitted_http": 200,
+        "first_was_held_when_hot_returned": true,
+        "observed_write_after_auth_seconds": 1.511,
+        "second_http_after_decrease": 422,
+        "second_sends": 0,
+        "second_charges": 0,
+        "before": {
+          "spend": 95.00000808,
+          "max_budget": 100,
+          "budget_id": "dw-budget-6aa37fdf-f271-4734-90e1-4d703c2f598b",
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        },
+        "committed": {
+          "spend": 95.00000808,
+          "max_budget": 90,
+          "budget_id": "dw-budget-6aa37fdf-f271-4734-90e1-4d703c2f598b",
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        },
+        "after": {
+          "spend": 95.00001616,
+          "max_budget": 90,
+          "budget_id": "dw-budget-6aa37fdf-f271-4734-90e1-4d703c2f598b",
+          "budget_duration": "1mo",
+          "budget_reset_at": "2026-11-30T16:00:00"
+        }
+      },
+      "known_issue_13_leaf_zero": {
+        "http": 200,
+        "upstream_sends": 1,
+        "charges": 1,
+        "amount": 8.08e-06
+      }
+    },
+    "restart": {
+      "image_id": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07",
+      "started_before": "2026-11-28T13:35:50.812418875Z",
+      "started_after": "2026-11-28T13:39:30.88090421Z",
+      "launcher_smoke_passed": true,
+      "organization_budget_and_prior_ledger_preserved": true,
+      "original_records": 2,
+      "same_hot_key_http": 422,
+      "denied_sends": 0,
+      "denied_charges": 0
+    }
+  },
+  "organization_budget_followup": {
+    "native_auth_cache_default_seconds": 5,
+    "default_overridden_in_official_container": false,
+    "default_overridden_in_candidate_container": false,
+    "official_image_source_sha256": {
+      "litellm/constants.py": "8ab00b345002d5262654c9c80d0c671839bc92f3db755d85cf9f6868c1ca8d66",
+      "litellm/proxy/auth/auth_checks.py": "7a7fecda26443fb49e9c381eff5a01fd5bf8b29d40755494e54907778fe09e40",
+      "litellm/proxy/management_endpoints/organization_endpoints.py": "6415078196bd31d6ade3a27523abee1f765311485c7fa6a8b65424c88f4ff33c",
+      "litellm/proxy/management_endpoints/budget_management_endpoints.py": "e9b3a336f4bd5f619f3c7d3beb4e51aec04844f47696a4ce65cc783e3e62b6cd"
+    },
+    "official_update_invalidation_key": "team_member_default_budget:<budget_id>",
+    "candidate_post_commit_invalidation_keys": [
+      "org_id:<organization_id>",
+      "org_id:<organization_id>:with_budget",
+      "org_id:<organization_id>:with_budget:last_known"
+    ],
+    "authorized_java_post_verified_timing": {
+      "status": "not_measured",
+      "checkpoint": "comparison fixture setup before the counting provider was configured",
+      "java_container_oom_killed": true,
+      "exit_code": 137
+    }
+  },
+  "local_acceptance_exception": {
+    "approved_at_local": "2026-11-28T16:18+08:00",
+    "user_reply": "接受此差异为例外，继续按其余条件验收",
+    "operation": "update",
+    "scenario": "Hot Key inference after a committed 100 to 90 organization budget adjustment, within the default auth cache window",
+    "comparison_verdict_retained": "different",
+    "evidence": "direct_verdicts.timed_organization_adjustment"
+  },
+  "final_restoration": {
+    "observed_at": "2026-11-28T21:40:26+08:00",
+    "image_id": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07",
+    "source_input_sha256_rechecked": "dc6393458347a20fd0413726d8ac9b98c64f3d61cdf3433e6f6ac3b102710f4c",
+    "launcher_smoke_passed": true,
+    "healthy_product_services": 7,
+    "edition": {
+      "type": "community",
+      "valid": false
+    },
+    "license_environment_present": false,
+    "native_readiness": 200,
+    "java_and_management_web_responded": true
+  },
+  "goal_gates": {
+    "image_and_runtime_without_official_enterprise": true,
+    "all_five_operations_consistent": false,
+    "five_operations_accepted_with_approved_exception": true,
+    "same_image_java_desktop_budgets_and_reporting": true,
+    "management_review_matched_native_writes": true,
+    "key_tags_limited_to_planned_endpoints": true,
+    "organization_model_authority_matches_licensed": true
+  },
+  "pre_review_acceptance": {
+    "observed_at": "2026-11-28T16:22:28+08:00",
+    "image_id": "sha256:021192646c3b3ea35b69709c8702ad0591ec00234127392031458d935920dbdc",
+    "source_input_sha256": "b4242734e01542f6c50a959b7ca330c79a98060210fcf32fe06045dd85e83b9a",
+    "status": "superseded_by_management_review",
+    "ordinary_five_operations": {
+      "create": "consistent",
+      "read": "consistent",
+      "update": "consistent",
+      "generate": "consistent",
+      "rebind": "consistent"
+    },
+    "timed_budget": {
+      "edition": {
+        "type": "community",
+        "valid": false
+      },
+      "patch_http": 200,
+      "first_admitted_http": 200,
+      "first_charge_amount": 8.08e-06,
+      "first_held_when_second_returned": true,
+      "balance_period_reset_and_linked_budget_preserved_at_commit": true,
+      "target_limit": 90,
+      "seconds_from_first_auth_to_hot": 1.592,
+      "immediate_status": 422,
+      "immediate_sends": 0,
+      "immediate_paid_rows": 0,
+      "after_cache_status": 422,
+      "after_cache_sends": 0,
+      "after_cache_paid_rows": 0
+    },
+    "review_observations": {
+      "native_audit_rows": 0,
+      "native_key_rows": 15,
+      "native_organization_rows": 9,
+      "key_normalization_registered_on_shared_generator": true,
+      "organization_models_checked_using_key": true
+    }
+  },
+  "management_review": {
+    "candidate_image": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07",
+    "official_image": "ghcr.io/berriai/litellm@sha256:192404922cf3ede22cfef2692a0f0e9915413c2d72e623b5d3cf0eabb0bc5eb9",
+    "observed_official": "2026-11-28T21:12:48+08:00",
+    "observed_candidate": "2026-11-28T21:18:10+08:00",
+    "replay": "deployments/daswork/tests/verify_native_management.py",
+    "probe_sha256": "daefeaeb96c4418b01a465ab330be9ff56e30575b1200834ecd479ee1ab42155",
+    "scoped_admin_fixture": "Restricted administrative virtual key and its stored user have different model lists; both editions receive the same explicit organization on team keys.",
+    "organization_models": {
+      "user_model": {
+        "http": 200,
+        "row_count": 1,
+        "models_match": true
+      },
+      "key_model": {
+        "http": 403,
+        "row_count": 0,
+        "models_match": false
+      },
+      "all_models": {
+        "http": 400,
+        "row_count": 0,
+        "models_match": false
+      }
+    },
+    "untagged_service_account_http_both": 200,
+    "tagged_service_account": {
+      "official": {
+        "http": 200,
+        "created_rows": 1
+      },
+      "candidate": {
+        "http": 403,
+        "created_rows": 0
+      },
+      "expected": "community scope"
+    },
+    "single_key_rebind_preserved_metadata": true,
+    "native_audit": {
+      "compared_objects": "Two model deployments, one user, one team, and four keys including a two-key delete. Budget and accepted/rejected organization identifiers were also queried.",
+      "matching_event_count": 16,
+      "groups": {
+        "LiteLLM_UserTable": {
+          "created": 1,
+          "updated": 1
+        },
+        "LiteLLM_VerificationToken": {
+          "created": 4,
+          "deleted": 2,
+          "updated": 1
+        },
+        "LiteLLM_ProxyModelTable": {
+          "created": 2,
+          "deleted": 2,
+          "updated": 1
+        },
+        "LiteLLM_TeamTable": {
+          "created": 1,
+          "updated": 1
+        }
+      },
+      "organization_and_budget_rows": 0,
+      "batch_deleted_keys": 2,
+      "sensitive_values_absent_including_actor_key_and_snapshots": true,
+      "compared_fields": "Table, action, fixture object identity, authenticated actor and key identity, presence and field names of before/after snapshots, top-level and metadata tags.",
+      "licensed_event_sha256": "6af2afe4b7452c40284ac01d16e4474d199f9fb546a0555b698931d88d844386",
+      "candidate_event_sha256": "6af2afe4b7452c40284ac01d16e4474d199f9fb546a0555b698931d88d844386",
+      "matching_event_projections": [
+        {
+          "object": "admin",
+          "table": "LiteLLM_UserTable",
+          "action": "created",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": null,
+          "after": {
+            "fields": [
+              "allowed_cache_controls",
+              "created_at",
+              "metadata",
+              "model_max_budget",
+              "model_spend",
+              "models",
+              "policies",
+              "spend",
+              "teams",
+              "updated_at",
+              "user_id",
+              "user_role"
+            ],
+            "tags": null,
+            "metadata_tags": null
+          }
+        },
+        {
+          "object": "admin",
+          "table": "LiteLLM_UserTable",
+          "action": "updated",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": {
+            "fields": [
+              "allowed_cache_controls",
+              "created_at",
+              "metadata",
+              "model_max_budget",
+              "model_spend",
+              "models",
+              "policies",
+              "spend",
+              "teams",
+              "updated_at",
+              "user_id",
+              "user_role"
+            ],
+            "tags": null,
+            "metadata_tags": null
+          },
+          "after": {
+            "fields": [
+              "allowed_cache_controls",
+              "created_at",
+              "metadata",
+              "model_max_budget",
+              "model_spend",
+              "models",
+              "policies",
+              "spend",
+              "teams",
+              "updated_at",
+              "user_alias",
+              "user_id",
+              "user_role"
+            ],
+            "tags": null,
+            "metadata_tags": null
+          }
+        },
+        {
+          "object": "employee-key",
+          "table": "LiteLLM_VerificationToken",
+          "action": "created",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": null,
+          "after": {
+            "fields": [
+              "access_group_ids",
+              "aliases",
+              "allowed_cache_controls",
+              "allowed_routes",
+              "budget_fallbacks",
+              "config",
+              "created_at",
+              "created_by",
+              "key",
+              "key_alias",
+              "key_name",
+              "key_type",
+              "metadata",
+              "model_max_budget",
+              "models",
+              "organization_id",
+              "permissions",
+              "router_settings",
+              "spend",
+              "team_id",
+              "token",
+              "token_id",
+              "updated_at",
+              "updated_by"
+            ],
+            "tags": null,
+            "metadata_tags": [
+              "old"
+            ]
+          }
+        },
+        {
+          "object": "employee-key",
+          "table": "LiteLLM_VerificationToken",
+          "action": "deleted",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": {
+            "fields": [
+              "access_group_ids",
+              "aliases",
+              "allowed_cache_controls",
+              "allowed_routes",
+              "auto_rotate",
+              "budget_fallbacks",
+              "config",
+              "created_at",
+              "created_by",
+              "key_alias",
+              "key_name",
+              "key_type",
+              "metadata",
+              "model_max_budget",
+              "model_spend",
+              "models",
+              "permissions",
+              "rotation_count",
+              "router_settings",
+              "settings_updated_at",
+              "soft_budget_cooldown",
+              "spend",
+              "team_id",
+              "token",
+              "total_spend",
+              "updated_at",
+              "updated_by"
+            ],
+            "tags": null,
+            "metadata_tags": [
+              "new"
+            ]
+          },
+          "after": {
+            "fields": [],
+            "tags": null,
+            "metadata_tags": null
+          }
+        },
+        {
+          "object": "employee-key",
+          "table": "LiteLLM_VerificationToken",
+          "action": "updated",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": {
+            "fields": [
+              "access_group_ids",
+              "aliases",
+              "allowed_cache_controls",
+              "allowed_routes",
+              "auto_rotate",
+              "budget_fallbacks",
+              "config",
+              "created_at",
+              "created_by",
+              "key_alias",
+              "key_name",
+              "key_type",
+              "metadata",
+              "model_max_budget",
+              "model_spend",
+              "models",
+              "organization_id",
+              "permissions",
+              "policies",
+              "rotation_count",
+              "router_settings",
+              "soft_budget_cooldown",
+              "spend",
+              "team_id",
+              "token",
+              "total_spend",
+              "updated_at",
+              "updated_by"
+            ],
+            "tags": null,
+            "metadata_tags": [
+              "old"
+            ]
+          },
+          "after": {
+            "fields": [
+              "aliases",
+              "allowed_cache_controls",
+              "allowed_routes",
+              "config",
+              "key",
+              "metadata",
+              "model_max_budget",
+              "models",
+              "permissions",
+              "tags"
+            ],
+            "tags": [
+              "new"
+            ],
+            "metadata_tags": [
+              "new"
+            ]
+          }
+        },
+        {
+          "object": "key-model",
+          "table": "LiteLLM_ProxyModelTable",
+          "action": "created",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": null,
+          "after": {
+            "fields": [
+              "blocked",
+              "created_at",
+              "created_by",
+              "litellm_params",
+              "model_id",
+              "model_info",
+              "model_name",
+              "updated_at",
+              "updated_by"
+            ],
+            "tags": null,
+            "metadata_tags": null
+          }
+        },
+        {
+          "object": "key-model",
+          "table": "LiteLLM_ProxyModelTable",
+          "action": "deleted",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": {
+            "fields": [
+              "blocked",
+              "created_at",
+              "created_by",
+              "litellm_params",
+              "model_id",
+              "model_info",
+              "model_name",
+              "updated_at",
+              "updated_by"
+            ],
+            "tags": null,
+            "metadata_tags": null
+          },
+          "after": null
+        },
+        {
+          "object": "plain-service-key",
+          "table": "LiteLLM_VerificationToken",
+          "action": "created",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": null,
+          "after": {
+            "fields": [
+              "access_group_ids",
+              "aliases",
+              "allowed_cache_controls",
+              "allowed_routes",
+              "budget_fallbacks",
+              "config",
+              "created_at",
+              "created_by",
+              "key",
+              "key_alias",
+              "key_name",
+              "key_type",
+              "metadata",
+              "model_max_budget",
+              "models",
+              "organization_id",
+              "permissions",
+              "router_settings",
+              "spend",
+              "team_id",
+              "token",
+              "token_id",
+              "updated_at",
+              "updated_by"
+            ],
+            "tags": null,
+            "metadata_tags": null
+          }
+        },
+        {
+          "object": "scoped-key",
+          "table": "LiteLLM_VerificationToken",
+          "action": "created",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": null,
+          "after": {
+            "fields": [
+              "access_group_ids",
+              "aliases",
+              "allowed_cache_controls",
+              "allowed_routes",
+              "budget_fallbacks",
+              "config",
+              "created_at",
+              "created_by",
+              "key",
+              "key_alias",
+              "key_name",
+              "key_type",
+              "metadata",
+              "model_max_budget",
+              "models",
+              "permissions",
+              "router_settings",
+              "spend",
+              "token",
+              "token_id",
+              "updated_at",
+              "updated_by",
+              "user_id"
+            ],
+            "tags": null,
+            "metadata_tags": null
+          }
+        },
+        {
+          "object": "second-key",
+          "table": "LiteLLM_VerificationToken",
+          "action": "created",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": null,
+          "after": {
+            "fields": [
+              "access_group_ids",
+              "aliases",
+              "allowed_cache_controls",
+              "allowed_routes",
+              "budget_fallbacks",
+              "config",
+              "created_at",
+              "created_by",
+              "key",
+              "key_alias",
+              "key_name",
+              "key_type",
+              "metadata",
+              "model_max_budget",
+              "models",
+              "organization_id",
+              "permissions",
+              "router_settings",
+              "spend",
+              "team_id",
+              "token",
+              "token_id",
+              "updated_at",
+              "updated_by"
+            ],
+            "tags": null,
+            "metadata_tags": [
+              "old"
+            ]
+          }
+        },
+        {
+          "object": "second-key",
+          "table": "LiteLLM_VerificationToken",
+          "action": "deleted",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": {
+            "fields": [
+              "access_group_ids",
+              "aliases",
+              "allowed_cache_controls",
+              "allowed_routes",
+              "auto_rotate",
+              "budget_fallbacks",
+              "config",
+              "created_at",
+              "created_by",
+              "key_alias",
+              "key_name",
+              "key_type",
+              "metadata",
+              "model_max_budget",
+              "model_spend",
+              "models",
+              "permissions",
+              "rotation_count",
+              "router_settings",
+              "soft_budget_cooldown",
+              "spend",
+              "team_id",
+              "token",
+              "total_spend",
+              "updated_at",
+              "updated_by"
+            ],
+            "tags": null,
+            "metadata_tags": [
+              "old"
+            ]
+          },
+          "after": {
+            "fields": [],
+            "tags": null,
+            "metadata_tags": null
+          }
+        },
+        {
+          "object": "team",
+          "table": "LiteLLM_TeamTable",
+          "action": "created",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": null,
+          "after": {
+            "fields": [
+              "admins",
+              "allow_team_guardrail_config",
+              "blocked",
+              "members",
+              "members_with_roles",
+              "model_spend",
+              "models",
+              "organization_id",
+              "team_alias",
+              "team_id"
+            ],
+            "tags": null,
+            "metadata_tags": null
+          }
+        },
+        {
+          "object": "team",
+          "table": "LiteLLM_TeamTable",
+          "action": "updated",
+          "actor": "scoped_admin",
+          "actor_key": "scoped_key_fingerprint",
+          "before": {
+            "fields": [
+              "access_group_ids",
+              "admins",
+              "allow_team_guardrail_config",
+              "blocked",
+              "created_at",
+              "default_team_member_models",
+              "members",
+              "members_with_roles",
+              "metadata",
+              "model_max_budget",
+              "model_spend",
+              "models",
+              "organization_id",
+              "policies",
+              "router_settings",
+              "spend",
+              "team_alias",
+              "team_id",
+              "team_member_permissions",
+              "updated_at"
+            ],
+            "tags": null,
+            "metadata_tags": null
+          },
+          "after": {
+            "fields": [
+              "team_alias",
+              "team_id"
+            ],
+            "tags": null,
+            "metadata_tags": null
+          }
+        },
+        {
+          "object": "user-model",
+          "table": "LiteLLM_ProxyModelTable",
+          "action": "created",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": null,
+          "after": {
+            "fields": [
+              "blocked",
+              "created_at",
+              "created_by",
+              "litellm_params",
+              "model_id",
+              "model_info",
+              "model_name",
+              "updated_at",
+              "updated_by"
+            ],
+            "tags": null,
+            "metadata_tags": null
+          }
+        },
+        {
+          "object": "user-model",
+          "table": "LiteLLM_ProxyModelTable",
+          "action": "deleted",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": {
+            "fields": [
+              "blocked",
+              "created_at",
+              "created_by",
+              "litellm_params",
+              "model_id",
+              "model_info",
+              "model_name",
+              "updated_at",
+              "updated_by"
+            ],
+            "tags": null,
+            "metadata_tags": null
+          },
+          "after": null
+        },
+        {
+          "object": "user-model",
+          "table": "LiteLLM_ProxyModelTable",
+          "action": "updated",
+          "actor": "default_user_id",
+          "actor_key": "master_alias",
+          "before": {
+            "fields": [
+              "blocked",
+              "created_at",
+              "created_by",
+              "litellm_params",
+              "model_id",
+              "model_info",
+              "model_name",
+              "updated_at",
+              "updated_by"
+            ],
+            "tags": null,
+            "metadata_tags": null
+          },
+          "after": {
+            "fields": [
+              "blocked",
+              "created_at",
+              "created_by",
+              "litellm_params",
+              "model_id",
+              "model_info",
+              "model_name",
+              "updated_at",
+              "updated_by"
+            ],
+            "tags": null,
+            "metadata_tags": null
+          }
+        }
+      ]
+    },
+    "audit_configuration_tests": {
+      "same_image": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07",
+      "passed": 2,
+      "environment_false_stops_single_and_batch": true,
+      "config_true_overrides_environment_false": true,
+      "external_dispatch_calls": 0,
+      "native_without_extension_precedence_cases_passed": 6
+    },
+    "ruff_against_original_input": {
+      "new_findings": 0,
+      "existing_findings": {
+        "litellm/daswork_enterprise/daswork_enterprise/proxy/management_endpoints/key_management_endpoints.py": [
+          [
+            "I001",
+            "Import block is un-sorted or un-formatted"
+          ]
+        ],
+        "litellm/daswork_enterprise/daswork_enterprise/proxy/management_endpoints/organization_endpoints.py": [
+          [
+            "I001",
+            "Import block is un-sorted or un-formatted"
+          ]
+        ],
+        "litellm/tests/unit/proxy/management_helpers/test_audit_log_callbacks.py": [
+          [
+            "F401",
+            "`litellm.integrations.s3_v2.S3Logger` imported but unused"
+          ]
+        ]
+      }
+    }
+  }
+}

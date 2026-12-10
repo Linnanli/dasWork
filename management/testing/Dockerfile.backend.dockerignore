@@ -1,0 +1,5 @@
+**
+!backend/
+!backend/ruoyi-admin/
+!backend/ruoyi-admin/target/
+!backend/ruoyi-admin/target/ruoyi-admin.jar

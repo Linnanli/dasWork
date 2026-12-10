@@ -1,10 +1,20 @@
 .code-review-graph
 .vscode
+.DS_Store
 /node_modules/
+/.pnpm-store/
 /reference-projects/
+/test-results/
+/playwright-report/
+/blob-report/
+
+# Regenerated test-runner results stay local; test fixtures remain tracked.
+/management/testing/results/
 
 # Local OMX runtime state and one-off capture output.
 /.omx/artifacts/
 /.omx/context/
 /.omx/state/
+/.omx/ultragoal/
 /.omx/tmux-hook.json
+/deployments/ai-gateway-validation/

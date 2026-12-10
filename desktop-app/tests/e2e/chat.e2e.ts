@@ -31,7 +31,7 @@ const onePixelPng = Buffer.from(
   'base64'
 )
 
-test('sends a real desktop chat turn through the admin backend model provider', async ({
+test('sends a real desktop chat turn through the locally configured model provider', async ({
   browserName
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
@@ -57,12 +57,12 @@ test('sends a real desktop chat turn through the admin backend model provider', 
     expect(providerRequest).toBeDefined()
     if (!providerRequest) throw new Error('Expected provider responses request')
 
-    expect(providerRequest.headers.authorization).toBe('Bearer sk-e2e-test-key')
+    expect(providerRequest.headers.authorization).toMatch(/^Bearer sk-fixture-[a-f0-9-]+$/)
     const providerBody = JSON.parse(providerRequest.body) as {
       model?: string
       input?: unknown
     }
-    expect(providerBody.model).toBe('qwen3.7-plus')
+    expect(providerBody.model).toBe('dw-model-1')
     expect(JSON.stringify(providerBody.input)).toContain('你好')
     expect(
       backend.requests.some((request) => request.url === '/compatible-mode/v1/chat/completions')
@@ -245,7 +245,8 @@ test('discovers, overrides, and inserts custom agent roles from local TOML files
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
   const backend = await startMockBackend({ responses: [] })
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-agent-project-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-agent-project-'))
+  const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-agent-account-'))
   const logs: string[] = []
   let app: ElectronApplication | undefined
 
@@ -260,28 +261,27 @@ test('discovers, overrides, and inserts custom agent roles from local TOML files
       ].join('\n')
     )
 
-    app = await launchApp(backend, logs, {
-      configureCodexHome: async (codexHomeDir) => {
-        await mkdir(join(codexHomeDir, 'agents'), { recursive: true })
-        await writeFile(
-          join(codexHomeDir, 'agents', 'reviewer.toml'),
-          [
-            'name = "reviewer"',
-            'description = "Global review role"',
-            'developer_instructions = "Review globally."'
-          ].join('\n')
-        )
-        await writeFile(
-          join(codexHomeDir, 'agents', 'tester.toml'),
-          [
-            'name = "tester"',
-            'description = "Valid beside a broken file"',
-            'developer_instructions = "Test changes."'
-          ].join('\n')
-        )
-        await writeFile(join(codexHomeDir, 'agents', 'broken.toml'), 'name = "broken')
-      }
-    })
+    const { workbenchCodexHome } = await backend.openSession(userDataDir)
+    const agents = join(workbenchCodexHome, 'agents')
+    await mkdir(agents, { recursive: true })
+    await writeFile(
+      join(agents, 'reviewer.toml'),
+      [
+        'name = "reviewer"',
+        'description = "Global review role"',
+        'developer_instructions = "Review globally."'
+      ].join('\n')
+    )
+    await writeFile(
+      join(agents, 'tester.toml'),
+      [
+        'name = "tester"',
+        'description = "Valid beside a broken file"',
+        'developer_instructions = "Test changes."'
+      ].join('\n')
+    )
+    await writeFile(join(agents, 'broken.toml'), 'name = "broken')
+    app = await launchApp(backend, logs, { userDataDir })
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
 
@@ -309,6 +309,7 @@ test('discovers, overrides, and inserts custom agent roles from local TOML files
     await closeApp(app)
     await backend.close()
     await rm(projectRoot, { recursive: true, force: true })
+    await rm(userDataDir, { recursive: true, force: true })
   }
 })
 
@@ -326,7 +327,7 @@ test('preserves a workspace reference, local file, folder and image after conver
     capabilities: ['text', 'image'],
     responses: [assistantMessageResponse('resp-context-photo', 'msg-context-photo', responseText)]
   })
-  const localContextDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-local-context-'))
+  const localContextDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-local-context-'))
   const attachmentPath = join(localContextDir, 'e2e-notes.txt')
   const folderPath = join(localContextDir, 'e2e-reference-folder')
   const imagePath = join(localContextDir, 'e2e-context.png')
@@ -377,7 +378,9 @@ test('preserves a workspace reference, local file, folder and image after conver
       await page.getByRole('option', { name: 'Files and folders', exact: true }).click()
     }
     await expect(page.getByRole('button', { name: 'File attachment', exact: true })).toHaveCount(2)
-    await expect(page.getByRole('button', { name: 'Image attachment', exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: '预览e2e-context.png', exact: true })
+    ).toBeVisible()
 
     const sendButton = page.getByRole('button', { name: '发送消息', exact: true })
     await expect(sendButton).toBeEnabled()
@@ -481,7 +484,7 @@ async function expectAttachmentNames(
   const imagePreviewSource = await imagePreview.getAttribute('src')
   expect(imagePreviewSource).toMatch(/^app:\/\/fs\//u)
   expect(imagePreviewSource?.endsWith(`/${names.image}`)).toBe(true)
-  await expect(imagePreview).toHaveAttribute('alt', 'Attachment preview')
+  await expect(imagePreview).toHaveAttribute('alt', names.image)
 }
 
 async function expectAttachmentTooltip(
@@ -720,7 +723,7 @@ test('stops only the active conversation while a background conversation continu
   }
 })
 
-test('shows upstream quota errors returned by the admin backend model provider', async ({
+test('shows upstream quota errors returned by the local model provider', async ({
   browserName
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')

@@ -1,0 +1,698 @@
+{
+  "date": "2026-11-26",
+  "timezone": "Asia/Shanghai",
+  "scope": "真实 Electron 单员工会话，单 worker 授权 LiteLLM，独立 HTTPS 测试供应商。另以同一请求在候选及未修改的官方镜像做 HTTP SSE 对照。",
+  "verdict": {
+    "desktop_login_select_model_stream": "PASS",
+    "desktop_interrupt_before_and_after_text": "PASS",
+    "no_new_upstream_send_after_interrupt": "PASS",
+    "immediate_stop_of_existing_upstream_stream": "NOT_OBSERVED",
+    "cancellation_spend_matches_reported_provider_usage": "FAIL",
+    "paired_native_billing_parity": "PASS",
+    "logout_and_reuse_rejection": "PASS"
+  },
+  "runtime": {
+    "repository_commit": "8b304fa460678c4fb37c48a66080a3fbc23c939a",
+    "candidate_tag": "daswork/litellm-licensed:w5-brl9ftcc",
+    "running_images": {
+      "litellm": "sha256:ce098aed96a1c3d61850e818aa666f078ab95cde0e1024c5b565afdc7f4c01e1",
+      "backend": "sha256:1d9e0e3bdbc90397861e148e1e4a56590245a87d6e6f329ca31bb2be288f68ea",
+      "frontend": "sha256:62c13309eaa53436ce51a4c02e4f8ba265b522fafb9abd671120aaa71fae3604"
+    },
+    "licensed_runtime": {
+      "has_license": true,
+      "license_type": "enterprise",
+      "core": "1.109.1",
+      "enterprise": "0.1.82"
+    },
+    "electron": {
+      "appServer": "codex-cli 0.158.0-alpha.2.1",
+      "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+      "electron": "39.8.10"
+    },
+    "desktop_build": "仓库已有 Electron 开发构建，独立用户目录和工作区，使用仓库固定的真实 app-server。",
+    "java_jar_sha256": "5bb4fdf1521a87e927dfddc5336953f373d0538f102abac9abd3a727cf7448db",
+    "schema_migrations": 225,
+    "routing": "Electron → Main → Codex app server → HTTPS Nginx /v1/responses → LiteLLM → HTTPS /v1/chat/completions。只有 Nginx 的管理和推理入口绑定到宿主回环。",
+    "coordination": "PostgreSQL 17、Redis 7.4 DB 2、空业务库中经 Java 管理 API 初始化企业、两层部门和员工，模型通过配置、健康检查、启用和授权。"
+  },
+  "fixture": {
+    "supplier": "每个请求写入到达、角色帧、首段文本、尾段和最终 usage 的时刻。用暂停和放行信号控制首段文本，暂停中持续发送 SSE 心跳。usage 固定为输入 4、输出 2。",
+    "price_cny_per_token": {
+      "input": "0.00000101",
+      "output": "0.00000202"
+    },
+    "observations": "每个桌面阶段单独核对 Java 准入次数与供应商请求计数。通过 app-server 原有协议诊断，按同一 turn 核对中断及终态。记录尾段是否显示、上游是否观察到断开，以及消费行、Key、企业、部门祖先、Redis 的金额。",
+    "scope_of_upstream_observation": "供应商事件表示测试 HTTPS 服务端已写入，未独立测量商业供应商算力、账单或每个字节的远端确认。",
+    "fixture_preparation": "本机现有 JAR 使用旧部门端点 /daswork/department-tag。正式取样使用当前源码离线构建的 JAR 和全新隔离库，部门通过原生 /tag/new 初始化。一次测试启动器缺少 app-server 子命令，校正后使用新的 Electron 用户目录、会话和 Key，从登录开始重跑。准备期间的数据未纳入桌面三笔消费。"
+  },
+  "desktop": {
+    "login_http": 200,
+    "key_state": "READY",
+    "model_selected_in_ui": true,
+    "app_server_protocol": {
+      "outbound initialize": 10,
+      "outbound turn/start": 3,
+      "inbound turn/started inProgress": 3,
+      "inbound item/agentMessage/delta": 3,
+      "inbound turn/completed completed": 1,
+      "outbound turn/interrupt": 2,
+      "inbound turn/completed interrupted": 2
+    },
+    "scenarios": {
+      "normal": {
+        "textVisibleAtGate": true,
+        "upstreamTextAtGate": true,
+        "nativeTextDeltasAtGate": 1,
+        "nativeTerminal": [
+          "completed"
+        ],
+        "nativeInterrupts": 0,
+        "upstreamRequests": 1,
+        "javaAdmissionDelta": {
+          "POST /enterprise/internal/ai/session-admission 200": 1
+        },
+        "upstreamEvents": [
+          {
+            "event": "arrived",
+            "stream": true,
+            "path": "/v1/chat/completions",
+            "stream_options_usage": true,
+            "msFromStart": 8575
+          },
+          {
+            "event": "role",
+            "msFromStart": 8578
+          },
+          {
+            "event": "text",
+            "msFromStart": 8580
+          },
+          {
+            "event": "held-after",
+            "msFromStart": 8581
+          },
+          {
+            "event": "tail",
+            "msFromStart": 9797
+          },
+          {
+            "event": "usage",
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "total_tokens": 6,
+            "msFromStart": 9799
+          }
+        ],
+        "redisAtGate": [
+          {
+            "scope": "tag",
+            "cny": "0.03588934000000001"
+          },
+          {
+            "scope": "tag",
+            "cny": "0.03588934000000001"
+          },
+          {
+            "scope": "org",
+            "cny": "0.03588934000000001"
+          },
+          {
+            "scope": "user",
+            "cny": null
+          }
+        ],
+        "redisAfter": [
+          {
+            "scope": "tag",
+            "cny": "0.00000808000000001"
+          },
+          {
+            "scope": "tag",
+            "cny": "0.00000808000000001"
+          },
+          {
+            "scope": "org",
+            "cny": "0.00000808000000001"
+          },
+          {
+            "scope": "user",
+            "cny": "0.00000808"
+          }
+        ],
+        "postgres_final": {
+          "status": "success",
+          "input": 4,
+          "output": 2,
+          "total": 6,
+          "cny": "0.000008080000"
+        }
+      },
+      "before": {
+        "textVisibleAtGate": false,
+        "upstreamTextAtGate": false,
+        "nativeTextDeltasAtGate": 0,
+        "nativeTerminal": [
+          "interrupted"
+        ],
+        "nativeInterrupts": 1,
+        "upstreamRequests": 1,
+        "javaAdmissionDelta": {
+          "POST /enterprise/internal/ai/session-admission 200": 1
+        },
+        "upstreamEvents": [
+          {
+            "event": "arrived",
+            "stream": true,
+            "path": "/v1/chat/completions",
+            "stream_options_usage": true,
+            "msFromStart": 5136
+          },
+          {
+            "event": "role",
+            "msFromStart": 5138
+          },
+          {
+            "event": "held-before",
+            "msFromStart": 5139
+          },
+          {
+            "event": "text",
+            "msFromStart": 13623
+          },
+          {
+            "event": "tail",
+            "msFromStart": 13625
+          },
+          {
+            "event": "usage",
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "total_tokens": 6,
+            "msFromStart": 13627
+          }
+        ],
+        "redisAtGate": [
+          {
+            "scope": "tag",
+            "cny": "0.03604185000000001"
+          },
+          {
+            "scope": "tag",
+            "cny": "0.03604185000000001"
+          },
+          {
+            "scope": "org",
+            "cny": "0.03604185000000001"
+          },
+          {
+            "scope": "user",
+            "cny": "0.00000808"
+          }
+        ],
+        "redisAfter": [
+          {
+            "scope": "tag",
+            "cny": "0.00608323000000001"
+          },
+          {
+            "scope": "tag",
+            "cny": "0.00608323000000001"
+          },
+          {
+            "scope": "org",
+            "cny": "0.00608323000000001"
+          },
+          {
+            "scope": "user",
+            "cny": "0.00608323"
+          }
+        ],
+        "uiConvergedMs": 911,
+        "heldObservationMs": 7482,
+        "upstreamDisconnectedWhileHeld": false,
+        "additionalSendsAfterStop": 0,
+        "lateTailVisible": false,
+        "stop_click_ms_from_start": 5978,
+        "postgres_final": {
+          "status": "success",
+          "input": 6015,
+          "output": 0,
+          "total": 6015,
+          "cny": "0.006075150000"
+        }
+      },
+      "after": {
+        "textVisibleAtGate": true,
+        "upstreamTextAtGate": true,
+        "nativeTextDeltasAtGate": 1,
+        "nativeTerminal": [
+          "interrupted"
+        ],
+        "nativeInterrupts": 1,
+        "upstreamRequests": 1,
+        "javaAdmissionDelta": {
+          "POST /enterprise/internal/ai/session-admission 200": 1
+        },
+        "upstreamEvents": [
+          {
+            "event": "arrived",
+            "stream": true,
+            "path": "/v1/chat/completions",
+            "stream_options_usage": true,
+            "msFromStart": 5132
+          },
+          {
+            "event": "role",
+            "msFromStart": 5132
+          },
+          {
+            "event": "text",
+            "msFromStart": 5135
+          },
+          {
+            "event": "held-after",
+            "msFromStart": 5136
+          },
+          {
+            "event": "tail",
+            "msFromStart": 13819
+          },
+          {
+            "event": "usage",
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "total_tokens": 6,
+            "msFromStart": 13821
+          }
+        ],
+        "redisAtGate": [
+          {
+            "scope": "tag",
+            "cny": "0.04230284000000001"
+          },
+          {
+            "scope": "tag",
+            "cny": "0.04230284000000001"
+          },
+          {
+            "scope": "org",
+            "cny": "0.04230284000000001"
+          },
+          {
+            "scope": "user",
+            "cny": "0.00608323"
+          }
+        ],
+        "redisAfter": [
+          {
+            "scope": "tag",
+            "cny": "0.01222807000000001"
+          },
+          {
+            "scope": "tag",
+            "cny": "0.01222807000000001"
+          },
+          {
+            "scope": "org",
+            "cny": "0.01222807000000001"
+          },
+          {
+            "scope": "user",
+            "cny": "0.01222807"
+          }
+        ],
+        "uiConvergedMs": 874,
+        "heldObservationMs": 7456,
+        "upstreamDisconnectedWhileHeld": false,
+        "additionalSendsAfterStop": 0,
+        "lateTailVisible": false,
+        "stop_click_ms_from_start": 6291,
+        "postgres_final": {
+          "status": "success",
+          "input": 6080,
+          "output": 2,
+          "total": 6082,
+          "cny": "0.006144840000"
+        }
+      }
+    }
+  },
+  "accounting": {
+    "balances_before_desktop": {
+      "key": "0.000000000000",
+      "organization": "0.000000000000",
+      "departmentTags": [
+        "0.000000000000",
+        "0.000000000000"
+      ]
+    },
+    "balances_before_logout": {
+      "key": "0.012228070000",
+      "organization": "0.012228070000",
+      "departmentTags": [
+        "0.012228070000",
+        "0.012228070000"
+      ]
+    },
+    "redis_before_logout": [
+      {
+        "scope": "tag",
+        "cny": "0.01222807000000001"
+      },
+      {
+        "scope": "tag",
+        "cny": "0.01222807000000001"
+      },
+      {
+        "scope": "org",
+        "cny": "0.01222807000000001"
+      },
+      {
+        "scope": "user",
+        "cny": "0.01222807"
+      }
+    ],
+    "after_graceful_single_writer_stop": {
+      "employee_rows": [
+        {
+          "status": "success",
+          "input": 4,
+          "output": 2,
+          "total": 6,
+          "cny": "0.000008080000"
+        },
+        {
+          "status": "success",
+          "input": 6015,
+          "output": 0,
+          "total": 6015,
+          "cny": "0.006075150000"
+        },
+        {
+          "status": "success",
+          "input": 6080,
+          "output": 2,
+          "total": 6082,
+          "cny": "0.006144840000"
+        },
+        {
+          "status": "failure",
+          "input": 0,
+          "output": 0,
+          "total": 0,
+          "cny": "0.000000000000"
+        },
+        {
+          "status": "failure",
+          "input": 0,
+          "output": 0,
+          "total": 0,
+          "cny": "0.000000000000"
+        }
+      ],
+      "organization_and_departments": {
+        "organization": "0.012228070000",
+        "departmentTags": [
+          "0.012228070000",
+          "0.012228070000"
+        ]
+      },
+      "employee_key_count": 0
+    },
+    "provider_total_tokens": 18,
+    "supplier_usage_priced_at_fixture_rates_cny": "0.00002424",
+    "native_cost_cny": "0.012228070000",
+    "cost_difference_cny": "0.012203830000",
+    "meaning": "桌面中断时测试供应商尚未发送最终 usage。网关对两笔中断都写入 success，按当时的部分流计量。预算同原生消费行收敛，金额与测试供应商随后报告的用量存在差异。"
+  },
+  "logout": {
+    "loginFormVisible": true,
+    "originalNativeRows": 0,
+    "retiredKeyChecks": [
+      {
+        "path": "/responses",
+        "http": 401,
+        "error": "token_not_found_in_db"
+      },
+      {
+        "path": "/v1/responses",
+        "http": 401,
+        "error": "token_not_found_in_db"
+      }
+    ],
+    "upstreamDelta": 0,
+    "javaChecksDelta": 0
+  },
+  "paired_native_control": {
+    "method": "重新签发同一把对照员工 Key 后停止源网关，将同一个原生 PostgreSQL 库复制为两个测试库。两侧使用各自的空 Redis、相同的价格与代理配置、同一 Java 会话、相同的 UTF-8 请求字节和上游暂停点。HTTPS 客户端对 /v1/responses 顺序执行正常读完、角色帧后首段文本前断开、收到首个文本 delta 后断开。两项断开均继续暂停上游 6.5 秒再放行。各自优雅停止网关后按对照员工 Key 回读 PostgreSQL。",
+    "official_reference": "ghcr.io/berriai/litellm@sha256:192404922cf3ede22cfef2692a0f0e9915413c2d72e623b5d3cf0eabb0bc5eb9",
+    "scenario_order": [
+      "normal",
+      "before",
+      "after"
+    ],
+    "body_sha256": "b063af0f0a1a0730078f11354d356d9ad5f9089736732402b32dee8ef90ca856",
+    "body_length": 115,
+    "variants": {
+      "candidate": {
+        "cases": {
+          "normal": {
+            "httpIfRead": 200,
+            "firstTextEvents": 2,
+            "completed": true,
+            "cancelled": false,
+            "disconnectedWhileHeld": false,
+            "providerEvents": [
+              "arrived",
+              "role",
+              "text",
+              "held-after",
+              "tail",
+              "usage"
+            ],
+            "providerRequests": 1,
+            "reportedUsage": [
+              {
+                "prompt_tokens": 4,
+                "completion_tokens": 2,
+                "total_tokens": 6
+              }
+            ],
+            "javaDelta": 1
+          },
+          "before": {
+            "httpIfRead": null,
+            "firstTextEvents": 0,
+            "completed": false,
+            "cancelled": true,
+            "disconnectedWhileHeld": false,
+            "providerEvents": [
+              "arrived",
+              "role",
+              "held-before",
+              "text",
+              "tail",
+              "usage"
+            ],
+            "providerRequests": 1,
+            "reportedUsage": [
+              {
+                "prompt_tokens": 4,
+                "completion_tokens": 2,
+                "total_tokens": 6
+              }
+            ],
+            "javaDelta": 1
+          },
+          "after": {
+            "httpIfRead": 200,
+            "firstTextEvents": 1,
+            "completed": false,
+            "cancelled": true,
+            "disconnectedWhileHeld": false,
+            "providerEvents": [
+              "arrived",
+              "role",
+              "text",
+              "held-after",
+              "tail",
+              "usage"
+            ],
+            "providerRequests": 1,
+            "reportedUsage": [
+              {
+                "prompt_tokens": 4,
+                "completion_tokens": 2,
+                "total_tokens": 6
+              }
+            ],
+            "javaDelta": 1
+          }
+        },
+        "initialEmployeeSpendRows": 0,
+        "image_id": "sha256:ce098aed96a1c3d61850e818aa666f078ab95cde0e1024c5b565afdc7f4c01e1",
+        "license": [
+          true,
+          "enterprise"
+        ],
+        "finalRows": [
+          {
+            "status": "success",
+            "input": 4,
+            "output": 2,
+            "total": 6,
+            "cny": "0.000008080000"
+          },
+          {
+            "status": "success",
+            "input": 16,
+            "output": 0,
+            "total": 16,
+            "cny": "0.000016160000"
+          },
+          {
+            "status": "success",
+            "input": 16,
+            "output": 2,
+            "total": 18,
+            "cny": "0.000020200000"
+          }
+        ]
+      },
+      "official": {
+        "cases": {
+          "normal": {
+            "httpIfRead": 200,
+            "firstTextEvents": 2,
+            "completed": true,
+            "cancelled": false,
+            "disconnectedWhileHeld": false,
+            "providerEvents": [
+              "arrived",
+              "role",
+              "text",
+              "held-after",
+              "tail",
+              "usage"
+            ],
+            "providerRequests": 1,
+            "reportedUsage": [
+              {
+                "prompt_tokens": 4,
+                "completion_tokens": 2,
+                "total_tokens": 6
+              }
+            ],
+            "javaDelta": 0
+          },
+          "before": {
+            "httpIfRead": null,
+            "firstTextEvents": 0,
+            "completed": false,
+            "cancelled": true,
+            "disconnectedWhileHeld": false,
+            "providerEvents": [
+              "arrived",
+              "role",
+              "held-before",
+              "text",
+              "tail",
+              "usage"
+            ],
+            "providerRequests": 1,
+            "reportedUsage": [
+              {
+                "prompt_tokens": 4,
+                "completion_tokens": 2,
+                "total_tokens": 6
+              }
+            ],
+            "javaDelta": 0
+          },
+          "after": {
+            "httpIfRead": 200,
+            "firstTextEvents": 1,
+            "completed": false,
+            "cancelled": true,
+            "disconnectedWhileHeld": false,
+            "providerEvents": [
+              "arrived",
+              "role",
+              "text",
+              "held-after",
+              "tail",
+              "usage"
+            ],
+            "providerRequests": 1,
+            "reportedUsage": [
+              {
+                "prompt_tokens": 4,
+                "completion_tokens": 2,
+                "total_tokens": 6
+              }
+            ],
+            "javaDelta": 0
+          }
+        },
+        "initialEmployeeSpendRows": 0,
+        "image_id": "sha256:192404922cf3ede22cfef2692a0f0e9915413c2d72e623b5d3cf0eabb0bc5eb9",
+        "license": [
+          true,
+          "enterprise"
+        ],
+        "finalRows": [
+          {
+            "status": "success",
+            "input": 4,
+            "output": 2,
+            "total": 6,
+            "cny": "0.000008080000"
+          },
+          {
+            "status": "success",
+            "input": 16,
+            "output": 0,
+            "total": 16,
+            "cny": "0.000016160000"
+          },
+          {
+            "status": "success",
+            "input": 16,
+            "output": 2,
+            "total": 18,
+            "cny": "0.000020200000"
+          }
+        ]
+      }
+    },
+    "native_key_rows_at_logout_return": 1,
+    "testKeysRemaining": 0,
+    "business_key_cleanup": "CONFIRMED|3"
+  },
+  "cleanup": {
+    "project": "dw-ee-zcjlggpg",
+    "temporary_profiles_credentials_certificates_and_build_removed": true,
+    "containers": 0,
+    "volumes": 0,
+    "networks": 0,
+    "primary": "sha256:da7f3fbdfddb49a688e592841f6d4fdc29846e97ca859ec78f61230750c70551|exited",
+    "comparison_projects": {
+      "candidate": {
+        "container": 0,
+        "volume": 0,
+        "network": 0
+      },
+      "official": {
+        "container": 0,
+        "volume": 0,
+        "network": 0
+      }
+    }
+  },
+  "limits": [
+    "单实例，本轮覆盖开发构建 Electron、真实 Java 和测试供应商。",
+    "未实测商业供应商的取消确认、真实用量和发票。",
+    "并发调岗、跨月预算、生产切换和安装包发布验收另行验证。"
+  ]
+}

@@ -82,7 +82,12 @@ type BranchMenuController = {
   checkoutBranch: (branch: string) => Promise<void>
   createBranch: (branch: string) => Promise<void>
   openCommitDialog: () => Promise<void>
-  commitAndRetry: (message: string, includeUnstaged: boolean) => Promise<void>
+  commitAndRetry: (
+    message: string,
+    includeUnstaged: boolean,
+    generationRequestId?: string,
+    generationSignal?: AbortSignal
+  ) => Promise<void>
   resetMenu: () => void
 }
 
@@ -306,7 +311,12 @@ export function useBranchMenuController({
     }
   }
 
-  const commitAndRetry = async (message: string, includeUnstaged: boolean) => {
+  const commitAndRetry = async (
+    message: string,
+    includeUnstaged: boolean,
+    generationRequestId?: string,
+    generationSignal?: AbortSignal
+  ) => {
     if (!target || !blocked) throw new Error('Missing blocked branch switch')
     if (!startGitWorkflow(target, { kind: 'commit-and-switch', phase: 'committing' })) {
       const duplicateMessage = 'A commit is already in progress for this repository.'
@@ -314,10 +324,12 @@ export function useBranchMenuController({
       throw new Error(duplicateMessage)
     }
     try {
+      if (generationSignal?.aborted) throw new Error('已取消提交信息生成，未执行提交。')
       const commitResult = await window.desktopApp.git.commitChanges({
         target,
         message: message.trim(),
-        includeUnstaged
+        includeUnstaged,
+        ...(generationRequestId ? { generationRequestId } : {})
       })
       if (commitResult.status !== 'success') {
         throw new Error(commitResult.message ?? commitResult.status)
@@ -726,13 +738,19 @@ export function BranchMenuDialogs({
         status={controller.commitStatus}
         mode="commit-before-switch"
         pending={controller.commitWorkflow !== undefined}
+        target={controller.target}
         onOpenChange={(nextOpen) => {
           controller.setCommitOpen(nextOpen)
           if (!nextOpen) restoreFocusRef?.current?.focus()
         }}
-        onAction={({ action, message, includeUnstaged }) => {
+        onAction={({ action, message, includeUnstaged, generationRequestId, generationSignal }) => {
           if (action !== 'commit') throw new Error('Unsupported branch switch action')
-          return controller.commitAndRetry(message, includeUnstaged)
+          return controller.commitAndRetry(
+            message,
+            includeUnstaged,
+            generationRequestId,
+            generationSignal
+          )
         }}
       />
     </>

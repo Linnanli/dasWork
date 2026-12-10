@@ -1,0 +1,46 @@
+# Owned differences over the unified product Compose definition.
+# Uses existing local artifacts, a synthetic provider and ephemeral host ports.
+x-test-labels: &test-labels
+  com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
+services:
+  postgres:
+    labels: *test-labels
+  redis:
+    labels: *test-labels
+  delivery-redis:
+    labels: *test-labels
+  backend:
+    labels: *test-labels
+    image: !reset null
+    build:
+      context: ..
+      dockerfile: images/backend.Dockerfile
+  frontend:
+    labels: *test-labels
+    image: !reset null
+    build:
+      context: ..
+      dockerfile: images/frontend.Dockerfile
+  litellm:
+    environment:
+      DASWORK_NATIVE_PROFILE_SCENARIO: ${MANAGEMENT_NATIVE_PROFILE_SCENARIO:-NORMAL}
+    volumes:
+      # All relative paths use management/testing as the fixed project directory.
+      - ${TEST_NATIVE_RESOURCES_ROOT:?Managed by Playwright}/litellm-pricing-upstream.py:/tests/upstream.py:ro
+      - ${TEST_NATIVE_RESOURCES_ROOT:?Managed by Playwright}/litellm-session-chain-server.py:/tests/session-server.py:ro
+      - ${TEST_NATIVE_RESOURCES_ROOT:?Managed by Playwright}/litellm-session-chain-upstream.py:/tests/session-upstream.py:ro
+      - ${TEST_NATIVE_RESOURCES_ROOT:?Managed by Playwright}/litellm-provider-recovery-faults.py:/tests/provider_recovery_faults.py:ro
+      - ${TEST_NATIVE_RESOURCES_ROOT:?Managed by Playwright}/litellm-budget-recovery-faults.py:/tests/budget_recovery_faults.py:ro
+      - ${TEST_NATIVE_RESOURCES_ROOT:?Managed by Playwright}/litellm-budget-cycle-clock.py:/tests/budget_cycle_clock.py:ro
+volumes:
+  enterprise-postgres-data:
+    labels: *test-labels
+  enterprise-redis-data:
+    labels: *test-labels
+networks:
+  default:
+    labels: *test-labels
+  enterprise-data:
+    labels: *test-labels
+  litellm-data:
+    labels: *test-labels

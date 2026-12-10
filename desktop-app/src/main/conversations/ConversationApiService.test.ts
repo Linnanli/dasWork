@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { ConversationApiService, type ConversationThreadClientLike } from './ConversationApiService'
-import type { AppServerThreadRow } from './AppServerThreadClient'
+import {
+  AppServerThreadClient,
+  type AppServerHistoryClientLike,
+  type AppServerThreadGoal,
+  type AppServerThreadRow
+} from './AppServerThreadClient'
 import type { ProjectState } from '../../shared/projects/projectTypes'
 
 const baseProjectState: ProjectState = {
@@ -32,17 +37,17 @@ const baseProjectState: ProjectState = {
     },
     'thread-quick': {
       projectKind: 'projectless',
-      cwd: '/tmp/dascowork/thread-quick',
-      workspaceRoot: '/tmp/dascowork/thread-quick',
-      outputDirectory: '/tmp/dascowork/thread-quick/out'
+      cwd: '/tmp/daswork/thread-quick',
+      workspaceRoot: '/tmp/daswork/thread-quick',
+      outputDirectory: '/tmp/daswork/thread-quick/out'
     }
   },
   threadWritableRoots: {},
   threadWorkspaceRootHints: { 'thread-path': ['/repo/cli'] },
-  threadProjectlessOutputDirectories: { 'thread-quick': '/tmp/dascowork/thread-quick' },
+  threadProjectlessOutputDirectories: { 'thread-quick': '/tmp/daswork/thread-quick' },
   projectlessThreadIds: ['thread-quick'],
   projectlessHints: {
-    'thread-quick': { workspaceRoot: null, outputDirectory: '/tmp/dascowork/thread-quick' }
+    'thread-quick': { workspaceRoot: null, outputDirectory: '/tmp/daswork/thread-quick' }
   }
 }
 
@@ -77,7 +82,7 @@ function createClient(): ConversationThreadClientLike {
         updatedAt: '2026-06-30T03:05:00.000Z',
         archived: false,
         running: false,
-        cwd: '/tmp/dascowork/thread-quick'
+        cwd: '/tmp/daswork/thread-quick'
       }
     ]),
     readThread: vi.fn(),
@@ -89,6 +94,34 @@ function createClient(): ConversationThreadClientLike {
 }
 
 describe('ConversationApiService', () => {
+  it('includes Main business recovery with history and performs no native turn or stop', async () => {
+    const threadClient = createClient()
+    vi.mocked(threadClient.readThreadWithFullTurns).mockResolvedValue({
+      id: 'thread-local',
+      title: 'Original',
+      messages: []
+    } as unknown as AppServerThreadRow)
+    const executionRecovery = {
+      phase: 'UNKNOWN' as const,
+      observation: 'CURRENT' as const,
+      closure: null,
+      credentialCleanup: null,
+      upstreamStopState: 'UNKNOWN' as const,
+      costSettlementState: 'UNKNOWN' as const
+    }
+    const readExecutionRecovery = vi.fn().mockResolvedValue(executionRecovery)
+    const service = new ConversationApiService({
+      threadClient,
+      projectStore: { getState: async () => baseProjectState },
+      readExecutionRecovery
+    })
+    expect(await service.openConversation({ conversationId: 'thread-local' })).toMatchObject({
+      threadId: 'thread-local',
+      executionRecovery
+    })
+    expect(readExecutionRecovery).toHaveBeenCalledWith('thread-local')
+    expect(threadClient.archiveThread).not.toHaveBeenCalled()
+  })
   it('deduplicates the initial load and then serves the snapshot without another list request', async () => {
     const threadClient = createClient()
     const service = new ConversationApiService({
@@ -173,7 +206,7 @@ describe('ConversationApiService', () => {
           threadId: 'thread-quick',
           title: null,
           projectAssignment: { projectKind: 'projectless' },
-          cwd: '/tmp/dascowork/thread-quick'
+          cwd: '/tmp/daswork/thread-quick'
         }
       ]
     })
@@ -501,6 +534,72 @@ describe('ConversationApiService', () => {
     expect(threadClient.readThreadWithFullTurns).toHaveBeenCalledWith('thread-prestarted')
   })
 
+  it('keeps the bound request title while an interrupted thread only has the New Chat placeholder', async () => {
+    const threadClient = createClient()
+    vi.mocked(threadClient.listThreads).mockResolvedValue([
+      {
+        id: 'thread-prestarted',
+        title: 'New Chat',
+        preview: '',
+        createdAt: '2026-06-30T04:00:00.000Z',
+        updatedAt: '2026-06-30T04:05:00.000Z',
+        archived: false,
+        running: false,
+        cwd: '/repo/desktop-app'
+      }
+    ])
+    const service = new ConversationApiService({
+      threadClient,
+      projectStore: { getState: async () => baseProjectState }
+    })
+
+    await service.observeStartedThread({
+      threadId: 'thread-prestarted',
+      title: 'Interrupted desktop test request',
+      cwd: '/repo/desktop-app'
+    })
+
+    await expect(service.refreshConversationList()).resolves.toMatchObject({
+      conversations: [
+        {
+          id: 'thread-prestarted',
+          title: 'Interrupted desktop test request',
+          running: false
+        }
+      ]
+    })
+  })
+
+  it('replaces the bound request title once app-server supplies a real title', async () => {
+    const threadClient = createClient()
+    vi.mocked(threadClient.listThreads).mockResolvedValue([
+      {
+        id: 'thread-prestarted',
+        title: 'Persisted app-server title',
+        preview: 'Persisted app-server title',
+        createdAt: '2026-06-30T04:00:00.000Z',
+        updatedAt: '2026-06-30T04:05:00.000Z',
+        archived: false,
+        running: false,
+        cwd: '/repo/desktop-app'
+      }
+    ])
+    const service = new ConversationApiService({
+      threadClient,
+      projectStore: { getState: async () => baseProjectState }
+    })
+
+    await service.observeStartedThread({
+      threadId: 'thread-prestarted',
+      title: 'Original desktop request',
+      cwd: '/repo/desktop-app'
+    })
+
+    await expect(service.refreshConversationList()).resolves.toMatchObject({
+      conversations: [{ id: 'thread-prestarted', title: 'Persisted app-server title' }]
+    })
+  })
+
   it('can discard an unconfirmed observed started thread', async () => {
     const threadClient = createClient()
     const service = new ConversationApiService({
@@ -580,7 +679,7 @@ describe('ConversationApiService', () => {
     })
   })
 
-  it('keeps getConversationList authoritative after an ensured sidebar broadcast', async () => {
+  it('keeps an app-server-read confirmed thread visible when thread/list continues to lag', async () => {
     const threadClient = createClient()
     vi.mocked(threadClient.listThreads).mockResolvedValue([])
     vi.mocked(threadClient.readThreadWithFullTurns).mockResolvedValue({
@@ -621,8 +720,14 @@ describe('ConversationApiService', () => {
     vi.mocked(threadClient.readThreadWithFullTurns).mockClear()
 
     const state = await service.getConversationList()
-    expect(state.conversations).toEqual([])
-    expect(threadClient.readThreadWithFullTurns).not.toHaveBeenCalled()
+    expect(state.conversations).toMatchObject([
+      {
+        id: 'thread-fresh',
+        title: 'Fresh sidebar prompt',
+        running: false
+      }
+    ])
+    expect(threadClient.readThreadWithFullTurns).toHaveBeenCalledWith('thread-fresh')
     expect(threadClient.readThread).not.toHaveBeenCalled()
   })
 
@@ -861,8 +966,9 @@ describe('ConversationApiService', () => {
       cwd: '/repo/desktop-app',
       messages: []
     })
-    threadClient.listExperimentalFeatures = vi.fn(async () => [{ name: 'goals', enabled: false }])
-    threadClient.getThreadGoal = vi.fn()
+    threadClient.getThreadGoal = vi.fn(async () => {
+      throw new Error('goals feature is disabled')
+    })
     const service = new ConversationApiService({
       threadClient,
       projectStore: { getState: async () => baseProjectState }
@@ -874,7 +980,157 @@ describe('ConversationApiService', () => {
       threadGoalResult: { status: 'unsupported', message: '当前 Codex 服务未启用任务目标' },
       messages: []
     })
-    expect(threadClient.getThreadGoal).not.toHaveBeenCalled()
+    expect(threadClient.getThreadGoal).toHaveBeenCalledWith('thread-local')
+  })
+
+  describe('Goal reads through the history adapter', () => {
+    const goal: AppServerThreadGoal = {
+      threadId: 'thread-local',
+      objective: 'Read the saved Goal',
+      status: 'active',
+      tokenBudget: null,
+      tokensUsed: 42,
+      timeUsedSeconds: 3,
+      createdAt: 1782777600,
+      updatedAt: 1782777900
+    }
+
+    function createGoalReader(getThreadGoal?: AppServerHistoryClientLike['getThreadGoal']): {
+      service: ConversationApiService
+      historyClient: AppServerHistoryClientLike
+    } {
+      const thread = {
+        id: 'thread-local',
+        name: 'Saved conversation',
+        preview: 'Saved conversation',
+        createdAt: 1782777600,
+        updatedAt: 1782777900,
+        status: { type: 'idle' },
+        cwd: '/repo/desktop-app',
+        turns: []
+      }
+      const historyClient: AppServerHistoryClientLike = {
+        listAllThreads: vi.fn(async () => [thread]),
+        readThread: vi.fn(async () => thread),
+        listTurns: vi.fn(async () => ({ data: [], nextCursor: null })),
+        archiveThread: vi.fn(async () => undefined),
+        unarchiveThread: vi.fn(async () => undefined),
+        renameThread: vi.fn(async () => undefined),
+        ...(getThreadGoal ? { getThreadGoal } : {})
+      }
+      return {
+        historyClient,
+        service: new ConversationApiService({
+          threadClient: new AppServerThreadClient({ historyClient }),
+          projectStore: { getState: async () => baseProjectState }
+        })
+      }
+    }
+
+    it.each([
+      { name: 'saved Goal', value: goal },
+      { name: 'empty Goal', value: null }
+    ])('loads $name without a feature catalog on either read path', async ({ value }) => {
+      const getThreadGoal = vi.fn(async () => value)
+      const { service, historyClient } = createGoalReader(getThreadGoal)
+      expect(historyClient).not.toHaveProperty('listExperimentalFeatures')
+
+      await expect(service.getConversationGoal('thread-local')).resolves.toEqual({
+        status: 'loaded',
+        goal: value
+      })
+      await expect(
+        service.openConversation({ conversationId: 'thread-local' })
+      ).resolves.toMatchObject({
+        threadGoalResult: { status: 'loaded', goal: value },
+        messages: []
+      })
+      expect(getThreadGoal.mock.calls).toEqual([['thread-local'], ['thread-local']])
+    })
+
+    it.each(['empty', 'disabled', 'error'] as const)(
+      'ignores an available %s feature catalog',
+      async (state) => {
+        const getThreadGoal = vi.fn(async () => goal)
+        const { service, historyClient } = createGoalReader(getThreadGoal)
+        const listExperimentalFeatures = vi.fn(async () => {
+          if (state === 'error') throw new Error('Feature catalog unavailable')
+          return state === 'empty' ? [] : [{ name: 'goals', enabled: false }]
+        })
+        Object.assign(historyClient, { listExperimentalFeatures })
+
+        await expect(service.getConversationGoal('thread-local')).resolves.toEqual({
+          status: 'loaded',
+          goal
+        })
+        await expect(
+          service.openConversation({ conversationId: 'thread-local' })
+        ).resolves.toMatchObject({
+          threadGoalResult: { status: 'loaded', goal }
+        })
+        expect(listExperimentalFeatures).not.toHaveBeenCalled()
+        expect(getThreadGoal).toHaveBeenCalledTimes(2)
+      }
+    )
+
+    it.each([
+      {
+        error: 'Thread goals are not supported by this app-server',
+        status: 'unsupported',
+        message: '当前 Codex 服务不支持任务目标'
+      },
+      {
+        error: 'Method not found',
+        status: 'unsupported',
+        message: '当前 Codex 服务不支持任务目标'
+      },
+      {
+        error: 'goals feature is disabled',
+        status: 'unsupported',
+        message: '当前 Codex 服务未启用任务目标'
+      },
+      { error: 'Request timed out', status: 'error', message: '无法读取已保存的任务目标' },
+      { error: 'AUTH_CHANGED', status: 'error', message: '无法读取已保存的任务目标' },
+      { error: 'NOT_FOUND', status: 'error', message: '无法读取已保存的任务目标' }
+    ])(
+      'classifies $error without blocking conversation hydration',
+      async ({ error, status, message }) => {
+        const { service } = createGoalReader(
+          vi.fn(async () => {
+            throw new Error(error)
+          })
+        )
+        const expected = { status, message }
+
+        await expect(service.getConversationGoal('thread-local')).resolves.toEqual(expected)
+        await expect(
+          service.openConversation({ conversationId: 'thread-local' })
+        ).resolves.toMatchObject({
+          title: 'Saved conversation',
+          messages: [],
+          threadGoalResult: expected
+        })
+      }
+    )
+
+    it('reports a missing native Goal method as unsupported', async () => {
+      const { service } = createGoalReader()
+      await expect(service.getConversationGoal('thread-local')).resolves.toEqual({
+        status: 'unsupported',
+        message: '当前 Codex 服务不支持任务目标'
+      })
+    })
+
+    it('reports a missing outer Goal method as unsupported', async () => {
+      const service = new ConversationApiService({
+        threadClient: createClient(),
+        projectStore: { getState: async () => baseProjectState }
+      })
+      await expect(service.getConversationGoal('thread-local')).resolves.toEqual({
+        status: 'unsupported',
+        message: '当前 Codex 服务不支持任务目标'
+      })
+    })
   })
 
   it('does not preserve missing known threads without an explicit ensure request', async () => {

@@ -23,7 +23,7 @@ import {
   type PlanAssertionEvidence
 } from './support/terminalScenario'
 import {
-  assistantMessageAndShellCommandResponse,
+  assistantMessageAndExecCommandResponse,
   assistantMessageResponse,
   deferred,
   disconnectingResponse,
@@ -32,7 +32,7 @@ import {
   providerResponseBodies,
   responseCompleted,
   responseCreated,
-  shellCommandResponse,
+  execCommandResponse,
   startMockBackend
 } from './support/mockBackend'
 
@@ -78,14 +78,14 @@ test('M11/D12 @approval-retry approves a command request through the desktop app
   const releaseFinal = deferred()
   const backend = await startMockBackend({
     responses: [
-      assistantMessageAndShellCommandResponse(
+      assistantMessageAndExecCommandResponse(
         'resp-approval-tool',
         'msg-approval-commentary',
         '请确认这条命令。',
         'call-approved-pwd',
         {
-          command: 'pwd && printf "\\nE2E_APPROVED_COMMAND"',
-          timeout_ms: 5000,
+          cmd: 'pwd && printf "\\nE2E_APPROVED_COMMAND"',
+          yield_time_ms: 5000,
           sandbox_permissions: 'require_escalated',
           justification: 'E2E verifies the desktop approval panel'
         },
@@ -195,14 +195,14 @@ test('P002-E2E-08 restores one pending approval after renderer reload', async ({
   const releaseFinal = deferred()
   const backend = await startMockBackend({
     responses: [
-      assistantMessageAndShellCommandResponse(
+      assistantMessageAndExecCommandResponse(
         'resp-approval-reload-tool',
         'msg-approval-reload-commentary',
         '等待确认后继续。',
         'call-approval-reload',
         {
-          command: 'pwd && printf "\\nE2E_RELOADED_APPROVAL"',
-          timeout_ms: 5000,
+          cmd: 'pwd && printf "\\nE2E_RELOADED_APPROVAL"',
+          yield_time_ms: 5000,
           sandbox_permissions: 'require_escalated',
           justification: 'E2E verifies approval recovery after reload'
         },
@@ -292,10 +292,10 @@ test('P002-E2E-02 replays one active thread-bound stream with text and a tool af
             item: {
               type: 'function_call',
               call_id: 'call-thread-bound-reload-tool',
-              name: 'shell_command',
+              name: 'exec_command',
               arguments: JSON.stringify({
-                command: 'pwd && printf "\\nE2E_THREAD_BOUND_RELOAD_TOOL"',
-                timeout_ms: 5000,
+                cmd: 'pwd && printf "\\nE2E_THREAD_BOUND_RELOAD_TOOL"',
+                yield_time_ms: 5000,
                 sandbox_permissions: 'require_escalated',
                 justification: 'E2E verifies exactly-once active-turn recovery'
               })
@@ -356,9 +356,9 @@ test('M11/D13/D17 @approval-retry rejects a command request through the desktop 
 
   const backend = await startMockBackend({
     responses: [
-      shellCommandResponse('resp-reject-tool', 'call-rejected-pwd', {
-        command: 'pwd && printf "\\nE2E_REJECTED_COMMAND_SHOULD_NOT_RUN"',
-        timeout_ms: 5000,
+      execCommandResponse('resp-reject-tool', 'call-rejected-pwd', {
+        cmd: 'pwd && printf "\\nE2E_REJECTED_COMMAND_SHOULD_NOT_RUN"',
+        yield_time_ms: 5000,
         sandbox_permissions: 'require_escalated',
         justification: 'E2E verifies command rejection'
       })
@@ -439,13 +439,13 @@ test('D12 @approval-retry keeps simultaneous conversation approvals independentl
   const secondFinal = `approval second completed ${runId}`
   const backend = await startMockBackend({
     responses: [
-      shellCommandResponse('resp-approval-first-tool', 'call-approval-first', {
-        command: `printf ${firstMarker}`,
+      execCommandResponse('resp-approval-first-tool', 'call-approval-first', {
+        cmd: `printf ${firstMarker}`,
         sandbox_permissions: 'require_escalated',
         justification: 'E2E verifies approval isolation'
       }),
-      shellCommandResponse('resp-approval-second-tool', 'call-approval-second', {
-        command: `printf ${secondMarker}`,
+      execCommandResponse('resp-approval-second-tool', 'call-approval-second', {
+        cmd: `printf ${secondMarker}`,
         sandbox_permissions: 'require_escalated',
         justification: 'E2E verifies approval isolation'
       }),
@@ -521,14 +521,14 @@ test('M11/A09/D14 @approval-retry replaces composer while approval is pending, t
   const visibleAssistantText = 'The assistant text remains visible while this approval is pending.'
   const backend = await startMockBackend({
     responses: [
-      assistantMessageAndShellCommandResponse(
+      assistantMessageAndExecCommandResponse(
         'resp-approval-steer-stop',
         'msg-approval-steer-stop',
         visibleAssistantText,
         'call-approval-steer-stop',
         {
-          command: 'pwd',
-          timeout_ms: 5_000,
+          cmd: 'pwd',
+          yield_time_ms: 5_000,
           sandbox_permissions: 'require_escalated',
           justification: 'E2E verifies approval replacement and rejection ordering'
         },
@@ -613,8 +613,8 @@ test('M11/D15 @approval-retry invalidates a pending approval after crash, then c
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const userDataDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-approval-crash-user-data-'))
-  const codexHomeDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-approval-crash-codex-home-'))
+  const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-crash-user-data-'))
+  const codexHomeDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-crash-codex-home-'))
   const firstCallId = 'call-approval-before-crash'
   const secondCallId = 'call-approval-after-crash'
   const firstMarker = 'APPROVAL_BEFORE_CRASH_MUST_NOT_RUN'
@@ -623,13 +623,13 @@ test('M11/D15 @approval-retry invalidates a pending approval after crash, then c
   const secondPrompt = `approval-after-restart-${Date.now().toString(36)}`
   const backend = await startMockBackend({
     responses: [
-      shellCommandResponse('resp-approval-before-crash', firstCallId, {
-        command: `printf ${firstMarker}`,
+      execCommandResponse('resp-approval-before-crash', firstCallId, {
+        cmd: `printf ${firstMarker}`,
         sandbox_permissions: 'require_escalated',
         justification: 'E2E verifies approval invalidation across a crash'
       }),
-      shellCommandResponse('resp-approval-after-crash', secondCallId, {
-        command: `printf ${secondMarker}`,
+      execCommandResponse('resp-approval-after-crash', secondCallId, {
+        cmd: `printf ${secondMarker}`,
         sandbox_permissions: 'require_escalated',
         justification: 'E2E verifies a fresh approval after restart'
       })
@@ -736,19 +736,19 @@ test('D18 @approval-retry requires new turn, approval, and call ids before rerun
   const secondCallId = 'call-retry-side-effect-second'
   const firstMarker = 'E2E_SIDE_EFFECT_FIRST'
   const secondMarker = 'E2E_SIDE_EFFECT_SECOND'
-  const sideEffectDir = await mkdtemp(join(tmpdir(), 'dascowork-e2e-approval-retry-side-effects-'))
+  const sideEffectDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-approval-retry-side-effects-'))
   const firstMarkerPath = join(sideEffectDir, 'first-marker.txt')
   const secondMarkerPath = join(sideEffectDir, 'second-marker.txt')
   const backend = await startMockBackend({
     responses: [
-      shellCommandResponse('resp-retry-side-effect-first-tool', firstCallId, {
-        command: `printf '%s\\n' ${shellQuote(firstMarker)} >> ${shellQuote(firstMarkerPath)}; printf '%s' ${shellQuote(firstMarker)}`,
+      execCommandResponse('resp-retry-side-effect-first-tool', firstCallId, {
+        cmd: `printf '%s\\n' ${shellQuote(firstMarker)} >> ${shellQuote(firstMarkerPath)}; printf '%s' ${shellQuote(firstMarker)}`,
         sandbox_permissions: 'require_escalated',
         justification: 'E2E verifies retry approval isolation'
       }),
       disconnectingResponse('resp-retry-side-effect-first-final'),
-      shellCommandResponse('resp-retry-side-effect-second-tool', secondCallId, {
-        command: `printf '%s\\n' ${shellQuote(secondMarker)} >> ${shellQuote(secondMarkerPath)}; printf '%s' ${shellQuote(secondMarker)}`,
+      execCommandResponse('resp-retry-side-effect-second-tool', secondCallId, {
+        cmd: `printf '%s\\n' ${shellQuote(secondMarker)} >> ${shellQuote(secondMarkerPath)}; printf '%s' ${shellQuote(secondMarker)}`,
         sandbox_permissions: 'require_escalated',
         justification: 'E2E verifies retry approval isolation'
       }),

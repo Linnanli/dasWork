@@ -3,6 +3,25 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: '**/*.e2e.ts',
+  // The signed Feed test is intentionally invoked only by its dedicated
+  // runner, which uses a signed HTTPS Feed and a verified Runtime archive.
+  // Generic mock E2E runs the synthetic Runtime suite separately.
+  testIgnore: [
+    ...(process.env.DASWORK_WORKBENCH_AUTHORITY_REAL_E2E === '1'
+      ? []
+      : ['enterprise-workbench-authority.e2e.ts']),
+    ...(process.env.DASWORK_ENTERPRISE_AUTH_REAL_E2E === '1' ? [] : ['enterprise-auth.e2e.ts']),
+    ...(process.env.DASWORK_ENTERPRISE_SESSION_REAL_E2E === '1'
+      ? []
+      : ['enterprise-session.e2e.ts']),
+    ...(process.env.DASWORK_ENTERPRISE_TASK_REAL_E2E === '1' ? [] : ['enterprise-task.e2e.ts']),
+    ...(process.env.DASWORK_PRIMARY_RUNTIME_FEED_E2E === '1'
+      ? []
+      : ['primary-runtime-feed.e2e.ts']),
+    ...(process.env.DASWORK_PRIMARY_RUNTIME_SYNTHETIC_FEED_E2E === '1'
+      ? []
+      : ['primary-runtime-synthetic-feed.e2e.ts'])
+  ],
   timeout: 60_000,
   expect: {
     timeout: 20_000

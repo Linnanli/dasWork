@@ -1,0 +1,117 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import {
+  PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_FILE,
+  PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_SCHEMA
+} from './PrimaryRuntimePackagedProductConfig'
+import { loadPrimaryRuntimeStartupConfig } from './PrimaryRuntimeStartupConfig'
+
+const directories: string[] = []
+const packagedProductConfig = {
+  schemaVersion: PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_SCHEMA,
+  enabled: true,
+  manifestUrl: 'https://feed.example.test/v1/runtime/stable/LATEST.json',
+  allowedOrigins: ['https://feed.example.test'],
+  channel: 'stable',
+  publicKeys: {
+    manifest: '-----BEGIN PUBLIC KEY-----\nmanifest\n-----END PUBLIC KEY-----'
+  },
+  workspaceDependenciesEnabled: false
+}
+
+afterEach(async () => {
+  await Promise.all(directories.splice(0).map((directory) => rm(directory, { recursive: true })))
+})
+
+describe('Primary Runtime startup config', () => {
+  it('uses the package resource and ignores all Primary Runtime environment overrides', async () => {
+    const resourcesPath = await resourcesDirectory(packagedProductConfig)
+
+    await expect(
+      loadPrimaryRuntimeStartupConfig({
+        isPackaged: true,
+        resourcesPath,
+        env: {
+          DASWORK_PRIMARY_RUNTIME_VERSION: 'attacker-controlled',
+          DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL: 'https://attacker.example.test/runtime.zip',
+          DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: 'a'.repeat(64),
+          DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: '123',
+          DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: 'https://attacker.example.test',
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: 'https://attacker.example.test/config.json',
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: 'https://attacker.example.test',
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: 'attacker',
+          DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON: '{"manifest":"attacker"}',
+          DASWORK_WORKSPACE_DEPENDENCIES_ENABLED: 'true'
+        }
+      })
+    ).resolves.toMatchObject({
+      primaryRuntimeManifest: {
+        manifestUrl: packagedProductConfig.manifestUrl,
+        channel: packagedProductConfig.channel
+      },
+      workspaceDependenciesFeatureEnabled: false
+    })
+  })
+
+  it('keeps packaged Runtime disabled when its resource is unavailable or invalid', async () => {
+    const resourcesPath = await resourcesDirectory(undefined)
+    const logError = vi.fn()
+    await expect(
+      loadPrimaryRuntimeStartupConfig({
+        isPackaged: true,
+        resourcesPath,
+        env: releaseOverrideEnvironment(),
+        logError
+      })
+    ).resolves.not.toHaveProperty('primaryRuntimeManifest')
+
+    await writeFile(join(resourcesPath, PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_FILE), '{broken')
+    await expect(
+      loadPrimaryRuntimeStartupConfig({
+        isPackaged: true,
+        resourcesPath,
+        env: releaseOverrideEnvironment(),
+        logError
+      })
+    ).resolves.not.toHaveProperty('primaryRuntimeRelease')
+    expect(logError).toHaveBeenCalledOnce()
+  })
+
+  it('preserves development Runtime overrides outside a packaged app', async () => {
+    await expect(
+      loadPrimaryRuntimeStartupConfig({
+        isPackaged: false,
+        resourcesPath: '/unused',
+        env: releaseOverrideEnvironment()
+      })
+    ).resolves.toMatchObject({
+      primaryRuntimeRelease: { version: 'development-runtime' }
+    })
+  })
+})
+
+async function resourcesDirectory(config: unknown): Promise<string> {
+  const directory = await mkdtemp(join(tmpdir(), 'primary-runtime-startup-config-'))
+  directories.push(directory)
+  if (config) {
+    await writeFile(
+      join(directory, PRIMARY_RUNTIME_PACKAGED_PRODUCT_CONFIG_FILE),
+      `${JSON.stringify(config)}\n`
+    )
+  }
+  return directory
+}
+
+function releaseOverrideEnvironment(): NodeJS.ProcessEnv {
+  return {
+    DASWORK_PRIMARY_RUNTIME_VERSION: 'development-runtime',
+    DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL: 'https://development.example.test/runtime.zip',
+    DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: 'a'.repeat(64),
+    DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: '123',
+    DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: 'https://development.example.test'
+  }
+}

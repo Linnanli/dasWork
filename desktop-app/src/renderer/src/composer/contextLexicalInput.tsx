@@ -1,11 +1,8 @@
 'use client'
 
 import { type ComponentPropsWithoutRef, type FC, forwardRef, useEffect, useMemo } from 'react'
+import { ComposerEditorSurface } from './ComposerEditorSurface'
 import { LexicalComposer } from '@lexical/react/LexicalComposer'
-import { ContentEditable } from '@lexical/react/LexicalContentEditable'
-import { PlainTextPlugin } from '@lexical/react/LexicalPlainTextPlugin'
-import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary'
-import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import {
   $getRoot,
@@ -287,20 +284,12 @@ export const ContextLexicalInput = forwardRef<HTMLDivElement, ContextLexicalInpu
     return (
       <LexicalComposer initialConfig={initialConfig}>
         <DirectiveChipProvider value={directiveChip ?? null}>
-          <div
+          <ComposerEditorSurface
             ref={ref}
-            className={className ? `aui-lexical-editor ${className}` : 'aui-lexical-editor'}
+            className={className}
+            placeholder={placeholder}
             {...rest}
-            style={{ overflowY: 'auto', ...rest.style }}
           >
-            <PlainTextPlugin
-              contentEditable={<ContentEditable className="aui-lexical-input" />}
-              placeholder={
-                placeholder ? <div className="aui-lexical-placeholder">{placeholder}</div> : null
-              }
-              ErrorBoundary={LexicalErrorBoundary}
-            />
-            <HistoryPlugin />
             <ComposerLexicalSyncPlugin formatter={resolvedFormatter} />
             <ComposerContextIdentityHydrationPlugin formatter={resolvedFormatter} />
             <DirectivePlugin {...directivePluginProps} />
@@ -311,7 +300,7 @@ export const ContextLexicalInput = forwardRef<HTMLDivElement, ContextLexicalInpu
             <CursorPlugin />
             <FocusPlugin autoFocus={autoFocus} />
             <EditablePlugin isDisabled={!!isDisabled} />
-          </div>
+          </ComposerEditorSurface>
         </DirectiveChipProvider>
       </LexicalComposer>
     )

@@ -1,0 +1,12 @@
+{
+  "name": "daswork-bundled",
+  "plugins": [
+    {
+      "name": "daswork-app-tools",
+      "source": {
+        "source": "local",
+        "path": "./plugins/daswork-app-tools"
+      }
+    }
+  ]
+}

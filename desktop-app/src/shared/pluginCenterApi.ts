@@ -2,20 +2,35 @@ import { z } from 'zod'
 
 export const PLUGIN_CENTER_API_VERSION = 1 as const
 export const PLUGIN_CENTER_DISPLAY_TEXT_MAX_LENGTH = 500 as const
+export const PLUGIN_CENTER_SKILL_CONTENTS_MAX_BYTES = 512 * 1024
 
 export const pluginCenterIpcChannels = {
   getSnapshot: 'codex:plugin-center:get-snapshot',
+  getPrimaryRuntimeStatus: 'codex:plugin-center:get-primary-runtime-status',
+  installOrRepairPrimaryRuntime: 'codex:plugin-center:install-or-repair-primary-runtime',
+  runPrimaryRuntimeUpdate: 'codex:plugin-center:run-primary-runtime-update',
+  cancelPrimaryRuntime: 'codex:plugin-center:cancel-primary-runtime',
   getInstalledPlugins: 'codex:plugin-center:get-installed-plugins',
   getPluginDetail: 'codex:plugin-center:get-plugin-detail',
+  getAppTools: 'codex:plugin-center:get-app-tools',
+  getSkillContents: 'codex:plugin-center:get-skill-contents',
+  getRecommendedSkills: 'codex:plugin-center:get-recommended-skills',
   addMarketplace: 'codex:plugin-center:add-marketplace',
   installPlugin: 'codex:plugin-center:install-plugin',
+  installRecommendedSkill: 'codex:plugin-center:install-recommended-skill',
   uninstallPlugin: 'codex:plugin-center:uninstall-plugin',
+  uninstallSkill: 'codex:plugin-center:uninstall-skill',
   setPluginEnabled: 'codex:plugin-center:set-plugin-enabled',
   setSkillEnabled: 'codex:plugin-center:set-skill-enabled',
   setAppEnabled: 'codex:plugin-center:set-app-enabled',
   setMcpServerEnabled: 'codex:plugin-center:set-mcp-server-enabled',
   upsertMcpServer: 'codex:plugin-center:upsert-mcp-server',
-  removeMcpServer: 'codex:plugin-center:remove-mcp-server'
+  removeMcpServer: 'codex:plugin-center:remove-mcp-server',
+  cancelRequest: 'codex:plugin-center:cancel-request'
+} as const
+
+export const pluginCenterIpcEvents = {
+  primaryRuntimeStatus: 'codex:plugin-center:primary-runtime-status'
 } as const
 
 const nonEmptyStringSchema = z.string().trim().min(1)
@@ -26,16 +41,68 @@ const optionalDisplayStringSchema = z
   .max(PLUGIN_CENTER_DISPLAY_TEXT_MAX_LENGTH)
   .optional()
 const idSchema = z.string().trim().min(1).max(300)
+export const pluginCenterIpcRequestIdSchema = z
+  .string()
+  .trim()
+  .min(16)
+  .max(200)
+  .regex(/^[A-Za-z0-9_-]+$/)
+export const pluginCenterIpcCancelRequestSchema = z
+  .object({
+    requestId: pluginCenterIpcRequestIdSchema
+  })
+  .strict()
+
+export type PluginCenterIpcCancelRequest = z.infer<typeof pluginCenterIpcCancelRequestSchema>
+
+export const pluginCenterIpcRequestEnvelopeBaseSchema = z
+  .object({
+    requestId: pluginCenterIpcRequestIdSchema,
+    payload: z.unknown()
+  })
+  .strict()
+
+export function parsePluginCenterIpcRequestEnvelope<T>(
+  value: unknown,
+  payloadSchema: { parse(value: unknown, options?: { jitless: boolean }): T },
+  options?: { jitless: boolean }
+): { requestId: string; payload: T } {
+  const envelope = pluginCenterIpcRequestEnvelopeBaseSchema.parse(value, options)
+  return {
+    requestId: envelope.requestId,
+    payload: payloadSchema.parse(envelope.payload, options)
+  }
+}
+
+export type PluginCenterRequestOptions = {
+  signal?: AbortSignal
+  /** Renderer-owned request id used to relay cancellation across Electron's context bridge. */
+  requestId?: string
+}
+
 const stringListSchema = z.array(nonEmptyStringSchema).default([])
+const recommendedSkillRepoPathSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(1_000)
+  .regex(/^(?!\/)(?!.*\/\/)(?!.*(?:^|\/)\.{1,2}(?:\/|$))[A-Za-z0-9._/-]+$/, {
+    message: 'Recommended skill path must be a relative POSIX path without traversal'
+  })
 
 const httpUrlSchema = z
   .string()
   .trim()
+  .max(4_000)
   .url()
   .refine((value) => {
-    const protocol = new URL(value).protocol
-    return protocol === 'http:' || protocol === 'https:'
-  }, 'URL must use http or https')
+    const parsed = new URL(value)
+    return (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      parsed.username.length === 0 &&
+      parsed.password.length === 0
+    )
+  }, 'URL must use http or https and must not contain credentials')
 
 const safeImageUrlSchema = z
   .string()
@@ -77,11 +144,62 @@ export type PluginCenterIcon = z.infer<typeof pluginCenterIconSchema>
 export const pluginCenterRestrictionSchema = z
   .object({
     code: z.enum(['policy', 'inaccessible', 'readonly', 'unavailable', 'unsupported', 'error']),
-    message: z.string().trim().min(1).max(1_000)
+    message: z.string().trim().min(1).max(1_000),
+    source: z
+      .enum(['user', 'project', 'system', 'mdm', 'enterprise', 'session', 'managed', 'unknown'])
+      .optional(),
+    editable: z.boolean().optional()
   })
   .strict()
 
 export type PluginCenterRestriction = z.infer<typeof pluginCenterRestrictionSchema>
+
+const pluginCenterMentionSchema = z
+  .object({
+    path: z
+      .string()
+      .trim()
+      .regex(/^(?:app|plugin):\/\/[^\s]+$/)
+      .max(600),
+    name: nonEmptyStringSchema.max(300)
+  })
+  .strict()
+
+export const pluginCenterConfigRestrictionSourceSchema = z.enum([
+  'user',
+  'project',
+  'system',
+  'mdm',
+  'enterprise',
+  'session',
+  'managed',
+  'unknown'
+])
+
+export type PluginCenterConfigRestrictionSource = z.infer<
+  typeof pluginCenterConfigRestrictionSourceSchema
+>
+
+export const pluginCenterToolRestrictionKindSchema = z.enum([
+  'admin',
+  'configuration',
+  'unavailable',
+  'unknown'
+])
+
+export type PluginCenterToolRestrictionKind = z.infer<typeof pluginCenterToolRestrictionKindSchema>
+
+export const pluginCenterAppToolRestrictionSchema = z
+  .object({
+    source: pluginCenterConfigRestrictionSourceSchema.optional(),
+    kind: pluginCenterToolRestrictionKindSchema,
+    message: z.string().trim().min(1).max(1_000),
+    recoveryKeyPath: z.string().trim().min(1).max(600).optional(),
+    editable: z.boolean()
+  })
+  .strict()
+
+export type PluginCenterAppToolRestriction = z.infer<typeof pluginCenterAppToolRestrictionSchema>
 
 export const pluginCenterRequestContextSchema = z
   .object({
@@ -96,7 +214,8 @@ export type PluginCenterRequestContext = z.infer<typeof pluginCenterRequestConte
 export const pluginCenterInstalledPluginsRequestSchema = z
   .object({
     version: z.literal(PLUGIN_CENTER_API_VERSION),
-    cwd: z.string().trim().min(1).optional()
+    cwd: z.string().trim().min(1).optional(),
+    forceRefresh: z.boolean().optional()
   })
   .strict()
 
@@ -108,6 +227,10 @@ export const pluginCenterSnapshotSectionSchema = z.enum(['plugins', 'skills', 'a
 
 export type PluginCenterSnapshotSection = z.infer<typeof pluginCenterSnapshotSectionSchema>
 
+export const pluginCenterSkillListModeSchema = z.enum(['manage'])
+
+export type PluginCenterSkillListMode = z.infer<typeof pluginCenterSkillListModeSchema>
+
 export const pluginCenterSnapshotRequestSchema = pluginCenterRequestContextSchema.extend({
   forceRefresh: z.boolean().optional(),
   sections: z
@@ -116,7 +239,8 @@ export const pluginCenterSnapshotRequestSchema = pluginCenterRequestContextSchem
     .max(4)
     .transform((sections) => [...new Set(sections)])
     .optional(),
-  includePluginDetails: z.boolean().optional()
+  includePluginDetails: z.boolean().optional(),
+  skillListMode: pluginCenterSkillListModeSchema.optional()
 })
 
 export type PluginCenterSnapshotRequest = z.infer<typeof pluginCenterSnapshotRequestSchema>
@@ -145,6 +269,7 @@ const catalogItemBaseSchema = z
 
 export const pluginCenterPluginSchema = catalogItemBaseSchema.extend({
   kind: z.literal('plugin'),
+  installedAt: z.number().int().nonnegative().optional(),
   versionLabel: optionalDisplayStringSchema,
   author: optionalDisplayStringSchema,
   skillCount: z.number().int().nonnegative().optional(),
@@ -171,6 +296,8 @@ export const pluginCenterSkillSchema = z
     name: nonEmptyStringSchema,
     displayName: optionalDisplayStringSchema,
     description: optionalDisplayStringSchema,
+    iconSmall: pluginCenterIconSchema.optional(),
+    iconLarge: pluginCenterIconSchema.optional(),
     scope: pluginCenterSkillScopeSchema,
     sourceKind: pluginCenterSourceKindSchema,
     pluginId: idSchema.optional(),
@@ -179,12 +306,28 @@ export const pluginCenterSkillSchema = z
     installed: z.boolean().default(true),
     recommended: z.boolean().default(false),
     canToggle: z.boolean().default(true),
+    canUninstall: z.boolean().default(false),
     restriction: pluginCenterRestrictionSchema.optional(),
     tags: stringListSchema
   })
   .strict()
 
 export type PluginCenterSkill = z.infer<typeof pluginCenterSkillSchema>
+
+/** A curated skill fetched and installed wholly by the main process. */
+export const pluginCenterRecommendedSkillSchema = z
+  .object({
+    id: idSchema,
+    name: nonEmptyStringSchema,
+    description: optionalDisplayStringSchema,
+    shortDescription: optionalDisplayStringSchema,
+    iconSmall: pluginCenterIconSchema.optional(),
+    iconLarge: pluginCenterIconSchema.optional(),
+    repoPath: recommendedSkillRepoPathSchema
+  })
+  .strict()
+
+export type PluginCenterRecommendedSkill = z.infer<typeof pluginCenterRecommendedSkillSchema>
 
 export const pluginCenterAppSchema = z
   .object({
@@ -196,6 +339,7 @@ export const pluginCenterAppSchema = z
     sourceKind: pluginCenterSourceKindSchema,
     pluginIds: z.array(idSchema).default([]),
     pluginDisplayNames: stringListSchema,
+    labels: z.record(z.string(), z.string()).optional(),
     enabled: z.boolean(),
     accessible: z.boolean(),
     canToggle: z.boolean().default(true),
@@ -268,6 +412,7 @@ const mcpServerBaseSchema = z
     toolCount: z.number().int().nonnegative(),
     origin: pluginCenterMcpOriginSchema,
     editable: z.boolean(),
+    canToggle: z.boolean().default(false),
     restriction: pluginCenterRestrictionSchema.optional()
   })
   .strict()
@@ -304,7 +449,7 @@ export const pluginCenterPluginMcpServerSchema = mcpServerBaseSchema
   .extend({
     origin: z.literal('plugin'),
     editable: z.literal(false),
-    pluginId: idSchema,
+    pluginId: idSchema.optional(),
     pluginDisplayName: optionalDisplayStringSchema,
     transport: z.enum(['stdio', 'streamable-http', 'unknown'])
   })
@@ -380,6 +525,125 @@ export const pluginCenterSnapshotResultSchema = z
 
 export type PluginCenterSnapshotResult = z.infer<typeof pluginCenterSnapshotResultSchema>
 
+const pluginCenterPrimaryRuntimeStateSchema = z.enum([
+  'disabled',
+  'resolving',
+  'checking',
+  'missing',
+  'downloading',
+  'verifying',
+  'extracting',
+  'validating',
+  'installing',
+  'activating',
+  'configuring',
+  'committing',
+  'rolling-back',
+  'broken',
+  'unsupported',
+  'ready',
+  'update-available',
+  'failed'
+])
+
+export const pluginCenterPrimaryRuntimeStatusSchema = z
+  .object({
+    state: pluginCenterPrimaryRuntimeStateSchema,
+    operationId: z.string().trim().min(1).max(200).optional(),
+    callId: z.string().trim().min(1).max(200).optional(),
+    currentVersion: optionalDisplayStringSchema,
+    targetVersion: optionalDisplayStringSchema,
+    manifestSequence: z.number().int().positive().optional(),
+    downloadedBytes: z.number().int().nonnegative().optional(),
+    downloadSizeBytes: z.number().int().positive().optional(),
+    nextCheckAt: z.string().datetime({ offset: true }).optional(),
+    failureKind: z
+      .enum(['network', 'integrity', 'storage', 'unsupported', 'provenance', 'unavailable'])
+      .optional(),
+    failureCategory: z
+      .enum([
+        'aborted',
+        'unsupported_host',
+        'invalid_manifest',
+        'disk_full',
+        'permission_denied',
+        'network_fetch_failed',
+        'timeout',
+        'checksum_mismatch',
+        'http_client_error',
+        'http_server_error',
+        'archive_processing_failed',
+        'validation_failed',
+        'post_install_failed',
+        'filesystem_error',
+        'unknown'
+      ])
+      .optional(),
+    failureStage: z
+      .enum([
+        'resolve_manifest',
+        'create_staging_directory',
+        'prepare_archive',
+        'download_archive',
+        'verify_checksum',
+        'list_archive',
+        'extract_archive',
+        'validate_payload',
+        'activate_runtime',
+        'validate_cached_runtime',
+        'sync_plugins',
+        'sync_skills',
+        'reload_skills',
+        'cleanup'
+      ])
+      .optional(),
+    failureDomain: z
+      .enum([
+        'metadata',
+        'network',
+        'archive',
+        'payload',
+        'activation',
+        'post_install',
+        'filesystem',
+        'unknown'
+      ])
+      .optional(),
+    errorCode: z.string().trim().min(1).max(120).optional(),
+    retryable: z.boolean().optional(),
+    runtimeActive: z.boolean().optional(),
+    pluginReady: z.boolean().optional(),
+    message: optionalDisplayStringSchema,
+    recovery: optionalDisplayStringSchema,
+    canInstallOrRepair: z.boolean(),
+    canRunUpdate: z.boolean(),
+    canCancel: z.boolean()
+  })
+  .strict()
+
+export type PluginCenterPrimaryRuntimeStatus = z.infer<
+  typeof pluginCenterPrimaryRuntimeStatusSchema
+>
+
+export const pluginCenterPrimaryRuntimeRequestSchema = z
+  .object({ version: z.literal(PLUGIN_CENTER_API_VERSION) })
+  .strict()
+
+export type PluginCenterPrimaryRuntimeRequest = z.infer<
+  typeof pluginCenterPrimaryRuntimeRequestSchema
+>
+
+export const pluginCenterPrimaryRuntimeResultSchema = z
+  .object({
+    version: z.literal(PLUGIN_CENTER_API_VERSION),
+    runtime: pluginCenterPrimaryRuntimeStatusSchema
+  })
+  .strict()
+
+export type PluginCenterPrimaryRuntimeResult = z.infer<
+  typeof pluginCenterPrimaryRuntimeResultSchema
+>
+
 export const pluginCenterInstalledPluginsResultSchema = z
   .object({
     version: z.literal(PLUGIN_CENTER_API_VERSION),
@@ -426,7 +690,13 @@ const pluginCenterPluginDetailAppSchema = z
     description: optionalDisplayStringSchema,
     category: optionalDisplayStringSchema,
     installUrl: httpUrlSchema.optional(),
+    settingsUrl: httpUrlSchema.optional(),
     icon: pluginCenterIconSchema.optional(),
+    mention: pluginCenterMentionSchema.refine(
+      (mention) => mention.path.startsWith('app://'),
+      'App mention path must use app://'
+    ),
+    multiAccountCapability: z.enum(['supported', 'unsupported', 'unknown']),
     enabled: z.boolean().default(true),
     accessible: z.boolean().default(true),
     canToggle: z.boolean().default(true),
@@ -449,16 +719,10 @@ const pluginCenterPluginDetailSkillSchema = z
 export const pluginCenterPluginDetailSchema = z
   .object({
     plugin: pluginCenterPluginSchema,
-    mention: z
-      .object({
-        path: z
-          .string()
-          .trim()
-          .regex(/^plugin:\/\/[^\s]+$/)
-          .max(600),
-        name: nonEmptyStringSchema.max(300)
-      })
-      .strict(),
+    mention: pluginCenterMentionSchema.refine(
+      (mention) => mention.path.startsWith('plugin://'),
+      'Plugin mention path must use plugin://'
+    ),
     longDescription: detailDisplayStringSchema.optional(),
     capabilities: z.array(optionalDisplayStringSchema.unwrap()).max(30).default([]),
     defaultPrompts: z
@@ -503,6 +767,142 @@ export type PluginCenterGetPluginDetailResult = z.infer<
   typeof pluginCenterGetPluginDetailResultSchema
 >
 
+export const pluginCenterGetAppToolsRequestSchema = pluginCenterRequestContextSchema
+  .extend({
+    app: pluginCenterItemRefSchema,
+    forceRefresh: z.boolean().optional()
+  })
+  .strict()
+
+export type PluginCenterGetAppToolsRequest = z.infer<typeof pluginCenterGetAppToolsRequestSchema>
+
+export const pluginCenterAppToolSummarySchema = z
+  .object({
+    name: nonEmptyStringSchema.max(300),
+    title: optionalDisplayStringSchema,
+    description: optionalDisplayStringSchema,
+    enabled: z.boolean().default(true),
+    disabledReason: optionalDisplayStringSchema,
+    readOnly: z.boolean().default(false),
+    restriction: pluginCenterAppToolRestrictionSchema.optional()
+  })
+  .strict()
+
+export type PluginCenterAppToolSummary = z.infer<typeof pluginCenterAppToolSummarySchema>
+
+export const pluginCenterGetAppToolsResultSchema = z.discriminatedUnion('status', [
+  z
+    .object({
+      version: z.literal(PLUGIN_CENTER_API_VERSION),
+      status: z.literal('ready'),
+      app: pluginCenterItemRefSchema,
+      tools: z.array(pluginCenterAppToolSummarySchema).max(200)
+    })
+    .strict(),
+  z
+    .object({
+      version: z.literal(PLUGIN_CENTER_API_VERSION),
+      status: z.literal('missing'),
+      app: pluginCenterItemRefSchema,
+      missingReason: z.enum(['not_found', 'unavailable'])
+    })
+    .strict()
+])
+
+export type PluginCenterGetAppToolsResult = z.infer<typeof pluginCenterGetAppToolsResultSchema>
+
+export const pluginCenterSkillRefSchema = z
+  .object({
+    id: idSchema,
+    name: nonEmptyStringSchema
+  })
+  .strict()
+
+export type PluginCenterSkillRef = z.infer<typeof pluginCenterSkillRefSchema>
+
+export const pluginCenterGetSkillContentsRequestSchema = pluginCenterRequestContextSchema
+  .extend({
+    // Plugin context is required only for remote or uninstalled plugin skills.
+    // Local skills are resolved from the server-owned skills/list result.
+    plugin: pluginCenterPluginRefSchema.optional(),
+    skill: pluginCenterSkillRefSchema,
+    forceRefresh: z.boolean().optional()
+  })
+  .strict()
+
+export type PluginCenterGetSkillContentsRequest = z.infer<
+  typeof pluginCenterGetSkillContentsRequestSchema
+>
+
+export const pluginCenterGetSkillContentsResultSchema = z.discriminatedUnion('status', [
+  z
+    .object({
+      version: z.literal(PLUGIN_CENTER_API_VERSION),
+      status: z.literal('ready'),
+      plugin: pluginCenterPluginRefSchema.optional(),
+      skill: pluginCenterSkillRefSchema,
+      contents: z.string().max(PLUGIN_CENTER_SKILL_CONTENTS_MAX_BYTES),
+      localPath: z.string().trim().min(1).max(4_000).optional()
+    })
+    .strict(),
+  z
+    .object({
+      version: z.literal(PLUGIN_CENTER_API_VERSION),
+      status: z.literal('missing'),
+      plugin: pluginCenterPluginRefSchema.optional(),
+      skill: pluginCenterSkillRefSchema,
+      missingReason: z.enum(['not_found', 'ambiguous', 'unavailable'])
+    })
+    .strict()
+])
+
+export type PluginCenterGetSkillContentsResult = z.infer<
+  typeof pluginCenterGetSkillContentsResultSchema
+>
+
+export const pluginCenterGetRecommendedSkillsRequestSchema = pluginCenterRequestContextSchema
+  .extend({ forceRefresh: z.boolean().optional() })
+  .strict()
+
+export type PluginCenterGetRecommendedSkillsRequest = z.infer<
+  typeof pluginCenterGetRecommendedSkillsRequestSchema
+>
+
+export const pluginCenterGetRecommendedSkillsResultSchema = z
+  .object({
+    version: z.literal(PLUGIN_CENTER_API_VERSION),
+    skills: z.array(pluginCenterRecommendedSkillSchema).max(500),
+    fetchedAt: z.string().datetime(),
+    source: z.enum(['git', 'cache']),
+    error: optionalDisplayStringSchema
+  })
+  .strict()
+
+export type PluginCenterGetRecommendedSkillsResult = z.infer<
+  typeof pluginCenterGetRecommendedSkillsResultSchema
+>
+
+export const pluginCenterInstallRecommendedSkillRequestSchema = pluginCenterRequestContextSchema
+  .extend({
+    id: idSchema,
+    repoPath: recommendedSkillRepoPathSchema
+  })
+  .strict()
+
+export type PluginCenterInstallRecommendedSkillRequest = z.infer<
+  typeof pluginCenterInstallRecommendedSkillRequestSchema
+>
+
+export const pluginCenterUninstallSkillRequestSchema = pluginCenterRequestContextSchema
+  .extend({
+    skill: pluginCenterSkillRefSchema
+  })
+  .strict()
+
+export type PluginCenterUninstallSkillRequest = z.infer<
+  typeof pluginCenterUninstallSkillRequestSchema
+>
+
 export const pluginCenterInstallPluginRequestSchema = pluginCenterRequestContextSchema
   .extend({
     plugin: pluginCenterPluginRefSchema
@@ -515,7 +915,7 @@ export type PluginCenterInstallPluginRequest = z.infer<
 
 export const pluginCenterUninstallPluginRequestSchema = pluginCenterRequestContextSchema
   .extend({
-    plugin: pluginCenterItemRefSchema
+    plugin: pluginCenterPluginRefSchema
   })
   .strict()
 
@@ -682,6 +1082,7 @@ export const pluginCenterMutationResultSchema = z
     message: optionalDisplayStringSchema,
     changedItemId: idSchema.optional(),
     changedSections: pluginCenterChangedSectionsSchema,
+    targetInstalled: z.boolean().optional(),
     snapshot: pluginCenterSnapshotSchema.optional()
   })
   .strict()
@@ -700,24 +1101,92 @@ export type PluginCenterAddMarketplaceResult = z.infer<
 >
 
 export type DesktopPluginCenterApi = {
-  getSnapshot(input: PluginCenterSnapshotRequest): Promise<PluginCenterSnapshotResult>
+  cancelRequest(requestId: string): void
+  subscribePrimaryRuntimeStatus(
+    listener: (status: PluginCenterPrimaryRuntimeStatus) => void
+  ): () => void
+  getSnapshot(
+    input: PluginCenterSnapshotRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterSnapshotResult>
+  getPrimaryRuntimeStatus(
+    input: PluginCenterPrimaryRuntimeRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterPrimaryRuntimeResult>
+  installOrRepairPrimaryRuntime(
+    input: PluginCenterPrimaryRuntimeRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterPrimaryRuntimeResult>
+  runPrimaryRuntimeUpdate(
+    input: PluginCenterPrimaryRuntimeRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterPrimaryRuntimeResult>
+  cancelPrimaryRuntime(
+    input: PluginCenterPrimaryRuntimeRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterPrimaryRuntimeResult>
   getInstalledPlugins(
-    input: PluginCenterInstalledPluginsRequest
+    input: PluginCenterInstalledPluginsRequest,
+    options?: PluginCenterRequestOptions
   ): Promise<PluginCenterInstalledPluginsResult>
   getPluginDetail(
-    input: PluginCenterGetPluginDetailRequest
+    input: PluginCenterGetPluginDetailRequest,
+    options?: PluginCenterRequestOptions
   ): Promise<PluginCenterGetPluginDetailResult>
+  getAppTools(
+    input: PluginCenterGetAppToolsRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterGetAppToolsResult>
+  getSkillContents(
+    input: PluginCenterGetSkillContentsRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterGetSkillContentsResult>
+  getRecommendedSkills(
+    input: PluginCenterGetRecommendedSkillsRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterGetRecommendedSkillsResult>
   addMarketplace(
-    input: PluginCenterAddMarketplaceRequest
+    input: PluginCenterAddMarketplaceRequest,
+    options?: PluginCenterRequestOptions
   ): Promise<PluginCenterAddMarketplaceResult>
-  installPlugin(input: PluginCenterInstallPluginRequest): Promise<PluginCenterMutationResult>
-  uninstallPlugin(input: PluginCenterUninstallPluginRequest): Promise<PluginCenterMutationResult>
-  setPluginEnabled(input: PluginCenterSetPluginEnabledRequest): Promise<PluginCenterMutationResult>
-  setSkillEnabled(input: PluginCenterSetSkillEnabledRequest): Promise<PluginCenterMutationResult>
-  setAppEnabled(input: PluginCenterSetAppEnabledRequest): Promise<PluginCenterMutationResult>
-  setMcpServerEnabled(
-    input: PluginCenterSetMcpServerEnabledRequest
+  installPlugin(
+    input: PluginCenterInstallPluginRequest,
+    options?: PluginCenterRequestOptions
   ): Promise<PluginCenterMutationResult>
-  upsertMcpServer(input: PluginCenterUpsertMcpServerRequest): Promise<PluginCenterMutationResult>
-  removeMcpServer(input: PluginCenterRemoveMcpServerRequest): Promise<PluginCenterMutationResult>
+  installRecommendedSkill(
+    input: PluginCenterInstallRecommendedSkillRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterMutationResult>
+  uninstallPlugin(
+    input: PluginCenterUninstallPluginRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterMutationResult>
+  uninstallSkill(
+    input: PluginCenterUninstallSkillRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterMutationResult>
+  setPluginEnabled(
+    input: PluginCenterSetPluginEnabledRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterMutationResult>
+  setSkillEnabled(
+    input: PluginCenterSetSkillEnabledRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterMutationResult>
+  setAppEnabled(
+    input: PluginCenterSetAppEnabledRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterMutationResult>
+  setMcpServerEnabled(
+    input: PluginCenterSetMcpServerEnabledRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterMutationResult>
+  upsertMcpServer(
+    input: PluginCenterUpsertMcpServerRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterMutationResult>
+  removeMcpServer(
+    input: PluginCenterRemoveMcpServerRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterMutationResult>
 }

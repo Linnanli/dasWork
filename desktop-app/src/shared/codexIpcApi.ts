@@ -7,6 +7,14 @@ export * from './mcpServerStatus'
 export * from './codexFollowUpApi'
 export * from './codexApprovalApi'
 export * from './localGitApi'
+export * from './chatImageApi'
+
+import type {
+  ChatImageRequest,
+  ChatImageResolveResult,
+  ChatImageSaveRequest,
+  ChatImageSaveResult
+} from './chatImageApi'
 
 import type {
   LocalProject,
@@ -38,6 +46,8 @@ import type {
   LocalBranchSummary,
   LocalCommitRequest,
   LocalCommitResult,
+  LocalCommitMessageRequest,
+  LocalCommitMessageCancellation,
   LocalGitGetPublishStatusRequest,
   LocalGitPublishStatus,
   LocalPushRequest,
@@ -86,6 +96,8 @@ export type CodexStatus = {
 
 export type CodexModel = {
   id: string
+  /** Raw model slug, present for locally configured entries. */
+  modelId?: string
   displayName: string
   description?: string
   inputModalities: string[]
@@ -96,6 +108,16 @@ export type CodexModelList = {
   models: CodexModel[]
   selectedModelId?: string
   unavailableReason?: string
+}
+
+export type AddLocalModelInput = {
+  platform: 'custom' | 'deepseek'
+  baseUrl: string
+  fullUrl: boolean
+  apiKey: string
+  modelId: string
+  imageInput: 'auto' | 'supported' | 'unsupported'
+  apiMode: 'auto' | 'responses'
 }
 
 export type SidebarConversation = {
@@ -143,7 +165,33 @@ export type SidebarConversationOpenResult = {
   projectAssignment?: ThreadProjectAssignment
   cwd?: string | null
   threadGoalResult?: ThreadGoalLoadResult
+  executionRecovery?: WorkbenchExecutionRecovery
 }
+
+/** Presentation only. Original execution identities and credentials stay in Main. */
+const legacyWorkbenchExecutionRecoverySchema = z
+  .object({
+    phase: z.enum(['UNKNOWN', 'STOP_REQUESTED', 'COMPLETED', 'FAILED', 'INTERRUPTED']),
+    observation: z.enum(['CURRENT', 'UNAVAILABLE']),
+    closure: z.enum(['UNCONFIRMED', 'REJECTED']).nullable(),
+    credentialCleanup: z.enum(['UNCONFIRMED', 'PENDING', 'CONFIRMED']).nullable(),
+    localCacheState: z.enum(['UNCONFIRMED', 'CLEARED']).nullable().optional(),
+    upstreamStopState: z.literal('UNKNOWN'),
+    costSettlementState: z.literal('UNKNOWN')
+  })
+  .strict()
+export const workbenchExecutionRecoverySchema = z.union([
+  z
+    .object({
+      source: z.literal('native'),
+      phase: z.enum(['UNKNOWN', 'STOP_REQUESTED']),
+      observation: z.enum(['CURRENT', 'UNAVAILABLE']),
+      localCacheState: z.enum(['UNCONFIRMED', 'CLEARED']).nullable()
+    })
+    .strict(),
+  legacyWorkbenchExecutionRecoverySchema.extend({ source: z.literal('legacy').optional() })
+])
+export type WorkbenchExecutionRecovery = z.infer<typeof workbenchExecutionRecoverySchema>
 
 export type CodexChatRequest = {
   chatId: string
@@ -360,6 +408,8 @@ export type CodexChatAttachResult =
 export type CodexChatRunDescriptor = {
   readonly runId: string
   readonly conversationId: string
+  /** Main retains terminal runs briefly for a disconnected port to replay. */
+  readonly state: 'active' | 'terminal'
   /** Distinguishes a long-running Goal from a regular one-turn chat stream. */
   readonly runKind: 'single-turn' | 'goal'
   readonly threadId?: string
@@ -485,6 +535,7 @@ export type LocalContextReference =
       label: string
       fileUrl: string
       capabilityToken?: string
+      artifactPreviewToken?: string
     }
   | {
       kind: 'image'
@@ -564,6 +615,18 @@ export const codexSetSelectedModelPayloadSchema = z.object({
   modelId: z.string().min(1)
 })
 
+export const addLocalModelInputSchema = z
+  .object({
+    platform: z.enum(['custom', 'deepseek']),
+    baseUrl: z.string().trim().url(),
+    fullUrl: z.boolean(),
+    apiKey: z.string().trim().min(1),
+    modelId: z.string().trim().min(1),
+    imageInput: z.enum(['auto', 'supported', 'unsupported']),
+    apiMode: z.enum(['auto', 'responses'])
+  })
+  .strict() satisfies z.ZodType<AddLocalModelInput>
+
 export const codexOpenExternalHttpUrlPayloadSchema = z.object({
   url: z.string().url().refine(isExternalHttpUrl, 'external URL must be http(s)')
 })
@@ -620,7 +683,8 @@ const localContextPathSchema = z.object({
 
 const localContextFileSystemPathSchema = localContextPathSchema.extend({
   fileUrl: z.string().refine(isLocalFileUrl, 'file URL must use the file: scheme'),
-  capabilityToken: z.string().min(1).optional()
+  capabilityToken: z.string().min(1).optional(),
+  artifactPreviewToken: z.string().min(16).optional()
 })
 
 export const localContextReferenceSchema = z.discriminatedUnion('kind', [
@@ -677,6 +741,7 @@ export const sidebarPreferencesPatchSchema = sidebarPreferencesSchema.partial()
 export type DesktopCodexApi = {
   getStatus(): Promise<CodexStatus>
   listModels(): Promise<CodexModelList>
+  addLocalModel(input: AddLocalModelInput): Promise<CodexModelList>
   listMcpServers(input: McpServerListRequest): Promise<McpServerListResult>
   setSelectedModel(modelId: string): Promise<{ selectedModelId: string }>
   listPendingApprovals?(): Promise<CodexApprovalRequest[]>
@@ -689,6 +754,8 @@ export type DesktopCodexApi = {
     input: CodexExistingLocalPathsPayload
   ): Promise<CodexExistingLocalPathsResult>
   pickLocalContext(kind: LocalContextPickerKind): Promise<LocalContextReference[]>
+  resolveImageSource(input: ChatImageRequest): Promise<ChatImageResolveResult>
+  saveImage(input: ChatImageSaveRequest): Promise<ChatImageSaveResult>
   onStatusChange(callback: (status: CodexStatus) => void): () => void
   onApprovalRequest(callback: (request: CodexApprovalRequest) => void): () => void
   onApprovalSettled?(callback: (requestId: string) => void): () => void
@@ -790,6 +857,7 @@ export type DesktopGitApi = {
   createBranch(input: LocalGitCreateBranchRequest): Promise<LocalBranchCheckoutResult>
   checkoutBranch(input: LocalGitCheckoutBranchRequest): Promise<LocalBranchCheckoutResult>
   commitChanges(input: LocalCommitRequest): Promise<LocalCommitResult>
+  cancelCommitMessage(input: LocalCommitMessageRequest): Promise<LocalCommitMessageCancellation>
   getPublishStatus(input: LocalGitGetPublishStatusRequest): Promise<LocalGitPublishStatus>
   pushChanges(input: LocalPushRequest): Promise<LocalPushResult>
   subscribe(callback: (event: LocalGitChangeEvent) => void): () => void

@@ -3,8 +3,10 @@ import {
   createServer,
   type IncomingHttpHeaders,
   type IncomingMessage,
+  type RequestListener,
   type ServerResponse
 } from 'node:http'
+import { startMockSession, type MockGatewayStage, type MockSession } from './mockSession'
 
 export type MockRequest = {
   method: string
@@ -15,15 +17,15 @@ export type MockRequest = {
 
 export type MockBackend = {
   baseUrl: string
+  capabilities: string[]
   requests: MockRequest[]
+  gatewayStages: ReadonlySet<MockGatewayStage>
+  openSession(profile: string): Promise<MockSession>
   close(): Promise<void>
 }
 
 export type MockBackendOptions = {
-  responses: ResponsesStep[]
-  searchResponses?: unknown[]
-  modelApiBasePath?: string
-  modelProvider?: string
+  responses: Array<ResponsesStep | ResponsesStepFactory>
   capabilities?: string[]
 }
 
@@ -45,6 +47,14 @@ export type ResponsesErrorStep = {
 
 export type ResponsesStep = ResponsesStreamStep | ResponsesErrorStep
 
+/**
+ * Derives the next model response from the actual preceding tool output. This
+ * remains a mock only at the model HTTP boundary; it lets E2E scenarios bind
+ * a follow-up command to values returned by the production app-server tool
+ * invocation instead of hard-coding a local fixture path.
+ */
+export type ResponsesStepFactory = (request: MockRequest) => ResponsesStep | Promise<ResponsesStep>
+
 export type ResponseEvent = {
   type: string
   [key: string]: unknown
@@ -53,9 +63,10 @@ export type ResponseEvent = {
 export async function startMockBackend(options: MockBackendOptions): Promise<MockBackend> {
   const requests: MockRequest[] = []
   const responses = [...options.responses]
-  const searchResponses = [...(options.searchResponses ?? [])]
   const activeResponses = new Set<ServerResponse>()
-  const server = createServer(async (request, response) => {
+  const sessions = new Map<string, MockSession>()
+  const gatewayStages = new Set<MockGatewayStage>()
+  const handler: RequestListener = async (request, response) => {
     activeResponses.add(response)
     response.once('close', () => activeResponses.delete(response))
     const capturedRequest: MockRequest = {
@@ -69,24 +80,6 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
     const body = await readRequestBody(request)
     capturedRequest.body = body
 
-    if (request.method === 'GET' && request.url?.startsWith('/api/client-models')) {
-      writeJson(response, [
-        {
-          model_id: 'qwen3.7-plus',
-          display_name: 'qwen3.7-plus',
-          description: null,
-          provider: options.modelProvider ?? 'qwen',
-          is_default: true,
-          capabilities: options.capabilities ?? ['text'],
-          api_base_url: `${serverBaseUrl(server)}${options.modelApiBasePath ?? ''}`,
-          api_key: 'sk-e2e-test-key',
-          api_format: 'openai',
-          source: 'admin'
-        }
-      ])
-      return
-    }
-
     if (request.method === 'GET' && (request.url === '/v1/models' || request.url === '/models')) {
       writeJson(response, {
         object: 'list',
@@ -95,21 +88,17 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
       return
     }
 
-    if (request.method === 'POST' && request.url === '/api/codex/alpha/search') {
-      writeJson(
-        response,
-        searchResponses.shift() ?? { encrypted_output: 'ciphertext', output: 'Search result' }
-      )
-      return
-    }
-
     if (request.method === 'POST' && isResponsesUrl(request.url)) {
-      const nextResponse = responses.shift()
-      if (!nextResponse) {
+      const configuredResponse = responses.shift()
+      if (!configuredResponse) {
         response.writeHead(500, { 'content-type': 'application/json' })
         response.end(JSON.stringify({ error: 'No scripted /responses payload remaining' }))
         return
       }
+      const nextResponse =
+        typeof configuredResponse === 'function'
+          ? await configuredResponse(capturedRequest)
+          : configuredResponse
       await nextResponse.beforeResponse?.()
       if ('status' in nextResponse) {
         response.writeHead(nextResponse.status, { 'content-type': 'application/json' })
@@ -122,24 +111,41 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
 
     response.writeHead(404, { 'content-type': 'application/json' })
     response.end(JSON.stringify({ error: `Unhandled ${request.method} ${request.url}` }))
-  })
+  }
+  const server = createServer(handler)
 
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
 
   return {
     baseUrl: serverBaseUrl(server),
+    capabilities: options.capabilities ?? ['text'],
     requests,
-    close: () =>
-      new Promise((resolveClose, rejectClose) => {
+    gatewayStages,
+    openSession: async (profile) => {
+      const existing = sessions.get(profile)
+      if (existing) return existing
+      const session = await startMockSession(
+        profile,
+        handler,
+        options.capabilities ?? ['text'],
+        gatewayStages
+      )
+      sessions.set(profile, session)
+      return session
+    },
+    close: async () => {
+      await new Promise<void>((resolveClose, rejectClose) => {
         for (const response of activeResponses) response.destroy()
         server.close((error) => (error ? rejectClose(error) : resolveClose()))
       })
+      for (const session of sessions.values()) await session.close()
+    }
   }
 }
 
 export function isResponsesUrl(url: string | undefined): boolean {
-  return url === '/responses' || url === '/api/codex/responses'
+  return url === '/responses'
 }
 
 export function assistantMessageResponse(
@@ -171,12 +177,20 @@ export function disconnectingResponse(responseId: string): ResponsesStreamStep {
   }
 }
 
-export function assistantMessageAndShellCommandResponse(
+type ExecCommandArguments = {
+  cmd: string
+  workdir?: string
+  yield_time_ms?: number
+  sandbox_permissions?: 'require_escalated'
+  justification?: string
+}
+
+export function assistantMessageAndExecCommandResponse(
   responseId: string,
   messageId: string,
   text: string,
   callId: string,
-  args: Record<string, unknown>,
+  args: ExecCommandArguments,
   options: { phase?: 'commentary' | 'final_answer' } = {}
 ): ResponsesStreamStep {
   return {
@@ -197,7 +211,7 @@ export function assistantMessageAndShellCommandResponse(
         item: {
           type: 'function_call',
           call_id: callId,
-          name: 'shell_command',
+          name: 'exec_command',
           arguments: JSON.stringify(args)
         }
       },
@@ -211,6 +225,29 @@ export function shellCommandResponse(
   callId: string,
   args: Record<string, unknown>
 ): ResponsesStreamStep {
+  return dynamicFunctionCallResponse(responseId, callId, 'shell_command', args)
+}
+
+export function execCommandResponse(
+  responseId: string,
+  callId: string,
+  args: ExecCommandArguments
+): ResponsesStreamStep {
+  return dynamicFunctionCallResponse(responseId, callId, 'exec_command', args)
+}
+
+/**
+ * Emits a standard Responses API function call.  Keep this helper at the
+ * model HTTP boundary: Electron, the app-server, and desktop tool registry
+ * remain the production implementations in E2E tests.
+ */
+export function dynamicFunctionCallResponse(
+  responseId: string,
+  callId: string,
+  name: string,
+  args: Record<string, unknown>,
+  options: { namespace?: string } = {}
+): ResponsesStreamStep {
   return {
     events: [
       responseCreated(responseId),
@@ -219,7 +256,8 @@ export function shellCommandResponse(
         item: {
           type: 'function_call',
           call_id: callId,
-          name: 'shell_command',
+          ...(options.namespace ? { namespace: options.namespace } : {}),
+          name,
           arguments: JSON.stringify(args)
         }
       },
@@ -233,34 +271,9 @@ export function applyPatchResponse(
   callId: string,
   patch: string
 ): ResponsesStreamStep {
-  return shellCommandResponse(responseId, callId, {
-    command: `apply_patch <<'EOF'\n${patch}\nEOF`
+  return execCommandResponse(responseId, callId, {
+    cmd: `apply_patch <<'EOF'\n${patch}\nEOF`
   })
-}
-
-export function webSearchResponse(
-  responseId: string,
-  callId: string,
-  query: string
-): ResponsesStreamStep {
-  return {
-    events: [
-      responseCreated(responseId),
-      {
-        type: 'response.output_item.done',
-        item: {
-          type: 'function_call',
-          call_id: callId,
-          namespace: 'web',
-          name: 'run',
-          arguments: JSON.stringify({
-            search_query: [{ q: query }]
-          })
-        }
-      },
-      responseCompleted(responseId)
-    ]
-  }
 }
 
 export function providerResponseBodies(backend: MockBackend): unknown[] {
@@ -287,7 +300,7 @@ export function functionCallOutputText(providerBody: unknown, callId: string): s
 }
 
 export function functionCallOutputCount(providerBodies: unknown[], callId: string): number {
-  return providerBodies.reduce((count, providerBody) => {
+  return providerBodies.reduce<number>((count, providerBody) => {
     if (!isRecord(providerBody) || !Array.isArray(providerBody.input)) return count
     return (
       count +

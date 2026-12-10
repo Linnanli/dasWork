@@ -1,48 +1,35 @@
+import type { PrepareNativeRunContext } from './codexRun/NativeRunContext'
 import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { type UIMessage, type UIMessageChunk } from 'ai'
 import {
-  convertToModelMessages,
-  streamText as aiStreamText,
-  type LanguageModel,
-  type UIMessage,
-  type UIMessageChunk
-} from 'ai'
-import {
-  CODEX_PROVIDER_ID,
-  CodexSteerError,
-  codexCallOptions,
-  createCodexHistoryClient,
-  type CodexCallOptions,
+  isCodexTransportLossCode,
   type CollaborationModeMask,
   type CodexAgentLifecycleEvent,
-  type CodexLanguageModelSettings,
-  type CodexModelProviderInfo,
-  type CodexProvider,
   type CodexHistoryClient,
   type CodexExistingTurnRecoveryState,
-  type CodexSession,
-  type CodexSteerErrorCode,
-  type CodexSteerResult,
-  type CodexTurnLifecycleEvent as ProviderTurnLifecycleEvent,
-  type CodexTurnDiffUpdatedEvent,
-  type CodexThreadGoalUpdatedEvent,
-  type CodexThreadSettingsUpdatedEvent,
-  type CommandApprovalHandler,
-  type FileChangeApprovalHandler,
-  type PermissionsApprovalHandler
-} from '@janole/ai-sdk-provider-codex-asp'
+  type CollaborationMode
+} from '@daswork/codex-app-server-client'
 
-import type { AdminBackendClientModel } from './adminBackendModelClient'
 import { CodexApprovalBroker, type CodexApprovalRequestInput } from './codexApprovalBroker'
 import {
   resolveCodexAppServerLaunchOptions,
   type CodexAppServerLaunchOptions
 } from './codexAppServerLaunch'
-import { createCodexAspProvider, type CodexAspSharedConnection } from './codexAspProvider'
-import { createCodexClientInfo } from './codexClientInfo'
+import {
+  createNativeCodexRunDriver,
+  type CodexRunApprovalHandlers,
+  type CodexRunApprovalSettings,
+  type CodexRunDriver,
+  type CodexRunDriverResult,
+  type CodexRunSession
+} from './codexRun/CodexRunDriver'
+import { HostCodexConnection } from './codexRun/HostCodexConnection'
+import { CodexSteerError, type CodexSteerErrorCode } from './codexRun/CodexSteerError'
+export { CodexSteerError } from './codexRun/CodexSteerError'
 import type { ThreadTerminalReader } from './terminal/readThreadTerminalTool'
-import type { ModelCatalogService } from './modelCatalogService'
+import type { LocalModelStore } from './localModels/LocalModelStore'
 import type { ProjectStoreLike, ProjectServiceLike } from './threads/startConversation'
 import {
   persistProjectAssignmentForThread,
@@ -65,15 +52,17 @@ import type {
   CodexTurnLifecycleEvent,
   CodexModel,
   CodexModelList,
+  AddLocalModelInput,
   CodexStatus,
   ThreadGoalSummary
 } from '../shared/codexIpcApi'
 import type { ThreadProjectAssignment } from '../shared/projects/projectTypes'
-import type { LocalGitTarget } from '../shared/localGitApi'
 import { selectUniqueLegacyCandidate } from '../shared/uniqueLegacyCandidate'
 import { extractVisibleUserRequest } from '../shared/userRequestEnvelope'
+import { readCodexMessageMetadata } from '../shared/codexMessageMetadata'
 import { restoreLocalMediaFileUrlsForModel } from './conversations/localMediaUrls'
 import { composeCodexDesktopInstructions } from './developerInstructions/composeCodexDesktopInstructions'
+import { DesktopHostCapabilityRuntime } from './appTools/DesktopHostCapabilityRuntime'
 import type { TurnDiffStoreWriter } from './conversations/TurnDiffStore'
 import { validateLocalAttachmentsInLatestUserMessage } from './composerContext/localAttachmentValidation'
 import {
@@ -82,9 +71,29 @@ import {
   type FollowUpClaimFailure
 } from './followUps/ConversationFollowUpQueueService'
 
-type McpElicitationResponse = Awaited<
-  ReturnType<NonNullable<NonNullable<CodexCallOptions['approvals']>['onElicitation']>>
->
+type McpElicitationResponse = {
+  action: 'accept' | 'decline' | 'cancel'
+  content: unknown
+  _meta: unknown
+}
+
+type CodexTurnDiffUpdatedEvent = {
+  threadId: string
+  turnId: string
+  diff: string
+}
+
+type CodexThreadGoalUpdatedEvent = {
+  threadId: string
+  goal: ThreadGoalSummary | null
+}
+
+type CodexThreadSettingsUpdatedEvent = {
+  threadId: string
+  modeKind: 'default' | 'plan'
+}
+
+export type CodexSteerResult = { turnId: string }
 
 export type CodexPortLike = {
   postMessage(message: CodexChatStreamEnvelope | CodexChatStreamEvent): void
@@ -93,52 +102,9 @@ export type CodexPortLike = {
   close(): void
 }
 
-type StreamTextLikeResult = {
-  toUIMessageStream(options?: {
-    originalMessages?: CodexChatRequest['messages']
-    sendReasoning?: boolean
-    sendSources?: boolean
-    onError?: (error: unknown) => string
-    messageMetadata?: (options: { part: unknown }) => unknown
-  }): AsyncIterable<UIMessageChunk>
-}
-
-type StreamTextLike = (input: {
-  request: CodexChatRequest
-  modelId: string
-  provider: CodexProvider
-  abortSignal: AbortSignal
-  clientModel?: AdminBackendClientModel
-  executionTarget?: ConversationExecutionTarget
-  resumeThreadId?: string
-  resumeActiveTurn?: boolean
-  existingTurnRecoveryState?: CodexExistingTurnRecoveryState
-  startFreshTerminalRetry?: boolean
-  onThreadStarted?: CodexCallOptions['onThreadStarted']
-  onAgentLifecycle?: CodexCallOptions['onAgentLifecycle']
-  onTurnLifecycle?: CodexCallOptions['onTurnLifecycle']
-  onTurnDiffUpdated?: CodexCallOptions['onTurnDiffUpdated']
-  onThreadSettingsUpdated?: CodexCallOptions['onThreadSettingsUpdated']
-  onThreadGoalUpdated?: CodexCallOptions['onThreadGoalUpdated']
-  onSessionCreated?: CodexCallOptions['onSessionCreated']
-  onExistingTurnRecoveryState?: CodexCallOptions['onExistingTurnRecoveryState']
-  collaborationMode?: CodexCallOptions['collaborationMode']
-  approvalSettings?: ApprovalSettings
-  goalFirstTurnObjective?: CodexCallOptions['goalFirstTurnObjective']
-  goalControlObjective?: CodexCallOptions['goalControlObjective']
-  goalContinuous?: CodexCallOptions['goalContinuous']
-  approvals?: CodexCallOptions['approvals']
-  onProviderToolCall?: (toolName: string) => void
-}) => Promise<StreamTextLikeResult> | StreamTextLikeResult
-
-/**
- * Keep the main process on its declared provider boundary. The provider owns
- * the AI SDK prompt type; Main only needs the prompt accepted by its safe
- * session façade when it forwards a claimed follow-up.
- */
-type CodexSteerPrompt = Parameters<CodexSession['steerPrompt']>[0]
-type CodexSteerPromptUserMessage = Extract<CodexSteerPrompt[number], { role: 'user' }>
-type CodexSteerPromptContentPart = CodexSteerPromptUserMessage['content'][number]
+// A narrow test seam; production always binds the fully typed native driver.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Existing runtime tests deliberately substitute partial drivers.
+type RunDriverLike = (input: any) => Promise<CodexRunDriverResult> | CodexRunDriverResult
 
 type ActiveConversationRun = {
   runId: string
@@ -151,7 +117,7 @@ type ActiveConversationRun = {
   transportRecoveryAttempted: boolean
   turnOutcome?: Extract<CodexTurnLifecycleEvent, { type: 'turn-completed' }>['outcome']
   canonicalOutcomeSource?: 'notification' | 'history-reconciliation'
-  session?: CodexSession
+  session?: CodexRunSession
   initialThreadGoalApplied?: boolean
   goalReachedTerminalStatus?: boolean
   lastCompletedGoalOutcome?: Extract<CodexTurnLifecycleEvent, { type: 'turn-completed' }>['outcome']
@@ -164,8 +130,11 @@ type ActiveConversationRun = {
   terminalDelivered: boolean
   stopRequested: boolean
   stopRequestedAt?: number
+  interruptReason?: ConversationInterruptReason
   approvalSettlementPromise?: Promise<void>
   interruptPromise?: Promise<void>
+  turnInactivityTimer?: ReturnType<typeof setTimeout>
+  turnInactivityTurnId?: string
   canonicalOutcomeTimer?: ReturnType<typeof setTimeout>
   canonicalResolutionError?: string
   canonicalFailureMessage?: string
@@ -184,6 +153,8 @@ type ActiveConversationRun = {
   handlePortControl?: (message: unknown) => void
   terminalRetentionTimer?: ReturnType<typeof setTimeout>
 }
+
+type ConversationInterruptReason = 'user-stop' | 'turn-inactivity-timeout'
 
 type PendingSteerClaim = {
   claim: FollowUpClaim
@@ -207,35 +178,38 @@ const maxReplayJournalEvents = 20_000
 const maxReplayJournalBytes = 8 * 1024 * 1024
 const terminalReplayRetentionMs = 5 * 60 * 1_000
 const defaultSteerConfirmationTimeoutMs = 30_000
+const defaultTurnInactivityTimeoutMs = 2 * 60 * 1_000
 const defaultCanonicalOutcomeTimeoutMs = 10_000
 const defaultShutdownTimeoutMs = 10_000
 const unknownStopOutcomeError = '停止结果无法确认，请重新打开任务检查状态'
 const canonicalFailureError = '模型响应未完成，请重试。'
+const turnInactivityTimeoutError = '模型长时间没有活动，已停止本次请求。请重试或切换模型。'
 
-type ApprovalSettings = Required<
-  Pick<CodexCallOptions, 'approvalPolicy' | 'approvalsReviewer' | 'sandbox' | 'sandboxPolicy'>
->
-
-export type ModelCatalogLike = Pick<
-  ModelCatalogService,
-  'listModels' | 'setSelectedModel' | 'resolveClientModel'
->
+type ApprovalSettings = CodexRunApprovalSettings
 
 export type CodexChatRuntimeServiceOptions = {
   cwd?: string
   defaultModel?: string
   launch?: CodexAppServerLaunchOptions
-  connection?: CodexAspSharedConnection
-  modelCatalog?: ModelCatalogLike
+  hostConnection?: HostCodexConnection
+  localModels?: Pick<LocalModelStore, 'listModels' | 'resolveClientModel' | 'addModel'>
+  authorizedModels?: {
+    listModels(): Promise<CodexModelList>
+    setSelectedModel(modelId: string): Promise<{ selectedModelId: string }>
+    requireSelectedModel(modelId?: string): Promise<string>
+  }
   projectService?: ProjectServiceLike
   projectStore?: ProjectStoreLike
-  streamText?: StreamTextLike
+  prepareRunContext?: PrepareNativeRunContext
+  runDriver?: RunDriverLike
   onAgentLifecycle?: (event: CodexAgentLifecycleEvent) => void | Promise<void>
   onThreadBound?: (conversationId: string, threadId: string) => void | Promise<void>
   readThreadTerminal?: ThreadTerminalReader
+  hostCapabilities?: DesktopHostCapabilityRuntime
   onTurnCompleted?: () => void
   followUpQueue?: ConversationFollowUpQueueService
   steerConfirmationTimeoutMs?: number
+  turnInactivityTimeoutMs?: number
   scheduleTimeout?: (callback: () => void, timeoutMs: number) => ReturnType<typeof setTimeout>
   clearScheduledTimeout?: (timer: ReturnType<typeof setTimeout>) => void
   canonicalOutcomeTimeoutMs?: number
@@ -246,6 +220,7 @@ export type CodexChatRuntimeServiceOptions = {
   ) => Promise<'completed' | 'interrupted' | 'failed' | undefined>
   collaborationModeClient?: Pick<CodexHistoryClient, 'listCollaborationModes'>
   turnDiffStore?: TurnDiffStoreWriter
+  restoreArtifactAttachments?: (messages: readonly UIMessage[]) => Promise<UIMessage[]>
 }
 
 export type CodexChatRunResult = {
@@ -273,19 +248,23 @@ export type StartChatStreamCallbacks = {
 export class CodexChatRuntimeService {
   private readonly approvalBroker = new CodexApprovalBroker()
   private readonly cwd: string
-  private readonly provider: CodexProvider
   private readonly launch: CodexAppServerLaunchOptions
-  private readonly modelCatalog: ModelCatalogLike | undefined
+  private readonly localModels: CodexChatRuntimeServiceOptions['localModels']
+  private readonly authorizedModels: CodexChatRuntimeServiceOptions['authorizedModels']
   private readonly projectService: ProjectServiceLike | undefined
   private readonly projectStore: ProjectStoreLike | undefined
-  private readonly streamText: StreamTextLike
-  private readonly onAgentLifecycle: CodexCallOptions['onAgentLifecycle']
+  private readonly runDriver: RunDriverLike
+  private readonly nativeDriver: CodexRunDriver
+  private readonly onAgentLifecycle:
+    | ((event: CodexAgentLifecycleEvent) => void | Promise<void>)
+    | undefined
   private readonly onThreadBound:
     | ((conversationId: string, threadId: string) => void | Promise<void>)
     | undefined
   private readonly onTurnCompleted: (() => void) | undefined
   private readonly followUpQueue: ConversationFollowUpQueueService | undefined
   private readonly steerConfirmationTimeoutMs: number
+  private readonly turnInactivityTimeoutMs: number
   private readonly scheduleTimeout: (
     callback: () => void,
     timeoutMs: number
@@ -298,6 +277,10 @@ export class CodexChatRuntimeService {
     turnId: string
   ) => Promise<'completed' | 'interrupted' | 'failed' | undefined>
   private readonly turnDiffStore: TurnDiffStoreWriter | undefined
+  private readonly restoreArtifactAttachments: (
+    messages: readonly UIMessage[]
+  ) => Promise<UIMessage[]>
+  private readonly hostCapabilities: DesktopHostCapabilityRuntime
   private readonly collaborationModeClient:
     | Pick<CodexHistoryClient, 'listCollaborationModes'>
     | undefined
@@ -316,9 +299,18 @@ export class CodexChatRuntimeService {
   private status: CodexStatus
 
   constructor(options: CodexChatRuntimeServiceOptions = {}) {
+    if (options.authorizedModels && !options.prepareRunContext)
+      throw new Error('Authorized models require enterprise native execution context')
     this.cwd = options.cwd ?? app.getAppPath()
     this.launch = options.launch ?? resolveCodexAppServerLaunchOptions({ env: process.env })
-    this.streamText = options.streamText ?? defaultStreamText
+    this.nativeDriver = createNativeCodexRunDriver(
+      this.launch,
+      options.hostConnection,
+      options.prepareRunContext
+    )
+    this.runDriver = options.prepareRunContext
+      ? this.nativeDriver.start.bind(this.nativeDriver)
+      : (options.runDriver ?? this.nativeDriver.start.bind(this.nativeDriver))
     this.onAgentLifecycle = options.onAgentLifecycle
     this.onThreadBound = options.onThreadBound
     this.onTurnCompleted = options.onTurnCompleted
@@ -327,6 +319,10 @@ export class CodexChatRuntimeService {
       0,
       options.steerConfirmationTimeoutMs ?? defaultSteerConfirmationTimeoutMs
     )
+    this.turnInactivityTimeoutMs = Math.max(
+      0,
+      options.turnInactivityTimeoutMs ?? defaultTurnInactivityTimeoutMs
+    )
     this.scheduleTimeout = options.scheduleTimeout ?? setTimeout
     this.clearScheduledTimeout = options.clearScheduledTimeout ?? clearTimeout
     this.canonicalOutcomeTimeoutMs = Math.max(
@@ -334,36 +330,23 @@ export class CodexChatRuntimeService {
       options.canonicalOutcomeTimeoutMs ?? defaultCanonicalOutcomeTimeoutMs
     )
     this.shutdownTimeoutMs = Math.max(0, options.shutdownTimeoutMs ?? defaultShutdownTimeoutMs)
-    this.modelCatalog = options.modelCatalog
+    this.authorizedModels = options.authorizedModels
+    this.localModels = options.authorizedModels ? undefined : options.localModels
     this.projectService = options.projectService
     this.projectStore = options.projectStore
     this.turnDiffStore = options.turnDiffStore
+    this.restoreArtifactAttachments =
+      options.restoreArtifactAttachments ?? (async (messages) => [...messages])
+    this.hostCapabilities =
+      options.hostCapabilities ??
+      new DesktopHostCapabilityRuntime({ readThreadTerminal: options.readThreadTerminal })
     this.collaborationModeClient = options.collaborationModeClient
-    const historyClient = options.connection
-      ? createCodexHistoryClient({
-          clientInfo: createCodexClientInfo(
-            'dascowork_desktop_terminal_reconciliation',
-            'dasCowork Desktop Terminal Reconciliation'
-          ),
-          experimentalApi: true,
-          transportFactory: options.connection.transportFactory
-        })
-      : undefined
     this.readCanonicalTurnOutcome =
       options.readCanonicalTurnOutcome ??
-      ((threadId, turnId) => readTurnOutcomeFromHistory(historyClient, threadId, turnId))
-    this.provider = createCodexAspProvider({
-      launch: this.launch,
-      cwd: this.cwd,
-      defaultModel: options.defaultModel,
-      connection: options.connection,
-      onCommandApproval: this.handleCommandApproval,
-      onFileChangeApproval: this.handleFileChangeApproval,
-      onPermissionsApproval: this.handlePermissionsApproval,
-      onToolUserInput: this.handleToolUserInput,
-      onElicitation: this.handleElicitation,
-      readThreadTerminal: options.readThreadTerminal
-    })
+      ((threadId, turnId) =>
+        options.hostConnection
+          ? options.hostConnection.readTurnOutcome(threadId, turnId)
+          : readTurnOutcomeFromHistory(undefined, threadId, turnId))
     this.status = {
       state: 'stopped',
       binary: this.launch.displayBinary
@@ -395,24 +378,44 @@ export class CodexChatRuntimeService {
   }
 
   async listModels(): Promise<CodexModelList> {
-    if (this.modelCatalog) {
-      try {
-        const list = await this.modelCatalog.listModels()
-        if (list.models.length > 0) {
-          this.selectedModelId = list.selectedModelId
-        }
-        return list
-      } catch (error) {
-        return { models: [], unavailableReason: errorMessage(error) }
+    if (this.authorizedModels) {
+      const list = await this.authorizedModels.listModels()
+      this.selectedModelId = list.selectedModelId
+      return list
+    }
+    if (this.localModels) {
+      const previousSelectedModelId = this.selectedModelId
+      const [nativeList, localModels] = await Promise.all([
+        this.listNativeModels(),
+        this.localModels.listModels()
+      ])
+      const localSlugs = new Set(localModels.map((model) => model.modelId))
+      const models = [
+        ...nativeList.models.filter((model) => !localSlugs.has(model.id)),
+        ...localModels
+      ]
+      const selectedModelId =
+        previousSelectedModelId && models.some((model) => model.id === previousSelectedModelId)
+          ? previousSelectedModelId
+          : nativeList.selectedModelId &&
+              models.some((model) => model.id === nativeList.selectedModelId)
+            ? nativeList.selectedModelId
+            : (localModels[0]?.id ?? models[0]?.id)
+      this.selectedModelId = selectedModelId
+      return {
+        models,
+        ...(selectedModelId ? { selectedModelId } : {}),
+        ...(models.length === 0 && nativeList.unavailableReason
+          ? { unavailableReason: nativeList.unavailableReason }
+          : {})
       }
     }
-
-    return this.listProviderModels()
+    return this.listNativeModels()
   }
 
-  private async listProviderModels(unavailableReason?: string): Promise<CodexModelList> {
+  private async listNativeModels(unavailableReason?: string): Promise<CodexModelList> {
     try {
-      const models = await this.provider.listModels()
+      const models = await this.nativeDriver.listModels()
       const mapped = models.map<CodexModel>((model) => ({
         id: model.id,
         displayName: model.displayName || model.model || model.id,
@@ -430,21 +433,35 @@ export class CodexChatRuntimeService {
   }
 
   async setSelectedModel(modelId: string): Promise<{ selectedModelId: string }> {
-    if (!modelId.trim()) throw new Error('modelId is required')
-    if (this.modelCatalog) {
-      const response = await this.modelCatalog.setSelectedModel(modelId)
-      this.selectedModelId = response.selectedModelId
-      return response
+    if (this.authorizedModels) {
+      const result = await this.authorizedModels.setSelectedModel(modelId)
+      this.selectedModelId = result.selectedModelId
+      return result
     }
-
+    if (!modelId.trim()) throw new Error('modelId is required')
+    if (this.localModels) {
+      const list = await this.listModels()
+      if (!list.models.some((model) => model.id === modelId)) {
+        throw new Error(`Unknown model: ${modelId}`)
+      }
+      this.selectedModelId = modelId
+      return { selectedModelId: modelId }
+    }
     this.selectedModelId = modelId
     return { selectedModelId: modelId }
+  }
+
+  async addLocalModel(input: AddLocalModelInput): Promise<CodexModelList> {
+    if (this.authorizedModels) throw new Error('模型由后台统一管理，请联系管理员。')
+    if (!this.localModels) throw new Error('本地模型配置不可用')
+    this.selectedModelId = await this.localModels.addModel(input)
+    return this.listModels()
   }
 
   private async resolveCollaborationMode(
     mode: ComposerModeKind,
     model: string
-  ): Promise<NonNullable<CodexCallOptions['collaborationMode']>> {
+  ): Promise<CollaborationMode> {
     const masks = await this.loadCollaborationModeMasks()
     const preset = masks?.find((candidate) => candidate.mode === mode)
     if (mode === 'plan' && masks && !preset) {
@@ -476,73 +493,6 @@ export class CodexChatRuntimeService {
         return undefined
       })
     return this.collaborationModeMasksPromise
-  }
-
-  async generateCommitMessage(input: {
-    target: LocalGitTarget
-    changeSummary: string
-  }): Promise<string> {
-    const modelList = await this.listModels()
-    const modelId = this.selectedModelId ?? modelList.selectedModelId
-    if (!modelId) throw new Error('No Codex model selected for commit message generation.')
-
-    const clientModel = this.modelCatalog
-      ? await this.modelCatalog.resolveClientModel(modelId)
-      : undefined
-    const executionTarget = await this.resolveCommitMessageExecutionTarget(input.target)
-    const messageId = `commit-message:${randomUUID()}`
-    const request: CodexChatRequest = {
-      chatId: messageId,
-      trigger: 'submit-message',
-      messageId,
-      messages: [
-        {
-          id: messageId,
-          role: 'user',
-          parts: [
-            {
-              type: 'text',
-              text: [
-                'Generate one concise Git commit subject for the following local changes.',
-                'Return only the subject line: no markdown, quotes, explanations, or tool calls.',
-                'Use imperative wording and keep it under 72 characters.',
-                '',
-                input.changeSummary
-              ].join('\n')
-            }
-          ]
-        }
-      ],
-      body: {
-        system:
-          'You generate a single Git commit subject from supplied change summaries. Do not use tools. Output only the subject line.'
-      }
-    }
-    const result = await this.streamText({
-      request,
-      modelId: clientModel?.model_id ?? modelId,
-      provider: this.provider,
-      abortSignal: new AbortController().signal,
-      clientModel,
-      executionTarget
-    })
-    let text = ''
-    let streamError: string | undefined
-
-    for await (const chunk of result.toUIMessageStream({
-      originalMessages: request.messages,
-      onError: (error) => {
-        streamError = errorMessage(error)
-        return streamError
-      }
-    })) {
-      if (chunk.type === 'text-delta') text += chunk.delta
-      if (chunk.type === 'error') streamError = chunk.errorText
-    }
-
-    if (streamError) throw new Error(streamError)
-    if (!text.trim()) throw new Error('Commit message generation returned an empty response.')
-    return text
   }
 
   async startChatStream(
@@ -641,11 +591,14 @@ export class CodexChatRuntimeService {
           binary: this.launch.displayBinary
         }
       }
-      const modelId = effectiveRequest.modelId ?? this.selectedModelId
+      const modelId = this.authorizedModels
+        ? await this.authorizedModels.requireSelectedModel(effectiveRequest.modelId)
+        : (effectiveRequest.modelId ?? this.selectedModelId)
       if (!modelId) throw new Error('No Codex model selected')
-      const clientModel = this.modelCatalog
-        ? await this.modelCatalog.resolveClientModel(modelId)
-        : undefined
+      const clientModel = await this.localModels?.resolveClientModel(modelId)
+      if (this.localModels && modelId.startsWith('local:') && !clientModel) {
+        throw new Error(`Unknown local model: ${modelId}`)
+      }
       const streamModelId = clientModel?.model_id ?? modelId
       const threadGoalDraft = threadGoalDraftFromRequest(effectiveRequest)
       const threadGoalControl = threadGoalControlFromRequest(effectiveRequest)
@@ -653,9 +606,12 @@ export class CodexChatRuntimeService {
         effectiveRequest.body?.composerModeKind ?? 'default',
         streamModelId
       )
+      const messagesWithResolvedArtifactAttachments = await this.restoreArtifactAttachments(
+        effectiveRequest.messages
+      )
       const localAttachmentCount = threadGoalControl
         ? 0
-        : await validateLocalAttachmentsInLatestUserMessage(effectiveRequest.messages)
+        : await validateLocalAttachmentsInLatestUserMessage(messagesWithResolvedArtifactAttachments)
       const conversation = await startConversation({
         request: effectiveRequest,
         projectService: this.projectService
@@ -750,9 +706,14 @@ export class CodexChatRuntimeService {
                 }
               }
             }
+      const capabilitySnapshot = await this.hostCapabilities.snapshot({ hostId: 'local' })
       const desktopInstructions = composeCodexDesktopInstructions({
         system: effectiveRequest.body?.system,
-        projectAssignment: conversation.projectAssignment
+        projectAssignment: conversation.projectAssignment,
+        capabilities: {
+          workspaceDependencies: capabilitySnapshot.workspaceInstructionsEnabled
+        },
+        availableToolNames: capabilitySnapshot.availableToolNames
       })
       const modelInputRequest = {
         ...effectiveRequest,
@@ -764,15 +725,15 @@ export class CodexChatRuntimeService {
               }
             }
           : {}),
-        messages: restoreLocalMediaFileUrlsForModel(effectiveRequest.messages)
+        messages: restoreLocalMediaFileUrlsForModel(messagesWithResolvedArtifactAttachments)
       }
-      const onTurnLifecycle = (event: ProviderTurnLifecycleEvent): Promise<void> => {
+      const onTurnLifecycle = (event: CodexTurnLifecycleEvent): Promise<void> => {
         if (activeRun.terminalDelivered) return Promise.resolve()
         activeRun.lifecycleSettlement = activeRun.lifecycleSettlement
           .then(async () => {
-            // A resumed provider connection starts its local lifecycle counter
-            // from one again. Preserve main-process ordering across that
-            // boundary so the canonical terminal outcome is still accepted.
+            // A resumed app-server connection starts its local lifecycle
+            // counter from one again. Preserve ordering across that boundary
+            // so the canonical terminal outcome is still accepted.
             const lifecycleEvent =
               activeRun.transportRecoveryAttempted &&
               activeRun.lastLifecycleSequence !== undefined &&
@@ -823,13 +784,12 @@ export class CodexChatRuntimeService {
           modeKind: event.modeKind
         })
       }
-      const startProviderStream = (
+      const startRun = (
         resumeActiveTurn = false
-      ): StreamTextLikeResult | Promise<StreamTextLikeResult> =>
-        this.streamText({
+      ): CodexRunDriverResult | Promise<CodexRunDriverResult> =>
+        this.runDriver({
           request: modelInputRequest,
           modelId: streamModelId,
-          provider: this.provider,
           abortSignal: activeRun.abortController.signal,
           clientModel,
           executionTarget: conversation.executionTarget,
@@ -844,6 +804,7 @@ export class CodexChatRuntimeService {
           onThreadStarted,
           onAgentLifecycle: this.onAgentLifecycle,
           onTurnLifecycle,
+          onTurnActivity: (event) => this.observeTurnActivity(activeRun, event),
           onTurnDiffUpdated,
           onThreadSettingsUpdated,
           onThreadGoalUpdated,
@@ -855,17 +816,27 @@ export class CodexChatRuntimeService {
           onExistingTurnRecoveryState: (state) => {
             activeRun.existingTurnRecoveryState = state
           },
+          dynamicTools: capabilitySnapshot.dynamicTools,
+          threadConfig: capabilitySnapshot.threadConfig,
+          onDynamicToolCall: (params, signal) =>
+            this.hostCapabilities.dispatch(
+              withDynamicToolCallThread(params, activeRun.threadId),
+              signal
+                ? AbortSignal.any([signal, activeRun.abortController.signal])
+                : activeRun.abortController.signal
+            ),
           approvals: this.createRunApprovalHandlers(activeRun),
           onSessionCreated: async (session) => {
             if (activeRun.terminalDelivered) return
             activeRun.session = session
             activeRun.turnId = session.turnId ?? activeRun.turnId
             this.bindActiveConversationRunAlias(activeRun, session.threadId)
+            if (activeRun.interruptReason) {
+              await this.requestRunInterrupt(activeRun, activeRun.interruptReason)
+              return
+            }
             const goalObjective = threadGoalDraft?.objective ?? threadGoalControl?.objective
             if (goalObjective && !activeRun.initialThreadGoalApplied) {
-              if (!session.setThreadGoal) {
-                throw new Error('Thread goals are not supported by this app-server')
-              }
               const goal = await session.setThreadGoal({
                 objective: goalObjective,
                 status: 'active'
@@ -873,10 +844,9 @@ export class CodexChatRuntimeService {
               activeRun.initialThreadGoalApplied = true
               onThreadGoalUpdated({ threadId: session.threadId, goal })
             }
-            if (activeRun.stopRequested) void this.requestConversationInterrupt(activeRun)
           }
         })
-      let result = await startProviderStream()
+      let result = await startRun()
       if (this.status.state !== 'stopping') {
         this.status = {
           state: 'ready',
@@ -888,37 +858,44 @@ export class CodexChatRuntimeService {
       let shouldResumeActiveTurn = false
       do {
         shouldResumeActiveTurn = false
-        let providerErrorCode: CodexProviderRecoveryErrorCode | undefined
+        let runErrorCode: CodexRunRecoveryErrorCode | undefined
         for await (const chunk of result.toUIMessageStream({
           originalMessages: effectiveRequest.messages,
-          sendReasoning: true,
-          sendSources: true,
           messageMetadata: ({ part }) =>
             codexTurnDurationMessageMetadata(isRecord(part) ? part['providerMetadata'] : undefined),
           onError: (error) => {
-            providerErrorCode = codexProviderRecoveryErrorCode(error)
+            runErrorCode = codexRunRecoveryErrorCode(error)
             return errorMessage(error)
           }
         })) {
+          const threadId = extractCodexThreadId(chunk)
+          const turnId = extractCodexTurnId(chunk)
           if (chunk.type === 'error') {
+            runErrorCode ??= codexRunRecoveryErrorCode(chunk.errorText)
             if (
               activeRun.transportRecoveryAttempted &&
-              providerErrorCode === 'active_turn_unavailable'
+              runErrorCode === 'active_turn_unavailable'
             ) {
               this.setCanonicalOutcome(activeRun, 'interrupted', 'history-reconciliation')
               break
             }
-            if (canResumeActiveTurnAfterTransportError(activeRun, providerErrorCode)) {
+            if (
+              !this.authorizedModels &&
+              canResumeActiveTurnAfterTransportError(activeRun, runErrorCode)
+            ) {
               activeRun.transportRecoveryAttempted = true
               shouldResumeActiveTurn = true
               break
             }
+            this.clearTurnInactivityWatchdog(activeRun)
+            if (this.authorizedModels && isCodexTransportLossCode(runErrorCode)) {
+              await this.observeCanonicalOutcome(activeRun)
+            }
             streamFailed = true
-            terminalEvent = { type: 'error', error: chunk.errorText }
+            terminalEvent = { type: 'error', error: errorMessage(chunk.errorText) }
             break
           }
-          const threadId = extractCodexThreadId(chunk)
-          const turnId = extractCodexTurnId(chunk)
+          if (activeRun.interruptReason === 'turn-inactivity-timeout') continue
           let threadIdChanged = false
           if (threadId || turnId) {
             if (activeRun.threadId && threadId && activeRun.threadId !== threadId) {
@@ -955,9 +932,9 @@ export class CodexChatRuntimeService {
         }
         if (!shouldResumeActiveTurn) break
         try {
-          result = await startProviderStream(true)
+          result = await startRun(true)
         } catch (error) {
-          if (codexProviderRecoveryErrorCode(error) === 'active_turn_unavailable') {
+          if (codexRunRecoveryErrorCode(error) === 'active_turn_unavailable') {
             this.setCanonicalOutcome(activeRun, 'interrupted', 'history-reconciliation')
           } else {
             streamFailed = true
@@ -980,6 +957,8 @@ export class CodexChatRuntimeService {
         error: errorMessage(error)
       })
     } finally {
+      this.clearTurnInactivityWatchdog(activeRun)
+      this.clearCanonicalOutcomeTimer(activeRun)
       if (terminalEvent?.type !== 'finish') {
         this.rejectRunApprovals(activeRun, 'The task ended before approval was completed.')
       }
@@ -1075,43 +1054,40 @@ export class CodexChatRuntimeService {
   }
 
   getActiveChatRun(conversationId: string): CodexChatRunDescriptor | undefined {
-    const run =
-      this.activeRunForConversation(conversationId) ??
-      this.recentTerminalRunForConversation(conversationId)
-    if (!run) return undefined
-    return {
-      runId: run.runId,
-      conversationId: run.conversationId,
-      runKind: run.runKind,
-      ...(run.threadId ? { threadId: run.threadId } : {}),
-      lastSequence: run.lastEventSequence
-    }
+    const activeRun = this.activeRunForConversation(conversationId)
+    if (activeRun) return this.chatRunDescriptor(activeRun, 'active')
+
+    const terminalRun = this.recentTerminalRunForConversation(conversationId)
+    return terminalRun ? this.chatRunDescriptor(terminalRun, 'terminal') : undefined
   }
 
   getActiveChatRuns(): CodexChatRunDescriptor[] {
-    return [...new Set(this.activeConversationRuns.values())].map((run) => ({
-      runId: run.runId,
-      conversationId: run.conversationId,
-      runKind: run.runKind,
-      ...(run.threadId ? { threadId: run.threadId } : {}),
-      lastSequence: run.lastEventSequence
-    }))
+    return [...new Set(this.activeConversationRuns.values())].map((run) =>
+      this.chatRunDescriptor(run, 'active')
+    )
   }
 
   getActiveChatSnapshot(conversationId: string): CodexChatRecoverySnapshot | undefined {
-    const run =
-      this.activeRunForConversation(conversationId) ??
-      this.recentTerminalRunForConversation(conversationId)
+    const activeRun = this.activeRunForConversation(conversationId)
+    const run = activeRun ?? this.recentTerminalRunForConversation(conversationId)
     if (!run) return undefined
     return {
-      run: {
-        runId: run.runId,
-        conversationId: run.conversationId,
-        runKind: run.runKind,
-        ...(run.threadId ? { threadId: run.threadId } : {}),
-        lastSequence: run.lastEventSequence
-      },
+      run: this.chatRunDescriptor(run, activeRun ? 'active' : 'terminal'),
       baseMessages: cloneRecoveryMessages(run.baseMessages)
+    }
+  }
+
+  private chatRunDescriptor(
+    run: ActiveConversationRun,
+    state: CodexChatRunDescriptor['state']
+  ): CodexChatRunDescriptor {
+    return {
+      runId: run.runId,
+      conversationId: run.conversationId,
+      state,
+      runKind: run.runKind,
+      ...(run.threadId ? { threadId: run.threadId } : {}),
+      lastSequence: run.lastEventSequence
     }
   }
 
@@ -1176,19 +1152,37 @@ export class CodexChatRuntimeService {
   }
 
   private requestConversationInterrupt(run: ActiveConversationRun): Promise<void> {
-    if (!run.stopRequested) {
-      run.stopRequested = true
-      run.stopRequestedAt = Date.now()
+    return this.requestRunInterrupt(run, 'user-stop')
+  }
+
+  private requestRunInterrupt(
+    run: ActiveConversationRun,
+    reason: ConversationInterruptReason
+  ): Promise<void> {
+    if (run.interruptReason && run.interruptReason !== reason) {
+      return run.interruptPromise ?? Promise.resolve()
+    }
+    if (!run.interruptReason) {
+      run.interruptReason = reason
+      this.clearTurnInactivityWatchdog(run)
+      if (reason === 'user-stop') {
+        run.stopRequested = true
+        run.stopRequestedAt = Date.now()
+      }
       run.approvalSettlementPromise = this.settleRunApprovalsForInterrupt(
         run,
-        'The task was stopped before approval was completed.'
+        reason === 'user-stop'
+          ? 'The task was stopped before approval was completed.'
+          : 'The model response timed out before approval was completed.'
       )
     }
     if (run.interruptPromise) return run.interruptPromise
-    if (!run.session || !run.threadId || !run.turnId) return Promise.resolve()
+    if (!run.session || !run.threadId || (!run.turnId && !run.session.canInterruptBeforeTurn))
+      return Promise.resolve()
 
     run.interruptPromise = (async () => {
       await run.approvalSettlementPromise
+      this.scheduleCanonicalReconciliation(run)
       try {
         await run.session?.interrupt()
       } catch (error) {
@@ -1200,13 +1194,63 @@ export class CodexChatRuntimeService {
     return run.interruptPromise
   }
 
+  private startTurnInactivityWatchdog(run: ActiveConversationRun, turnId: string): void {
+    if (run.turnInactivityTimer !== undefined && run.turnInactivityTurnId === turnId) return
+    this.armTurnInactivityWatchdog(run, turnId)
+  }
+
+  private refreshTurnInactivityWatchdog(run: ActiveConversationRun, turnId: string): void {
+    if (run.threadId === undefined || run.turnId !== turnId) return
+    this.armTurnInactivityWatchdog(run, turnId)
+  }
+
+  private armTurnInactivityWatchdog(run: ActiveConversationRun, turnId: string): void {
+    this.clearTurnInactivityWatchdog(run)
+    if (
+      this.turnInactivityTimeoutMs === 0 ||
+      run.terminalDelivered ||
+      run.interruptReason ||
+      run.turnOutcome ||
+      run.approvalRequestIds.size > 0
+    ) {
+      return
+    }
+
+    run.turnInactivityTurnId = turnId
+    const timer = this.scheduleTimeout(() => {
+      if (run.turnInactivityTimer !== timer) return
+      run.turnInactivityTimer = undefined
+      run.turnInactivityTurnId = undefined
+      if (run.terminalDelivered || run.turnOutcome || run.turnId !== turnId) return
+      console.warn('turn produced no model or tool activity before the inactivity deadline', {
+        conversationId: run.conversationId,
+        threadId: run.threadId,
+        turnId,
+        timeoutMs: this.turnInactivityTimeoutMs
+      })
+      void this.requestRunInterrupt(run, 'turn-inactivity-timeout')
+    }, this.turnInactivityTimeoutMs)
+    run.turnInactivityTimer = timer
+  }
+
+  private clearTurnInactivityWatchdog(run: ActiveConversationRun, turnId?: string): void {
+    if (turnId && run.turnInactivityTurnId && run.turnInactivityTurnId !== turnId) {
+      return
+    }
+    if (run.turnInactivityTimer !== undefined) {
+      this.clearScheduledTimeout(run.turnInactivityTimer)
+      run.turnInactivityTimer = undefined
+    }
+    run.turnInactivityTurnId = undefined
+  }
+
   private scheduleCanonicalReconciliation(run: ActiveConversationRun): void {
     if (
       run.turnOutcome ||
       run.terminalDelivered ||
       run.canonicalOutcomeTimer !== undefined ||
       !run.threadId ||
-      !run.turnId
+      !run.session
     ) {
       return
     }
@@ -1216,20 +1260,21 @@ export class CodexChatRuntimeService {
     }, this.canonicalOutcomeTimeoutMs)
   }
 
+  private clearCanonicalOutcomeTimer(run: ActiveConversationRun): void {
+    if (run.canonicalOutcomeTimer === undefined) return
+    this.clearScheduledTimeout(run.canonicalOutcomeTimer)
+    run.canonicalOutcomeTimer = undefined
+  }
+
   private async reconcileCanonicalOutcome(run: ActiveConversationRun): Promise<void> {
-    if (run.turnOutcome || run.terminalDelivered || !run.threadId || !run.turnId) return
+    if (run.turnOutcome || run.terminalDelivered || !run.threadId) return
 
-    let outcome: ActiveConversationRun['turnOutcome']
-    try {
-      outcome = await this.readCanonicalTurnOutcome(run.threadId, run.turnId)
-    } catch (error) {
-      console.warn('failed to reconcile stopped turn outcome', error)
-    }
-
-    if (outcome) {
-      this.setCanonicalOutcome(run, outcome, 'history-reconciliation')
-    } else if (!run.canonicalResolutionError) {
-      run.canonicalResolutionError = unknownStopOutcomeError
+    await this.observeCanonicalOutcome(run)
+    if (!run.turnOutcome && !run.canonicalResolutionError) {
+      run.canonicalResolutionError =
+        run.interruptReason === 'turn-inactivity-timeout'
+          ? turnInactivityTimeoutError
+          : unknownStopOutcomeError
     }
 
     // The UI/control-plane decision has been made from authoritative history
@@ -1238,32 +1283,52 @@ export class CodexChatRuntimeService {
     run.abortController.abort()
   }
 
+  private async observeCanonicalOutcome(run: ActiveConversationRun): Promise<void> {
+    if (run.turnOutcome || run.terminalDelivered || !run.threadId || !run.turnId) return
+    const turnId = run.turnId
+    try {
+      const outcome = await this.readCanonicalTurnOutcome(run.threadId, turnId)
+      if (!outcome || run.terminalDelivered || run.turnId !== turnId) return
+      if (
+        outcome === 'completed' &&
+        run.runKind === 'goal' &&
+        !run.goalReachedTerminalStatus &&
+        !run.interruptReason
+      ) {
+        return
+      }
+      this.setCanonicalOutcome(run, outcome, 'history-reconciliation')
+    } catch {
+      console.warn('failed to reconcile original turn outcome', {
+        threadId: run.threadId,
+        turnId
+      })
+    }
+  }
+
   private setCanonicalOutcome(
     run: ActiveConversationRun,
     outcome: NonNullable<ActiveConversationRun['turnOutcome']>,
     source: NonNullable<ActiveConversationRun['canonicalOutcomeSource']>
   ): void {
     if (run.turnOutcome) return
+    this.clearTurnInactivityWatchdog(run)
     run.turnOutcome = outcome
     run.canonicalOutcomeSource = source
-    if (run.canonicalOutcomeTimer !== undefined) {
-      this.clearScheduledTimeout(run.canonicalOutcomeTimer)
-      run.canonicalOutcomeTimer = undefined
-    }
+    this.clearCanonicalOutcomeTimer(run)
   }
 
   private canonicalTerminalForRun(
     run: ActiveConversationRun,
     fallback: CodexChatTerminalEvent | undefined
   ): CodexChatTerminalEvent {
-    if (run.canonicalResolutionError) {
-      return { type: 'error', error: run.canonicalResolutionError }
-    }
     switch (run.turnOutcome) {
       case 'completed':
         return { type: 'finish', threadId: run.threadId }
       case 'interrupted':
-        return { type: 'aborted' }
+        return run.interruptReason === 'turn-inactivity-timeout'
+          ? { type: 'error', error: turnInactivityTimeoutError }
+          : { type: 'aborted' }
       case 'failed':
         // The app-server's canonical outcome decides that this is a failure,
         // while the provider stream may carry the safe, user-facing upstream
@@ -1277,8 +1342,14 @@ export class CodexChatRuntimeService {
       default:
         break
     }
+    if (run.canonicalResolutionError) {
+      return { type: 'error', error: run.canonicalResolutionError }
+    }
     if (run.stopRequested) {
       return { type: 'error', error: unknownStopOutcomeError }
+    }
+    if (run.interruptReason === 'turn-inactivity-timeout') {
+      return { type: 'error', error: turnInactivityTimeoutError }
     }
     if (fallback?.type === 'error') return fallback
     return { type: 'error', error: canonicalFailureError }
@@ -1297,14 +1368,13 @@ export class CodexChatRuntimeService {
       )
     }
 
-    const prompt = userMessageToLanguageModelV3Prompt(
-      restoreLocalMediaFileUrlsForModel([message])[0] ?? message
-    )
-    return run.session.steerPrompt(prompt, { clientUserMessageId })
+    const resolvedMessage = (await this.restoreArtifactAttachments([message]))[0] ?? message
+    const messageForRun = restoreLocalMediaFileUrlsForModel([resolvedMessage])[0] ?? resolvedMessage
+    return run.session.steerMessage(messageForRun, clientUserMessageId)
   }
 
   /**
-   * Goal mutations share an existing provider session when a thread is still
+   * Goal mutations share an existing app-server session when a thread is still
    * running. This keeps the mutation on the thread's current app-server
    * connection instead of racing it with a short-lived history connection.
    */
@@ -1313,12 +1383,7 @@ export class CodexChatRuntimeService {
     objective: string
   ): Promise<ThreadGoalSummary | undefined> {
     const run = this.activeRunForConversation(conversationId)
-    if (
-      !run?.session?.isActive() ||
-      !run.session.setThreadGoal ||
-      run.terminalDelivered ||
-      run.threadId !== conversationId
-    ) {
+    if (!run?.session?.isActive() || run.terminalDelivered || run.threadId !== conversationId) {
       return undefined
     }
 
@@ -1328,12 +1393,7 @@ export class CodexChatRuntimeService {
 
   async clearThreadGoalOnActiveSession(conversationId: string): Promise<boolean | undefined> {
     const run = this.activeRunForConversation(conversationId)
-    if (
-      !run?.session?.isActive() ||
-      !run.session.clearThreadGoal ||
-      run.terminalDelivered ||
-      run.threadId !== conversationId
-    ) {
+    if (!run?.session?.isActive() || run.terminalDelivered || run.threadId !== conversationId) {
       return undefined
     }
 
@@ -1453,7 +1513,7 @@ export class CodexChatRuntimeService {
     const activeRuns = [...new Set(this.activeConversationRuns.values())]
     await Promise.all(activeRuns.map((run) => this.settleRunForShutdown(run)))
     this.approvalBroker.rejectAll(new Error('Codex runtime is stopping'))
-    await this.provider.shutdown()
+    await this.nativeDriver.shutdown()
     this.status = { state: 'stopped', binary: this.launch.displayBinary }
   }
 
@@ -1466,10 +1526,7 @@ export class CodexChatRuntimeService {
 
     if (await this.waitForRunSettlement(run)) return
 
-    if (run.canonicalOutcomeTimer !== undefined) {
-      this.clearScheduledTimeout(run.canonicalOutcomeTimer)
-      run.canonicalOutcomeTimer = undefined
-    }
+    this.clearCanonicalOutcomeTimer(run)
     run.abortController.abort()
     this.rejectRunApprovals(run, 'Codex runtime shutdown timed out before approval was completed.')
     await this.forceReleaseFollowUpStateAfterShutdownTimeout(run)
@@ -1700,26 +1757,6 @@ export class CodexChatRuntimeService {
     return run
   }
 
-  private async resolveCommitMessageExecutionTarget(
-    target: LocalGitTarget
-  ): Promise<ConversationExecutionTarget> {
-    if (!this.projectService) {
-      throw new Error('Local project execution is unavailable for commit message generation.')
-    }
-    const resolved = await this.projectService.resolveExistingThreadTarget({
-      conversationId: target.conversationId,
-      threadId: target.threadId,
-      allowActiveProjectFallback: false
-    })
-    if (!resolved || resolved.hostId !== 'local' || !resolved.cwd) {
-      throw new Error('Local project execution is unavailable for this conversation.')
-    }
-    return {
-      cwd: resolved.cwd,
-      runtimeWorkspaceRoots: resolved.workspaceRoots
-    }
-  }
-
   private async prepareClaimedFollowUp(request: CodexChatRequest): Promise<{
     request: CodexChatRequest
     claim?: FollowUpClaim
@@ -1827,10 +1864,7 @@ export class CodexChatRuntimeService {
     return trackedSettlement
   }
 
-  private acceptTurnLifecycle(
-    run: ActiveConversationRun,
-    event: ProviderTurnLifecycleEvent
-  ): boolean {
+  private acceptTurnLifecycle(run: ActiveConversationRun, event: CodexTurnLifecycleEvent): boolean {
     if (run.terminalDelivered) return false
     if (run.threadId && run.threadId !== event.threadId) return false
 
@@ -1865,10 +1899,11 @@ export class CodexChatRuntimeService {
 
   private async observeAcceptedTurnLifecycle(
     run: ActiveConversationRun,
-    event: ProviderTurnLifecycleEvent
+    event: CodexTurnLifecycleEvent
   ): Promise<void> {
     if (event.type === 'turn-started') {
-      if (run.stopRequested) void this.requestConversationInterrupt(run)
+      this.startTurnInactivityWatchdog(run, event.turnId)
+      if (run.interruptReason) void this.requestRunInterrupt(run, run.interruptReason)
       return
     }
 
@@ -1888,15 +1923,16 @@ export class CodexChatRuntimeService {
     }
 
     if (event.type === 'turn-completed') {
+      this.clearTurnInactivityWatchdog(run, event.turnId)
       await this.persistFinalTurnDiff(run, event)
       this.onTurnCompleted?.()
-      const providerFailureDetail = providerTurnFailureDetail(event)
+      const providerFailureDetail = turnFailureDetail(event)
       if (event.outcome === 'failed' && providerFailureDetail) {
-        run.canonicalFailureMessage = sanitizeUserFacingError(providerFailureDetail)
+        run.canonicalFailureMessage = errorMessage(providerFailureDetail)
       }
       if (run.runKind === 'goal') {
         run.lastCompletedGoalOutcome = event.outcome
-        if (run.goalReachedTerminalStatus || run.stopRequested) {
+        if (run.goalReachedTerminalStatus || run.interruptReason) {
           this.setCanonicalOutcome(run, event.outcome, 'notification')
         }
       } else {
@@ -1906,9 +1942,25 @@ export class CodexChatRuntimeService {
     }
   }
 
+  private observeTurnActivity(
+    run: ActiveConversationRun,
+    event: { threadId: string; turnId: string }
+  ): void {
+    if (
+      run.terminalDelivered ||
+      run.interruptReason ||
+      run.turnOutcome ||
+      run.threadId !== event.threadId ||
+      run.turnId !== event.turnId
+    ) {
+      return
+    }
+    this.refreshTurnInactivityWatchdog(run, event.turnId)
+  }
+
   private async persistFinalTurnDiff(
     run: ActiveConversationRun,
-    event: Extract<ProviderTurnLifecycleEvent, { type: 'turn-completed' }>
+    event: Extract<CodexTurnLifecycleEvent, { type: 'turn-completed' }>
   ): Promise<void> {
     const turnDiff = run.latestTurnDiff
     run.latestTurnDiff = undefined
@@ -2263,47 +2315,55 @@ export class CodexChatRuntimeService {
     }
   }
 
-  private createRunApprovalHandlers(
-    run: ActiveConversationRun
-  ): NonNullable<CodexCallOptions['approvals']> {
-    const request = (input: CodexApprovalRequestInput): Promise<CodexApprovalResponse> => {
-      return this.approvalBroker.request(
-        {
-          ...input,
-          context: {
-            threadId: run.threadId,
-            turnId: run.turnId
+  private createRunApprovalHandlers(run: ActiveConversationRun): CodexRunApprovalHandlers {
+    const request = async (input: CodexApprovalRequestInput): Promise<CodexApprovalResponse> => {
+      let requestId: string | undefined
+      try {
+        return await this.approvalBroker.request(
+          {
+            ...input,
+            context: {
+              threadId: run.threadId,
+              turnId: run.turnId
+            }
+          },
+          (registeredRequestId) => {
+            requestId = registeredRequestId
+            run.approvalRequestIds.add(registeredRequestId)
+            this.clearTurnInactivityWatchdog(run)
           }
-        },
-        (requestId) => {
-          run.approvalRequestIds.add(requestId)
+        )
+      } finally {
+        if (requestId) run.approvalRequestIds.delete(requestId)
+        if (run.approvalRequestIds.size === 0 && run.turnId) {
+          this.refreshTurnInactivityWatchdog(run, run.turnId)
         }
-      )
+      }
     }
 
     return {
-      onCommandApproval: async (params) => {
+      command: async (params) => {
         const response = await request({ kind: 'command', params })
         return commandApprovalDecisionFromResponse(params, response)
       },
-      onFileChangeApproval: async (params) => {
+      fileChange: async (params) => {
         const response = await request({ kind: 'file-change', params })
         if (response.action === 'approveForSession') return 'acceptForSession'
         if (response.action === 'approve') return 'accept'
         if (response.action === 'decline') return 'decline'
         return 'cancel'
       },
-      onToolUserInput: async (params) => {
+      toolUserInput: async (params) => {
         const response = await request({ kind: 'tool-user-input', params })
         return response.action === 'answer'
           ? { answers: toToolUserInputAnswers(response.answers) }
           : { answers: {} }
       },
-      onPermissionsApproval: async (params) => {
+      permissions: async (params) => {
         const response = await request({ kind: 'permission-request', params })
         return permissionsApprovalResponseFromApprovalResponse(params, response)
       },
-      onElicitation: async (params) => {
+      elicitation: async (params) => {
         const response = await request({ kind: 'mcp-elicitation', params })
         return mcpElicitationResponseFromApprovalResponse(response)
       }
@@ -2343,226 +2403,15 @@ export class CodexChatRuntimeService {
     run.approvalRequestIds.clear()
     await Promise.allSettled(responses)
   }
-
-  private readonly handleCommandApproval: CommandApprovalHandler = async (params) => {
-    const response = await this.approvalBroker.request({ kind: 'command', params })
-    return commandApprovalDecisionFromResponse(params, response)
-  }
-
-  private readonly handleFileChangeApproval: FileChangeApprovalHandler = async (params) => {
-    const response = await this.approvalBroker.request({ kind: 'file-change', params })
-    if (response.action === 'approveForSession') return 'acceptForSession'
-    if (response.action === 'approve') return 'accept'
-    if (response.action === 'decline') return 'decline'
-    return 'cancel'
-  }
-
-  private readonly handleToolUserInput = async (
-    params: unknown
-  ): Promise<{ answers: Record<string, { answers: string[] }> }> => {
-    const response = await this.approvalBroker.request({ kind: 'tool-user-input', params })
-    return response.action === 'answer'
-      ? { answers: toToolUserInputAnswers(response.answers) }
-      : { answers: {} }
-  }
-
-  private readonly handlePermissionsApproval: PermissionsApprovalHandler = async (params) => {
-    const response = await this.approvalBroker.request({ kind: 'permission-request', params })
-    return permissionsApprovalResponseFromApprovalResponse(params, response)
-  }
-
-  private readonly handleElicitation = async (params: unknown): Promise<McpElicitationResponse> => {
-    const response = await this.approvalBroker.request({ kind: 'mcp-elicitation', params })
-    return mcpElicitationResponseFromApprovalResponse(response)
-  }
 }
 
 function codexTurnDurationMessageMetadata(
-  providerMetadata: unknown
+  metadata: unknown
 ): { codexTurnDurationMs: number } | undefined {
-  if (!providerMetadata || typeof providerMetadata !== 'object') return undefined
-  const codexMetadata = (providerMetadata as Record<string, unknown>)[CODEX_PROVIDER_ID]
-  if (!codexMetadata || typeof codexMetadata !== 'object') return undefined
-  const durationMs = (codexMetadata as Record<string, unknown>).turnDurationMs
+  const durationMs = readCodexMessageMetadata(metadata)?.turnDurationMs
   return typeof durationMs === 'number' && Number.isFinite(durationMs)
     ? { codexTurnDurationMs: durationMs }
     : undefined
-}
-
-async function defaultStreamText({
-  request,
-  modelId,
-  provider,
-  abortSignal,
-  clientModel,
-  executionTarget,
-  resumeThreadId,
-  resumeActiveTurn,
-  existingTurnRecoveryState,
-  startFreshTerminalRetry,
-  onThreadStarted,
-  onAgentLifecycle,
-  onTurnLifecycle,
-  onTurnDiffUpdated,
-  onThreadSettingsUpdated,
-  onThreadGoalUpdated,
-  onSessionCreated,
-  onExistingTurnRecoveryState,
-  collaborationMode,
-  approvalSettings,
-  goalFirstTurnObjective,
-  goalControlObjective,
-  goalContinuous,
-  approvals,
-  onProviderToolCall
-}: {
-  request: CodexChatRequest
-  modelId: string
-  provider: CodexProvider
-  abortSignal: AbortSignal
-  clientModel?: AdminBackendClientModel
-  executionTarget?: ConversationExecutionTarget
-  resumeThreadId?: string
-  resumeActiveTurn?: boolean
-  existingTurnRecoveryState?: CodexExistingTurnRecoveryState
-  startFreshTerminalRetry?: boolean
-  onThreadStarted?: CodexCallOptions['onThreadStarted']
-  onAgentLifecycle?: CodexCallOptions['onAgentLifecycle']
-  onTurnLifecycle?: CodexCallOptions['onTurnLifecycle']
-  onTurnDiffUpdated?: CodexCallOptions['onTurnDiffUpdated']
-  onThreadSettingsUpdated?: CodexCallOptions['onThreadSettingsUpdated']
-  onThreadGoalUpdated?: CodexCallOptions['onThreadGoalUpdated']
-  onSessionCreated?: CodexCallOptions['onSessionCreated']
-  onExistingTurnRecoveryState?: CodexCallOptions['onExistingTurnRecoveryState']
-  collaborationMode?: CodexCallOptions['collaborationMode']
-  approvalSettings?: ApprovalSettings
-  goalFirstTurnObjective?: CodexCallOptions['goalFirstTurnObjective']
-  goalControlObjective?: CodexCallOptions['goalControlObjective']
-  goalContinuous?: CodexCallOptions['goalContinuous']
-  approvals?: CodexCallOptions['approvals']
-  onProviderToolCall?: (toolName: string) => void
-}): Promise<StreamTextLikeResult> {
-  const modelMessages = await convertToModelMessages(request.messages)
-  const system = typeof request.body?.system === 'string' ? request.body.system : undefined
-  const model = resolveLanguageModel({ provider, modelId, clientModel })
-  const providerOptions = codexCallOptions(
-    codexCallOptionsInput({
-      modelId,
-      requestMessageId: request.messageId,
-      executionTarget,
-      resumeThreadId: startFreshTerminalRetry
-        ? undefined
-        : (resumeThreadId ?? request.body?.threadId),
-      resumeActiveTurn,
-      existingTurnRecoveryState,
-      startFreshTerminalRetry,
-      onThreadStarted,
-      onAgentLifecycle,
-      onTurnLifecycle,
-      onTurnDiffUpdated,
-      onThreadSettingsUpdated,
-      onThreadGoalUpdated,
-      onSessionCreated,
-      onExistingTurnRecoveryState,
-      collaborationMode,
-      approvalSettings,
-      goalFirstTurnObjective,
-      goalControlObjective,
-      goalContinuous,
-      approvals
-    })
-  )
-
-  return aiStreamText({
-    model,
-    messages: modelMessages,
-    system,
-    abortSignal,
-    onChunk: ({ chunk }) => {
-      if (
-        (chunk.type === 'tool-call' || chunk.type === 'tool-input-start') &&
-        typeof chunk.toolName === 'string' &&
-        chunk.toolName.length > 0
-      ) {
-        onProviderToolCall?.(chunk.toolName)
-      }
-    },
-    ...(providerOptions ? { providerOptions } : {})
-  })
-}
-
-function codexCallOptionsInput({
-  modelId,
-  requestMessageId,
-  executionTarget,
-  resumeThreadId,
-  resumeActiveTurn,
-  existingTurnRecoveryState,
-  startFreshTerminalRetry,
-  onThreadStarted,
-  onAgentLifecycle,
-  onTurnLifecycle,
-  onTurnDiffUpdated,
-  onThreadSettingsUpdated,
-  onThreadGoalUpdated,
-  onSessionCreated,
-  onExistingTurnRecoveryState,
-  collaborationMode,
-  approvalSettings,
-  goalFirstTurnObjective,
-  goalControlObjective,
-  goalContinuous,
-  approvals
-}: {
-  modelId: string
-  requestMessageId?: string
-  executionTarget?: ConversationExecutionTarget
-  resumeThreadId?: string
-  resumeActiveTurn?: boolean
-  existingTurnRecoveryState?: CodexExistingTurnRecoveryState
-  startFreshTerminalRetry?: boolean
-  onThreadStarted?: CodexCallOptions['onThreadStarted']
-  onAgentLifecycle?: CodexCallOptions['onAgentLifecycle']
-  onTurnLifecycle?: CodexCallOptions['onTurnLifecycle']
-  onTurnDiffUpdated?: CodexCallOptions['onTurnDiffUpdated']
-  onThreadSettingsUpdated?: CodexCallOptions['onThreadSettingsUpdated']
-  onThreadGoalUpdated?: CodexCallOptions['onThreadGoalUpdated']
-  onSessionCreated?: CodexCallOptions['onSessionCreated']
-  onExistingTurnRecoveryState?: CodexCallOptions['onExistingTurnRecoveryState']
-  collaborationMode?: CodexCallOptions['collaborationMode']
-  approvalSettings?: ApprovalSettings
-  goalFirstTurnObjective?: CodexCallOptions['goalFirstTurnObjective']
-  goalControlObjective?: CodexCallOptions['goalControlObjective']
-  goalContinuous?: CodexCallOptions['goalContinuous']
-  approvals?: CodexCallOptions['approvals']
-}): CodexCallOptions {
-  return {
-    model: modelId,
-    ...(requestMessageId ? { clientUserMessageId: requestMessageId } : {}),
-    summary: 'auto' as const,
-    ...(resumeThreadId ? { resumeThreadId } : {}),
-    ...(resumeActiveTurn ? { resumeActiveTurn: true } : {}),
-    ...(existingTurnRecoveryState ? { existingTurnRecoveryState } : {}),
-    ...(startFreshTerminalRetry ? { startFreshTerminalRetry: true } : {}),
-    ...(onThreadStarted ? { onThreadStarted } : {}),
-    ...(onAgentLifecycle ? { onAgentLifecycle } : {}),
-    ...(onTurnLifecycle ? { onTurnLifecycle } : {}),
-    ...(onTurnDiffUpdated ? { onTurnDiffUpdated } : {}),
-    ...(onThreadSettingsUpdated ? { onThreadSettingsUpdated } : {}),
-    ...(onThreadGoalUpdated ? { onThreadGoalUpdated } : {}),
-    ...(onSessionCreated ? { onSessionCreated } : {}),
-    ...(onExistingTurnRecoveryState ? { onExistingTurnRecoveryState } : {}),
-    ...(collaborationMode ? { collaborationMode } : {}),
-    ...(approvalSettings ?? {}),
-    ...(goalFirstTurnObjective ? { goalFirstTurnObjective } : {}),
-    ...(goalControlObjective ? { goalControlObjective } : {}),
-    ...(goalContinuous ? { goalContinuous: true } : {}),
-    ...(approvals ? { approvals } : {}),
-    ...(executionTarget?.cwd ? { cwd: executionTarget.cwd } : {}),
-    ...(executionTarget?.runtimeWorkspaceRoots
-      ? { runtimeWorkspaceRoots: executionTarget.runtimeWorkspaceRoots }
-      : {})
-  }
 }
 
 /**
@@ -2573,10 +2422,8 @@ function codexCallOptionsInput({
 function collaborationModeForComposerMode(
   mode: ComposerModeKind,
   model: string,
-  reasoningEffort: NonNullable<
-    CodexCallOptions['collaborationMode']
-  >['settings']['reasoning_effort'] = null
-): NonNullable<CodexCallOptions['collaborationMode']> {
+  reasoningEffort: CollaborationMode['settings']['reasoning_effort'] = null
+): CollaborationMode {
   return {
     mode,
     settings: {
@@ -2689,35 +2536,6 @@ function conversationTitleFromRequest(request: CodexChatRequest): string | null 
   return title ? title : null
 }
 
-function userMessageToLanguageModelV3Prompt(
-  message: CodexChatRequest['messages'][number]
-): CodexSteerPrompt {
-  if (message.role !== 'user') throw new Error('Steer requires a user message')
-
-  const content: CodexSteerPromptContentPart[] = []
-  for (const part of message.parts) {
-    if (part.type === 'text') {
-      content.push({ type: 'text', text: part.text })
-      continue
-    }
-    if (part.type === 'file') {
-      content.push({
-        type: 'file',
-        data: part.url,
-        mediaType: part.mediaType,
-        ...(part.filename ? { filename: part.filename } : {})
-      })
-    }
-  }
-
-  return [
-    {
-      role: 'user',
-      content
-    }
-  ]
-}
-
 function steeringCompareKey(message: CodexChatRequest['messages'][number]): string {
   const text = message.parts
     .flatMap((part) => (part.type === 'text' ? [part.text] : []))
@@ -2777,79 +2595,18 @@ async function normalizeProjectAssignmentThreadId({
 
 function extractCodexThreadId(chunk: UIMessageChunk): string | undefined {
   if (!isRecord(chunk)) return undefined
-  const providerMetadata = chunk['providerMetadata']
-  if (!isRecord(providerMetadata)) return undefined
-  const codexMetadata = providerMetadata[CODEX_PROVIDER_ID]
-  if (!isRecord(codexMetadata)) return undefined
-  const threadId = codexMetadata.threadId
+  const threadId = readCodexMessageMetadata(chunk['providerMetadata'])?.threadId
   return typeof threadId === 'string' && threadId.length > 0 ? threadId : undefined
 }
 
 function extractCodexTurnId(chunk: UIMessageChunk): string | undefined {
   if (!isRecord(chunk)) return undefined
-  const providerMetadata = chunk['providerMetadata']
-  if (!isRecord(providerMetadata)) return undefined
-  const codexMetadata = providerMetadata[CODEX_PROVIDER_ID]
-  if (!isRecord(codexMetadata)) return undefined
-  const turnId = codexMetadata.turnId
+  const turnId = readCodexMessageMetadata(chunk['providerMetadata'])?.turnId
   return typeof turnId === 'string' && turnId.length > 0 ? turnId : undefined
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function resolveLanguageModel({
-  provider,
-  modelId,
-  clientModel
-}: {
-  provider: CodexProvider
-  modelId: string
-  clientModel?: AdminBackendClientModel
-}): LanguageModel {
-  if (!clientModel) return provider.chat(modelId)
-
-  const apiFormat = clientModel.api_format.trim().toLowerCase()
-  if (apiFormat !== 'openai') {
-    throw new Error(`Unsupported admin backend model api_format: ${clientModel.api_format}`)
-  }
-  if (!clientModel.api_base_url?.trim()) {
-    throw new Error(`Admin backend model ${clientModel.model_id} is missing api_base_url`)
-  }
-
-  return provider.chat(modelId, createCodexCustomModelSettings(clientModel))
-}
-
-function createCodexCustomModelSettings(
-  clientModel: AdminBackendClientModel
-): CodexLanguageModelSettings {
-  const providerId = clientModel.provider
-  return {
-    modelProvider: providerId,
-    customModelProviders: {
-      [providerId]: createCodexModelProviderInfo(clientModel)
-    }
-  }
-}
-
-function createCodexModelProviderInfo(
-  clientModel: AdminBackendClientModel
-): CodexModelProviderInfo {
-  const providerInfo: CodexModelProviderInfo = {
-    name: clientModel.provider,
-    base_url: clientModel.api_base_url?.trim(),
-    wire_api: 'responses',
-    requires_openai_auth: false,
-    supports_websockets: false,
-    request_max_retries: 0,
-    stream_max_retries: 0
-  }
-
-  const apiKey = clientModel.api_key?.trim()
-  if (apiKey) providerInfo.experimental_bearer_token = apiKey
-
-  return providerInfo
 }
 
 function toToolUserInputAnswers(
@@ -2866,16 +2623,14 @@ function toToolUserInputAnswers(
 export function commandApprovalDecisionFromResponse(
   params: unknown,
   response: CodexApprovalResponse
-): Awaited<ReturnType<CommandApprovalHandler>> {
+): unknown {
   if (response.action === 'approve') return 'accept'
   if (response.action === 'approveForSession') return 'acceptForSession'
   if (response.action === 'approveWithExecpolicyAmendment') {
-    return (findAvailableCommandDecision(params, 'acceptWithExecpolicyAmendment') ??
-      'cancel') as Awaited<ReturnType<CommandApprovalHandler>>
+    return findAvailableCommandDecision(params, 'acceptWithExecpolicyAmendment') ?? 'cancel'
   }
   if (response.action === 'applyNetworkPolicyAmendment') {
-    return (findAvailableCommandDecision(params, 'applyNetworkPolicyAmendment') ??
-      'cancel') as Awaited<ReturnType<CommandApprovalHandler>>
+    return findAvailableCommandDecision(params, 'applyNetworkPolicyAmendment') ?? 'cancel'
   }
   if (response.action === 'decline') return 'decline'
   return 'cancel'
@@ -2903,14 +2658,14 @@ export function mcpElicitationResponseFromApprovalResponse(
 export function permissionsApprovalResponseFromApprovalResponse(
   params: unknown,
   response: CodexApprovalResponse
-): Awaited<ReturnType<PermissionsApprovalHandler>> {
+): { permissions: Record<string, unknown>; scope: 'turn' | 'session' } {
   if (response.action !== 'approvePermissions') return { permissions: {}, scope: 'turn' }
   const permissions = asRecord(params)?.permissions
   if (!permissions || typeof permissions !== 'object' || Array.isArray(permissions)) {
     return { permissions: {}, scope: 'turn' }
   }
   return {
-    permissions: permissions as Awaited<ReturnType<PermissionsApprovalHandler>>['permissions'],
+    permissions: permissions as Record<string, unknown>,
     scope: response.scope
   }
 }
@@ -2927,6 +2682,18 @@ function findAvailableCommandDecision(
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
   return value as Record<string, unknown>
+}
+
+function withDynamicToolCallThread(
+  params: unknown,
+  threadId: string | undefined
+): Record<string, unknown> {
+  const call = { ...(asRecord(params) ?? {}) }
+  delete call.threadId
+  return {
+    ...call,
+    ...(threadId ? { threadId } : {})
+  }
 }
 
 function isAbortMessage(value: unknown): value is { type: 'abort'; runId?: string } {
@@ -2951,7 +2718,7 @@ function isThreadBoundAcknowledgement(
   )
 }
 
-function turnLifecycleEventForRenderer(event: ProviderTurnLifecycleEvent): CodexTurnLifecycleEvent {
+function turnLifecycleEventForRenderer(event: CodexTurnLifecycleEvent): CodexTurnLifecycleEvent {
   switch (event.type) {
     case 'turn-started':
       return event
@@ -2980,7 +2747,7 @@ function turnLifecycleEventForRenderer(event: ProviderTurnLifecycleEvent): Codex
   }
 }
 
-function providerTurnFailureDetail(event: ProviderTurnLifecycleEvent): string | undefined {
+function turnFailureDetail(event: CodexTurnLifecycleEvent): string | undefined {
   if (event.type !== 'turn-completed') return undefined
   const detail = (event as { error?: unknown }).error
   return typeof detail === 'string' && detail.trim() ? detail : undefined
@@ -3009,10 +2776,10 @@ function isMissingCodexCliError(error: unknown): boolean {
 
 function canResumeActiveTurnAfterTransportError(
   run: ActiveConversationRun,
-  code: CodexProviderRecoveryErrorCode | undefined
+  code: CodexRunRecoveryErrorCode | undefined
 ): boolean {
   if (
-    run.stopRequested ||
+    run.interruptReason ||
     run.transportRecoveryAttempted ||
     !run.threadId ||
     !run.turnId ||
@@ -3020,23 +2787,21 @@ function canResumeActiveTurnAfterTransportError(
   ) {
     return false
   }
-  return code === 'app_server_transport_closed' || code === 'app_server_transport_terminated'
+  return isCodexTransportLossCode(code)
 }
 
-type CodexProviderRecoveryErrorCode =
+type CodexRunRecoveryErrorCode =
   | 'app_server_transport_closed'
   | 'app_server_transport_terminated'
   | 'active_turn_unavailable'
 
-function codexProviderRecoveryErrorCode(
-  error: unknown
-): CodexProviderRecoveryErrorCode | undefined {
-  if (!isRecord(error)) return undefined
-  switch (error.code) {
+function codexRunRecoveryErrorCode(error: unknown): CodexRunRecoveryErrorCode | undefined {
+  const code = isRecord(error) ? error.code : error instanceof Error ? error.message : error
+  switch (code) {
     case 'app_server_transport_closed':
     case 'app_server_transport_terminated':
     case 'active_turn_unavailable':
-      return error.code
+      return code
     default:
       return undefined
   }

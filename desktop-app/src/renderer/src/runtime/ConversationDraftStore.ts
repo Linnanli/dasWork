@@ -1,20 +1,28 @@
+import { readMigratedStorageValue } from './storageMigration'
 import type { ApprovalModeKind } from '../../../shared/codexIpcApi'
 
-const draftStorageKey = 'das-cowork.conversation-drafts.v4'
-const previousDraftStorageKey = 'das-cowork.conversation-drafts.v3'
-const v2DraftStorageKey = 'das-cowork.conversation-drafts.v2'
-const legacyDraftStorageKey = 'das-cowork.conversation-drafts.v1'
+const draftStorageKey = 'daswork.conversation-drafts.v4'
+const previousDraftStorageKey = 'daswork.conversation-drafts.v3'
+const v2DraftStorageKey = 'daswork.conversation-drafts.v2'
+const legacyDraftStorageKey = 'daswork.conversation-drafts.v1'
 
 export type ConversationComposerModeKind = 'default' | 'plan'
 export type ConversationApprovalModeKind = ApprovalModeKind
 
-export type ConversationDraftAttachment = {
-  capabilityToken?: string
-  fileUrl: string
-  kind: 'file' | 'folder'
-  label: string
-  path: string
-}
+export type ConversationDraftAttachment =
+  | {
+      artifactPreviewToken?: string
+      capabilityToken?: string
+      fileUrl: string
+      kind: 'file' | 'folder'
+      label: string
+      path: string
+    }
+  | {
+      kind: 'artifact'
+      label: string
+      sourceId: string
+    }
 
 type ConversationDraftRecord = {
   approvalModeKind: ConversationApprovalModeKind
@@ -176,7 +184,7 @@ function readDrafts(storage: StorageLike | undefined): Record<string, Conversati
     const v2 = readV2Drafts(storage)
     if (v2) return v2
 
-    const legacyRaw = storage.getItem(legacyDraftStorageKey)
+    const legacyRaw = readMigratedStorageValue(storage, legacyDraftStorageKey)
     if (!legacyRaw) return {}
     const legacy = JSON.parse(legacyRaw) as Partial<LegacyDraftStoragePayload>
     if (legacy.version !== 1 || !isLegacyDraftRecord(legacy.drafts)) return {}
@@ -199,7 +207,7 @@ function readDrafts(storage: StorageLike | undefined): Record<string, Conversati
 function readCurrentDrafts(
   storage: StorageLike
 ): Record<string, ConversationDraftRecord> | undefined {
-  const raw = storage.getItem(draftStorageKey)
+  const raw = readMigratedStorageValue(storage, draftStorageKey)
   if (!raw) return undefined
   const parsed = JSON.parse(raw) as Partial<DraftStoragePayload>
   return parsed.version === 4 && isDraftRecordMap(parsed.drafts)
@@ -210,7 +218,7 @@ function readCurrentDrafts(
 function readPreviousDrafts(
   storage: StorageLike
 ): Record<string, ConversationDraftRecord> | undefined {
-  const raw = storage.getItem(previousDraftStorageKey)
+  const raw = readMigratedStorageValue(storage, previousDraftStorageKey)
   if (!raw) return undefined
   const parsed = JSON.parse(raw) as Partial<PreviousDraftStoragePayload>
   if (parsed.version !== 3 || !isPreviousDraftRecordMap(parsed.drafts)) return undefined
@@ -228,7 +236,7 @@ function readPreviousDrafts(
 }
 
 function readV2Drafts(storage: StorageLike): Record<string, ConversationDraftRecord> | undefined {
-  const raw = storage.getItem(v2DraftStorageKey)
+  const raw = readMigratedStorageValue(storage, v2DraftStorageKey)
   if (!raw) return undefined
   const parsed = JSON.parse(raw) as Partial<V2DraftStoragePayload>
   if (parsed.version !== 2 || !isV2DraftRecordMap(parsed.drafts)) return undefined
@@ -315,6 +323,14 @@ function normalizeApprovalModeKind(value: unknown): ConversationApprovalModeKind
 function isDraftAttachment(value: unknown): value is ConversationDraftAttachment {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const attachment = value as Partial<ConversationDraftAttachment>
+  if (
+    attachment.kind === 'artifact' &&
+    typeof attachment.label === 'string' &&
+    typeof attachment.sourceId === 'string' &&
+    /^[A-Za-z0-9_-]{16,256}$/u.test(attachment.sourceId)
+  ) {
+    return true
+  }
   return (
     (attachment.kind === 'file' || attachment.kind === 'folder') &&
     typeof attachment.path === 'string' &&
@@ -322,6 +338,9 @@ function isDraftAttachment(value: unknown): value is ConversationDraftAttachment
     typeof attachment.fileUrl === 'string' &&
     (attachment.capabilityToken === undefined ||
       (typeof attachment.capabilityToken === 'string' && attachment.capabilityToken.length > 0)) &&
+    (attachment.artifactPreviewToken === undefined ||
+      (typeof attachment.artifactPreviewToken === 'string' &&
+        attachment.artifactPreviewToken.length >= 16)) &&
     attachment.fileUrl.startsWith('file:')
   )
 }
@@ -336,7 +355,10 @@ function dedupeAttachments(
 ): ConversationDraftAttachment[] {
   const seen = new Set<string>()
   return attachments.filter((attachment) => {
-    const key = `${attachment.kind}:${attachment.path}`
+    const key =
+      attachment.kind === 'artifact'
+        ? `artifact:${attachment.sourceId}`
+        : `${attachment.kind}:${attachment.path}`
     if (seen.has(key)) return false
     seen.add(key)
     return true

@@ -34,6 +34,19 @@ afterEach(async () => {
   )
 })
 
+test('routes Primary Runtime presentation evidence through the dedicated release-gate catalog', async () => {
+  assert.equal(expectedScenarioIds.includes('PRESENTATION-SKILL-RUNTIME'), false)
+  assert.equal(expectedReleaseIds.includes('R07'), false)
+
+  const releaseGates = JSON.parse(
+    await readFile(new URL('../../tests/app-tools-release-gates.json', import.meta.url), 'utf8')
+  )
+  const releaseGateIds = new Set(releaseGates.gates.map((gate) => gate.id))
+  assert.ok(releaseGateIds.has('AT-E2E-01'))
+  assert.ok(releaseGateIds.has('AT-LIVE-01'))
+  assert.ok(releaseGateIds.has('AT-LIVE-PKG-01'))
+})
+
 test('normalizes Playwright reporter files from its configured test root', () => {
   assert.equal(
     normalizePlaywrightReporterFile({
@@ -105,11 +118,7 @@ test('selects only manifest-declared Vitest evidence by file and parameterized t
       { file: 'src/main/runtime.test.ts', testName: 'C23 terminates once $phase' }
     ]),
     {
-      files: [
-        'src/main/service.test.ts',
-        'src/main/queue.test.ts',
-        'src/main/runtime.test.ts'
-      ],
+      files: ['src/main/service.test.ts', 'src/main/queue.test.ts', 'src/main/runtime.test.ts'],
       testNamePattern:
         '(?:A01 verifies \\(the\\) behavior|E13 pauses persisted .+ delivery|C23 terminates once .+)'
     }
@@ -239,10 +248,10 @@ test('planAssert rejects caller-provided evidence identity fields', async () => 
 })
 
 test('planAssert leaves ordinary test runs unrecorded', () => {
-  const previousRunId = process.env.DASCOWORK_TEST_PLAN_RUN_ID
-  const previousOutputPath = process.env.DASCOWORK_TEST_PLAN_ASSERTIONS_PATH
-  delete process.env.DASCOWORK_TEST_PLAN_RUN_ID
-  delete process.env.DASCOWORK_TEST_PLAN_ASSERTIONS_PATH
+  const previousRunId = process.env.DASWORK_TEST_PLAN_RUN_ID
+  const previousOutputPath = process.env.DASWORK_TEST_PLAN_ASSERTIONS_PATH
+  delete process.env.DASWORK_TEST_PLAN_RUN_ID
+  delete process.env.DASWORK_TEST_PLAN_ASSERTIONS_PATH
   try {
     void planAssert({
       scenarioId: 'A01',
@@ -250,24 +259,24 @@ test('planAssert leaves ordinary test runs unrecorded', () => {
       assertion: () => assert.equal(1, 1)
     })
   } finally {
-    if (previousRunId === undefined) delete process.env.DASCOWORK_TEST_PLAN_RUN_ID
-    else process.env.DASCOWORK_TEST_PLAN_RUN_ID = previousRunId
-    if (previousOutputPath === undefined) delete process.env.DASCOWORK_TEST_PLAN_ASSERTIONS_PATH
-    else process.env.DASCOWORK_TEST_PLAN_ASSERTIONS_PATH = previousOutputPath
+    if (previousRunId === undefined) delete process.env.DASWORK_TEST_PLAN_RUN_ID
+    else process.env.DASWORK_TEST_PLAN_RUN_ID = previousRunId
+    if (previousOutputPath === undefined) delete process.env.DASWORK_TEST_PLAN_ASSERTIONS_PATH
+    else process.env.DASWORK_TEST_PLAN_ASSERTIONS_PATH = previousOutputPath
   }
 })
 
 test('planAssert rejects an incomplete evidence-run configuration', async (t) => {
-  const previousRunId = process.env.DASCOWORK_TEST_PLAN_RUN_ID
-  const previousOutputPath = process.env.DASCOWORK_TEST_PLAN_ASSERTIONS_PATH
+  const previousRunId = process.env.DASWORK_TEST_PLAN_RUN_ID
+  const previousOutputPath = process.env.DASWORK_TEST_PLAN_ASSERTIONS_PATH
   t.after(() => {
-    if (previousRunId === undefined) delete process.env.DASCOWORK_TEST_PLAN_RUN_ID
-    else process.env.DASCOWORK_TEST_PLAN_RUN_ID = previousRunId
-    if (previousOutputPath === undefined) delete process.env.DASCOWORK_TEST_PLAN_ASSERTIONS_PATH
-    else process.env.DASCOWORK_TEST_PLAN_ASSERTIONS_PATH = previousOutputPath
+    if (previousRunId === undefined) delete process.env.DASWORK_TEST_PLAN_RUN_ID
+    else process.env.DASWORK_TEST_PLAN_RUN_ID = previousRunId
+    if (previousOutputPath === undefined) delete process.env.DASWORK_TEST_PLAN_ASSERTIONS_PATH
+    else process.env.DASWORK_TEST_PLAN_ASSERTIONS_PATH = previousOutputPath
   })
-  process.env.DASCOWORK_TEST_PLAN_RUN_ID = 'incomplete-plan-assertion-run'
-  delete process.env.DASCOWORK_TEST_PLAN_ASSERTIONS_PATH
+  process.env.DASWORK_TEST_PLAN_RUN_ID = 'incomplete-plan-assertion-run'
+  delete process.env.DASWORK_TEST_PLAN_ASSERTIONS_PATH
 
   await assert.rejects(
     planAssert({
@@ -275,7 +284,7 @@ test('planAssert rejects an incomplete evidence-run configuration', async (t) =>
       assertionId: 'incomplete configuration',
       assertion: () => assert.equal(1, 1)
     }),
-    /DASCOWORK_TEST_PLAN_RUN_ID and DASCOWORK_TEST_PLAN_ASSERTIONS_PATH/u
+    /DASWORK_TEST_PLAN_RUN_ID and DASWORK_TEST_PLAN_ASSERTIONS_PATH/u
   )
 })
 

@@ -49,6 +49,7 @@ let git: {
   createBranch: ReturnType<typeof vi.fn>
   checkoutBranch: ReturnType<typeof vi.fn>
   commitChanges: ReturnType<typeof vi.fn>
+  cancelCommitMessage: ReturnType<typeof vi.fn>
 }
 
 describe('LocalBranchSwitcher', () => {
@@ -84,7 +85,8 @@ describe('LocalBranchSwitcher', () => {
       ]),
       createBranch: vi.fn(async () => ({ status: 'success', current: 'feature/new' })),
       checkoutBranch: vi.fn(async () => ({ status: 'success', current: 'feature/a' })),
-      commitChanges: vi.fn(async () => ({ status: 'success', commitSha: 'abc1234' }))
+      commitChanges: vi.fn(async () => ({ status: 'success', commitSha: 'abc1234' })),
+      cancelCommitMessage: vi.fn(async () => ({ accepted: false }))
     }
     finishGitWorkflow.mockReset()
     getGitWorkflow.mockReset()
@@ -128,7 +130,7 @@ describe('LocalBranchSwitcher', () => {
           role="dialog"
           ariaLabel="Summary branch switcher"
           className="w-80"
-          searchPlaceholder="搜索 dasCowork 分支"
+          searchPlaceholder="搜索 DasWork 分支"
         />
       )
       await flush()
@@ -136,7 +138,7 @@ describe('LocalBranchSwitcher', () => {
 
     expect(git.listBranches).toHaveBeenCalledWith({ target })
     expect(document.body.querySelector('[aria-label="Summary branch switcher"]')).not.toBeNull()
-    expect(inputByLabel('Search branches').placeholder).toBe('搜索 dasCowork 分支')
+    expect(inputByLabel('Search branches').placeholder).toBe('搜索 DasWork 分支')
     expect(document.body.textContent).toContain('feature/a')
   })
 

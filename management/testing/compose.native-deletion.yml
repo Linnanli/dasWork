@@ -1,0 +1,9 @@
+# Explicit owned deletion transport fixture. No license patch, supplier call or production policy override.
+services:
+  litellm:
+    environment:
+      DASWORK_NATIVE_DELETION_CHAIN_TEST: '1'
+    volumes:
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-deletion-chain-server.py:/tests/deletion_server.py:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/deletion-faults:/test-native-deletion-faults
+    entrypoint: [python, /tests/deletion_server.py]

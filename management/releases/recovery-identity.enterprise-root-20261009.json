@@ -1,0 +1,7 @@
+{
+  "release": "enterprise-root-20261009",
+  "verifiedJarSha256": "4fb891895831245c6e14bbfa223a05578048c7a9c0cf49c661ec17df6a8fb25a",
+  "applicationMainClassSha256": "845526965d0cf517c9eea62ac6e36c61ba8c4a776c023489a2bf5c65f3213e41",
+  "enterpriseAndInterceptorClassSha256": "6fbc565ec4921c8cd7547b66c1aeab6ab919ea937961462eb67aa7e452b203cb",
+  "securityWebConfigurationClassSha256": "25ec1f6dc5f9435a92d06e4a77192a1df58bc83d2e9d96e8d0dd928d25000573"
+}

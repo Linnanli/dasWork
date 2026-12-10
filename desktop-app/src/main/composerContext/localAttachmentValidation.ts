@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url'
 import type { UIMessage } from 'ai'
 
 import {
+  isLocalFileAttachmentMediaType,
+  isLocalFolderAttachmentMediaType,
   COMPOSER_CONTEXT_CATALOG_VERSION,
-  LOCAL_FILE_ATTACHMENT_MEDIA_TYPE,
-  LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE,
   isSafeLocalOpenPath,
   localAttachmentValidationRequestSchema,
   localAttachmentValidationResultSchema,
@@ -60,12 +60,11 @@ function localAttachmentReferencesInLatestUserMessage(
   return latestUserMessage.parts.flatMap((part): LocalAttachmentReference[] => {
     if (!part || typeof part !== 'object' || part.type !== 'file') return []
     const mediaType = 'mediaType' in part ? part.mediaType : undefined
-    const kind =
-      mediaType === LOCAL_FILE_ATTACHMENT_MEDIA_TYPE
-        ? 'file'
-        : mediaType === LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE
-          ? 'folder'
-          : undefined
+    const kind = isLocalFileAttachmentMediaType(mediaType)
+      ? 'file'
+      : isLocalFolderAttachmentMediaType(mediaType)
+        ? 'folder'
+        : undefined
     if (!kind) return []
 
     const url = 'url' in part ? part.url : undefined

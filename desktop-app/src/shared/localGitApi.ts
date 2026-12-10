@@ -661,7 +661,8 @@ export const localCommitRequestSchema = z
   .object({
     target: gitRepositoryTargetSchema,
     message: z.string().max(LOCAL_GIT_COMMIT_MESSAGE_MAX_CHARACTERS),
-    includeUnstaged: z.boolean()
+    includeUnstaged: z.boolean(),
+    generationRequestId: z.string().uuid().optional()
   })
   .strict()
 export type LocalCommitRequest = z.infer<typeof localCommitRequestSchema>
@@ -670,12 +671,28 @@ export const localCommitResultSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('success'), commitSha: gitShaSchema }).strict(),
   z
     .object({
-      status: z.enum(['nothing-to-commit', 'generation-failed', 'commit-failed']),
+      status: z.enum([
+        'nothing-to-commit',
+        'generation-failed',
+        'generation-cancelled',
+        'generation-timeout',
+        'commit-failed'
+      ]),
       message: z.string().min(1).max(2000).optional()
     })
     .strict()
 ])
 export type LocalCommitResult = z.infer<typeof localCommitResultSchema>
+
+export const localCommitMessageRequestSchema = z
+  .object({
+    target: gitRepositoryTargetSchema,
+    requestId: z.string().uuid()
+  })
+  .strict()
+export type LocalCommitMessageRequest = z.infer<typeof localCommitMessageRequestSchema>
+export const localCommitMessageCancellationSchema = z.object({ accepted: z.boolean() }).strict()
+export type LocalCommitMessageCancellation = z.infer<typeof localCommitMessageCancellationSchema>
 
 /** A bounded working-tree selection summary used by the commit/publish menu. */
 export const localGitSelectionSummarySchema = z
@@ -793,6 +810,7 @@ export const gitIpcChannels = {
   createBranch: 'git:create-branch',
   checkoutBranch: 'git:checkout-branch',
   commitChanges: 'git:commit-changes',
+  cancelCommitMessage: 'git:cancel-commit-message',
   getPublishStatus: 'git:get-publish-status',
   pushChanges: 'git:push-changes',
   changed: 'git:changed'

@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -20,7 +20,8 @@ import { validateBranchName } from '@/components/local-git-review/branchNameVali
 import type {
   LocalGitPublishStatus,
   LocalGitPushBlockedReason,
-  LocalGitSelectionSummary
+  LocalGitSelectionSummary,
+  LocalGitTarget
 } from '../../../../../shared/localGitApi'
 
 export type CommitOrPushAction = 'commit' | 'commit-and-push' | 'push'
@@ -32,6 +33,8 @@ export type CommitOrPushDialogActionInput = {
   message: string
   includeUnstaged: boolean
   newBranch?: string
+  generationRequestId?: string
+  generationSignal?: AbortSignal
 }
 
 type Props = {
@@ -40,6 +43,7 @@ type Props = {
   branches?: readonly string[]
   pending?: boolean
   mode?: 'commit-or-push' | 'commit-before-switch'
+  target?: LocalGitTarget
   onOpenChange(open: boolean): void
   onAction(input: CommitOrPushDialogActionInput): Promise<void>
 }
@@ -52,6 +56,7 @@ export function CommitOrPushDialog({
   branches = [],
   pending = false,
   mode = 'commit-or-push',
+  target,
   onOpenChange,
   onAction
 }: Props): React.JSX.Element {
@@ -62,7 +67,48 @@ export function CommitOrPushDialog({
   const [selectedAction, setSelectedAction] = useState<CommitOrPushAction>()
   const [executing, setExecuting] = useState(false)
   const [error, setError] = useState<string>()
+  const [generation, setGeneration] = useState<string>()
+  const [cancelling, setCancelling] = useState(false)
+  const activeGeneration = useRef<
+    | {
+        requestId: string
+        target: LocalGitTarget
+        controller: AbortController
+      }
+    | undefined
+  >(undefined)
   const isPending = pending || executing
+
+  const cancelGeneration = async (): Promise<void> => {
+    const active = activeGeneration.current
+    if (!active || active.controller.signal.aborted) return
+    active.controller.abort()
+    setCancelling(true)
+    try {
+      await window.desktopApp.git.cancelCommitMessage({
+        target: active.target,
+        requestId: active.requestId
+      })
+    } catch {
+      if (activeGeneration.current === active)
+        setError('取消请求未确认；本次操作结束前请勿重复提交。')
+    }
+  }
+
+  useEffect(() => {
+    if (!open) return
+    return () => {
+      const active = activeGeneration.current
+      if (!active) return
+      active.controller.abort()
+      void window.desktopApp.git
+        .cancelCommitMessage({
+          target: active.target,
+          requestId: active.requestId
+        })
+        .catch(() => undefined)
+    }
+  }, [open, target])
 
   useEffect(() => {
     if (!open) return
@@ -73,6 +119,8 @@ export function CommitOrPushDialog({
     setSelectedAction(undefined)
     setExecuting(false)
     setError(undefined)
+    setGeneration(undefined)
+    setCancelling(false)
   }, [open])
 
   const selectedSummary = useMemo(
@@ -114,17 +162,33 @@ export function CommitOrPushDialog({
     if (isPending || actionState[action]) return
     setExecuting(true)
     setError(undefined)
+    let active: typeof activeGeneration.current
     try {
+      const generationRequestId =
+        action !== 'push' && !message.trim() && target ? crypto.randomUUID() : undefined
+      active =
+        generationRequestId && target
+          ? { requestId: generationRequestId, target, controller: new AbortController() }
+          : undefined
+      activeGeneration.current = active
+      setGeneration(generationRequestId)
+      setCancelling(false)
       await onAction({
         action,
         message: message.trim(),
         includeUnstaged,
-        newBranch: branchMode === 'new' ? newBranch.trim() : undefined
+        newBranch: branchMode === 'new' ? newBranch.trim() : undefined,
+        ...(active ? { generationRequestId, generationSignal: active.controller.signal } : {})
       })
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Git 操作失败。')
+      if (activeGeneration.current === active)
+        setError(cause instanceof Error ? cause.message : 'Git 操作失败。')
     } finally {
-      setExecuting(false)
+      if (activeGeneration.current === active) {
+        activeGeneration.current = undefined
+        setGeneration(undefined)
+        setExecuting(false)
+      }
     }
   }
 
@@ -154,7 +218,10 @@ export function CommitOrPushDialog({
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!isPending) onOpenChange(nextOpen)
+        if (!isPending || activeGeneration.current) {
+          if (!nextOpen) void cancelGeneration()
+          onOpenChange(nextOpen)
+        }
       }}
     >
       <DialogContent
@@ -163,10 +230,10 @@ export function CommitOrPushDialog({
         showCloseButton={false}
         className="w-[420px] max-w-[92vw] gap-0 overflow-visible rounded-[2rem] bg-popover p-2 sm:max-w-[420px]"
         onEscapeKeyDown={(event) => {
-          if (isPending) event.preventDefault()
+          if (isPending && !activeGeneration.current) event.preventDefault()
         }}
         onInteractOutside={(event) => {
-          if (isPending) event.preventDefault()
+          if (isPending && !activeGeneration.current) event.preventDefault()
         }}
         onKeyDown={onKeyDown}
       >
@@ -206,6 +273,18 @@ export function CommitOrPushDialog({
                 </label>
                 <ChangeStats summary={selectedSummary} />
               </div>
+              {generation ? (
+                <div className="mt-3 space-y-2 text-xs" role="status" aria-label="提交信息生成状态">
+                  <p>{cancelling ? '正在结束本次生成…' : '正在生成提交信息…'}</p>
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={() => void cancelGeneration()}
+                  >
+                    取消生成
+                  </button>
+                </div>
+              ) : null}
               {error ? (
                 <p role="alert" className="mt-2 text-[11px] text-destructive">
                   {error}

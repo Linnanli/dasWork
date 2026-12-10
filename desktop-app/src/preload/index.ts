@@ -1,6 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import { createEnterpriseAuthBridge } from './enterpriseAuthBridge'
 import { config as configureZod, type ZodType } from 'zod'
 import { codexChatTerminalFallbackSchema } from '../shared/codexIpcApi'
+import {
+  chatImageIpcChannels,
+  chatImageRequestSchema,
+  chatImageSaveRequestSchema,
+  chatImageResolveResultSchema,
+  chatImageSaveResultSchema
+} from '../shared/chatImageApi'
 import type {
   CodexApprovalRequest,
   CodexApprovalResponse,
@@ -25,6 +33,15 @@ import type {
   SidebarConversationGoalSetPayload,
   SidebarPreferences
 } from '../shared/codexIpcApi'
+import {
+  artifactPreviewSourceRequestSchema,
+  artifactPreviewComposerAttachmentResultSchema,
+  artifactPresentationRenderResultSchema,
+  artifactPresentationRenderRequestSchema,
+  artifactPreviewRegisterAuthorizedLocalSourceRequestSchema,
+  artifactPreviewRegisterWorkspaceSourceRequestSchema,
+  artifactPreviewSourceChangeEventSchema
+} from '../shared/artifactPreviewApi'
 import {
   browserWorkspaceCreateRequestSchema,
   browserWorkspaceEventSchema,
@@ -92,6 +109,8 @@ import {
   localGitSearchReviewRequestSchema,
   localGitReviewMutationRequestSchema,
   localCommitRequestSchema,
+  localCommitMessageRequestSchema,
+  localCommitMessageCancellationSchema,
   localPushRequestSchema,
   localGitResolveMergeBaseRequestSchema,
   turnPatchRequestSchema
@@ -121,6 +140,8 @@ const desktopEnvironment = {
 const desktopCodex: DesktopCodexApi = {
   getStatus: () => ipcRenderer.invoke('codex:get-status') as Promise<CodexStatus>,
   listModels: () => ipcRenderer.invoke('codex:list-models') as Promise<CodexModelList>,
+  addLocalModel: (input) =>
+    ipcRenderer.invoke('codex:add-local-model', input) as Promise<CodexModelList>,
   ...createMcpServerStatusBridge((channel, payload) => ipcRenderer.invoke(channel, payload)),
   setSelectedModel: (modelId: string) =>
     ipcRenderer.invoke('codex:set-selected-model', { modelId }) as Promise<{
@@ -139,6 +160,22 @@ const desktopCodex: DesktopCodexApi = {
   listExistingLocalPaths: (input) => ipcRenderer.invoke('codex:list-existing-local-paths', input),
   pickLocalContext: (kind: LocalContextPickerKind) =>
     ipcRenderer.invoke('codex:pick-local-context', { kind }) as Promise<LocalContextReference[]>,
+  resolveImageSource: async (input) =>
+    chatImageResolveResultSchema.parse(
+      await ipcRenderer.invoke(
+        chatImageIpcChannels.resolveSource,
+        chatImageRequestSchema.parse(input, { jitless: true })
+      ),
+      { jitless: true }
+    ),
+  saveImage: async (input) =>
+    chatImageSaveResultSchema.parse(
+      await ipcRenderer.invoke(
+        chatImageIpcChannels.save,
+        chatImageSaveRequestSchema.parse(input, { jitless: true })
+      ),
+      { jitless: true }
+    ),
   onStatusChange: (callback: (status: CodexStatus) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, status: CodexStatus): void =>
       callback(status)
@@ -207,8 +244,15 @@ const desktopComposerContext: DesktopComposerContextApi = createComposerContextB
   }
 )
 
-const desktopPlugins = createPluginCenterBridge((channel, payload) =>
-  ipcRenderer.invoke(channel, payload)
+const desktopPlugins = createPluginCenterBridge(
+  (channel, payload) => ipcRenderer.invoke(channel, payload),
+  (channel, payload) => ipcRenderer.send(channel, payload),
+  (channel, listener) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, payload: unknown): void =>
+      listener(_event, payload)
+    ipcRenderer.on(channel, wrapped)
+    return () => ipcRenderer.removeListener(channel, wrapped)
+  }
 )
 
 const desktopProjects: DesktopProjectsApi = {
@@ -461,6 +505,14 @@ const desktopGit: DesktopGitApi = {
       gitIpcChannels.commitChanges,
       parseGitPayload(localCommitRequestSchema, input)
     ),
+  cancelCommitMessage: async (input) =>
+    localCommitMessageCancellationSchema.parse(
+      await ipcRenderer.invoke(
+        gitIpcChannels.cancelCommitMessage,
+        parseGitPayload(localCommitMessageRequestSchema, input)
+      ),
+      { jitless: true }
+    ),
   getPublishStatus: (input) =>
     ipcRenderer.invoke(
       gitIpcChannels.getPublishStatus,
@@ -544,6 +596,60 @@ const desktopRightWorkspace: DesktopRightWorkspaceApi = {
       subscribeWorkspaceEvent(
         rightWorkspaceIpcChannels.fileEvent,
         fileWorkspaceEventSchema,
+        callback
+      )
+  },
+  artifacts: {
+    registerWorkspaceSource: (input) =>
+      ipcRenderer.invoke(
+        rightWorkspaceIpcChannels.registerArtifactWorkspaceSource,
+        parseWorkspacePayload(artifactPreviewRegisterWorkspaceSourceRequestSchema, input)
+      ),
+    registerAuthorizedLocalSource: (input) =>
+      ipcRenderer.invoke(
+        rightWorkspaceIpcChannels.registerArtifactLocalSource,
+        parseWorkspacePayload(artifactPreviewRegisterAuthorizedLocalSourceRequestSchema, input)
+      ),
+    createComposerAttachment: (input) =>
+      ipcRenderer
+        .invoke(
+          rightWorkspaceIpcChannels.createArtifactComposerAttachment,
+          parseWorkspacePayload(artifactPreviewSourceRequestSchema, input)
+        )
+        .then((result) =>
+          artifactPreviewComposerAttachmentResultSchema.parse(result, { jitless: true })
+        ),
+    metadata: (input) =>
+      ipcRenderer.invoke(
+        rightWorkspaceIpcChannels.artifactMetadata,
+        parseWorkspacePayload(artifactPreviewSourceRequestSchema, input)
+      ),
+    readBinary: (input) =>
+      ipcRenderer.invoke(
+        rightWorkspaceIpcChannels.readArtifactBinary,
+        parseWorkspacePayload(artifactPreviewSourceRequestSchema, input)
+      ),
+    renderPresentation: (input) =>
+      ipcRenderer
+        .invoke(
+          rightWorkspaceIpcChannels.renderArtifactPresentation,
+          parseWorkspacePayload(artifactPresentationRenderRequestSchema, input)
+        )
+        .then((result) => artifactPresentationRenderResultSchema.parse(result, { jitless: true })),
+    release: (input) =>
+      ipcRenderer.invoke(
+        rightWorkspaceIpcChannels.releaseArtifactSource,
+        parseWorkspacePayload(artifactPreviewSourceRequestSchema, input)
+      ) as Promise<void>,
+    openWithSystem: (input) =>
+      ipcRenderer.invoke(
+        rightWorkspaceIpcChannels.openArtifactWithSystem,
+        parseWorkspacePayload(artifactPreviewSourceRequestSchema, input)
+      ) as Promise<void>,
+    onEvent: (callback) =>
+      subscribeWorkspaceEvent(
+        rightWorkspaceIpcChannels.artifactEvent,
+        artifactPreviewSourceChangeEventSchema,
         callback
       )
   },
@@ -702,6 +808,9 @@ function subscribeWorkspaceEvent<T>(
 }
 
 const desktopApp = {
+  enterprise: createEnterpriseAuthBridge((channel, payload) =>
+    ipcRenderer.invoke(channel, payload)
+  ),
   environment: desktopEnvironment,
   codex: desktopCodex,
   chat: desktopCodexChat,

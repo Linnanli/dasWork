@@ -1,8 +1,8 @@
 import type { ChatStatus, UIMessage } from 'ai'
 
 import {
-  LOCAL_FILE_ATTACHMENT_MEDIA_TYPE,
-  LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE
+  isLocalFileAttachmentMediaType,
+  isLocalFolderAttachmentMediaType
 } from '../../../shared/composerContext'
 import type {
   DesktopCodexChatApi,
@@ -26,7 +26,10 @@ import {
   ConversationTranscriptController,
   type ConversationTranscriptMessage
 } from './ConversationTranscriptController'
-import { ConversationTranscriptRecoveryStore } from './ConversationTranscriptRecoveryStore'
+import {
+  ConversationTranscriptRecoveryStore,
+  latestAssistantTurnFailedOrInterrupted
+} from './ConversationTranscriptRecoveryStore'
 import { classifyConversationRecoveryError } from './classifyConversationRecoveryError'
 
 export type ConversationScrollSnapshot = {
@@ -36,6 +39,10 @@ export type ConversationScrollSnapshot = {
 
 export type ConversationEntryStatus = 'loading' | ChatStatus
 export type ConversationRecoveryPhase = 'attached' | 'needs_resume' | 'resuming' | 'resumed'
+export type ActiveConversationRestoration =
+  | { status: 'attached' }
+  | { status: 'inactive'; history?: { threadId: string; originConversationId: string } }
+  | { status: 'superseded' }
 export type GoalCapabilityStatus = 'unknown' | 'available' | 'unsupported' | 'error'
 
 export type ConversationChatEntry = {
@@ -63,6 +70,7 @@ export type ConversationChatEntry = {
   scroll?: ConversationScrollSnapshot
   loaded: boolean
   recoveryPhase: ConversationRecoveryPhase
+  executionRecovery?: SidebarConversationOpenResult['executionRecovery']
 }
 
 export type ConversationChatRegistrySnapshot = {
@@ -158,20 +166,26 @@ export class ConversationChatRegistry {
     this.activate(this.internalEntry(entry))
   }
 
-  /**
-   * Restores a renderer-local conversation before app-server has assigned its
-   * durable thread id. The main process owns that short-lived identity, so it
-   * is safe to use it to attach the replacement renderer without starting a
-   * second turn.
-   */
-  async restoreActiveConversation(conversationId: string): Promise<boolean> {
+  /** Restores a live run or resolves its durable thread for history loading. */
+  async restoreActiveConversation(conversationId: string): Promise<ActiveConversationRestoration> {
     this.assertUsable()
+    const navigationEpoch = this.navigationEpoch
     const recoverySnapshot = await this.chatBridge.getActiveSnapshot?.(conversationId)
     const activeRun =
       recoverySnapshot?.run ?? (await this.chatBridge.getActiveRun?.(conversationId))
-    if (!activeRun) return false
+    if (this.destroyed || this.navigationEpoch !== navigationEpoch) return { status: 'superseded' }
+    if (!activeRun) return { status: 'inactive' }
+    if (activeRun.state === 'terminal') {
+      const history = activeRun.threadId
+        ? { threadId: activeRun.threadId, originConversationId: activeRun.conversationId }
+        : undefined
+      return { status: 'inactive', history }
+    }
 
-    let entry = this.resolveInternal(conversationId)
+    let entry =
+      this.resolveInternal(conversationId) ??
+      this.resolveInternal(activeRun.conversationId) ??
+      this.resolveInternal(activeRun.threadId)
     const createdEntry = !entry
     if (!entry) {
       entry = this.createEntry({
@@ -181,11 +195,21 @@ export class ConversationChatRegistry {
         newConversation: false
       })
     }
-    if (createdEntry && recoverySnapshot?.baseMessages.length) {
+    if (activeRun.threadId) {
+      const boundEntry = this.bindThread(entry, activeRun.threadId) as InternalConversationChatEntry
+      if (boundEntry !== entry) {
+        // A thread-id restore can arrive before its renderer-local identity.
+        // Keep one controller and retain both lookup aliases for the run.
+        if (createdEntry) this.removeEntry(entry, boundEntry)
+        entry = boundEntry
+      }
+    }
+    this.bindAlias(entry, activeRun.conversationId)
+    this.bindAlias(entry, conversationId)
+    if (createdEntry && entry.localId === conversationId && recoverySnapshot?.baseMessages.length) {
       entry.controller.replaceMessages(recoverySnapshot.baseMessages)
     }
-    if (activeRun.threadId)
-      entry = this.bindThread(entry, activeRun.threadId) as InternalConversationChatEntry
+    if (activeRun.runKind === 'single-turn') this.clearDraft(entry)
     entry.context = {
       ...entry.context,
       conversationId,
@@ -193,23 +217,37 @@ export class ConversationChatRegistry {
     }
     entry.loaded = true
     this.activate(entry)
-    this.resumeEntry(entry)
-    return true
+    // A startup recovery probe can overlap with a stream that this renderer
+    // has just started. That entry already owns its MessagePort; attaching a
+    // second replay stream would reset the shared transcript ledger and let an
+    // empty replay snapshot overwrite live text.
+    if (!isRunningStatus(entry.status) && entry.recoveryPhase !== 'resuming') {
+      this.resumeEntry(entry)
+    }
+    return { status: 'attached' }
   }
 
   async restoreSingleActiveConversation(): Promise<boolean> {
+    const navigationEpoch = this.navigationEpoch
     const activeRuns = await this.chatBridge.getActiveRuns?.()
-    if (!activeRuns || activeRuns.length !== 1) return false
-    return this.restoreActiveConversation(activeRuns[0].conversationId)
+    if (this.destroyed || this.navigationEpoch !== navigationEpoch || activeRuns?.length !== 1) {
+      return false
+    }
+    const restoration = await this.restoreActiveConversation(activeRuns[0].conversationId)
+    return restoration.status === 'attached'
   }
 
   async openConversation(
     conversationId: string,
-    load: () => Promise<SidebarConversationOpenResult>
+    load: () => Promise<SidebarConversationOpenResult>,
+    {
+      originConversationId,
+      refresh = false
+    }: { originConversationId?: string; refresh?: boolean } = {}
   ): Promise<ConversationChatEntry> {
     this.assertUsable()
     const knownEntry = this.resolveInternal(conversationId)
-    if (knownEntry?.loaded) {
+    if (knownEntry?.loaded && !refresh) {
       this.activate(knownEntry)
       return knownEntry
     }
@@ -223,18 +261,18 @@ export class ConversationChatRegistry {
     }
 
     const navigationEpoch = ++this.navigationEpoch
-
     const metadata = this.conversationMetadata.get(conversationId)
     const metadataProjectSelection = projectSelectionFromAssignment(metadata?.projectAssignment)
     const entry =
       knownEntry ??
       this.createEntry({
-        localId: conversationId,
+        localId: originConversationId ?? conversationId,
         projectSelection: metadataProjectSelection,
         loaded: false,
         status: 'loading',
         newConversation: false
       })
+    this.bindAlias(entry, conversationId)
     if (metadata) {
       entry.context = {
         ...entry.context,
@@ -521,6 +559,7 @@ export class ConversationChatRegistry {
         cwd: result.cwd
       }
       entry.historyRevision = result.historyRevision
+      entry.executionRecovery = result.executionRecovery
       if (result.threadGoalResult?.status === 'loaded') {
         entry.threadGoal = result.threadGoalResult.goal
         entry.goalCapabilityStatus = 'available'
@@ -660,7 +699,10 @@ export class ConversationChatRegistry {
       const previousEntryDraft = entry.draft
       const previousEntryDraftAttachments = entry.draftAttachments
       const completedSuccessfulTurn =
-        isRunningStatus(previousControllerStatus) && snapshot.status === 'ready' && !snapshot.error
+        isRunningStatus(previousControllerStatus) &&
+        snapshot.status === 'ready' &&
+        !snapshot.error &&
+        !latestAssistantTurnFailedOrInterrupted(snapshot.messages)
       const semanticStatusChanged =
         previousControllerStatus !== snapshot.status || previousControllerError !== snapshot.error
       previousControllerStatus = snapshot.status
@@ -750,43 +792,67 @@ export class ConversationChatRegistry {
 
   private resumeEntry(entry: InternalConversationChatEntry): void {
     if (this.destroyed) return
+    if (entry.executionRecovery) {
+      entry.recoveryPhase = 'attached'
+      entry.recoveryError = undefined
+      this.emit()
+      return
+    }
+    if (entry.recoveryPhase === 'resuming') return
     entry.recoveryPhase = 'resuming'
     entry.recoveryError = undefined
     this.emit()
     this.recoveryHydrations.add(entry)
-    void entry.controller
-      .resumeStream()
-      .then((resumed) => {
-        if (this.destroyed) return
-        entry.recoveryError = entry.controller.getRecoveryError()
-        if (
-          !resumed &&
-          entry.recoveryError &&
-          !hasVisibleAssistantContent(entry.controller.getSnapshot().messages)
-        ) {
-          this.restoreRenderedActiveText(entry)
-        }
-        entry.recoveryPhase = resumed
-          ? 'resumed'
-          : entry.recoveryError
-            ? 'needs_resume'
-            : 'attached'
+    void this.resumeEntryFromActiveRun(entry)
+  }
+
+  private async resumeEntryFromActiveRun(entry: InternalConversationChatEntry): Promise<void> {
+    try {
+      const conversationId = entry.context.threadId ?? entry.context.conversationId ?? entry.localId
+      const run = await this.chatBridge.getActiveRun?.(conversationId)
+      if (this.destroyed) return
+      if (run?.state === 'terminal') {
+        entry.recoveryPhase = 'attached'
         this.emit()
-        const diagnostic = classifyConversationRecoveryError(entry.recoveryError)
-        if (
-          !resumed &&
-          diagnostic?.kind === 'transient-runtime' &&
-          entry.recoveryAttempts === 0 &&
-          entry === this.activeEntry
-        ) {
-          entry.recoveryAttempts = 1
-          entry.recoveryRetryTimer = setTimeout(() => {
-            entry.recoveryRetryTimer = undefined
-            if (!this.destroyed && entry === this.activeEntry) this.resumeEntry(entry)
-          }, 750)
-        }
-      })
-      .finally(() => this.recoveryHydrations.delete(entry))
+        return
+      }
+
+      const resumed = await entry.controller.resumeStream()
+      if (this.destroyed) return
+      entry.recoveryError = entry.controller.getRecoveryError()
+      if (
+        !resumed &&
+        entry.recoveryError &&
+        !hasVisibleAssistantContent(entry.controller.getSnapshot().messages)
+      ) {
+        this.restoreRenderedActiveText(entry)
+      }
+      entry.recoveryPhase = resumed ? 'resumed' : entry.recoveryError ? 'needs_resume' : 'attached'
+      this.emit()
+      const diagnostic = classifyConversationRecoveryError(entry.recoveryError)
+      if (
+        !resumed &&
+        diagnostic?.kind === 'transient-runtime' &&
+        entry.recoveryAttempts === 0 &&
+        entry === this.activeEntry
+      ) {
+        entry.recoveryAttempts = 1
+        entry.recoveryRetryTimer = setTimeout(() => {
+          entry.recoveryRetryTimer = undefined
+          if (!this.destroyed && entry === this.activeEntry) this.resumeEntry(entry)
+        }, 750)
+      }
+    } catch {
+      if (this.destroyed) return
+      entry.recoveryError = new Error('无法确认后台任务状态，请重试。')
+      if (!hasVisibleAssistantContent(entry.controller.getSnapshot().messages)) {
+        this.restoreRenderedActiveText(entry)
+      }
+      entry.recoveryPhase = 'needs_resume'
+      this.emit()
+    } finally {
+      this.recoveryHydrations.delete(entry)
+    }
   }
 
   private restoreRenderedActiveText(entry: InternalConversationChatEntry): void {
@@ -1017,8 +1083,8 @@ function hasLocalPathAttachments(messages: readonly ConversationTranscriptMessag
     message.parts.some(
       (part) =>
         part.type === 'file' &&
-        (part.mediaType === LOCAL_FILE_ATTACHMENT_MEDIA_TYPE ||
-          part.mediaType === LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE)
+        (isLocalFileAttachmentMediaType(part.mediaType) ||
+          isLocalFolderAttachmentMediaType(part.mediaType))
     )
   )
 }

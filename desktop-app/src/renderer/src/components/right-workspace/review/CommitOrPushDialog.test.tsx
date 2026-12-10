@@ -61,6 +61,85 @@ describe('CommitOrPushDialog', () => {
     expect(actionButton('push').disabled).toBe(false)
   })
 
+  it('opens without any history API or result refill', async () => {
+    window.desktopApp = { git: {} } as never
+    await render({
+      target: { conversationId: 'git', hostId: 'local', cwd: '/repo', gitRoot: '/repo' }
+    })
+    expect(buttonWithText('查询原结果')).toBeUndefined()
+    expect(buttonWithText('填入提交信息')).toBeUndefined()
+    expect(onAction).not.toHaveBeenCalled()
+    expect(textarea().value).toBe('')
+  })
+
+  it('keeps cancellation available while generation is pending and uses the original operation ID', async () => {
+    const target = { conversationId: 'draft', hostId: 'local', cwd: '/repo', gitRoot: '/repo' }
+    const cancelCommitMessage = vi.fn(async () => ({ accepted: true }))
+    window.desktopApp = { git: { cancelCommitMessage } } as never
+    let release!: () => void
+    onAction.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        release = resolve
+      })
+    )
+    await render({ target })
+    await act(async () => actionButton('commit').click())
+    const requestId = onAction.mock.calls[0][0].generationRequestId
+    expect(requestId).toMatch(/^[a-f0-9-]{36}$/)
+    expect(actionButton('commit').disabled).toBe(true)
+    await act(async () => buttonWithText('取消生成')!.click())
+    expect(cancelCommitMessage).toHaveBeenCalledWith({ target, requestId })
+    expect(onAction).toHaveBeenCalledTimes(1)
+    expect(onAction.mock.calls[0][0].generationSignal?.aborted).toBe(true)
+    await act(async () => {
+      release()
+      await flush()
+    })
+  })
+
+  it.each(['resolve', 'reject'] as const)(
+    'keeps the reopened generation cancellable when the previous action has a late %s',
+    async (outcome) => {
+      const target = { conversationId: 'draft', hostId: 'local', cwd: '/repo', gitRoot: '/repo' }
+      const cancelCommitMessage = vi.fn(async () => ({ accepted: true }))
+      window.desktopApp = { git: { cancelCommitMessage } } as never
+      let settleOld!: () => void, releaseNew!: () => void
+      onAction
+        .mockReturnValueOnce(
+          new Promise<void>((resolve, reject) => {
+            settleOld = () =>
+              outcome === 'resolve' ? resolve() : reject(new Error('old cancellation'))
+          })
+        )
+        .mockReturnValueOnce(
+          new Promise<void>((resolve) => {
+            releaseNew = resolve
+          })
+        )
+      await render({ target })
+      await act(async () => actionButton('commit').click())
+      await render({ target, open: false })
+      await render({ target, open: true })
+      await act(async () => actionButton('commit').click())
+      const current = onAction.mock.calls[1][0]
+      await act(async () => {
+        settleOld()
+        await flush()
+      })
+      expect(actionButton('commit').disabled).toBe(true)
+      expect(document.body.textContent).not.toContain('old cancellation')
+      await act(async () => buttonWithText('取消生成')!.click())
+      expect(cancelCommitMessage).toHaveBeenLastCalledWith({
+        target,
+        requestId: current.generationRequestId
+      })
+      expect(current.generationSignal?.aborted).toBe(true)
+      await act(async () => {
+        releaseNew()
+        await flush()
+      })
+    }
+  )
   it('uses the compact typography required by the design contract', async () => {
     await render()
 

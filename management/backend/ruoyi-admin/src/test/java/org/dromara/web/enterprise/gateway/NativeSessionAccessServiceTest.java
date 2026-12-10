@@ -1,0 +1,51 @@
+package org.dromara.web.enterprise.gateway;
+
+import org.dromara.web.enterprise.EnterpriseSessions;
+import org.dromara.web.enterprise.EnterpriseException;
+import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.*;
+
+class NativeSessionAccessServiceTest {
+    private final NativeSessionAccessRepository journal = mock(NativeSessionAccessRepository.class);
+    private final NativeV1AdminAdapter api = mock(NativeV1AdminAdapter.class);
+    private final NativeSessionAccessService service =
+        new NativeSessionAccessService(journal, api, true);
+
+    @Test void failedMemberWriteStopsKeyUpdatesAndKeepsResultUnknown() {
+        var binding = new NativeV1Contracts.KeyBinding("dw-org","dw-user","dw-team",List.of("dw-tag"),1,1);
+        var scope = new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-2"));
+        var member = new NativeSessionAccessRepository.MemberAccess(2,UUID.randomUUID().toString(),binding,scope,scope.routes());
+        var work = new NativeSessionAccessRepository.MemberWork(member,List.of(),true);
+        var origin=mock(EnterpriseSessions.DesktopOrigin.class);
+        when(origin.userId()).thenReturn(2L);
+        when(origin.reference()).thenReturn("origin");
+        when(journal.beginMember(2,null,"origin")).thenReturn(Optional.of(work));
+        doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",409,"private"))
+            .when(api).synchronizeSessionMember(scope,"dw-user",scope.routes());
+
+        service.completeLateCreation(origin);
+
+        verify(api).synchronizeSessionMember(scope,"dw-user",scope.routes());
+        verifyNoMoreInteractions(api);
+        verify(journal).finishMember(work,"UNKNOWN","SYNC_TEAM_AND_MEMBER_NATIVE_RESULT_UNKNOWN");
+    }
+
+    @Test void inactiveProfileAndAmbientTransactionPreventNativeWork() {
+        var inactive = new NativeSessionAccessService(journal,api,false);
+        inactive.firstAttempt();
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            assertThrows(IllegalStateException.class,service::firstAttempt);
+        } finally {
+            TransactionSynchronizationManager.setActualTransactionActive(false);
+        }
+        verifyNoInteractions(journal,api);
+    }
+}

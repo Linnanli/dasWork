@@ -1279,6 +1279,42 @@ describe('ConversationTranscriptController', () => {
     })
   })
 
+  it('settles an original Main finish terminal without requiring a synthetic native lifecycle', async () => {
+    const transport = new ControlledTransport()
+    const controller = createController(transport)
+    const resume = controller.resumeStream()
+    await vi.waitFor(() => expect(transport.sendCount).toBe(1))
+    controller.handleStreamAccepted()
+    transport.enqueue({ type: 'text-start', id: 'replayed-text' })
+    transport.enqueue({
+      type: 'text-delta',
+      id: 'replayed-text',
+      delta: 'Original completed answer.'
+    })
+    controller.handleStreamFinished()
+    transport.close()
+    await expect(resume).resolves.toBe(true)
+    expect(controller.getSnapshot().status).toBe('ready')
+    expect(controller.getSnapshot().messages.at(-1)?.parts).toContainEqual(
+      expect.objectContaining({ type: 'text', text: 'Original completed answer.' })
+    )
+  })
+
+  it('does not overwrite an authoritative interruption with a later stream finish notification', async () => {
+    const transport = new ControlledTransport()
+    const controller = createController(transport)
+    const resume = controller.resumeStream()
+    await vi.waitFor(() => expect(transport.sendCount).toBe(1))
+    controller.handleStreamAccepted()
+    controller.handleStreamAborted()
+    controller.handleStreamFinished()
+    transport.close()
+    await expect(resume).resolves.toBe(true)
+    expect(controller.getSnapshot().messages.at(-1)?.metadata).toMatchObject({
+      codexTurn: { status: 'interrupted' }
+    })
+  })
+
   it('leaves initial no-active-run recovery as a no-op', async () => {
     const transport = new ControlledTransport()
     transport.nextReconnectResult = 'null'
@@ -1420,6 +1456,54 @@ describe('ConversationTranscriptController', () => {
             )
         )
     ).toBe(true)
+  })
+
+  it('replaces an active-run snapshot assistant with the replayed source item', async () => {
+    const transport = new ControlledTransport()
+    const controller = createController(transport)
+    controller.replaceMessages([
+      { id: 'user-one', role: 'user', parts: [{ type: 'text', text: 'request' }] },
+      {
+        id: 'assistant:turn-one:replayed-text',
+        role: 'assistant',
+        parts: [{ type: 'text', text: 'snapshot text' }]
+      }
+    ])
+
+    const resume = controller.resumeStream()
+    await vi.waitFor(() => expect(transport.sendCount).toBe(1))
+    controller.handleStreamAccepted()
+    beginCanonicalTurn(controller, 'turn-one')
+    transport.enqueue({ type: 'text-start', id: 'replayed-text' })
+    transport.enqueue({
+      type: 'text-delta',
+      id: 'replayed-text',
+      delta: 'journal text'
+    })
+    await vi.waitFor(() =>
+      expect(
+        controller
+          .getSnapshot()
+          .messages.filter(
+            (message) => message.renderId === 'message:assistant:turn-one:replayed-text'
+          )
+      ).toEqual([
+        expect.objectContaining({
+          parts: [expect.objectContaining({ type: 'text', text: 'journal text' })]
+        })
+      ])
+    )
+    completeCanonicalTurn(controller, 'turn-one', 'completed', 2)
+    transport.close()
+
+    await expect(resume).resolves.toBe(true)
+    expect(
+      controller
+        .getSnapshot()
+        .messages.filter(
+          (message) => message.renderId === 'message:assistant:turn-one:replayed-text'
+        )
+    ).toHaveLength(1)
   })
 
   it('F04 limits long errors to 2,000 characters plus an ellipsis', async () => {

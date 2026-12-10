@@ -128,12 +128,12 @@ function createRunnerPlanAssertionRecorder(resolveIdentity) {
       const { scenarioId, assertionId, assertion } = validatePlanAssertionInput(input)
       await assertion()
 
-      const runId = process.env.DASCOWORK_TEST_PLAN_RUN_ID
-      const outputPath = process.env.DASCOWORK_TEST_PLAN_ASSERTIONS_PATH
+      const runId = process.env.DASWORK_TEST_PLAN_RUN_ID
+      const outputPath = process.env.DASWORK_TEST_PLAN_ASSERTIONS_PATH
       if (!runId && !outputPath) return
       if (!runId || !outputPath) {
         throw new Error(
-          'planAssert requires DASCOWORK_TEST_PLAN_RUN_ID and DASCOWORK_TEST_PLAN_ASSERTIONS_PATH'
+          'planAssert requires DASWORK_TEST_PLAN_RUN_ID and DASWORK_TEST_PLAN_ASSERTIONS_PATH'
         )
       }
       const identity = await resolveIdentity()
@@ -193,9 +193,9 @@ function normalizePlaywrightTitlePath(titlePath, testInfo) {
 }
 
 function relativeToDesktopRoot(path) {
-  const root = process.env.DASCOWORK_TEST_PLAN_DESKTOP_ROOT
+  const root = process.env.DASWORK_TEST_PLAN_DESKTOP_ROOT
   if (!root) {
-    throw new Error('planAssert requires DASCOWORK_TEST_PLAN_DESKTOP_ROOT during an evidence run')
+    throw new Error('planAssert requires DASWORK_TEST_PLAN_DESKTOP_ROOT during an evidence run')
   }
   const normalized = relative(resolve(root), resolve(path))
   if (normalized === '' || normalized === '..' || normalized.startsWith(`..${sep}`)) {

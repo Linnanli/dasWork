@@ -34,10 +34,10 @@ export type CodexDesktopInstructionSection = {
 export const codexDesktopInstructionCatalog: readonly CodexDesktopInstructionSection[] = [
   {
     id: 'desktop_context',
-    marker: '# DasCowork desktop context',
+    marker: '# DasWork desktop context',
     defaultEnabled: true,
-    contentTemplate: `# DasCowork desktop context
-- You are running inside the DasCowork desktop app, which can display local media and workspace files in responses.
+    contentTemplate: `# DasWork desktop context
+- You are running inside the DasWork desktop app, which can display local media and workspace files in responses.
 
 ### Images, visuals, and files
 - Display local images, videos, and audio with standard Markdown image syntax using an absolute filesystem path, for example: ![alt](/absolute/path.png). Relative paths and plain text paths do not render as media.
@@ -52,7 +52,7 @@ export const codexDesktopInstructionCatalog: readonly CodexDesktopInstructionSec
     defaultEnabled: false,
     capability: 'workspaceDependencies',
     contentTemplate: `### Workspace Dependencies
-- For spreadsheet, presentation, document, and PDF work, call \`load_workspace_dependencies\` to locate the bundled runtime and libraries.`
+- For Word, Excel, PowerPoint, and PDF work, call \`load_workspace_dependencies\` to locate the verified bundled runtime paths before choosing commands.`
   },
   {
     id: 'automations',
@@ -78,7 +78,7 @@ export const codexDesktopInstructionCatalog: readonly CodexDesktopInstructionSec
     defaultEnabled: false,
     capability: 'threadCoordination',
     contentTemplate: `### Thread Coordination
-- Treat task, thread, chat, and conversation as synonyms when they refer to DasCowork. In user-facing replies, use “task”.
+- Treat task, thread, chat, and conversation as synonyms when they refer to DasWork. In user-facing replies, use “task”.
 - For task management, use the applicable thread-management tool. Create a user-owned task only when the user explicitly asks for one; use subagents for internal subtasks.
 - After successfully creating a task, emit \`::created-thread{threadId="..."}\` on its own line in the final response.`
   },

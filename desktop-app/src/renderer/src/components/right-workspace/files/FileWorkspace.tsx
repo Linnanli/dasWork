@@ -64,6 +64,7 @@ const workspaceFilePreviewOptions: FileOptions<undefined> = {
 type Props = {
   tab: Extract<RightWorkspaceTab, { type: 'file' }>
   workspaceId: string
+  preferencesId?: string
   target?: GitConversationTarget
   onOpenFile(path: string, title?: string, mode?: 'preview' | 'pinned'): void
 }
@@ -72,12 +73,18 @@ export function FileWorkspace(props: Props): React.JSX.Element {
   return <FileWorkspaceInstance key={props.workspaceId} {...props} />
 }
 
-function FileWorkspaceInstance({ tab, workspaceId, target, onOpenFile }: Props): React.JSX.Element {
+function FileWorkspaceInstance({
+  tab,
+  workspaceId,
+  preferencesId = workspaceId,
+  target,
+  onOpenFile
+}: Props): React.JSX.Element {
   const { status: gitRepositoryStatus, target: gitRepositoryTarget } = useGitRepository()
   const [gitFiles, setGitFiles] = useState<readonly LocalGitReviewFile[]>([])
   const [gitStatusError, setGitStatusError] = useState<string>()
   const [treePreferences, setTreePreferences] = useState<FileTreePreferences>(() =>
-    loadFileTreePreferences(workspaceId)
+    loadFileTreePreferences(preferencesId)
   )
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState<string>()
@@ -89,8 +96,8 @@ function FileWorkspaceInstance({ tab, workspaceId, target, onOpenFile }: Props):
   const treeResizeStartWidth = useRef(treePreferences.width)
 
   useEffect(() => {
-    persistFileTreePreferences(workspaceId, treePreferences)
-  }, [treePreferences, workspaceId])
+    persistFileTreePreferences(preferencesId, treePreferences)
+  }, [treePreferences, preferencesId])
 
   const updateExpandedPaths = useCallback((paths: readonly string[]): void => {
     setTreePreferences((current) => {

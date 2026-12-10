@@ -1,0 +1,49 @@
+# Explicit isolated calendar fixture. All server wall clocks share one owned file;
+# monotonic deadlines and the host clock remain real. Never use in a deployment.
+x-clock: &clock
+  LD_PRELOAD: /test-clock/libfaketimeMT.so.1
+  FAKETIME_TIMESTAMP_FILE: /test-calendar/current-time
+  FAKETIME_DONT_FAKE_MONOTONIC: '1'
+  FAKETIME_FORCE_MONOTONIC_FIX: '0'
+  FAKETIME_CACHE_DURATION: '1'
+  FAKETIME_DISABLE_SHM: '1'
+  NO_FAKE_STAT: '1'
+  TZ: UTC
+services:
+  postgres:
+    environment: *clock
+    volumes:
+      - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/musl:/test-clock:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro
+  litellm-postgres:
+    environment: *clock
+    volumes:
+      - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/musl:/test-clock:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro
+  redis:
+    environment: *clock
+    command: [sh, -c, 'exec redis-server --requirepass "$${REDIS_PASSWORD}" --appendonly ${MANAGEMENT_NATIVE_CALENDAR_REDIS_APPENDONLY:-no} --save ""']
+    volumes:
+      - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/musl:/test-clock:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro
+  delivery-redis:
+    environment: *clock
+    volumes:
+      - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/musl:/test-clock:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro
+  litellm:
+    environment:
+      <<: *clock
+      DASWORK_NATIVE_CALENDAR_TEST: 'true'
+      DASWORK_NATIVE_CALENDAR_SCENARIO: ${MANAGEMENT_NATIVE_CALENDAR_SCENARIO:-BUDGET_CYCLE}
+      DASWORK_NATIVE_CALENDAR_RESET_SOURCE_SHA256: ${MANAGEMENT_NATIVE_CALENDAR_RESET_SOURCE_SHA256:-}
+      DASWORK_NATIVE_BUDGET_RESET_GAP_TEST: ${MANAGEMENT_NATIVE_BUDGET_RESET_GAP:-false}
+      POD_NAME: ${TEST_NATIVE_CALENDAR_POD_NAME:-}
+    volumes:
+      - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/glibc:/test-clock:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro
+  backend:
+    environment: *clock
+    volumes:
+      - ${TEST_CALENDAR_CLOCK_ROOT:?Explicit owned calendar fixture}/glibc:/test-clock:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Explicit owned calendar fixture}/calendar:/test-calendar:ro

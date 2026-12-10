@@ -10,6 +10,14 @@ function appContextCount(value: string | undefined): number {
 }
 
 describe('composeCodexDesktopInstructions', () => {
+  it('updates the old application section without duplicating context during recovery', () => {
+    const current = composeCodexDesktopInstructions({}).instructions!
+    const legacy = current.replaceAll('DasWork', 'dasCowork')
+    const result = composeCodexDesktopInstructions({ system: legacy })
+    expect(result.instructions).toBe(current)
+    expect(appContextCount(result.instructions)).toBe(1)
+    expect(result.includedSectionIds).toEqual(['desktop_context', 'inline_code_comments'])
+  })
   it('adds the desktop and inline-comment sections after existing instructions in a stable order', () => {
     const result = composeCodexDesktopInstructions({ system: 'Keep existing instructions.' })
 
@@ -17,9 +25,7 @@ describe('composeCodexDesktopInstructions', () => {
       instructions: expect.stringContaining('Keep existing instructions.\n\n<app-context>'),
       includedSectionIds: ['desktop_context', 'inline_code_comments']
     })
-    expect(result.instructions).toMatch(
-      /# DasCowork desktop context[\s\S]*### Inline Code Comments/u
-    )
+    expect(result.instructions).toMatch(/# DasWork desktop context[\s\S]*### Inline Code Comments/u)
     expect(result.instructions).not.toContain('load_workspace_dependencies')
     expect(result.instructions).not.toContain('automation_update')
     expect(result.instructions).not.toContain(':::writing')
@@ -47,7 +53,7 @@ describe('composeCodexDesktopInstructions', () => {
     expect(appContextCount(result.instructions)).toBe(1)
     expect(result.instructions).toContain('### Existing host context')
     expect(result.instructions).toContain('- Preserve this section.')
-    expect(result.instructions).toContain('# DasCowork desktop context')
+    expect(result.instructions).toContain('# DasWork desktop context')
     expect(result.instructions).toContain('### Inline Code Comments')
     expect(result.instructions).toContain('Keep the base instructions.')
     expect(result.instructions).toContain('Keep the trailing instructions.')
@@ -60,9 +66,9 @@ describe('composeCodexDesktopInstructions', () => {
       system: first.instructions,
       projectAssignment: {
         projectKind: 'projectless',
-        cwd: '/tmp/dascowork/work',
-        workspaceRoot: '/tmp/dascowork',
-        outputDirectory: '/tmp/dascowork/out'
+        cwd: '/tmp/daswork/work',
+        workspaceRoot: '/tmp/daswork',
+        outputDirectory: '/tmp/daswork/out'
       }
     })
 
@@ -86,14 +92,14 @@ describe('composeCodexDesktopInstructions', () => {
     expect(appContextCount(result.instructions)).toBe(1)
     expect(result.instructions).toContain('### First host context')
     expect(result.instructions).toContain('### Second host context')
-    expect(result.instructions).toContain('# DasCowork desktop context')
+    expect(result.instructions).toContain('# DasWork desktop context')
     expect(result.instructions).toContain('### Inline Code Comments')
   })
 
   it('does not add an empty separator when no existing system instructions are present', () => {
     const result = composeCodexDesktopInstructions({ system: '   ' })
 
-    expect(result.instructions).toMatch(/^<app-context>\n# DasCowork desktop context/u)
+    expect(result.instructions).toMatch(/^<app-context>\n# DasWork desktop context/u)
     expect(result.instructions).not.toMatch(/^\n/u)
   })
 
@@ -101,9 +107,9 @@ describe('composeCodexDesktopInstructions', () => {
     const result = composeCodexDesktopInstructions({
       projectAssignment: {
         projectKind: 'projectless',
-        cwd: '/tmp/dascowork/work',
-        workspaceRoot: '/tmp/dascowork',
-        outputDirectory: '/tmp/dascowork/out'
+        cwd: '/tmp/daswork/work',
+        workspaceRoot: '/tmp/daswork',
+        outputDirectory: '/tmp/daswork/out'
       }
     })
 
@@ -112,15 +118,15 @@ describe('composeCodexDesktopInstructions', () => {
       'inline_code_comments',
       'projectless'
     ])
-    expect(result.instructions).toContain('Workspace root: /tmp/dascowork.')
-    expect(result.instructions).toContain('Working directory: /tmp/dascowork/work.')
-    expect(result.instructions).toContain('deliverables directory: /tmp/dascowork/out.')
+    expect(result.instructions).toContain('Workspace root: /tmp/daswork.')
+    expect(result.instructions).toContain('Working directory: /tmp/daswork/work.')
+    expect(result.instructions).toContain('deliverables directory: /tmp/daswork/out.')
 
     const incomplete = composeCodexDesktopInstructions({
       projectAssignment: {
         projectKind: 'projectless',
-        cwd: '/tmp/dascowork/work',
-        workspaceRoot: '/tmp/dascowork',
+        cwd: '/tmp/daswork/work',
+        workspaceRoot: '/tmp/daswork',
         outputDirectory: 'out'
       }
     })

@@ -1,7 +1,7 @@
 import {
   type CodexTurnInputItem,
   userInputText as codexUserInputText
-} from '@janole/ai-sdk-provider-codex-asp'
+} from '@daswork/codex-app-server-client'
 import type {
   SidebarConversationActionPayload,
   SidebarConversationListState,
@@ -10,10 +10,10 @@ import type {
   SidebarConversationRenamePayload,
   SidebarPreferences,
   ThreadGoalLoadResult,
-  ThreadGoalSummary
+  ThreadGoalSummary,
+  WorkbenchExecutionRecovery
 } from '../../shared/codexIpcApi'
 import type { ProjectState, ThreadProjectAssignment } from '../../shared/projects/projectTypes'
-import type { CodexExperimentalFeature } from '@janole/ai-sdk-provider-codex-asp'
 import type { AppServerThreadGoal, AppServerThreadRow } from './AppServerThreadClient'
 import { normalizeLocalMediaUrls } from './localMediaUrls'
 
@@ -27,7 +27,6 @@ export type ConversationThreadClientLike = {
   archiveThread(threadId: string): Promise<void>
   unarchiveThread(threadId: string): Promise<void>
   renameThread(threadId: string, name: string): Promise<void>
-  listExperimentalFeatures?(): Promise<CodexExperimentalFeature[]>
   getThreadGoal?(threadId: string): Promise<AppServerThreadGoal | null>
   setThreadGoal?(threadId: string, objective: string): Promise<AppServerThreadGoal>
   clearThreadGoal?(threadId: string): Promise<boolean>
@@ -42,6 +41,9 @@ export type ConversationApiServiceOptions = {
   projectStore: ConversationProjectStoreLike
   waitForConversationSettlement?: (conversationId: string) => Promise<void>
   onConversationArchived?: (conversationId: string) => Promise<void> | void
+  readExecutionRecovery?: (
+    conversationId: string
+  ) => Promise<WorkbenchExecutionRecovery | undefined>
 }
 
 export type ObservedStartedThread = {
@@ -60,6 +62,8 @@ const defaultPreferences: SidebarPreferences = {
   collapsedSectionIds: [],
   collapsedGroupIds: []
 }
+const placeholderThreadTitles = new Set(['New Chat'])
+
 const emptyProjectState: ProjectState = {
   workspaceRootOptions: [],
   localProjects: {},
@@ -78,7 +82,19 @@ const emptyProjectState: ProjectState = {
 export class ConversationApiService {
   private preferences: SidebarPreferences = defaultPreferences
   private authoritativeThreadRows: AppServerThreadRow[] = []
+  /**
+   * Threads confirmed by `thread/read` while `thread/list` is still catching
+   * up. These are never optimistic rows: each later refresh reads them again
+   * before projecting them into the sidebar.
+   */
+  private readonly readConfirmedThreadRows = new Map<string, AppServerThreadRow>()
   private readonly observedStartedThreads = new Map<string, AppServerThreadRow>()
+  /**
+   * App-server can expose an immediately interrupted thread with the generic
+   * "New Chat" label before its first user item has reached history. Preserve
+   * the bound request title until app-server supplies a real presentation.
+   */
+  private readonly startedThreadTitleFallbacks = new Map<string, string>()
   private readonly observedStartedThreadAssignments = new Map<string, ThreadProjectAssignment>()
   private readonly observedStartedThreadOrigins = new Map<string, string>()
   private lastProjectState: ProjectState = emptyProjectState
@@ -179,7 +195,7 @@ export class ConversationApiService {
       ])
       this.lastProjectState = projectState
       this.authoritativeThreadRows = await this.includeRequiredThreads({
-        threads,
+        threads: await this.reconcileReadConfirmedThreads(threads),
         requiredThreadIds: input.ensureThreadIds
       })
       return this.updateLastState({
@@ -202,10 +218,11 @@ export class ConversationApiService {
     // This is intentionally a point-in-time read. The renderer immediately
     // attaches to any active main-process run and replays the missing events.
     // Waiting here would turn a refresh into a silent full-turn delay.
-    const [projectState, thread, threadGoalResult] = await Promise.all([
+    const [projectState, thread, threadGoalResult, executionRecovery] = await Promise.all([
       this.options.projectStore.getState(),
       this.options.threadClient.readThreadWithFullTurns(input.conversationId),
-      this.loadConversationGoal(input.conversationId)
+      this.loadConversationGoal(input.conversationId),
+      this.options.readExecutionRecovery?.(input.conversationId)
     ])
     const messages = normalizeLocalMediaUrls(thread.messages ?? [])
 
@@ -217,7 +234,8 @@ export class ConversationApiService {
       historyRevision: thread.updatedAt ?? null,
       projectAssignment: resolveAssignment(projectState, thread),
       cwd: thread.cwd,
-      threadGoalResult
+      threadGoalResult,
+      ...(executionRecovery ? { executionRecovery } : {})
     }
   }
 
@@ -247,8 +265,10 @@ export class ConversationApiService {
     await this.options.threadClient.archiveThread(input.conversationId)
     await this.options.onConversationArchived?.(input.conversationId)
     this.observedStartedThreads.delete(input.conversationId)
+    this.startedThreadTitleFallbacks.delete(input.conversationId)
     this.observedStartedThreadAssignments.delete(input.conversationId)
     this.observedStartedThreadOrigins.delete(input.conversationId)
+    this.readConfirmedThreadRows.delete(input.conversationId)
     return this.refreshConversationList()
   }
 
@@ -263,6 +283,7 @@ export class ConversationApiService {
     input: SidebarConversationRenamePayload
   ): Promise<SidebarConversationListState> {
     await this.options.threadClient.renameThread(input.conversationId, input.title.trim())
+    this.startedThreadTitleFallbacks.set(input.conversationId, input.title.trim())
     return this.refreshConversationList()
   }
 
@@ -285,17 +306,12 @@ export class ConversationApiService {
       return { status: 'unsupported', message: '当前 Codex 服务不支持任务目标' }
     }
     try {
-      if (this.options.threadClient.listExperimentalFeatures) {
-        const features = await this.options.threadClient.listExperimentalFeatures()
-        if (!features.some((feature) => feature.name === 'goals' && feature.enabled)) {
-          return { status: 'unsupported', message: '当前 Codex 服务未启用任务目标' }
-        }
-      }
       const goal = await this.options.threadClient.getThreadGoal(conversationId)
       return { status: 'loaded', goal: goal ? toThreadGoalSummary(goal) : null }
     } catch (error) {
-      if (isUnsupportedGoalFeatureError(error)) {
-        return { status: 'unsupported', message: '当前 Codex 服务不支持任务目标' }
+      const unsupportedMessage = unsupportedGoalMessage(error)
+      if (unsupportedMessage) {
+        return { status: 'unsupported', message: unsupportedMessage }
       }
       return { status: 'error', message: '无法读取已保存的任务目标' }
     }
@@ -310,6 +326,8 @@ export class ConversationApiService {
     if (input.originConversationId) {
       this.observedStartedThreadOrigins.set(input.threadId, input.originConversationId)
     }
+    const title = cleanTitle(input.title)
+    if (title) this.startedThreadTitleFallbacks.set(input.threadId, title)
     this.observedStartedThreads.set(input.threadId, {
       id: input.threadId,
       title: input.title ?? existing?.title ?? null,
@@ -346,8 +364,40 @@ export class ConversationApiService {
       if (rowsById.has(thread.id)) continue
       if (thread.archived) continue
       this.observedStartedThreads.delete(thread.id)
+      this.readConfirmedThreadRows.set(thread.id, thread)
       rowsById.set(thread.id, thread)
       rows.unshift(thread)
+    }
+
+    return rows
+  }
+
+  private async reconcileReadConfirmedThreads(
+    threads: AppServerThreadRow[]
+  ): Promise<AppServerThreadRow[]> {
+    const rows = [...threads]
+    const rowsById = new Map(rows.map((thread) => [thread.id, thread]))
+
+    for (const threadId of this.readConfirmedThreadRows.keys()) {
+      if (rowsById.has(threadId)) {
+        this.readConfirmedThreadRows.delete(threadId)
+        continue
+      }
+
+      try {
+        const thread = await this.options.threadClient.readThreadWithFullTurns(threadId)
+        if (thread.archived) {
+          this.readConfirmedThreadRows.delete(threadId)
+          continue
+        }
+        this.readConfirmedThreadRows.set(thread.id, thread)
+        rowsById.set(thread.id, thread)
+        rows.unshift(thread)
+      } catch {
+        // A read-confirmed row is only retained while app-server can still
+        // read it. This prevents a stale local sidebar fallback.
+        this.readConfirmedThreadRows.delete(threadId)
+      }
     }
 
     return rows
@@ -385,6 +435,9 @@ export class ConversationApiService {
       if (this.observedStartedThreads.has(thread.id)) continue
       this.observedStartedThreadAssignments.delete(thread.id)
       this.observedStartedThreadOrigins.delete(thread.id)
+      if (hasAuthoritativeThreadPresentation(thread)) {
+        this.startedThreadTitleFallbacks.delete(thread.id)
+      }
     }
   }
 
@@ -397,12 +450,12 @@ export class ConversationApiService {
   }): SidebarConversationListState {
     return {
       conversations: threads.map((thread) => ({
+        ...conversationListRowTitle(thread, this.startedThreadTitleFallbacks.get(thread.id)),
         id: thread.id,
         threadId: thread.id,
         ...(this.observedStartedThreadOrigins.has(thread.id)
           ? { originConversationId: this.observedStartedThreadOrigins.get(thread.id) }
           : {}),
-        title: conversationTitle(thread),
         projectAssignment:
           this.observedStartedThreadAssignments.get(thread.id) ??
           resolveAssignment(projectState, thread),
@@ -432,7 +485,34 @@ function uniqueThreadIds(threadIds: (string | undefined)[]): string[] {
 }
 
 function conversationTitle(thread: AppServerThreadRow): string | null {
-  return cleanTitle(thread.title) ?? cleanTitle(firstTurnText(thread)) ?? null
+  const title = cleanTitle(thread.title)
+  const firstUserText = cleanTitle(firstTurnText(thread))
+  if (isPlaceholderThreadTitle(title)) return firstUserText ?? title
+  return title ?? firstUserText ?? null
+}
+
+function conversationListRowTitle(
+  thread: AppServerThreadRow,
+  startedThreadTitleFallback: string | undefined
+): { title: string | null } {
+  const title = conversationTitle(thread)
+  return {
+    title:
+      (isPlaceholderThreadTitle(title) ? startedThreadTitleFallback : title) ??
+      startedThreadTitleFallback ??
+      null
+  }
+}
+
+function hasAuthoritativeThreadPresentation(thread: AppServerThreadRow): boolean {
+  return [thread.title, thread.preview, firstTurnText(thread)].some((value) => {
+    const title = cleanTitle(value)
+    return title !== null && !isPlaceholderThreadTitle(title)
+  })
+}
+
+function isPlaceholderThreadTitle(title: string | null): boolean {
+  return title !== null && placeholderThreadTitles.has(title)
 }
 
 function firstTurnText(thread: AppServerThreadRow): string | null {
@@ -567,9 +647,13 @@ function toThreadGoalSummary(goal: AppServerThreadGoal): ThreadGoalSummary {
   }
 }
 
-function isUnsupportedGoalFeatureError(error: unknown): boolean {
+function unsupportedGoalMessage(error: unknown): string | undefined {
   const message = error instanceof Error ? error.message.toLowerCase() : ''
-  return message.includes('not supported') || message.includes('method not found')
+  if (message === 'goals feature is disabled') return '当前 Codex 服务未启用任务目标'
+  if (message.includes('not supported') || message.includes('method not found')) {
+    return '当前 Codex 服务不支持任务目标'
+  }
+  return undefined
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -1,0 +1,14 @@
+# Opt-in current-health browser chain. All provider responses are local synthetic HTTPS, never paid suppliers.
+services:
+  litellm:
+    environment:
+      SSL_CERT_FILE: /test-native/ca.crt
+      TEST_SYNTHETIC_PROVIDER_BIND: 0.0.0.0
+    networks:
+      litellm-control:
+        aliases: [api.provider.test]
+    volumes:
+      - ../backend/ruoyi-admin/src/test/resources/enterprise/litellm-pricing-upstream.py:/tests/upstream.py:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/server.crt:/tests/upstream.crt:ro
+      - ${TEST_NATIVE_TLS_ROOT:?Managed by Playwright}/server.key:/tests/upstream.key:ro
+    entrypoint: [sh, -c, 'python /tests/upstream.py & exec litellm "$@"', '--']

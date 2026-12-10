@@ -2,56 +2,151 @@ import { describe, expect, it } from 'vitest'
 
 import { loadDesktopRuntimeConfig } from './runtimeConfig'
 
+const manifestUrl = 'https://feed.example.test/v1/runtime/stable/LATEST.json'
+const publicKeys = {
+  'runtime-1': '-----BEGIN PUBLIC KEY-----\nmanifest\n-----END PUBLIC KEY-----'
+}
+const signedManifestEnv = {
+  DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: manifestUrl,
+  DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: 'https://feed.example.test',
+  DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: 'stable',
+  DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON: JSON.stringify(publicKeys)
+}
+
 describe('loadDesktopRuntimeConfig', () => {
-  it('loads admin backend runtime config from process env shape', () => {
-    expect(
-      loadDesktopRuntimeConfig({
-        ADMIN_BACKEND_URL: ' https://admin.example.com ',
-        ADMIN_BACKEND_MODEL_USER_ID: ' user-1 ',
-        ADMIN_BACKEND_MODEL_CACHE_TTL_MS: '5'
-      })
-    ).toEqual({
-      adminBackendUrl: 'https://admin.example.com',
-      adminBackendModelUserId: 'user-1',
-      adminBackendModelCacheTtlMs: 5
-    })
-  })
-
-  it('omits adminBackendUrl when ADMIN_BACKEND_URL is missing or blank', () => {
+  it('ignores obsolete admin model environment variables', () => {
     expect(loadDesktopRuntimeConfig({})).toEqual({})
-    expect(loadDesktopRuntimeConfig({ ADMIN_BACKEND_URL: '   ' })).toEqual({})
-  })
-
-  it('omits blank user ids and invalid cache TTL values', () => {
     expect(
       loadDesktopRuntimeConfig({
         ADMIN_BACKEND_URL: 'https://admin.example.com',
-        ADMIN_BACKEND_MODEL_USER_ID: '   ',
-        ADMIN_BACKEND_MODEL_CACHE_TTL_MS: 'not-a-number'
+        ADMIN_BACKEND_MODEL_USER_ID: 'user-1',
+        ADMIN_BACKEND_MODEL_CACHE_TTL_MS: '5'
       })
-    ).toEqual({
-      adminBackendUrl: 'https://admin.example.com'
-    })
+    ).toEqual({})
   })
 
   it('loads the main-process-only remote Codex command', () => {
     expect(
       loadDesktopRuntimeConfig({
-        DASCOWORK_REMOTE_CODEX_COMMAND: ' /opt/codex/bin/codex '
+        DASWORK_REMOTE_CODEX_COMMAND: ' /opt/codex/bin/codex '
       })
     ).toEqual({ remoteCodexCommand: '/opt/codex/bin/codex' })
   })
 
   it('loads a main-owned integrated terminal command', () => {
-    expect(loadDesktopRuntimeConfig({ DASCOWORK_TERMINAL_COMMAND: ' /bin/fish ' })).toEqual({
+    expect(loadDesktopRuntimeConfig({ DASWORK_TERMINAL_COMMAND: ' /bin/fish ' })).toEqual({
       terminalCommand: '/bin/fish'
     })
+  })
+
+  it('loads an explicit product feature gate and rejects non-boolean values', () => {
+    expect(loadDesktopRuntimeConfig({ DASWORK_WORKSPACE_DEPENDENCIES_ENABLED: 'false' })).toEqual(
+      { workspaceDependenciesFeatureEnabled: false }
+    )
+    expect(() =>
+      loadDesktopRuntimeConfig({ DASWORK_WORKSPACE_DEPENDENCIES_ENABLED: 'sometimes' })
+    ).toThrow('must be true or false')
+  })
+
+  it('loads a complete, immutable primary runtime release descriptor', () => {
+    expect(
+      loadDesktopRuntimeConfig({
+        DASWORK_PRIMARY_RUNTIME_VERSION: '2026.09.06',
+        DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL: 'https://releases.example.test/runtime.zip',
+        DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: 'A'.repeat(64),
+        DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: '123',
+        DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: 'https://releases.example.test'
+      })
+    ).toMatchObject({
+      primaryRuntimeRelease: {
+        version: '2026.09.06',
+        archiveUrl: 'https://releases.example.test/runtime.zip',
+        archiveSha256: 'a'.repeat(64),
+        archiveSizeBytes: 123,
+        allowedOrigins: ['https://releases.example.test']
+      }
+    })
+  })
+
+  it('loads a signed Primary Runtime manifest descriptor and refresh interval for Main', () => {
+    expect(
+      loadDesktopRuntimeConfig({
+        ...signedManifestEnv,
+        DASWORK_PRIMARY_RUNTIME_MANIFEST_POLL_INTERVAL_MS: '30000'
+      })
+    ).toEqual({
+      primaryRuntimeManifest: {
+        manifestUrl,
+        allowedOrigins: ['https://feed.example.test'],
+        channel: 'stable',
+        pollIntervalMs: 30_000,
+        publicKeys
+      }
+    })
+  })
+
+  it('rejects incomplete and untrusted primary runtime release configuration', () => {
+    expect(() =>
+      loadDesktopRuntimeConfig({ DASWORK_PRIMARY_RUNTIME_VERSION: '2026.09.06' })
+    ).toThrow('must provide version')
+    expect(() =>
+      loadDesktopRuntimeConfig({
+        DASWORK_PRIMARY_RUNTIME_VERSION: '2026.09.06',
+        DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL: 'http://releases.example.test/runtime.zip',
+        DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: 'a'.repeat(64),
+        DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: '123',
+        DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: 'https://releases.example.test'
+      })
+    ).toThrow('must be an HTTPS URL')
+    expect(() =>
+      loadDesktopRuntimeConfig({
+        DASWORK_PRIMARY_RUNTIME_VERSION: '2026.09.06',
+        DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL: 'https://mirror.example.test/runtime.zip',
+        DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: 'a'.repeat(64),
+        DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: '123',
+        DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: 'https://releases.example.test'
+      })
+    ).toThrow('not in the configured allowlist')
+  })
+
+  it('rejects incomplete, untrusted, and conflicting signed manifest configuration', () => {
+    expect(() =>
+      loadDesktopRuntimeConfig({ DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: manifestUrl })
+    ).toThrow('must provide')
+    expect(() =>
+      loadDesktopRuntimeConfig({
+        ...signedManifestEnv,
+        DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: manifestUrl.replace('https:', 'http:')
+      })
+    ).toThrow('must be an HTTPS URL')
+    expect(() =>
+      loadDesktopRuntimeConfig({
+        ...signedManifestEnv,
+        DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: 'https://mirror.example.test'
+      })
+    ).toThrow('not in the configured allowlist')
+    expect(() =>
+      loadDesktopRuntimeConfig({
+        ...signedManifestEnv,
+        DASWORK_PRIMARY_RUNTIME_VERSION: '2026.09.06',
+        DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL: 'https://releases.example.test/runtime.zip',
+        DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: 'a'.repeat(64),
+        DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: '123',
+        DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: 'https://releases.example.test'
+      })
+    ).toThrow('cannot be used together')
+    expect(() =>
+      loadDesktopRuntimeConfig({
+        ...signedManifestEnv,
+        DASWORK_PRIMARY_RUNTIME_MANIFEST_LOCAL_TEST_CA_PATH: 'relative-ca.pem'
+      })
+    ).toThrow('must be absolute')
   })
 
   it('rejects multiline remote Codex commands', () => {
     expect(() =>
       loadDesktopRuntimeConfig({
-        DASCOWORK_REMOTE_CODEX_COMMAND: 'codex\nwhoami'
+        DASWORK_REMOTE_CODEX_COMMAND: 'codex\nwhoami'
       })
     ).toThrow('must be an executable name or absolute POSIX path')
   })
@@ -59,14 +154,14 @@ describe('loadDesktopRuntimeConfig', () => {
   it('rejects relative remote Codex paths', () => {
     expect(() =>
       loadDesktopRuntimeConfig({
-        DASCOWORK_REMOTE_CODEX_COMMAND: './bin/codex'
+        DASWORK_REMOTE_CODEX_COMMAND: './bin/codex'
       })
     ).toThrow('must be an executable name or absolute POSIX path')
   })
 
   it('rejects multiline terminal commands', () => {
-    expect(() => loadDesktopRuntimeConfig({ DASCOWORK_TERMINAL_COMMAND: 'zsh\necho unsafe' })).toThrow(
-      'DASCOWORK_TERMINAL_COMMAND must be an executable name or absolute POSIX path'
-    )
+    expect(() =>
+      loadDesktopRuntimeConfig({ DASWORK_TERMINAL_COMMAND: 'zsh\necho unsafe' })
+    ).toThrow('DASWORK_TERMINAL_COMMAND must be an executable name or absolute POSIX path')
   })
 })

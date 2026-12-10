@@ -30,6 +30,7 @@ type WorkspacePanelShellProps = {
   panelId: WorkspacePanelId
   panel: WorkspacePanelState
   tabs: readonly WorkspaceTabRecord[]
+  headerActionWidth?: number
   className?: string
   renderTab?(tab: WorkspaceTabRecord | undefined): ReactNode
   renderLauncher?(): ReactNode
@@ -55,6 +56,7 @@ export function WorkspacePanelShell({
   panelId,
   panel,
   tabs,
+  headerActionWidth,
   className,
   renderTab,
   renderLauncher,
@@ -230,10 +232,20 @@ export function WorkspacePanelShell({
               aria-label={`${isRight ? 'Right' : 'Bottom'} workspace`}
             >
               {tabs.length ? (
-                <div className="flex h-14 min-h-14 items-center border-b border-border/70">
+                <div
+                  className="flex h-14 min-h-14 items-center border-b border-border/70"
+                  style={
+                    headerActionWidth === undefined
+                      ? undefined
+                      : { paddingRight: headerActionWidth + 8 }
+                  }
+                >
                   <WorkspaceTabStrip
                     panelId={panelId}
-                    className={cn('min-w-0 flex-1', isRight ? 'pr-30' : 'pr-22')}
+                    className={cn(
+                      'min-w-0 flex-1',
+                      headerActionWidth === undefined && (isRight ? 'pr-30' : 'pr-22')
+                    )}
                     tabs={tabs}
                     activeTabId={activeTab?.id}
                     onActivate={onActivate}

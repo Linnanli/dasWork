@@ -1,19 +1,27 @@
 #!/usr/bin/env node
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 
-import { existsSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 
-const codexCommand = process.env.DASCOWORK_E2E_REAL_CODEX_BIN || 'codex'
-const pidPath = process.env.DASCOWORK_E2E_APP_SERVER_PID_PATH
-const heldSteerRequestPath = process.env.DASCOWORK_E2E_HELD_STEER_REQUEST_PATH
-const originalTurnCompletedPath = process.env.DASCOWORK_E2E_ORIGINAL_TURN_COMPLETED_PATH
-const heldThreadStartPath = process.env.DASCOWORK_E2E_HELD_THREAD_START_PATH
-const releaseThreadStartPath = process.env.DASCOWORK_E2E_RELEASE_THREAD_START_PATH
+const {
+  codexCommand,
+  pidPath,
+  heldSteerRequestPath,
+  originalTurnCompletedPath,
+  heldThreadStartPath,
+  releaseThreadStartPath,
+  requestLogPath
+} = JSON.parse(readFileSync(new URL('app-server-fixture.json', import.meta.url), 'utf8'))
 
-if (!pidPath) {
-  throw new Error('The E2E app-server wrapper requires DASCOWORK_E2E_APP_SERVER_PID_PATH.')
+if (process.argv.includes('--version')) {
+  const versionExitCode = await new Promise((resolve) => {
+    const versionChild = spawn(codexCommand, ['--version'], { env: process.env, stdio: 'inherit' })
+    versionChild.once('error', () => resolve(1))
+    versionChild.once('close', (code) => resolve(code ?? 1))
+  })
+  process.exit(versionExitCode)
 }
 
 // This wrapper is deliberately test-only. The Desktop process still starts the
@@ -34,6 +42,7 @@ let heldThreadStartRequest
 let releaseThreadStartTimer
 const clientInput = createInterface({ input: process.stdin, crlfDelay: Infinity })
 clientInput.on('line', (line) => {
+  if (requestLogPath) appendFileSync(requestLogPath, `${line}\n`, 'utf8')
   if (
     !heldThreadStartRequest &&
     heldThreadStartPath &&

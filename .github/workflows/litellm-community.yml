@@ -1,0 +1,85 @@
+name: LiteLLM community image
+
+on:
+  pull_request:
+    paths: &inputs
+      - '.github/workflows/litellm-community.yml'
+      - 'deployments/daswork/**'
+      - 'litellm/daswork_enterprise/**'
+      - 'litellm/litellm/proxy/proxy_server.py'
+      - 'litellm/litellm/proxy/management_endpoints/key_management_endpoints.py'
+      - 'litellm/litellm/proxy/management_helpers/audit_logs.py'
+      - 'management/backend/ruoyi-admin/src/main/resources/native/litellm-pricing-schema-v1.json'
+      - 'management/backend/ruoyi-admin/src/main/resources/application-enterprise-native.yml'
+      - 'management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/execution/NativeThreadBootstrap*.java'
+      - 'management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/*GatewayOwnership.java'
+      - 'management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/Gateway*Configuration.java'
+      - 'management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/Native*Pricing.java'
+      - 'management/backend/ruoyi-admin/src/main/java/org/dromara/web/enterprise/gateway/NativeCostSchema.java'
+      - 'management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/CommunityRuntimeTestImage.java'
+      - 'management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeV1*IT.java'
+      - 'management/backend/ruoyi-admin/src/test/java/org/dromara/web/enterprise/gateway/NativeManagementPublicHttpIT.java'
+  push:
+    branches: [main, master]
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  community:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: management/backend/**/pom.xml
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check the pricing manifest and deployment configurations
+        run: |
+          python -m pip install uv==0.10.9
+          python -B deployments/daswork/images/litellm-community/generate-community-v109-pricing-schema.py --check
+          DASWORK_COMPOSE_TEST=1 python -B -m unittest discover -s deployments/daswork/tests
+      - name: Build and inspect the committed community image
+        working-directory: deployments/daswork
+        run: |
+          ./daswork init
+          ./daswork build --release litellm
+          image=$(jq -er '.imageId' .local/litellm-image-audit.json)
+          docker run --rm --pull never --network none --entrypoint python \
+            -e LITELLM_LOCAL_MODEL_COST_MAP=True \
+            -v "$GITHUB_WORKSPACE/litellm/daswork_enterprise/tests:/tests:ro" \
+            "$image" -B -m unittest discover -s /tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: litellm-community-image-evidence
+          include-hidden-files: true
+          path: |
+            deployments/daswork/.local/build.json
+            deployments/daswork/.local/litellm-image-audit.json
+          if-no-files-found: error
+      - name: Run Java contracts against the audited image
+        working-directory: management/backend
+        run: |
+          image_id=$(jq -er '.imageId' ../../deployments/daswork/.local/litellm-image-audit.json)
+          ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
+            -Dtest=NoUnitTestsSelected -Dsurefire.failIfNoSpecifiedTests=false \
+            -Dit.test=NativeV1SourceContractIT,NativeV1EnterpriseDevelopmentIT,NativeManagementPublicHttpIT \
+            -Ddaswork.native.source=true -Ddaswork.native.team-access=true -Ddaswork.native.public-http=true \
+            -Ddaswork.native.expected-image-id="$image_id" verify
+      - name: Java contract reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: litellm-community-java-reports
+          path: management/backend/ruoyi-admin/target/failsafe-reports/

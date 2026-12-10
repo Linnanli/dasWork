@@ -49,15 +49,19 @@ export function CommitOrPushControlProvider({
   children: ReactNode
 }): React.JSX.Element {
   const repository = useGitRepository()
-  const { finishGitWorkflow, notifyGitOperation, startGitWorkflow, updateGitWorkflow } =
-    useLocalGitReview()
+  const {
+    finishGitWorkflow,
+    isGitWorkflowActive,
+    notifyGitOperation,
+    startGitWorkflow,
+    updateGitWorkflow
+  } = useLocalGitReview()
   const target = repository.status === 'ready' ? repository.target : undefined
   const [open, setOpen] = useState(false)
   const [status, setStatus] = useState<CommitOrPushDialogStatus>()
   const [branches, setBranches] = useState<LocalBranchSummary>()
   const [pending, setPending] = useState(false)
   const [refreshVersion, setRefreshVersion] = useState(0)
-  const dialogOpenRef = useRef(open)
   const dialogOriginRef = useRef<CommitOrPushControlOrigin>('summary-panel')
   const triggerRefs = useRef<Partial<Record<CommitOrPushControlOrigin, HTMLElement | null>>>({})
   const targetKey = gitTargetKey(target)
@@ -69,7 +73,6 @@ export function CommitOrPushControlProvider({
     activeTargetKeyRef.current = targetKey
     statusRequestRef.current += 1
     branchesRequestRef.current += 1
-    dialogOpenRef.current = false
     setOpen(false)
     setStatus(undefined)
     setBranches(undefined)
@@ -87,7 +90,6 @@ export function CommitOrPushControlProvider({
   )
 
   const setDialogOpen = useCallback((nextOpen: boolean): void => {
-    dialogOpenRef.current = nextOpen
     setOpen(nextOpen)
     if (!nextOpen) {
       window.requestAnimationFrame(() => triggerRefs.current[dialogOriginRef.current]?.focus())
@@ -158,10 +160,11 @@ export function CommitOrPushControlProvider({
       ) {
         return
       }
+      if (isGitWorkflowActive(target)) return
       bumpRefreshVersion()
       void refreshStatus()
     })
-  }, [bumpRefreshVersion, refreshStatus, target])
+  }, [bumpRefreshVersion, isGitWorkflowActive, refreshStatus, target])
 
   const openDialog = useCallback(
     async (origin: CommitOrPushControlOrigin = 'summary-panel'): Promise<void> => {
@@ -178,7 +181,9 @@ export function CommitOrPushControlProvider({
       action,
       message,
       includeUnstaged,
-      newBranch
+      newBranch,
+      generationRequestId,
+      generationSignal
     }: CommitOrPushDialogActionInput): Promise<void> => {
       if (!target) throw new Error('当前项目不可提交。')
       const feedbackId = `publish-operation:${target.hostId}:${target.cwd}`
@@ -200,7 +205,7 @@ export function CommitOrPushControlProvider({
         return
       }
 
-      setDialogOpen(false)
+      if (message.trim() || action === 'push') setDialogOpen(false)
       setPending(true)
       try {
         if (newBranch) {
@@ -215,15 +220,18 @@ export function CommitOrPushControlProvider({
         }
 
         if (action === 'commit' || action === 'commit-and-push') {
+          if (generationSignal?.aborted) throw new Error('已取消提交信息生成，未执行提交。')
           updateGitWorkflow(target, { kind: 'commit-or-push', phase: 'committing' })
           notifyGitOperation({ id: feedbackId, tone: 'info', message: '正在提交更改…' })
           const result = await window.desktopApp.git.commitChanges({
             target,
             message,
-            includeUnstaged
+            includeUnstaged,
+            ...(generationRequestId ? { generationRequestId } : {})
           })
           if (result.status !== 'success') throw new Error(result.message ?? '提交失败。')
           committed = true
+          setDialogOpen(false)
         }
 
         if (action === 'commit-and-push' || action === 'push') {
@@ -251,6 +259,7 @@ export function CommitOrPushControlProvider({
           message: committed ? `提交成功，但推送失败：${failureMessage}` : failureMessage
         })
         bumpRefreshVersion()
+        if (generationRequestId && !committed) throw cause
       } finally {
         finishGitWorkflow(target)
         setPending(false)
@@ -309,6 +318,7 @@ export function CommitOrPushControlProvider({
         status={status}
         branches={branches?.local}
         pending={pending}
+        target={target}
         onOpenChange={setDialogOpen}
         onAction={runAction}
       />

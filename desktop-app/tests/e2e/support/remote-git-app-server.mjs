@@ -4,6 +4,12 @@
 import { spawn } from 'node:child_process'
 import { appendFileSync, existsSync, unlinkSync } from 'node:fs'
 import { createInterface } from 'node:readline'
+import { pinnedAppServerVersion } from './pinned-app-server-version.mjs'
+
+if (process.argv.includes('--version')) {
+  process.stdout.write(`codex-cli ${pinnedAppServerVersion}\n`)
+  process.exit(0)
+}
 
 const running = new Map()
 const terminalProcesses = new Map()
@@ -65,7 +71,7 @@ async function execute(message) {
     return
   }
 
-  const crashControlFile = process.env.DASCOWORK_E2E_REMOTE_GIT_CRASH_ON_CONTROL_FILE
+  const crashControlFile = process.env.DASWORK_E2E_REMOTE_GIT_CRASH_ON_CONTROL_FILE
   if (crashControlFile && existsSync(crashControlFile)) {
     unlinkSync(crashControlFile)
     process.exit(0)
@@ -197,13 +203,13 @@ function emitTerminalOutput(processHandle, stream, chunk) {
 }
 
 function traceTerminalRequest(method, params) {
-  const tracePath = process.env.DASCOWORK_E2E_REMOTE_TERMINAL_TRACE
+  const tracePath = process.env.DASWORK_E2E_REMOTE_TERMINAL_TRACE
   if (!tracePath) return
   appendFileSync(tracePath, `${JSON.stringify({ method, params })}\n`, 'utf8')
 }
 
 function traceCommandRequest(method, params) {
-  const tracePath = process.env.DASCOWORK_E2E_REMOTE_COMMAND_TRACE
+  const tracePath = process.env.DASWORK_E2E_REMOTE_COMMAND_TRACE
   if (!tracePath) return
   appendFileSync(tracePath, `${JSON.stringify({ method, params })}\n`, 'utf8')
 }

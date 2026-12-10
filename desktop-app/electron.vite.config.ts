@@ -7,7 +7,8 @@ import tailwindcss from '@tailwindcss/vite'
 const ADMIN_BACKEND_ENV_KEYS = [
   'ADMIN_BACKEND_URL',
   'ADMIN_BACKEND_MODEL_USER_ID',
-  'ADMIN_BACKEND_MODEL_CACHE_TTL_MS'
+  'ADMIN_BACKEND_MODEL_CACHE_TTL_MS',
+  'DASWORK_ENTERPRISE_API_BASE_URL'
 ] as const
 
 export function applyLoadedAdminBackendEnv(
@@ -28,7 +29,7 @@ export function loadAdminBackendDotEnv(
   cwd = process.cwd(),
   targetEnv = process.env
 ): void {
-  applyLoadedAdminBackendEnv(targetEnv, loadEnv(mode, cwd, 'ADMIN_BACKEND_'))
+  applyLoadedAdminBackendEnv(targetEnv, loadEnv(mode, cwd, [...ADMIN_BACKEND_ENV_KEYS]))
 }
 
 export default defineConfig(({ mode }) => {

@@ -14,6 +14,7 @@ import type {
   ThreadGoalLoadResult
 } from '../../../shared/codexIpcApi'
 import { LOCAL_FILE_ATTACHMENT_MEDIA_TYPE } from '../../../shared/composerContext'
+import { codexMessageProviderMetadata } from '../../../shared/codexMessageMetadata'
 import { ConversationDraftStore } from './ConversationDraftStore'
 import { ConversationChatRegistry } from './ConversationChatRegistry'
 import { ConversationTranscriptRecoveryStore } from './ConversationTranscriptRecoveryStore'
@@ -29,6 +30,67 @@ const uiAssertionIds = [
   '可访问性、脱敏和 Composer 状态正确'
 ]
 const { planAssert } = createVitestPlanAssertionRecorder(expect)
+
+it('refreshes a loaded original business state without attaching or sending an unknown execution', async () => {
+  const { registry, bridge } = registryFixture()
+  const executionRecovery: NonNullable<SidebarConversationOpenResult['executionRecovery']> = {
+    phase: 'UNKNOWN',
+    observation: 'CURRENT',
+    closure: null,
+    credentialCleanup: null,
+    upstreamStopState: 'UNKNOWN',
+    costSettlementState: 'UNKNOWN'
+  }
+  const load = vi.fn().mockResolvedValue({
+    conversationId: 'cold-thread',
+    threadId: 'cold-thread',
+    title: 'Original',
+    messages: [],
+    executionRecovery
+  })
+  const entry = await registry.openConversation('cold-thread', load)
+  expect(entry.executionRecovery).toEqual(executionRecovery)
+  await registry.openConversation('cold-thread', load)
+  expect(load).toHaveBeenCalledTimes(1)
+  load.mockResolvedValueOnce({
+    conversationId: 'cold-thread',
+    threadId: 'cold-thread',
+    title: 'Original',
+    messages: [],
+    executionRecovery: {
+      ...executionRecovery,
+      phase: 'STOP_REQUESTED',
+      credentialCleanup: 'PENDING'
+    }
+  })
+  expect(await registry.openConversation('cold-thread', load, { refresh: true })).toBe(entry)
+  expect(entry.executionRecovery).toMatchObject({ credentialCleanup: 'PENDING' })
+  load.mockResolvedValueOnce({
+    conversationId: 'cold-thread',
+    threadId: 'cold-thread',
+    title: 'Original',
+    messages: [],
+    executionRecovery: {
+      source: 'native',
+      phase: 'UNKNOWN',
+      observation: 'CURRENT',
+      localCacheState: null
+    }
+  })
+  await registry.openConversation('cold-thread', load, { refresh: true })
+  expect(entry.executionRecovery).toMatchObject({ source: 'native' })
+  load.mockResolvedValueOnce({
+    conversationId: 'cold-thread',
+    threadId: 'cold-thread',
+    title: 'Original',
+    messages: []
+  })
+  await registry.openConversation('cold-thread', load, { refresh: true })
+  expect(entry.executionRecovery).toBeUndefined()
+  expect(bridge.startChatStream).not.toHaveBeenCalled()
+  expect(bridge.abortChatStream).not.toHaveBeenCalled()
+  registry.destroy()
+})
 
 async function assertPlanEvidence(
   scenarioIds: readonly string[],
@@ -330,7 +392,9 @@ describe('ConversationChatRegistry', () => {
   })
 
   it('restores a local conversation from a main-owned run before thread binding', async () => {
-    const { bridge, registry } = registryFixture()
+    const draftStore = new ConversationDraftStore(new MemoryStorage())
+    draftStore.set('local-recovery', 'Restore this local prompt.')
+    const { bridge, registry } = registryFixture({ draftStore })
     const callbacks = new Map<string, CodexChatStreamCallbacks>()
     bridge.getActiveSnapshot = vi.fn(async (conversationId: string) =>
       conversationId === 'local-recovery'
@@ -338,6 +402,7 @@ describe('ConversationChatRegistry', () => {
             run: {
               runId: 'run-local-recovery',
               conversationId,
+              state: 'active' as const,
               runKind: 'single-turn' as const,
               lastSequence: 0
             },
@@ -356,7 +421,9 @@ describe('ConversationChatRegistry', () => {
       return 'attached-local-recovery'
     })
 
-    await expect(registry.restoreActiveConversation('local-recovery')).resolves.toBe(true)
+    await expect(registry.restoreActiveConversation('local-recovery')).resolves.toEqual({
+      status: 'attached'
+    })
     await vi.waitFor(() => expect(callbacks.get('local-recovery')).toBeDefined())
 
     callbacks.get('local-recovery')?.onThreadBound('thread-recovered')
@@ -367,6 +434,7 @@ describe('ConversationChatRegistry', () => {
 
     const entry = registry.getSnapshot().activeEntry
     expect(entry.localId).toBe('local-recovery')
+    expect(entry.draft).toBe('')
     expect(entry.context.threadId).toBe('thread-recovered')
     expect(entry.messages).toEqual(
       expect.arrayContaining([
@@ -381,6 +449,74 @@ describe('ConversationChatRegistry', () => {
       ])
     )
     expect(vi.mocked(bridge.startChatStream)).not.toHaveBeenCalled()
+  })
+
+  it('does not attach a duplicate recovery stream to a local stream that is already live', async () => {
+    const { bridge, registry } = registryFixture()
+    const entry = registry.getSnapshot().activeEntry
+    await entry.transport.sendMessages({
+      chatId: entry.controller.id,
+      trigger: 'submit-message',
+      messageId: undefined,
+      messages: [],
+      abortSignal: undefined
+    })
+    bridge.getActiveSnapshot = vi.fn(async (conversationId: string) => ({
+      run: {
+        runId: 'run-live-local-stream',
+        conversationId,
+        state: 'active' as const,
+        runKind: 'single-turn' as const,
+        threadId: 'thread-live-local-stream',
+        lastSequence: 3
+      },
+      baseMessages: []
+    }))
+    bridge.attachChatStream = vi.fn(async () => 'duplicate-attachment')
+
+    await expect(registry.restoreActiveConversation(entry.localId)).resolves.toEqual({
+      status: 'attached'
+    })
+
+    expect(entry.context.threadId).toBe('thread-live-local-stream')
+    expect(bridge.attachChatStream).not.toHaveBeenCalled()
+  })
+
+  it('coalesces local and thread identity recovery into one replay stream', async () => {
+    const { bridge, registry } = registryFixture()
+    const callbacks = new Map<string, CodexChatStreamCallbacks>()
+    bridge.getActiveSnapshot = vi.fn(async () => ({
+      run: {
+        runId: 'run-identity-race',
+        conversationId: 'local-identity-race',
+        state: 'active' as const,
+        runKind: 'single-turn' as const,
+        threadId: 'thread-identity-race',
+        lastSequence: 4
+      },
+      baseMessages: []
+    }))
+    bridge.attachChatStream = vi.fn(async (conversationId, streamCallbacks) => {
+      callbacks.set(conversationId, streamCallbacks)
+      return 'attached-identity-race'
+    })
+
+    await expect(registry.restoreActiveConversation('thread-identity-race')).resolves.toEqual({
+      status: 'attached'
+    })
+    expect(registry.resolve('local-identity-race')).toBe(registry.resolve('thread-identity-race'))
+    await expect(registry.restoreActiveConversation('local-identity-race')).resolves.toEqual({
+      status: 'attached'
+    })
+    await vi.waitFor(() => expect(bridge.attachChatStream).toHaveBeenCalledOnce())
+
+    const entry = registry.getSnapshot().activeEntry
+    expect(
+      registry.getSnapshot().entries.filter((candidate) => candidate.localId !== 'local-0')
+    ).toEqual([entry])
+    expect(registry.resolve('local-identity-race')).toBe(entry)
+    expect(registry.resolve('thread-identity-race')).toBe(entry)
+    callbacks.get('thread-identity-race')?.onFinish('thread-identity-race')
   })
 
   it('F16 treats app-server history as canonical after a failed turn', async () => {
@@ -403,6 +539,73 @@ describe('ConversationChatRegistry', () => {
       sourceMessageId: user.id,
       parts: user.parts
     })
+  })
+
+  it('loads canonical history instead of replaying a retained terminal run after reload', async () => {
+    const { bridge, registry } = registryFixture()
+    const terminalRun = {
+      runId: 'run-terminal-reload',
+      conversationId: 'local-steered',
+      state: 'terminal' as const,
+      runKind: 'single-turn' as const,
+      threadId: 'thread-steered',
+      lastSequence: 8
+    }
+    bridge.getActiveSnapshot = vi.fn(async () => ({
+      run: terminalRun,
+      baseMessages: [
+        {
+          id: 'initial-user',
+          role: 'user' as const,
+          parts: [{ type: 'text' as const, text: 'Initial request.' }]
+        }
+      ]
+    }))
+    bridge.getActiveRun = vi.fn(async () => terminalRun)
+    bridge.attachChatStream = vi.fn(async () => 'unexpected-terminal-replay')
+
+    await expect(registry.restoreActiveConversation('local-steered')).resolves.toEqual({
+      status: 'inactive',
+      history: { threadId: 'thread-steered', originConversationId: 'local-steered' }
+    })
+
+    const loadHistory = async (): Promise<SidebarConversationOpenResult> => ({
+      conversationId: 'thread-steered',
+      threadId: 'thread-steered',
+      title: 'Steered conversation',
+      messages: [
+        { id: 'initial-user', role: 'user', parts: [{ type: 'text', text: 'Initial request.' }] },
+        {
+          id: 'initial-assistant',
+          role: 'assistant',
+          parts: [{ type: 'text', text: 'Initial response.' }]
+        },
+        { id: 'steer-user', role: 'user', parts: [{ type: 'text', text: 'Steer follow-up.' }] },
+        {
+          id: 'steer-assistant',
+          role: 'assistant',
+          parts: [{ type: 'text', text: 'Steered response.' }]
+        }
+      ]
+    })
+    const entry = await registry.openConversation('thread-steered', loadHistory, {
+      originConversationId: 'local-steered'
+    })
+    await flushRecoveryWork()
+
+    expect(entry.localId).toBe('local-steered')
+    expect(registry.resolve('thread-steered')).toBe(entry)
+    expect(entry.messages).toHaveLength(4)
+    expect(entry.messages).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          role: 'user',
+          sourceMessageId: 'steer-user',
+          parts: [{ type: 'text', text: 'Steer follow-up.' }]
+        })
+      ])
+    )
+    expect(bridge.attachChatStream).not.toHaveBeenCalled()
   })
 
   it('does not retry an unknown active-conversation recovery after 750ms', async () => {
@@ -463,6 +666,24 @@ describe('ConversationChatRegistry', () => {
     })
   })
 
+  it('redacts an active-run probe failure and settles recovery as needs_resume', async () => {
+    const { bridge, registry } = registryFixture()
+    bridge.attachChatStream = vi.fn(async () => null)
+    bridge.getActiveRun = vi.fn(async () => {
+      throw new Error('provider configuration rejected secret-provider-token')
+    })
+
+    const entry = await registry.openConversation('recover-probe-failure', async () =>
+      openResult('recover-probe-failure')
+    )
+    await flushRecoveryWork()
+
+    expect(entry.recoveryPhase).toBe('needs_resume')
+    expect(entry.recoveryError?.message).toBe('无法确认后台任务状态，请重试。')
+    expect(entry.recoveryError?.message).not.toContain('secret-provider-token')
+    expect(bridge.attachChatStream).not.toHaveBeenCalled()
+  })
+
   it('drops a persisted failed fallback after a later assistant response succeeds', () => {
     const { registry, recoveryStorage } = registryFixture()
     const entry = registry.getSnapshot().activeEntry
@@ -480,17 +701,16 @@ describe('ConversationChatRegistry', () => {
     }
 
     entry.controller.replaceMessages([failedMessage])
-    expect(recoveryStorage.getItem('das-cowork.transcript-recovery.v1')).toContain('failed-turn')
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).toContain('failed-turn')
 
     entry.controller.replaceMessages([failedMessage, recoveredMessage])
 
-    expect(recoveryStorage.getItem('das-cowork.transcript-recovery.v1')).toContain(
-      '"recoveries":{}'
-    )
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).toContain('"recoveries":{}')
   })
 
   it('clears a failed fallback only after a later turn settles successfully', async () => {
-    const { bridge, callbacks, registry, recoveryStorage } = registryFixture()
+    const { bridge, callbacks, registry, recoveryStorage, transcriptRecoveryStore } =
+      registryFixture()
     const entry = registry.getSnapshot().activeEntry
     const failedSend = entry.controller.sendMessage({
       id: 'failed-user',
@@ -508,7 +728,14 @@ describe('ConversationChatRegistry', () => {
     })
     failedStream?.onError('network disconnect')
     await expect(failedSend).rejects.toThrow('network disconnect')
-    expect(recoveryStorage.getItem('das-cowork.transcript-recovery.v1')).toContain('failed-turn')
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).toContain('failed-turn')
+    transcriptRecoveryStore.saveActiveTextFallback('thread-recovery', [
+      {
+        id: 'assistant:failed-turn:message',
+        role: 'assistant',
+        parts: [{ type: 'text', text: 'Visible before failure.' }]
+      }
+    ])
 
     const recoveredSend = entry.controller.sendMessage({
       id: 'recovered-user',
@@ -538,8 +765,9 @@ describe('ConversationChatRegistry', () => {
     await recoveredSend
 
     expect(entry.status).toBe('ready')
-    expect(recoveryStorage.getItem('das-cowork.transcript-recovery.v1')).toContain(
-      '"recoveries":{}'
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).toContain('"recoveries":{}')
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).not.toContain(
+      'Visible before failure.'
     )
   })
 
@@ -622,7 +850,7 @@ describe('ConversationChatRegistry', () => {
     }))
 
     expect(
-      JSON.parse(recoveryStorage.getItem('das-cowork.transcript-recovery.v1') ?? '{}')
+      JSON.parse(recoveryStorage.getItem('daswork.transcript-recovery.v1') ?? '{}')
     ).toMatchObject({
       recoveries: {}
     })
@@ -865,7 +1093,7 @@ describe('ConversationChatRegistry', () => {
   })
 
   it('binds a thread created after abort back to its origin entry', async () => {
-    const { callbacks, registry } = registryFixture()
+    const { callbacks, recoveryStorage, registry } = registryFixture()
     const originEntry = registry.getSnapshot().activeEntry
     const send = originEntry.controller.sendMessage({
       id: 'aborted-user',
@@ -878,6 +1106,16 @@ describe('ConversationChatRegistry', () => {
       threadId: 'thread-aborted',
       turnId: 'turn-aborted',
       sequence: 1
+    })
+    callbacks.get(originEntry.controller.id)?.onChunk({
+      type: 'start',
+      messageId: 'assistant:turn-aborted:message'
+    })
+    callbacks.get(originEntry.controller.id)?.onChunk({ type: 'text-start', id: 'text-aborted' })
+    callbacks.get(originEntry.controller.id)?.onChunk({
+      type: 'text-delta',
+      id: 'text-aborted',
+      delta: 'Visible before abort.'
     })
     callbacks.get(originEntry.controller.id)?.onTurnLifecycle?.({
       type: 'turn-completed',
@@ -892,12 +1130,16 @@ describe('ConversationChatRegistry', () => {
     expect(originEntry.error).toBeUndefined()
     expect(originEntry.messages.at(-1)).toMatchObject({
       role: 'assistant',
+      parts: [expect.objectContaining({ type: 'text', text: 'Visible before abort.' })],
       metadata: {
         codexTurn: {
           status: 'interrupted'
         }
       }
     })
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1')).toContain(
+      'Visible before abort.'
+    )
 
     registry.applyConversationMetadata([
       {
@@ -1451,11 +1693,6 @@ async function flushRecoveryWork(): Promise<void> {
 function codexMetadata(
   turnId: string,
   sourceItemId: string
-): Record<string, Record<string, string>> {
-  return {
-    '@janole/ai-sdk-provider-codex-asp': {
-      turnId,
-      sourceItemId
-    }
-  }
+): ReturnType<typeof codexMessageProviderMetadata> {
+  return codexMessageProviderMetadata({ turnId, sourceItemId })
 }

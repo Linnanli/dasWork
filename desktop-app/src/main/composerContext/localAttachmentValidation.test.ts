@@ -85,7 +85,7 @@ describe('validateLocalAttachments', () => {
             parts: [
               {
                 type: 'file',
-                mediaType: 'application/vnd.dascowork.local-file',
+                mediaType: 'application/vnd.daswork.local-file',
                 filename: 'old.txt',
                 url: 'file:///repo/old.txt'
               }
@@ -97,7 +97,7 @@ describe('validateLocalAttachments', () => {
             parts: [
               {
                 type: 'file',
-                mediaType: 'application/vnd.dascowork.local-file',
+                mediaType: 'application/vnd.daswork.local-file',
                 filename: 'current.txt',
                 url: 'file:///repo/current.txt'
               }
@@ -120,7 +120,7 @@ describe('validateLocalAttachments', () => {
           parts: [
             {
               type: 'file',
-              mediaType: 'application/vnd.dascowork.local-file',
+              mediaType: 'application/vnd.daswork.local-file',
               filename: 'forged.txt',
               url: ''
             }

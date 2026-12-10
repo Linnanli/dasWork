@@ -1,0 +1,411 @@
+# DasWork 单机部署
+
+这是当前系统唯一的产品部署入口。默认运行管理后端、管理前端、**单个 LiteLLM** 和四个必要存储服务。Desktop 独立安装，聊天仍由 Codex app server 执行。
+
+| 服务 | 职责 | 持久化／宿主端口 |
+| --- | --- | --- |
+| frontend | 管理页面、`/api`、推理入口和 Runtime 静态分发 | `127.0.0.1:8002`、`127.0.0.1:4000`，Runtime 宿主目录只读挂载 |
+| backend | 企业账号、组织授权、管理 API、会话 Key 同步与清理 | 无宿主端口；数据库保存业务状态 |
+| postgres | 管理数据库及版本迁移历史 | 当前项目独立卷 |
+| redis | 管理会话、缓存及 LiteLLM 原生预算协调 | 当前项目独立卷；管理库 0、原生协调库 2 |
+| delivery-redis | 一次性交付临时副本 | 内存，重建即清空，无持久卷 |
+| litellm | LiteLLM 管理与推理、原生凭据、Key 和预算 | 容器网络内的 `litellm:4000`，严格 TLS，单 worker |
+| litellm-postgres | LiteLLM 原生数据库 | 当前项目独立卷 |
+
+HiMarket、WSO2 和专用 k3d 实验环境已退出。旧 management/enterprise 配置、数据库、备份和密钥保留，新入口不会接管它们，也不读取 `management/.env*`。其他项目和通用镜像不属于本入口的清理范围。
+
+LiteLLM 服务名为 `litellm`、`litellm-postgres`。Java 使用 `https://litellm:4000` 连接原生管理 API。
+
+## 启动
+
+需要 Docker Engine 28.0 以上、Docker Compose 2.36 以上、Python 3.9 以上、OpenSSL 3 和 Java 21 的 `keytool`。初始化不需要第三方 Python 包。源码构建需要下载镜像及 Maven/pnpm 依赖，社区镜像使用 uv 导出冻结依赖，CI 使用 uv 0.10.9。
+
+本机开发在仓库根目录运行 `./scripts/start-backend.sh`。它仅在配置缺失时初始化，拉取缺失的存储镜像，按需构建应用镜像，再启动管理端和网关。修改源码后，如需更新已有镜像，显式执行 `daswork build`。
+
+也可在仓库根目录分步执行（`up` 前需已拉取 `postgres:17-alpine` 和 `redis:7.4-alpine`）：
+
+```bash
+./deployments/daswork/daswork init
+./deployments/daswork/daswork build
+./deployments/daswork/daswork up
+```
+
+进入 `http://127.0.0.1:8002/admin/setup` 创建首位管理员。新库没有演示账号；初始化只成功一次。
+
+`init` 生成独立随机密码、密钥和一年有效期的本地 CA/证书，已有配置保持不变。配置在 `.local/deployment.env`（0600），证书在 `.local/tls`，均被 Git 忽略。CA 私钥和历史 mTLS 客户端凭据保存在宿主机。后端挂载 PKCS12，LiteLLM 仅读取自身 HTTPS 证书、私钥和部署 CA。不要提交 `.local` 或公开完整 `docker inspect`／Compose 配置输出。
+
+不带 `--prepare` 的 `up` 只启动已存在的镜像，不构建或拉取镜像。启动顺序为存储、原生库历史核对、LiteLLM（运行原生 Prisma 迁移）、后端、前端，全部经过健康检查。管理 SQL 只在全新卷首次启动时自动运行。配置默认 `DASWORK_RESTART_POLICY=no`，需要宿主重启后自动恢复时，明确改为 `unless-stopped` 后运行 `up`。
+
+前端容器的健康检查只访问首页，不受后端重建期间的短暂 `502` 影响。`up` 在容器就绪后仍通过 `smoke` 检查管理 API 和推理入口。
+
+新配置默认使用 `DASWORK_NATIVE_VARIANT=community-v109` 和社区镜像 `daswork/litellm-community:1.109.1`。管理端和网关都使用 1.109.1 的时段和星期价格规则。Java 同步、改绑并清理会话 Key。使用真实模型前，在私有配置中填写 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS`，再通过管理端配置供应商凭据和人民币报价。
+
+LiteLLM 通过 Compose 的 `provider-egress` 访问外部供应商。代理按 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS` 校验 HTTPS 443 的实际连接主机，供应商默认地址和显式地址都用这份名单。空名单禁止外部供应商请求。首次增加出口代理时，使用 `./daswork up --prepare` 获取镜像。
+
+使用 `deepseek/deepseek-flash` 和 `https://api.deepseek.com` 新建部署时，管理端通过 LiteLLM 写入已核验的官方人民币费率，当前分时日历覆盖 2026 年 12 月 4 日至 31 日。恢复路由和变更价格时会核对该服务的费率。预算和历史用量以原生日志留存的计价快照核对币种。[DeepSeek 官方定价](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)
+
+| 部署情形 | 配置与构建 |
+| --- | --- |
+| 新社区版 | `daswork build` 同时构建网关及前后端，也可单独 `daswork build litellm`。开发启动验证本次项目的网关构建记录；通过验收的交付镜像可直接指定完整 ID。 |
+| 官方授权对照 | 使用独立项目和独立镜像标签，设 `DASWORK_NATIVE_VARIANT=licensed-v109` 及有效的 `LITELLM_LICENSE`，执行 `daswork build litellm`。网关只在这个现代变体读入授权值。[授权镜像定义](images/native-licensed.Dockerfile) |
+
+社区版发布从干净提交执行 `daswork build --release litellm`。在所选私有配置中把 `DASWORK_NATIVE_EXPECTED_IMAGE_ID` 设为已验收的完整本机镜像 ID（`sha256:` 加 64 个十六进制字符），再执行 `daswork up --release`。启动器先验证所选标签指向这个 ID，再按 ID 启动容器。`smoke` 核对各服务的健康状态和网关容器实际运行的镜像 ID。发布使用的输入、逐层扫描与离线导入记录见[运行时构建说明](images/litellm-community/README.md#社区版-11091)。
+
+Java 通过原生 Virtual Key API 签发和撤销员工会话 Key。已受理的请求、重试和缓存交付遵循 LiteLLM 的处理方式。撤权后的在途请求作为后续优化项跟踪。[Issue #19](https://github.com/Linnanli/dasWork/issues/19)
+
+旧开发网关在发布前退役。本机开发入口使用独立项目和全新 PostgreSQL／Redis 卷，旧配置、证书和卷继续存放在原处或归档位置。未执行跨版本数据迁移。需要回看旧实现时使用当时的提交和私有配置。[清理与验收](../../docs/specs/litellm-enterprise-license-free-execution-plan-20261127.md#2026-11-29-开发环境清理与复测)
+
+原生预算协调通过 `native.yaml` 的 `general_settings.coordination_redis` 连接共享 Redis 的库 2，密码引用由 Compose 注入。
+
+## 网络与升级
+
+| Compose 网络 | 类型 | 服务 |
+| --- | --- | --- |
+| `default` | bridge | frontend、backend |
+| `enterprise-data` | internal bridge | backend、postgres、redis、delivery-redis |
+| `litellm-data` | internal bridge | litellm、litellm-postgres、redis |
+| `litellm-control` | internal bridge | frontend、backend、litellm、provider-egress |
+| `provider-egress` | bridge | provider-egress |
+
+Compose 按项目命名网络，现有服务 DNS 名称继续使用。只有 Nginx 发布管理端口 `8002 → 80` 和推理端口 `4000 → 443`。LiteLLM 从专用出口代理访问模型供应商。
+
+Java 的历史查询与清理通道默认开启，在私网使用 `9443` mTLS。无需历史通道的环境可在 `deployment.env` 设置 `ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED=false`。后端仍通过 `admin-trust.p12` 信任 LiteLLM 管理通道，桌面 V3 和会话 Key 继续使用已登记的网关身份。Nginx 的管理和推理入口均拒绝转发历史内部路径。
+
+`up` 允许空原生库或具有有效原生 Prisma 历史的库。跨 LiteLLM 版本升级前先备份并在副本核对目标版本的 Prisma 迁移。重建 `delivery-redis` 会清空待领取的一次性交付。会话和已领取 Key 仍有效时，Desktop 可打开原对话继续。尚未领取的副本丢失时，重复领取返回 `SESSION_KEY_DELIVERY_UNAVAILABLE`，注销后可重新登录领取。
+
+历史 V1 CSV 由原会话按当前权限及原有效期读取，Java 按有效期执行清理。[历史 CSV 生命周期](../../docs/specs/litellm-legacy-exit-plan-20261030.md#2-存量与持久化)
+
+## 构建与配置
+
+- `compose.yaml` 是唯一产品服务定义，使用 `management,enterprise,enterprise-native`。
+- `compose.dev.yaml` 定义前后端源码构建，社区网关由同一个 Python 构建器打包。官方授权对照版使用独立的薄覆盖文件。
+- `compose.artifacts.yaml` 只增加本机产物打包规则，由 `build --artifacts` 显式加载。
+- `management/testing/compose*.yml` 是隔离测试覆盖；普通启动不会加载。
+- `management/testing/template-reference` 和 `management/backend/script/docker` 是上游模板参考，不是当前产品部署。
+
+已有当前源码的构建产物时，可减少依赖下载和重复编译：
+
+```bash
+cd management/backend
+./mvnw -B -ntp -Pdev -pl ruoyi-admin -am -DskipTests package
+cd ../frontend
+pnpm build:prod
+cd ../..
+./deployments/daswork/daswork build --artifacts
+```
+
+也可只构建受影响的镜像，如 `daswork build backend` 或 `daswork build --artifacts backend`。产物模式要求先自行构建当前源码，不会把旧 JAR 当作自动回退。`.local/build.json` 记录构建时的 Git 提交、工作区状态、打包方式及镜像 ID。分次构建按服务合并；发布社区网关另生成同目录的 `litellm-image-audit.json`。
+
+配置使用每行 `KEY=value`，不加 shell 引号，不执行 shell 文本；不要 `source` 此文件。`DASWORK_ENV_FILE=/绝对路径/deployment.env` 可选择另一个私有配置。项目名由该文件的 `DASWORK_PROJECT` 决定，存储和网络自动使用其命名空间；拒绝四个旧 management/enterprise 项目名。宿主 `COMPOSE_*`、`ENTERPRISE_*` 等变量不会覆盖所选配置。密钥、salt 或数据库密码不能在已有数据上随意重新生成。
+
+## 发布 Primary Runtime
+
+测试镜像可按服务构建，例如 `daswork build frontend`，再执行 `daswork up`。只要部署继续使用同一个 `DASWORK_RUNTIME_FEED_ROOT`，重建的 Nginx 容器就会从该目录提供原有清单和 ZIP。首次发布、更新或回退 Runtime 时，维护者单独执行 `daswork publish-runtime --source-run-id <id>`。
+
+在所选 `deployment.env` 中配置以下字段。
+
+| 字段 | 用途 |
+| --- | --- |
+| `DASWORK_RUNTIME_FEED_ROOT` | 宿主机绝对目录，默认是私有配置文件同级的 `runtime-feed/`。测试和正式环境各用自己的目录，同一环境重建时沿用原路径。 |
+| `DASWORK_RUNTIME_FEED_ORIGIN` | 桌面和发布机均可访问的 HTTPS 来源，例如 `https://runtime.example.com`。 |
+| `DASWORK_RUNTIME_FEED_KEY_ID` | 桌面公钥表中的签名密钥 ID。 |
+| `DASWORK_RUNTIME_FEED_SIGNING_KEY_PATH` | Ed25519 私钥 PEM 的绝对路径，放在分发目录外，权限为 `0600` 或 `0400`。 |
+| `DASWORK_RUNTIME_FEED_PUBLIC_KEYS_PATH` | 可选。签名轮换时提供此前签名所用的公钥表，供发布器验证原清单和历史发布记录。 |
+| `DASWORK_RUNTIME_FEED_GITHUB_REPOSITORY` | 可选。制品所在的 `owner/repo`，默认使用当前 checkout 的 GitHub `origin`。 |
+
+1. 运行 `daswork up`，让管理前端 Nginx 挂载目录。外层 HTTPS 代理把 `/v1/runtime/` 转发到管理前端的 HTTP 端口。
+2. 在部署机用 Node.js 22.5 或更新版本及有仓库读取权限的 GitHub CLI，执行 `./deployments/daswork/daswork publish-runtime --source-run-id <id>`。`<id>` 是新版工作流成功运行的 `final` ID，其中的 `primary-runtime-final-release` 凭据关联该运行、提交和四个平台的原 ZIP。发布器按凭据校验 ZIP、复用已匹配的文件，待四个归档从 HTTPS 可达后切换签名清单。
+3. 打包桌面应用时设置 `DASWORK_PRIMARY_RUNTIME_MANIFEST_URL` 为该来源下的 `/v1/runtime/stable/LATEST.json`，设置 `DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL=stable`。将允许来源和公钥分别写入 `DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS` 和 `DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON`。
+
+重试同一批次可复用已落盘的 ZIP。回退时传入先前已发布的 run ID，签发更高序号的清单。保留该批次的发布记录和 ZIP 可在 GitHub 制品保留期结束后继续回退。 [Feed 协议](../../docs/specs/primary-runtime-feed-v1.md) · [桌面打包变量](../../.github/workflows/desktop-release.yml#L191)
+
+若发布提交期间进程被强制终止并留下 `.publish-lock`，先确认该分发目录的发布进程都已退出，再用 `rmdir` 移除空锁目录，重新执行相同的发布命令。
+
+### 安装器冷装验收
+
+在四个平台的原生测试机上使用上述测试 HTTPS 和桌面公钥配置。首次准备测试工作树时，运行 `npm --prefix desktop-app ci` 安装该提交锁定的依赖。设置 `DASWORK_PRIMARY_RUNTIME_FEED_E2E=1`，将 `DASWORK_PRIMARY_RUNTIME_PACKAGED_ASSET_RECEIPT` 设为本次验收目录中的 `packaged-app-assets.json` 绝对路径。命令的参数取该平台 `*-final-evidence` 制品中的 `provenance.json`。
+
+```bash
+npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged -- --deployed "/绝对路径/provenance.json"
+```
+
+脚本构建并打开本机的 DMG、AppImage 或 NSIS，使用隔离测试账户进入工作台。测试机需要可用的系统安全存储。无图形会话的 Linux 测试机可用 `bash desktop-app/scripts/run-linux-runtime-desktop-e2e.sh xvfb-run -a` 包裹上述命令。 [Linux 测试会话](../../desktop-app/scripts/run-linux-runtime-desktop-e2e.sh)
+
+工作台从空缓存连接已部署的 HTTPS，按 CI 报告核对桌面主进程验过的 ZIP 摘要。同目录的 `desktop-installer.json` 记录安装器摘要，`cold-install.json` 记录 Runtime run ID、归档摘要和清单序号。保留分发侧的清单与 ZIP 请求记录，另核对不存在的 Runtime 文件返回 `404`。
+
+## 运维
+
+在 `deployments/daswork` 下执行，或使用仓库根目录的完整入口路径：
+
+```bash
+./daswork status
+./daswork logs backend litellm
+./daswork smoke
+./daswork down
+./daswork up
+./daswork migrate
+```
+
+`down` 保留数据。`migrate` 显式执行管理数据库版本迁移，沿用已有校验、事务和 advisory lock。LiteLLM 原生 Prisma 迁移随所选镜像的 CLI 启动。`smoke` 核对各服务、确切镜像、TLS 就绪和镜像许可状态。
+
+## 单机服务器
+
+服务定义可原样部署到一台服务器：交付仓库中的部署目录、管理数据库迁移及应用镜像，在目标机独立执行 `init`，设置实际镜像引用后运行 `up`；启动不要求服务器安装 Maven/pnpm。可通过镜像仓库的固定 digest 或 `docker save/load` 交付本机已构建的镜像，保留构建记录。
+
+在部署机执行 Runtime 发布时，一并交付 `primary-runtime/feed/`，相对于部署目录保留仓库布局。交付包没有 Git 元数据时，在 `deployment.env` 中显式设置 `DASWORK_RUNTIME_FEED_GITHUB_REPOSITORY`。 [发布配置](#发布-primary-runtime)
+
+默认只监听回环地址。现有 frontend Nginx 在推理端口终止 TLS，仅转发 `POST /responses` 和 `POST /v1/responses`。Java 管理 API 走容器内部。跨机器访问时，将 `ENTERPRISE_NATIVE_INFERENCE_BASE_URL` 设为 Desktop 和部署机均可访问的 HTTPS 地址，例如 `https://inference.example.com/v1`，并配置相应监听地址、完整证书链及 Desktop 信任。Nginx 使用入口目录中的 `ca.crt` 独立验证内部 LiteLLM 证书，内部证书须覆盖 `litellm`。若升级时更新了内部证书，同步更新 Java 管理连接的证书指纹和信任配置。管理页 HTTPS 由部署侧入口反向代理负责。
+
+`./daswork init` 为新环境生成独立推理入口证书，并为本机探测配置 CA。已有环境升级时，在原部署配置中设置 `NATIVE_INGRESS_TLS_ROOT`，指向仅含入口证书 `inference.crt`、其私钥 `inference.key` 及内部 LiteLLM CA `ca.crt` 的绝对目录。探测默认信任系统 CA。入口使用私有 CA 时，另设 `NATIVE_INGRESS_SMOKE_CA_FILE` 指向部署机用于验证入口证书的 CA PEM 文件。改用受系统信任的入口证书时，可移除此项。
+
+## 验证
+
+快速部署检查（约数秒，无模型付费请求）：
+
+```bash
+python3 -m unittest discover -s deployments/daswork/tests -v
+DASWORK_COMPOSE_TEST=1 python3 -m unittest discover -s deployments/daswork/tests -v
+./deployments/daswork/daswork smoke
+```
+
+`smoke` 核对各服务的健康状态、实际运行的网关镜像 ID 和两侧入口。管理首页和状态 API 返回 `200`，已退役的内部准入路径经管理入口返回 `404`。两条 Responses 路由对无 Key 请求返回 `401`。1.109.1 的两个变体均核对原生许可状态，社区版还检查项目扩展的安装来源。`up` 在启动阶段核对原生数据库迁移。推理 URL 使用标准端口 443 时省略端口号，使用其他端口时填写无前导零的十进制端口。
+
+### 统计与 CSV 来源核对
+
+选择已结束且写入已稳定的上海自然日。用管理库中已核验的原生 Organization ID 设置 `DASWORK_AUDIT_ORG`，用上海日期设置 `DASWORK_AUDIT_SHANGHAI_DAY`（`YYYY-MM-DD`）。以下只读查询在同一个 PostgreSQL 快照中统计完整上海日的现存逐请求日志，同时核对该窗口覆盖的两个 UTC 日。
+
+```bash
+./daswork compose exec -T litellm-postgres sh -c '
+  PGPASSWORD="$POSTGRES_PASSWORD" exec psql -X -P pager=off -v ON_ERROR_STOP=1 \
+    -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v "org=$1" -v "shanghai_day=$2"
+' sh "${DASWORK_AUDIT_ORG:?}" "${DASWORK_AUDIT_SHANGHAI_DAY:?}" <<'SQL'
+BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+WITH bounds AS (
+    SELECT :'org' AS org, :'shanghai_day'::date AS shanghai_day,
+           (:'shanghai_day'::date::timestamp AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'UTC' AS start_at,
+           ((:'shanghai_day'::date + 1)::timestamp AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'UTC' AS end_at
+), utc_days AS (
+    SELECT org, utc_day
+    FROM bounds CROSS JOIN LATERAL (VALUES (start_at::date), (end_at::date)) AS days(utc_day)
+), logs AS (
+    SELECT "startTime"::date AS utc_day,
+           "startTime" >= start_at AND "startTime" < end_at AS in_shanghai_day,
+           prompt_tokens, completion_tokens, spend, status,
+           nullif("user", '') IS NOT NULL AND nullif(team_id, '') IS NOT NULL
+             AND CASE WHEN jsonb_typeof(request_tags) = 'array' THEN jsonb_array_length(request_tags) > 0
+                      ELSE false END AS has_attribution_fields
+    FROM public."LiteLLM_SpendLogs" CROSS JOIN bounds
+    WHERE organization_id = org
+      AND "startTime" >= start_at::date::timestamp AND "startTime" < (end_at::date + 1)::timestamp
+), log_counts AS (
+    SELECT utc_day, count(*) AS requests,
+           count(*) FILTER (WHERE status = 'success') AS succeeded,
+           count(*) FILTER (WHERE status = 'failure') AS failed,
+           sum(prompt_tokens) AS input_tokens, sum(completion_tokens) AS output_tokens,
+           sum(spend::numeric) AS raw_spend,
+           count(*) FILTER (WHERE has_attribution_fields) AS rows_with_attribution_fields
+    FROM logs GROUP BY utc_day
+)
+SELECT 'native_utc_daily' AS source, utc_day AS day, count(d.date) AS source_rows,
+       coalesce(sum(api_requests), 0) AS requests,
+       coalesce(sum(successful_requests), 0) AS succeeded, coalesce(sum(failed_requests), 0) AS failed,
+       sum(prompt_tokens) AS input_tokens, sum(completion_tokens) AS output_tokens, sum(spend::numeric) AS raw_spend,
+       NULL::bigint AS rows_with_attribution_fields
+FROM utc_days LEFT JOIN public."LiteLLM_DailyOrganizationSpend" d
+    ON d.organization_id = org AND d.date = utc_day::text
+GROUP BY utc_day
+UNION ALL
+SELECT 'logs_for_utc_day', utc_day, coalesce(requests, 0), coalesce(requests, 0),
+       coalesce(succeeded, 0), coalesce(failed, 0), input_tokens, output_tokens, raw_spend,
+       coalesce(rows_with_attribution_fields, 0)
+FROM utc_days LEFT JOIN log_counts USING (utc_day)
+UNION ALL
+SELECT 'logs_for_shanghai_day', (SELECT shanghai_day FROM bounds), count(*), count(*),
+       count(*) FILTER (WHERE status = 'success'), count(*) FILTER (WHERE status = 'failure'),
+       sum(prompt_tokens), sum(completion_tokens), sum(spend::numeric),
+       count(*) FILTER (WHERE has_attribution_fields)
+FROM logs WHERE in_shanghai_day
+ORDER BY day, source;
+COMMIT;
+SQL
+```
+
+按 UTC 日期逐日比较 `native_utc_daily`、`logs_for_utc_day` 和同一企业的原生按日、按日模型 CSV。`logs_for_shanghai_day` 只含开始时间落在上海当日零点至次日零点之间的日志，含起点，排除终点。`source_rows=0` 表示该来源没有匹配行，此时请求计数为 0，token 和费用总和显示为空。字段覆盖计数只检查人员、Team 和 Tag 是否存在，正式受限人员统计还须核对发生时直属 Team 和对应 Tag。汇总相符时仍需逐请求对照实际员工请求和供应商账单，以确认正式数据完整性及币种。出现差异时核查 writer 延迟、日志保留和组织归属。
+
+### 上海日逐请求对账
+
+沿用上节的 Organization ID 和上海日期。命令输出对账 CSV 到标准输出，包括失败和零费用行，只提取调用、归属和用量字段。输出包含内部请求及人员标识，归档时按验收权限控制访问。
+
+```bash
+./daswork compose exec -T litellm-postgres sh -c '
+  PGPASSWORD="$POSTGRES_PASSWORD" exec psql -X -q --csv -v ON_ERROR_STOP=1 \
+    -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v "org=$1" -v "shanghai_day=$2"
+' sh "${DASWORK_AUDIT_ORG:?}" "${DASWORK_AUDIT_SHANGHAI_DAY:?}" <<'SQL'
+BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+WITH bounds AS (
+    SELECT (:'shanghai_day'::date::timestamp AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'UTC' AS start_at,
+           ((:'shanghai_day'::date + 1)::timestamp AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'UTC' AS end_at
+)
+SELECT request_id, litellm_call_id,
+       to_char("startTime", 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS started_at_utc,
+       "user" AS user_id, team_id, request_tags, model, status,
+       prompt_tokens, completion_tokens, spend::numeric AS raw_spend
+FROM public."LiteLLM_SpendLogs" CROSS JOIN bounds
+WHERE organization_id = :'org'
+  AND "startTime" >= start_at AND "startTime" < end_at
+ORDER BY "startTime", request_id;
+COMMIT;
+SQL
+```
+
+从发起请求时就独立留存路由、起止时间、HTTP 状态、可取得的 `x-litellm-call-id` 和用量。先保存回执再检查预期状态，失败、超时和零费用请求也列入清单。调用 ID 未返回时保留入口的原关联编号；只能靠会话和时序关联的记录单独标记。
+
+如果用 Nginx 作独立入口清单，先在验收环境核对成功、上游拒绝和入口直接拒绝三种回执。每条保留 Nginx 生成的入口编号、路由、HTTP 状态、上游状态、结束时间、耗时及上游返回的调用 ID。入口编号可用于核对客户端回执，只有实际返回的 LiteLLM 调用 ID 才能与原生日志按 ID 关联。日志不要记录 Key、请求体或查询参数。覆盖整个上海自然日的请求开始时段，并等跨日连接结束、日志写入后再归档；重建或轮换时核对是否缺段。[本机隔离示例与回执结果](../../management/testing/results/litellm-a04-single-instance-20261111/live-provider/a0411144/result.json)。
+
+按上述格式留存 Nginx JSONL，并将本节 SQL 输出保存为 `native-requests.csv`。保留相邻日的日志分段，便于关联入口先收到、Runtime 次日才开始的请求。使用 Python 3.9+ 离线比对；以下两个 JSONL 参数代表连续的归档分段，按实际文件传入：
+
+```bash
+python3 scripts/reconcile-ingress.py --day "${DASWORK_AUDIT_SHANGHAI_DAY:?}" \
+  --native-csv native-requests.csv ingress-1.jsonl ingress-2.jsonl > ingress-review.json
+```
+
+报告分别按 Nginx 的结束时间减耗时、LiteLLM 的请求开始时间确定范围。调用 ID 唯一匹配时可跨入口日界，单独计数。入口和上游返回同一 HTTP 状态时，2xx 对应原生 `success`，4xx/5xx 对应原生 `failure`。流式响应开始后失败可能产生不同状态；多次上游尝试、499、入口改写状态或原生状态未知也需查原回执。无上游状态的入口记录按 HTTP 状态计数；有上游状态但没有调用 ID 的记录留待核对。差异以原标识的 SHA-256 列出。返回码 1 表示有待核对的差异，2 表示输入无效或无法读取，0 表示未发现 ID 或状态差异。全入口日志中的调用 ID 未出现在单组织导出时，也可能属于其他组织或日期。正式验收需另核对归属、连续留存、入账稳定性及用量；返回码 0 本身不能证明整日完整。
+
+从接入回执的 `x-litellm-call-id` 查 `litellm_call_id`，保留缺失、重复和无法关联的记录。双向核对：从独立接入清单查日志是否漏记，再从日志查有无重复、未知调用或归属错误。组织过滤会排除未归属日志；若独立清单有未匹配回执，在有权范围按原调用 ID 复查其组织归属。按已归属的逐请求结果核对人员调岗前后的直属 Team、祖先 Tags、状态、用量和原始金额，并与两种原生 CSV 核对汇总。排查写入波动时，可在同一只读数据库副本上执行两节查询；正式对账应等写入稳定后复核。账单、实际币种和适用费项需另用供应商记录核对。
+
+### 目标机运行状态核验
+
+在目标机 `deployments/daswork` 目录执行，沿用切换时选定的 `DASWORK_ENV_FILE`。在同一维护窗口留存 `smoke` 和下列只读检查的输出。先核对各服务的实际镜像 ID 是否与交付清单一致、健康状态是否均为 `healthy`，以及后端运行环境是否为 Java 21。
+
+```bash
+(
+  set -eu
+  for service in frontend backend litellm postgres litellm-postgres redis delivery-redis; do
+    id=$(./daswork compose ps --quiet "$service")
+    test -n "$id"
+    docker container inspect --format '{{index .Config.Labels "com.docker.compose.service"}} {{.Image}} {{.State.Health.Status}}' "$id"
+  done
+  ./daswork compose exec -T backend java -version
+)
+```
+
+用管理 PostgreSQL 当前挂载的迁移文件核对已应用记录。命令逐行比较版本、描述和 SHA-256，缺失、额外或有差异的记录都会失败。切换前、升级后和回滚后分别使用对应版本的部署目录执行，并比较应保留的历史记录。
+
+```bash
+./daswork compose exec -T postgres sh -se <<'SH'
+cd /opt/enterprise-database
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+for migration in migrations/V[0-9]*__*.sql; do
+    file=${migration##*/}
+    description=${file#*__}
+    checksum=$(sha256sum "$migration")
+    printf '%s|%s|%s\n' "${file%%__*}" "${description%.sql}" "${checksum%% *}"
+done > "$work/expected"
+export PGPASSWORD="$POSTGRES_PASSWORD"
+psql -qAtX -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 > "$work/applied" <<'SQL'
+BEGIN READ ONLY;
+SELECT version, description, checksum FROM public.enterprise_schema_history ORDER BY version;
+COMMIT;
+SQL
+diff -u "$work/expected" "$work/applied"
+cat "$work/applied"
+SH
+```
+
+从协调 Redis 的网络内确认 LiteLLM 连接来源和库编号。预期 AOF 已启用、最近写入状态为 `ok`、至少一条来自 LiteLLM 的连接且全部使用库 2。此检查仅输出持久化状态和连接计数，复用容器内的认证配置。
+
+```bash
+./daswork compose exec -T redis sh -se <<'SH'
+native_ip=$(getent hosts litellm | awk 'NR == 1 { print $1 }')
+test -n "$native_ip"
+export REDISCLI_AUTH="$REDIS_PASSWORD"
+persistence=$(redis-cli -e --raw INFO persistence)
+printf '%s\n' "$persistence" | tr -d '\r' | awk -F: '
+    /^aof_enabled:/ { enabled = $2; print }
+    /^aof_last_write_status:/ { status = $2; print }
+    END { exit !(enabled == "1" && status == "ok") }
+'
+clients=$(redis-cli -e --raw CLIENT LIST TYPE normal)
+printf '%s\n' "$clients" | awk -v native="$native_ip" '
+    {
+        addr = db = ""
+        for (i = 1; i <= NF; i++) {
+            if ($i ~ /^addr=/) addr = substr($i, 6)
+            if ($i ~ /^db=/) db = substr($i, 4)
+        }
+        if (index(addr, native ":") == 1) {
+            total++
+            if (db != "2") wrong++
+        }
+    }
+    END {
+        printf "litellm_redis_connections=%d\nlitellm_redis_connections_outside_db2=%d\n", total, wrong
+        exit !(total > 0 && wrong == 0)
+    }
+'
+SH
+```
+
+### 隔离环境验证
+
+隔离验收使用独立项目、回环端口、证书和卷。等待目标服务健康后，从源容器网络命名空间向目标容器 IP 做限时 TCP 探测。对双网 Redis 使用各自网络地址。
+
+| 来源 | 应能连接 | 应无法连接 |
+| --- | --- | --- |
+| Nginx | Java `8080`、LiteLLM `4000` | 两套 PostgreSQL、两个 Redis |
+| Java | 业务 PostgreSQL、共享 Redis、交付 Redis | LiteLLM PostgreSQL |
+| LiteLLM | LiteLLM PostgreSQL、共享 Redis | 业务 PostgreSQL、交付 Redis |
+
+核对 LiteLLM 的默认路由经 `default`。历史通道开启时，Java 的 `9443` 应拒绝无客户端证书的请求。关闭历史通道时，桌面 V3 应能取得网关配置。
+
+验证空实例的部署装配、登录、Key 和模型响应时，在 `management/frontend` 执行下面的 Desktop 场景。三个镜像 ID 均取 `docker image inspect --format '{{.Id}}'` 的结果。
+
+```bash
+MANAGEMENT_NATIVE_BROWSER=true \
+MANAGEMENT_NATIVE_HEALTH=true \
+MANAGEMENT_NATIVE_SESSION=true \
+MANAGEMENT_NATIVE_PROFILE=true \
+MANAGEMENT_NATIVE_SESSION_SCENARIO=NATIVE_PROFILE \
+MANAGEMENT_NATIVE_PROFILE_SCENARIO=CATALOG_OWNERSHIP \
+MANAGEMENT_NATIVE_PRODUCTION_IMAGES=true \
+MANAGEMENT_NATIVE_COMMUNITY_PROVIDER=true \
+MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT="$native_source_commit" \
+MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE="$native_source_tree" \
+MANAGEMENT_NATIVE_IMAGE="$native_image_id" \
+MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID="$native_image_id" \
+MANAGEMENT_PRODUCTION_BACKEND_IMAGE_ID="$backend_image_id" \
+MANAGEMENT_PRODUCTION_FRONTEND_IMAGE_ID="$frontend_image_id" \
+./node_modules/.bin/playwright test tests/e2e/desktop-native-session.spec.ts \
+  --project=chromium --workers=1 --max-failures=1
+```
+
+macOS 系统 OpenSSL 不是 3 时另设 `DASWORK_TEST_OPENSSL_BIN`。该场景需要既有 Desktop 构建与 app-server 测试依赖，使用独立项目、临时端口、数据库及证书，退出时按标签清理。以产品 CLI 启动独立的合成上游场景时，另设 `MANAGEMENT_NATIVE_COMMUNITY_PROVIDER=true`，并把镜像的 `org.daswork.source-commit` 和 `org.daswork.source-tree` 标签值分别传给 `MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT` 和 `MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE`。[部署验收记录](../../docs/verification/litellm-enterprise-rewrite/2026-11-29-v109-legacy-retirement.json)
+
+以下扩展场景的记录来自旧目录阶段，前置准备仍依赖当时的管理入口。空实例的新目录验证使用上面的 `CATALOG_OWNERSHIP`。旧场景 `AUTH_RECOVERY` 覆盖实际桌面的网关 401、上游 401、流内失败和原对话续发。
+
+预算场景复用产品 `native.yaml` 和 Redis 库 2。在同一命令中设置 `MANAGEMENT_NATIVE_PROFILE_SCENARIO=BUDGET_RECOVERY`，可验证真实 Desktop 调零、恢复额度、原生 Redis 网络故障和原对话恢复。设置 `BUDGET_CONCURRENCY` 可用两个员工实际签发的 Key 验证单实例共同祖先额度和兄弟部门隔离。
+
+复验隔离跨月时，先从仓库根目录运行 `python3 management/testing/prepare-native-calendar-clock.py --output "$clock_dir"`，其中 `clock_dir` 指向尚未创建的专用临时目录。将该目录设为 `MANAGEMENT_NATIVE_CALENDAR_CLOCK_ROOT`，并在同一命令增加 `MANAGEMENT_NATIVE_PROFILE_SCENARIO=BUDGET_SCHEDULE`、`MANAGEMENT_NATIVE_BUDGET_CYCLE=true`、`MANAGEMENT_NATIVE_CALENDAR=true` 和 `MANAGEMENT_NATIVE_CALENDAR_SCENARIO=SCHEDULED_BUDGET_CYCLE`。隔离服务以固定偏移运行约 10 分钟，使用固定容器身份使原生错峰落在月界附近。测试只读观察原生调度器、PostgreSQL 和 Redis 库 2，核对跨月费用落账及下一次实际请求的共享预算。正式部署的自然月另行验收。
+
+如果本轮隔离候选修改了原生 `reset_budget_job.py`，使用候选的实际镜像 ID，并把构建使用的该源码 SHA-256 传给 `MANAGEMENT_NATIVE_CALENDAR_RESET_SOURCE_SHA256`。启动时核对镜像内源码，并将核对值写入调度证据。默认使用固定版源码哈希。此变量适用于自动调度观察，固定版重置间隙探针继续校验原源码。
+
+在上述跨月命令另设 `MANAGEMENT_NATIVE_BUDGET_PRECOMMIT=true`，可观察跨月迟到费用写入部门预算计数前的准入。该变体通过 Java 调整隔离部门额度，使用合成上游报告一笔高于该额度的迟到费用。测试在专用 PostgreSQL 中临时锁住 Tag 表写入，核实实际 writer 等待提交时发出的 Desktop 请求，再释放锁并发送同一额度下的对照请求。结果记录实际原生响应、合成上游调用次数、Redis 和 PostgreSQL 计数。
+
+在上述提交前变体另设 `MANAGEMENT_NATIVE_BUDGET_STALE_REDIS=true`，可在提交后降低专用 Redis 库 2 的一个部门计数，检查实际 Desktop 请求是否按 PostgreSQL 已结算费用修正计数并拒绝超限，祖先计数作对照。另一次单独运行可改设 `MANAGEMENT_NATIVE_BUDGET_RESET_GAP=true`。隔离夹具在原生重置提交后暂缓缓存清除，释放在途请求并观察旧 Redis 键结算后，再恢复原生清除并检查下一请求。两个开关只用于隔离测试。
+
+设置 `MANAGEMENT_NATIVE_PROFILE_SCENARIO=BUDGET_CANCELLATION` 可复验单实例 Desktop 停止后的预算预占。两个对话使用同一原 Key 并保持流式请求。停止其中一条后，夹具记录原生流收尾、部分计费结果和预占状态。两流结束后，只读核对各自入账、Redis 部门计数和到期时间，再验证两条原对话继续、冷恢复与实际退出清理。
+
+复验晚到 Key、撤权与恢复、连续授权、签发回包超时和退出清理时，增加 `MANAGEMENT_NATIVE_PROFILE_SCENARIO=KEY_DELIVERY_RACE`。此场景调用 Java 桌面 API 和固定镜像的 TLS Responses 路由，暂停旧授权结果的提交以验证过期结果被丢弃，并以合成上游核对撤权和恢复前后的调用次数。
+
+复验 Key 交付的三个进程中断点时，增加 `MANAGEMENT_NATIVE_PROFILE_SCENARIO=KEY_DELIVERY_CRASH`。此场景通过仅绑定回环地址的临时 JVM 调试端口暂停请求线程，终止并重启隔离 Java 容器，核对原登录、Key 身份和期限、重复交付、当前授权及退出清理。
+
+复验部署重建导致交付副本丢失时，增加 `MANAGEMENT_NATIVE_PROFILE_SCENARIO=KEY_DELIVERY_CUTOVER`。场景使用固定 ID 的社区镜像，在隔离项目内保留三份持久卷与本机访问端口，重建全部服务。真实 Desktop 验证已领取 Key 的原对话继续，另一个会话验证待领取副本丢失、原期限、重复交付、注销和显式重新登录。上游使用隔离夹具。
+
+复验本机 macOS 应用包时，在同一场景设置 `MANAGEMENT_NATIVE_PACKAGED_EXECUTABLE` 为本次 `DasWork.app/Contents/MacOS/DasWork` 的绝对路径。夹具为 Java 桌面接口提供仅绑定回环的 HTTPS 入口，并只向本轮应用进程提供临时 CA。结果记录实际启动的可执行文件、ASAR 和凭据 helper 的 SHA-256。公开发布仍需对应发布包的签名、Native Pipe 身份校验和独立来源审查证据。
+
+复验 Team 写入超时、断链、原对话续发和管理员显式重试时，增加 `MANAGEMENT_NATIVE_PROFILE_SCENARIO=TEAM_TRANSPORT`。此场景在原生写入成功后注入两种 TLS 回包故障，并核对写入次数、页面反馈和原 Key。
+
+复验调岗前后新旧祖先部门的费用归属和预算拦截时，增加 `MANAGEMENT_NATIVE_PROFILE_SCENARIO=BUDGET_ATTRIBUTION`、`MANAGEMENT_NATIVE_SESSION_ACCESS=true` 和 `MANAGEMENT_NATIVE_SESSION_BUDGET=true`。此场景使用两个实际桌面客户端，核对原生费用记录、超限后零上游调用，以及两个原 Key 的退出清理。
+
+2026-11-09 的 mTLS 负载对照属于历史验证。三轮各发送 24 次上游请求，会话检查依次为 24、48、24 次。[实施进展与数据](../../docs/adr/2026-11-08-litellm-runtime-simplification-proposal.md#2026-11-09-实施进展)

@@ -16,7 +16,7 @@ Codex App Server 是 Codex 用来支撑富客户端集成的本地接口，例�
 
 - `codex/codex-rs/app-server/`
 - `codex/codex-rs/app-server-protocol/`
-- `desktop-app/vendors/ai-sdk-provider-codex-asp/`
+- `desktop-app/vendors/codex-app-server-client/`
 
 ## 协议
 
@@ -557,7 +557,7 @@ turn 失败时，server 会发送 error 事件，并让 turn 以 `failed` 状态
 - 显式非空数组：列表完全权威，只能展示和返回其中的 decision；
 - 显式空数组：表示没有可用 decision，不能生成批准动作。
 
-dasCowork 对显式空数组、未知 decision 或畸形 amendment 均 fail closed：不向 Renderer
+DasWork 对显式空数组、未知 decision 或畸形 amendment 均 fail closed：不向 Renderer
 发布审批卡，直接返回 `cancel`。`decline` 表示拒绝后继续 turn，`cancel` 表示拒绝并立即
 中断 turn，两者不能合并为同一个响应。
 
@@ -723,8 +723,8 @@ Rate limit 响应可能同时包含旧的单 bucket 视图 `rateLimits` 和多 b
 renderer assistant-ui
   -> preload IPC
   -> Electron main CodexChatRuntimeService
-  -> AI SDK streamText()
-  -> @janole/ai-sdk-provider-codex-asp
+  -> NativeCodexRunDriver
+  -> @daswork/codex-app-server-client
   -> codex-app-server --listen stdio://
   -> Codex runtime / provider / tools / approvals
 ```
@@ -732,9 +732,12 @@ renderer assistant-ui
 因此：
 
 - renderer 不应直接实现 App Server JSON-RPC。
-- main process 不应复制 provider 内部协议适配。
-- AI SDK provider fork 是 AI SDK 与 Codex App Server Protocol 的映射边界。
-- 涉及 `thread/start`、`thread/resume`、`turn/start`、approval、sandbox、cwd、MCP、tools 或 elicitation 的改动，应先判断属于 app-server、provider fork、main process 还是 renderer。
+- Main-owned native driver 与 AI-free client 是桌面协议适配边界；不得把 JSON-RPC 堆回 `CodexChatRuntimeService`。
+- AI SDK provider fork 仅是独立兼容包，不在桌面生产依赖图中。
+- 涉及 `thread/start`、`thread/resume`、`turn/start`、approval、sandbox、cwd、MCP、tools 或 elicitation 的改动，应先判断属于 app-server、AI-free client、main process 还是 renderer。
+- 升级锁定的 Codex CLI 后，先重新生成 core 唯一的协议树，再运行 protocol
+  contract、native boundary 和 real app-server contract smoke；后者只做
+  `initialize`、`model/list` 与 ephemeral `thread/start`，不调用模型。
 
 ## 本地源码索引
 
@@ -742,4 +745,4 @@ renderer assistant-ui
 - 协议 RPC 基础结构：`codex/codex-rs/app-server-protocol/src/rpc.rs`
 - 协议 common definitions：`codex/codex-rs/app-server-protocol/src/protocol/common.rs`
 - 生成 schema：`codex/codex-rs/app-server-protocol/schema/`
-- 本项目架构说明：`docs/dasCowork-architecture.md`
+- 本项目架构说明：`docs/DasWork-architecture.md`

@@ -4,7 +4,8 @@ import 'streamdown/styles.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App'
+import { LoginGate } from './auth/LoginGate'
+import { AuthenticatedWorkspace } from './auth/AuthenticatedWorkspace'
 import { watchSystemTheme } from './lib/systemTheme'
 
 const desktopPlatform = window.desktopApp.environment.platform
@@ -17,6 +18,8 @@ watchSystemTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <LoginGate>
+      <AuthenticatedWorkspace />
+    </LoginGate>
   </StrictMode>
 )

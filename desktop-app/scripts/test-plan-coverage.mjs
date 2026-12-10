@@ -17,7 +17,7 @@ import { vitestEvidenceSelection } from './lib/test-plan-vitest-selection.mjs'
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
 const desktopRoot = resolve(scriptDir, '..')
-const runDirectory = await mkdtemp(resolve(tmpdir(), 'dascowork-test-plan-'))
+const runDirectory = await mkdtemp(resolve(tmpdir(), 'daswork-test-plan-'))
 const runId = runDirectory.split('/').at(-1)
 const assertionEvidencePath = resolve(runDirectory, 'assertions.ndjson')
 const localGitIntegrationTestFiles = new Set([
@@ -58,18 +58,26 @@ async function executeEvidenceTests(manifest) {
   const evidence = coveredEntries.flatMap((entry) =>
     entry.evidence.map((item) => ({ ...item, scenarioId: entry.id }))
   )
+  const clientTestPrefix = 'vendors/codex-app-server-client/'
   const desktopTests = unique(
-    evidence
-      .filter((item) => !item.file.startsWith('vendors/') && !isPlaywrightEvidence(item.file))
+    evidence.filter((item) => !item.file.startsWith('vendors/') && !isPlaywrightEvidence(item.file))
   )
-  const providerTests = unique(
+  const clientTests = unique(
     evidence
-      .filter((item) => item.file.startsWith('vendors/'))
+      .filter((item) => item.file.startsWith(clientTestPrefix))
       .map((item) => ({
         ...item,
-        file: item.file.replace(/^vendors\/ai-sdk-provider-codex-asp\//u, '')
+        file: item.file.slice(clientTestPrefix.length)
       }))
   )
+  const unsupportedVendorEvidence = evidence.filter(
+    (item) => item.file.startsWith('vendors/') && !item.file.startsWith(clientTestPrefix)
+  )
+  if (unsupportedVendorEvidence.length > 0) {
+    throw new Error(
+      `Unsupported vendor test evidence: ${unsupportedVendorEvidence.map((item) => item.file).join(', ')}`
+    )
+  }
   const e2eEvidence = evidence.filter((item) => isPlaywrightEvidence(item.file))
   const desktopVitestRuns = [
     {
@@ -87,12 +95,12 @@ async function executeEvidenceTests(manifest) {
   ].filter((run) => run.evidence.length > 0)
   const tests = [
     ...(await runVitestBatches(desktopVitestRuns)),
-    ...(providerTests.length === 0
+    ...(clientTests.length === 0
       ? []
       : await runVitest({
-          cwd: resolve(desktopRoot, 'vendors/ai-sdk-provider-codex-asp'),
-          evidence: providerTests,
-          label: 'provider'
+          cwd: resolve(desktopRoot, 'vendors/codex-app-server-client'),
+          evidence: clientTests,
+          label: 'client-unit'
         })),
     ...(e2eEvidence.length === 0 ? [] : await runPlaywright(e2eEvidence))
   ]
@@ -171,34 +179,32 @@ async function runPlaywright(evidence) {
     ],
     {
       cwd: desktopRoot,
-      encoding: 'utf8',
-      maxBuffer: 20 * 1024 * 1024,
-      env: testEnvironment()
+      stdio: 'inherit',
+      env: { ...testEnvironment(), PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath }
     }
   )
-  await writeFile(reportPath, result.stdout, 'utf8')
-  if (result.status !== 0) {
-    throw new Error(
-      formatPlaywrightFailures(result.stdout) || result.stderr || 'Playwright evidence run failed'
-    )
+  if (result.error) throw result.error
+
+  const exit = result.signal ?? result.status
+  let report
+  try {
+    report = JSON.parse(await readFile(reportPath, 'utf8'))
+  } catch (error) {
+    throw new Error(`Could not read Playwright evidence report (exit: ${exit})`, {
+      cause: error
+    })
   }
-  const report = JSON.parse(result.stdout)
-  return flattenPlaywrightReporterSuites({ desktopRoot, report }).map((test) => ({
+  const tests = flattenPlaywrightReporterSuites({ desktopRoot, report })
+  if (result.status !== 0) {
+    const failures = tests
+      .filter((test) => test.status !== 'passed')
+      .map((test) => `${test.file} :: ${test.testName} (${test.status})`)
+    throw new Error(failures.join('\n') || `Playwright evidence run failed (exit: ${exit})`)
+  }
+  return tests.map((test) => ({
     ...test,
     invocationId: invocationId(test.runner, test.file, test.fullTestName)
   }))
-}
-
-function formatPlaywrightFailures(output) {
-  try {
-    const report = JSON.parse(output)
-    const failures = flattenPlaywrightReporterSuites({ desktopRoot, report }).filter(
-      (spec) => spec.status !== 'passed'
-    )
-    return failures.map((spec) => `${spec.file} :: ${spec.testName} (${spec.status})`).join('\n')
-  } catch {
-    return undefined
-  }
 }
 
 function runOrThrow(command, args, cwd) {
@@ -214,9 +220,9 @@ function runOrThrow(command, args, cwd) {
 function testEnvironment() {
   return {
     ...process.env,
-    DASCOWORK_TEST_PLAN_RUN_ID: runId,
-    DASCOWORK_TEST_PLAN_ASSERTIONS_PATH: assertionEvidencePath,
-    DASCOWORK_TEST_PLAN_DESKTOP_ROOT: desktopRoot
+    DASWORK_TEST_PLAN_RUN_ID: runId,
+    DASWORK_TEST_PLAN_ASSERTIONS_PATH: assertionEvidencePath,
+    DASWORK_TEST_PLAN_DESKTOP_ROOT: desktopRoot
   }
 }
 

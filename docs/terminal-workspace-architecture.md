@@ -40,4 +40,4 @@ renderer 只传稳定 session ID、任务 target、尺寸、经过 main 验证�
 
 ## 验证边界
 
-本地单元与 Electron E2E 覆盖会话重附着、面板移动、renderer reload、A→B→A、多终端隔离、关闭语义、ACK 传输、输出、动作队列和断线。macOS packaged smoke 已用真实打包应用启动 node-pty 并执行命令。`RW-E2E-09` 使用本机 `ssh2` 服务和生产系统 `ssh` 验证远程 create/input/resize/output，且不接触用户 SSH 配置；独立远端主机的 exit、断线与重试仍需发布环境提供受控 `DASCOWORK_E2E_REMOTE_HOST`。Windows/Linux 仍需在各自目标平台验证 node-pty Electron ABI。
+本地单元与 Electron E2E 覆盖会话重附着、面板移动、renderer reload、A→B→A、多终端隔离、关闭语义、ACK 传输、输出、动作队列和断线。macOS packaged smoke 已用真实打包应用启动 node-pty 并执行命令。`RW-E2E-09` 使用本机 `ssh2` 服务和生产系统 `ssh` 验证远程 create/input/resize/output，且不接触用户 SSH 配置；独立远端主机的 exit、断线与重试仍需发布环境提供受控 `DASWORK_E2E_REMOTE_HOST`。Windows/Linux 仍需在各自目标平台验证 node-pty Electron ABI。

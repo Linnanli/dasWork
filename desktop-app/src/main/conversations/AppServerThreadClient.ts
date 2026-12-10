@@ -1,17 +1,11 @@
 import {
-  createCodexHistoryClient,
-  type CodexExperimentalFeature,
-  mapCodexThreadToUiMessages,
   type CodexThreadGoalSetParams,
   type CodexTurnListParams,
-  type CodexHistoryClient,
-  type CodexThreadForUi,
   type ThreadGoal
-} from '@janole/ai-sdk-provider-codex-asp'
+} from '@daswork/codex-app-server-client'
 import type { UIMessage } from 'ai'
 
-import type { CodexAppServerLaunchOptions } from '../codexAppServerLaunch'
-import { createCodexClientInfo } from '../codexClientInfo'
+import { mapCodexThreadToUiMessages, type CodexThreadForUi } from './CodexHistoryUiMessageMapper'
 import type { TurnDiffStoreReader } from './TurnDiffStore'
 
 type AppServerHistoryThread = CodexThreadForUi & {
@@ -57,16 +51,17 @@ export type AppServerHistoryClientLike = {
   archiveThread(threadId: string): Promise<void>
   unarchiveThread(threadId: string): Promise<void>
   renameThread(threadId: string, name: string): Promise<void>
-  listExperimentalFeatures?(): Promise<CodexExperimentalFeature[]>
   getThreadGoal?(threadId: string): Promise<AppServerThreadGoal | null>
   setThreadGoal?(threadId: string, params: CodexThreadGoalSetParams): Promise<AppServerThreadGoal>
   clearThreadGoal?(threadId: string): Promise<boolean>
 }
 
 export type AppServerThreadClientOptions = {
-  launch?: CodexAppServerLaunchOptions
-  historyClient?: AppServerHistoryClientLike
-  createHistoryClient?: () => AppServerHistoryClientLike
+  /**
+   * A host-owned logical client lease. Requiring it prevents sidebar/history
+   * operations from creating their own initialize lifecycle or stdio process.
+   */
+  historyClient: AppServerHistoryClientLike
   turnDiffStore?: TurnDiffStoreReader
 }
 
@@ -138,14 +133,6 @@ export class AppServerThreadClient {
     })
   }
 
-  async listExperimentalFeatures(): Promise<CodexExperimentalFeature[]> {
-    return this.withHistoryClient((client) => {
-      if (!client.listExperimentalFeatures)
-        throw new Error('Experimental feature catalog is not supported by this app-server')
-      return client.listExperimentalFeatures()
-    })
-  }
-
   async setThreadGoal(threadId: string, objective: string): Promise<AppServerThreadGoal> {
     return this.withHistoryClient((client) => {
       if (!client.setThreadGoal)
@@ -165,26 +152,7 @@ export class AppServerThreadClient {
   private async withHistoryClient<T>(
     callback: (client: AppServerHistoryClientLike) => Promise<T>
   ): Promise<T> {
-    return callback(this.createHistoryClient())
-  }
-
-  private createHistoryClient(): AppServerHistoryClientLike {
-    if (this.options.historyClient) return this.options.historyClient
-    if (this.options.createHistoryClient) return this.options.createHistoryClient()
-    if (!this.options.launch) throw new Error('Codex app-server launch options are required')
-    return createCodexHistoryClient({
-      clientInfo: createCodexClientInfo('dascowork_desktop_sidebar', 'dasCowork Desktop Sidebar'),
-      experimentalApi: true,
-      transport: {
-        type: 'stdio',
-        stdio: {
-          command: this.options.launch.command,
-          args: this.options.launch.args,
-          cwd: this.options.launch.cwd,
-          env: this.options.launch.env
-        }
-      }
-    }) satisfies CodexHistoryClient
+    return callback(this.options.historyClient)
   }
 }
 

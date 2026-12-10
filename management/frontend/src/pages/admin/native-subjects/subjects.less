@@ -1,0 +1,14 @@
+.native-subjects-page {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px;
+
+  > *, .ant-card, .ant-card-body { min-width: 0; }
+  .subject-filters, .subject-actions { margin-bottom: 16px; }
+  .subject-actions { margin-top: 16px; }
+  .subject-references { overflow-wrap: anywhere; }
+  .ant-descriptions-item-content { overflow-wrap: anywhere; }
+
+  @media (max-width: 600px) { padding: 12px; }
+}

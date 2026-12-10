@@ -1,0 +1,322 @@
+{
+  "date": "2026-11-26",
+  "timezone": "Asia/Shanghai",
+  "scope": "单实例隔离 Compose。通过真实 Java Web API 登录和退出，使用同一员工会话 Key 经 Nginx 调用两个 Responses 入口。供应商为独立 HTTPS 计数服务。",
+  "verdict": {
+    "as_stored_license": "community",
+    "formatted_license": "enterprise",
+    "login_inference_logout_and_native_revocation": "passed",
+    "pre_send_java_session_admission": "failed_zero_automatic_requests_observed",
+    "old_database_upgrade_and_rollback": "not_run"
+  },
+  "baseline": {
+    "official_image": "ghcr.io/berriai/litellm@sha256:192404922cf3ede22cfef2692a0f0e9915413c2d72e623b5d3cf0eabb0bc5eb9",
+    "official_revision": "6c4ead4fc064d14e36b0c69d6795acc130c866bf",
+    "package_versions_from_same_digest": {
+      "litellm": "1.109.1",
+      "litellm-enterprise": "0.1.82",
+      "litellm-proxy-extras": "0.4.113"
+    },
+    "architecture": "amd64",
+    "primary_container": "daswork-litellm-1",
+    "primary_image_id": "sha256:da7f3fbdfddb49a688e592841f6d4fdc29846e97ca859ec78f61230750c70551",
+    "primary_core": "1.106.0",
+    "primary_enterprise": "0.1.76",
+    "primary_state": "exited",
+    "config_hashes": {
+      "deployments/daswork/compose.yaml": "dda745ed3b5975ed72091cad259d190f94911c7b09e9c5ddaf4aa43b1e54b2fb",
+      "deployments/daswork/native.yaml": "f83cce64d049e2d831c9a77204ce23ac69f1a90e7ca719cc97cdafa3b40c50af",
+      "deployments/daswork/inference.nginx.conf": "603847832f38d693dcc0f00064551d04e90d46b4e276b67404704b21159a2aa1",
+      "management/backend/ruoyi-admin/target/ruoyi-admin.jar": "ceed669d17a7f5195cf4b04c5d5123579b5d92d19eecae091922c202c2cd4ace"
+    },
+    "frontend_image": "sha256:62c13309eaa53436ce51a4c02e4f8ba265b522fafb9abd671120aaa71fae3604",
+    "backend_base_image": "sha256:1d9e0e3bdbc90397861e148e1e4a56590245a87d6e6f329ca31bb2be288f68ea"
+  },
+  "deployment": {
+    "engine_context": "desktop-linux",
+    "internal_networks": {
+      "default": true,
+      "enterprise-data": true,
+      "litellm-data": true
+    },
+    "services": [
+      "backend",
+      "delivery-redis",
+      "frontend",
+      "litellm",
+      "litellm-postgres",
+      "postgres",
+      "provider",
+      "redis"
+    ],
+    "published_host_ports": 0,
+    "fresh_project_volumes": 3,
+    "postgresql": "17",
+    "redis": "7.4, coordination DB 2",
+    "applied_native_migrations": 225,
+    "workers": 1,
+    "configured_retries": 0,
+    "default_proxy_entrypoint": "docker/prod_entrypoint.sh",
+    "cli": [
+      "--config",
+      "/etc/daswork/native.yaml",
+      "--host",
+      "0.0.0.0",
+      "--port",
+      "4000",
+      "--num_workers",
+      "1",
+      "--ssl_keyfile_path",
+      "/run/daswork-native/native.key",
+      "--ssl_certfile_path",
+      "/run/daswork-native/native.crt"
+    ],
+    "overrides": [
+      "沿用官方入口，替换旧 Compose 的 Uvicorn 参数。此前实测官方命令行不接受 --workers、--lifespan、--timeout-graceful-shutdown、--ssl-keyfile 和 --ssl-certfile。",
+      "使用独立 CA、供应商 DNS 别名、数据库、项目凭据及工作区 Java JAR。Jetty 访问日志只记录方法、路径和状态码。",
+      "Nginx 使用仓库推理配置。三个网络均为内部网络，对外发布的端口数为 0。"
+    ]
+  },
+  "license": {
+    "source": "调用实际部署加载器 load_config()，在内存比对 Compose 渲染后的许可与配置原值。",
+    "literal": {
+      "tls_readiness_http": 200,
+      "db": "connected",
+      "license_http": 200,
+      "has_license": true,
+      "license_type": "community"
+    },
+    "formatted_in_isolation": {
+      "tls_readiness_http": 200,
+      "db": "connected",
+      "license_http": 200,
+      "has_license": true,
+      "license_type": "enterprise"
+    },
+    "format_change": "仅在隔离环境去除重复变量名和正文空白，两次启动的官方镜像摘要相同。",
+    "shared_deployment_env_modified": false
+  },
+  "adapter_control": {
+    "flow": "生产 NativeV1AdminAdapter 通过 TLS 签发并精确回读会话 Key，调用后删除，再次回读确认已无记录。该模型直接向测试供应商发出原生 Responses 请求。",
+    "requests": [
+      {
+        "state": "active",
+        "path": "/responses",
+        "http": 200,
+        "provider_text_received": true
+      },
+      {
+        "state": "active",
+        "path": "/v1/responses",
+        "http": 200,
+        "provider_text_received": true
+      },
+      {
+        "state": "revoked",
+        "path": "/responses",
+        "http": 401,
+        "provider_text_received": false,
+        "error_type": "token_not_found_in_db"
+      },
+      {
+        "state": "revoked",
+        "path": "/v1/responses",
+        "http": 401,
+        "provider_text_received": false,
+        "error_type": "token_not_found_in_db"
+      }
+    ],
+    "provider_events": [
+      {
+        "kind": "responses",
+        "marker": "active-short"
+      },
+      {
+        "kind": "responses",
+        "marker": "active-v1"
+      }
+    ],
+    "initial_java_control": {
+      "direct_java_control_http": 403,
+      "unknown_session_denied": true
+    },
+    "java_accesslog_before_after_requests": [
+      {
+        "count": 1,
+        "http_403": 1
+      },
+      {
+        "count": 1,
+        "http_403": 1
+      }
+    ]
+  },
+  "employee_web_flow": {
+    "setup": "从空业务库通过管理 API 建企业、管理员、部门、员工、供应商和模型，再授予模型权限。",
+    "native_subjects": {
+      "organization": "VERIFIED",
+      "root": "VERIFIED",
+      "department": "VERIFIED",
+      "employee": "VERIFIED"
+    },
+    "provider_model_setup": {
+      "configured": "SAVED",
+      "health": "PASSED",
+      "qualification": "CONFIGURATION_READY",
+      "grant_http": 200
+    },
+    "login_http": 200,
+    "credential_state": "READY",
+    "key_delivered": true,
+    "desktop_model_catalog_http": 200,
+    "logout_http": 200,
+    "native_key_rows_after_logout": 0,
+    "repeat_with_individual_provider_snapshots": [
+      {
+        "state": "active",
+        "method": "POST",
+        "path": "/responses",
+        "http": 200,
+        "provider_text_received": true,
+        "provider_before": 5,
+        "provider_after": 6,
+        "provider_delta": 1
+      },
+      {
+        "state": "active",
+        "method": "POST",
+        "path": "/v1/responses",
+        "http": 200,
+        "provider_text_received": true,
+        "provider_before": 6,
+        "provider_after": 7,
+        "provider_delta": 1
+      },
+      {
+        "state": "revoked",
+        "method": "POST",
+        "path": "/responses",
+        "http": 401,
+        "provider_text_received": false,
+        "provider_before": 7,
+        "provider_after": 7,
+        "provider_delta": 0
+      },
+      {
+        "state": "revoked",
+        "method": "POST",
+        "path": "/v1/responses",
+        "http": 401,
+        "provider_text_received": false,
+        "provider_before": 7,
+        "provider_after": 7,
+        "provider_delta": 0
+      }
+    ],
+    "test_provider_protocol": "Java 配置的模型通过 OpenAI Chat Completions 协议连接本地 HTTPS 供应商。两个对外 Responses 入口成功时均核对回包正文。",
+    "warmup_employee_roundtrip": {
+      "web-active-short": 200,
+      "web-active-v1": 200,
+      "web-revoked-short": 401,
+      "web-revoked-v1": 401
+    }
+  },
+  "java_admission": {
+    "endpoint": "POST /enterprise/internal/ai/session-admission",
+    "transport": "真实 Java 服务的 9444 HTTPS 入口。仅统计 Jetty 对该路径的访问。",
+    "explicit_controls_in_measured_run": [
+      {
+        "check": "java.direct.active",
+        "http": 200,
+        "code": 200
+      },
+      {
+        "check": "java.direct.logged_out",
+        "http": 401,
+        "code": "AUTH_REVOKED"
+      }
+    ],
+    "accesslog_before": {
+      "count": 3,
+      "http_401": 1,
+      "http_200": 1,
+      "http_403": 1
+    },
+    "accesslog_after": {
+      "count": 5,
+      "http_401": 2,
+      "http_200": 2,
+      "http_403": 1
+    },
+    "total_accesslog_delta": 2,
+    "explicit_calls_in_window": 2,
+    "automatic_calls_in_window": 0,
+    "observed_effect": "复验期间供应商收到两次有效请求。Java 准入日志的两条新增记录都来自验收方主动核对。退出后先确认原生 Key 已删除，再验证两条推理路由的拒绝与零发送。"
+  },
+  "final_observations": {
+    "provider_requests_all_setup_and_runs": 7,
+    "provider_events": [
+      {
+        "kind": "responses",
+        "marker": "active-short"
+      },
+      {
+        "kind": "responses",
+        "marker": "active-v1"
+      },
+      {
+        "kind": "chat",
+        "marker": "other"
+      },
+      {
+        "kind": "chat",
+        "marker": "web-active-short"
+      },
+      {
+        "kind": "chat",
+        "marker": "web-active-v1"
+      },
+      {
+        "kind": "chat",
+        "marker": "web-active-short"
+      },
+      {
+        "kind": "chat",
+        "marker": "web-active-v1"
+      }
+    ],
+    "all_fixture_native_keys_remaining": 0,
+    "native_spend_log_snapshot_columns": [
+      "status",
+      "count",
+      "total_tokens"
+    ],
+    "native_spend_log_snapshot": [
+      [
+        "failure",
+        6,
+        0
+      ],
+      [
+        "success",
+        7,
+        42
+      ]
+    ]
+  },
+  "cleanup": {
+    "remaining_docker_resources": {
+      "containers": 0,
+      "networks": 0,
+      "volumes": 0
+    },
+    "generated_private_files_removed": true,
+    "primary_image_and_state_after_teardown": "sha256:da7f3fbdfddb49a688e592841f6d4fdc29846e97ca859ec78f61230750c70551|exited",
+    "completed_at_utc": "2026-11-26T07:20:27+00:00"
+  },
+  "not_covered": [
+    "主部署按原配置切换、旧库升级或回切",
+    "Electron 图形界面、缓存命中、重试发送、流式中断",
+    "真实供应商费用或价格一致性"
+  ]
+}

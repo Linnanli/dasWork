@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "kind": "SCOPED_LOCAL_NATIVE_FIXTURE_SUMMARY",
+  "generatedAt": "2026-11-05T11:32:49.911Z",
+  "sourceReportSha256": "8adadc891089265bd1694039b87694e16ec952739751ad810247cc1455d811d3",
+  "executedVerifierSha256": "ff15602f6d3e836f121aff880327bb2cd22e2361f8021319533d1bc436c11666",
+  "elapsedSeconds": 9.107,
+  "durationSource": "shell redirect file creation to final JSON write (not a model latency benchmark)",
+  "selectedCase": "terminal-recovery",
+  "ok": true,
+  "checks": [
+    "native_failed_after_local_422_settles_without_closure_proof",
+    "cold_v2_unknown_exact_original_turn_recovers_without_replay",
+    "restored_local_fixture_accepts_next_input_on_same_key_and_thread",
+    "private_login_and_model_keys_absent_from_configuration_history_and_durable_workflows"
+  ],
+  "actualThreads": [
+    "01a1ab7b-b7f6-7892-b53b-2605cc4e2301"
+  ],
+  "actualTurns": [
+    {
+      "nativeThreadId": "01a1ab7b-b7f6-7892-b53b-2605cc4e2301",
+      "nativeTurnId": "01a1ab7b-b95f-7933-9984-287c58e02dd7",
+      "nativeResult": "FAILED"
+    },
+    {
+      "nativeThreadId": "01a1ab7b-b7f6-7892-b53b-2605cc4e2301",
+      "nativeTurnId": "01a1ab7b-c668-76a0-9091-e497638ed44b",
+      "nativeResult": "COMPLETED"
+    }
+  ],
+  "runtimeVersion": "codex-cli 0.158.0-alpha.2.1",
+  "binarySha256": "2499f139b9ef437f3733d41cd1bf35ceee40eb26e9b7d38e04fd27ab9364720e",
+  "helperSha256": "2208f32eb23c789ae958b324f25b338f0ae22c9246e403a7d4dc0a4c0ef8955a",
+  "fixtureModelRequests": 2,
+  "nativeTurnStarts": 2,
+  "legacyControlCalls": 0,
+  "paidProviderCalls": 0,
+  "sameKeyAndThreadAsserted": true,
+  "resourcesClosed": true,
+  "processExitAudit": [
+    {
+      "pid": 69550,
+      "exited": true
+    },
+    {
+      "pid": 69575,
+      "exited": true
+    },
+    {
+      "pid": 69581,
+      "exited": true
+    }
+  ],
+  "scratchRemoved": true,
+  "scope": "Real local app-server, production TaskService/NativeThreadHost/encrypted journal/helper; isolated local auth, catalog and TLS response fixtures.",
+  "notQualified": [
+    "Real LiteLLM admission or billing",
+    "Production deployment",
+    "OS keychain",
+    "Renderer E2E",
+    "Native Goal/approval/Stop E2E"
+  ],
+  "notes": [
+    "Derived summary preserves actual checks, identifiers and counters. The original probe retained an unassigned productionOwnerJournalUsed=false placeholder and a default full-probe scope paragraph; those report-only fields were corrected after execution, without rerunning the native scenario.",
+    "Subsequent changes only tightened the typed V2 decoder, removed an unused activity constructor argument and deleted the unreachable rotation candidate consumer; affected unit and type checks were rerun."
+  ]
+}

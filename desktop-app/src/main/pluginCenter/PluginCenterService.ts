@@ -1,25 +1,42 @@
-import { isAbsolute, relative, resolve } from 'node:path'
+import { realpath, rm as removeDirectory } from 'node:fs/promises'
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
   PLUGIN_CENTER_API_VERSION,
   PLUGIN_CENTER_DISPLAY_TEXT_MAX_LENGTH,
+  PLUGIN_CENTER_SKILL_CONTENTS_MAX_BYTES,
   pluginCenterAddMarketplaceResultSchema,
+  pluginCenterGetAppToolsResultSchema,
   pluginCenterGetPluginDetailResultSchema,
+  pluginCenterGetRecommendedSkillsResultSchema,
+  pluginCenterGetSkillContentsResultSchema,
   pluginCenterInstalledPluginsResultSchema,
   pluginCenterMutationResultSchema,
   pluginCenterSnapshotResultSchema,
   type PluginCenterAddMarketplaceRequest,
   type PluginCenterAddMarketplaceResult,
   type PluginCenterApp,
+  type PluginCenterAppToolRestriction,
+  type PluginCenterAppToolSummary,
   type PluginCenterChangedSection,
+  type PluginCenterConfigRestrictionSource,
+  type PluginCenterGetAppToolsRequest,
+  type PluginCenterGetAppToolsResult,
   type PluginCenterGetPluginDetailRequest,
   type PluginCenterGetPluginDetailResult,
+  type PluginCenterGetRecommendedSkillsRequest,
+  type PluginCenterGetRecommendedSkillsResult,
+  type PluginCenterGetSkillContentsRequest,
+  type PluginCenterGetSkillContentsResult,
+  type PluginCenterUninstallSkillRequest,
   type PluginCenterHttpMcpServer,
   type PluginCenterInstalledPluginsRequest,
   type PluginCenterInstalledPluginsResult,
   type PluginCenterMcpServerInput,
   type PluginCenterMutationResult,
+  type PluginCenterPrimaryRuntimeResult,
+  type PluginCenterPrimaryRuntimeStatus,
   type PluginCenterPlugin,
   type PluginCenterPluginDetail,
   type PluginCenterPluginMcpServer,
@@ -33,6 +50,7 @@ import {
   type PluginCenterUpsertMcpServerRequest
 } from '../../shared/pluginCenterApi'
 import { toAppMediaUrl } from '../localMediaProtocol'
+import { RecommendedSkillsService } from './RecommendedSkillsService'
 
 type JsonRecord = Record<string, unknown>
 
@@ -41,18 +59,60 @@ type JsonRecord = Record<string, unknown>
  * this object, raw config, config paths, or arbitrary JSON-RPC access.
  */
 export type PluginCenterProvider = {
-  listPluginCatalog(input: { cwd?: string; forceRefetch?: boolean }): Promise<unknown>
-  listInstalledPluginsForManagement?(input: { cwd?: string }): Promise<unknown>
+  listPluginCatalog(
+    input: { cwd?: string; forceRefetch?: boolean },
+    context?: PluginCenterExecutionContext
+  ): Promise<unknown>
+  listInstalledPluginsForManagement?(
+    input: { cwd?: string },
+    context?: PluginCenterExecutionContext
+  ): Promise<unknown>
   readPluginDetailsForManagement?(input: { cwd?: string; forceRefetch?: boolean }): Promise<unknown>
-  readPluginDetailForManagement?(input: {
-    marketplacePath?: string
-    remoteMarketplaceName?: string
-    pluginName: string
-  }): Promise<unknown>
-  listSkillsForManagement(input: { cwd?: string; forceReload?: boolean }): Promise<unknown>
-  readAppsForManagement?(input: { appIds: string[] }): Promise<unknown>
-  listAppsForManagement(input?: { forceRefetch?: boolean }): Promise<unknown>
-  readMcpManagementSnapshot(input: { cwd?: string; threadId?: string }): Promise<unknown>
+  readPluginDetailForManagement?(
+    input: {
+      marketplacePath?: string
+      remoteMarketplaceName?: string
+      pluginName: string
+    },
+    context?: PluginCenterExecutionContext
+  ): Promise<unknown>
+  readSkillFileContents?(
+    input: { path: string; maxBytes?: number },
+    context?: PluginCenterExecutionContext
+  ): Promise<string>
+  readRemotePluginSkillContents?(
+    input: {
+      remoteMarketplaceName: string
+      remotePluginId: string
+      skillName: string
+      maxBytes?: number
+    },
+    context?: PluginCenterExecutionContext
+  ): Promise<string | null>
+  listSkillsForManagement(
+    input: { cwd?: string; forceReload?: boolean },
+    context?: PluginCenterExecutionContext
+  ): Promise<unknown>
+  readAppsForManagement?(
+    input: {
+      appIds: string[]
+      threadId?: string
+      includeTools?: boolean
+    },
+    context?: PluginCenterExecutionContext
+  ): Promise<unknown>
+  listAppsForManagement(
+    input?: { forceRefetch?: boolean },
+    context?: PluginCenterExecutionContext
+  ): Promise<unknown>
+  readConfigForManagement?(
+    input: { cwd?: string },
+    context?: PluginCenterExecutionContext
+  ): Promise<unknown>
+  readMcpManagementSnapshot(
+    input: { cwd?: string },
+    context?: PluginCenterExecutionContext
+  ): Promise<unknown>
   installPlugin(input: {
     marketplacePath?: string | null
     remoteMarketplaceName?: string | null
@@ -86,7 +146,11 @@ type McpRawSnapshot = {
   userConfig: JsonRecord
   origins: JsonRecord
   servers: unknown[]
-  pluginDetails: unknown[]
+}
+
+type ConfigReadSnapshot = {
+  config: JsonRecord
+  origins: JsonRecord
 }
 
 type SnapshotCapability = NonNullable<PluginCenterSnapshot['capabilities']>[keyof NonNullable<
@@ -102,22 +166,53 @@ type PluginCenterPerformanceLogger = (
   details: Record<string, string | number | boolean | undefined>
 ) => void
 
+/** Main-owned control surface; no feed configuration or Runtime paths cross this boundary. */
+export type PluginCenterPrimaryRuntimeController = {
+  getUserStatus(): Promise<PluginCenterPrimaryRuntimeStatus>
+  installOrRepair(): Promise<unknown>
+  runUpdateNow(): Promise<unknown>
+  cancelInstall(): Promise<void>
+}
+
 type SnapshotReadName =
   | 'plugin/list'
   | 'plugin/installed'
   | 'plugin-details'
   | 'skills/list'
+  | 'recommended-skills'
   | 'app/list'
   | 'mcp'
 type CachedReadName = 'catalog' | 'installed'
 
-type SharedCacheEntry<T> = {
+type SharedRequestEntry<T> = {
   key: string
-  freshUntil: number
-  gcAt: number
   promise: Promise<T>
   pending: boolean
+  ownerController?: AbortController
+  consumers: Set<symbol>
+}
+
+type SharedCacheEntry<T> = SharedRequestEntry<T> & {
+  freshUntil: number
+  gcAt: number
+  retainedByPrewarm: boolean
   value?: T
+}
+
+type SharedPluginDetailCacheEntry = SharedRequestEntry<PluginCenterPluginDetail> & {
+  expiresAt: number
+}
+
+export type PluginCenterExecutionContext = {
+  readonly signal?: AbortSignal
+  readonly retainCacheOwner?: boolean
+}
+
+class PluginCenterAbortError extends Error {
+  constructor() {
+    super('Plugin Center request was cancelled')
+    this.name = 'AbortError'
+  }
 }
 
 type CacheFreshness<T> = number | ((value: T) => number)
@@ -132,6 +227,7 @@ type PluginLocator = {
   plugin: JsonRecord
   marketplace: JsonRecord
   pluginName: string
+  remotePluginId?: string
   marketplaceName: string
   marketplacePath?: string
   remoteMarketplaceName?: string
@@ -141,6 +237,14 @@ type PluginLocatorResult =
   | { status: 'ready'; locator: PluginLocator }
   | { status: 'missing'; missingReason: 'not_found' | 'ambiguous' }
 
+function pluginReadOrInstallRequestName(locator: PluginLocator): string {
+  return locator.remotePluginId ?? locator.pluginName
+}
+
+function pluginUninstallRequestId(locator: PluginLocator): string {
+  return locator.remotePluginId ?? (stringValue(locator.plugin.id) || locator.pluginName)
+}
+
 const ALL_SNAPSHOT_SECTIONS: PluginCenterSnapshotSection[] = ['plugins', 'skills', 'apps', 'mcp']
 const CATALOG_CACHE_FRESH_MS = 6 * 60 * 60 * 1_000
 const INSTALLED_CACHE_FRESH_MS = 60_000
@@ -148,7 +252,7 @@ const SHARED_CACHE_GC_MS = 5 * 60_000
 const MAX_CATALOG_CWD_KEYS = 3
 const REMOTE_PLUGIN_MARKETPLACE_NAME = 'openai-curated-remote'
 const LEGACY_REMOTE_PLUGIN_MARKETPLACE_NAME = 'openai-curated'
-const OFFICIAL_LOCAL_MARKETPLACE_NAMES = new Set(['openai-primary-runtime', 'openai-bundled'])
+const OFFICIAL_LOCAL_MARKETPLACE_NAMES = new Set(['officecli', 'openai-bundled'])
 const REMOTE_CATALOG_FALLBACK_MESSAGE =
   '远程插件市场暂时不可用，正在显示最近一次成功加载的目录。请稍后刷新重试。'
 const REMOTE_CATALOG_LOCAL_ONLY_MESSAGE =
@@ -156,8 +260,8 @@ const REMOTE_CATALOG_LOCAL_ONLY_MESSAGE =
 
 /**
  * Translates the app-server catalog into the safe, product-facing Plugin
- * Center DTO.  Mutations are serialized per target so a double click cannot
- * win a race against its own readback.
+ * Center DTO. Mutations are serialized per target so repeated writes cannot
+ * race each other.
  */
 export class PluginCenterService {
   private readonly mutationQueues = new Map<string, Promise<unknown>>()
@@ -165,10 +269,7 @@ export class PluginCenterService {
     string,
     { expiresAt: number; promise: Promise<unknown[]> }
   >()
-  private readonly singlePluginDetailCache = new Map<
-    string,
-    { expiresAt: number; promise: Promise<PluginCenterPluginDetail> }
-  >()
+  private readonly singlePluginDetailCache = new Map<string, SharedPluginDetailCacheEntry>()
   private readonly catalogCache = new Map<string, SharedCacheEntry<PluginCatalogCacheValue>>()
   private readonly installedCache = new Map<string, SharedCacheEntry<PluginCenterPlugin[]>>()
   private snapshotRequestSequence = 0
@@ -180,10 +281,46 @@ export class PluginCenterService {
       now?: () => Date
       nowMs?: () => number
       logger?: PluginCenterPerformanceLogger
+      removeSkillDirectory?: (path: string) => Promise<void>
+      recommendedSkills?: RecommendedSkillsService
+      codexHome?: string
+      isInternalPlugin?: (plugin: { id: string; name?: string; marketplaceId?: string }) => boolean
+      primaryRuntime?: PluginCenterPrimaryRuntimeController
     }
   ) {}
 
-  async getSnapshot(input: PluginCenterSnapshotRequest): Promise<PluginCenterSnapshotResult> {
+  async getPrimaryRuntimeStatus(_input: unknown): Promise<PluginCenterPrimaryRuntimeResult> {
+    void _input
+    return {
+      version: PLUGIN_CENTER_API_VERSION,
+      runtime: await this.primaryRuntimeStatus()
+    }
+  }
+
+  async installOrRepairPrimaryRuntime(_input: unknown): Promise<PluginCenterPrimaryRuntimeResult> {
+    void _input
+    const runtime = this.dependencies.primaryRuntime
+    if (runtime) await runtime.installOrRepair().catch(() => undefined)
+    return this.getPrimaryRuntimeStatus(undefined)
+  }
+
+  async runPrimaryRuntimeUpdate(_input: unknown): Promise<PluginCenterPrimaryRuntimeResult> {
+    void _input
+    const runtime = this.dependencies.primaryRuntime
+    if (runtime) await runtime.runUpdateNow().catch(() => undefined)
+    return this.getPrimaryRuntimeStatus(undefined)
+  }
+
+  async cancelPrimaryRuntime(_input: unknown): Promise<PluginCenterPrimaryRuntimeResult> {
+    void _input
+    await this.dependencies.primaryRuntime?.cancelInstall()
+    return this.getPrimaryRuntimeStatus(undefined)
+  }
+
+  async getSnapshot(
+    input: PluginCenterSnapshotRequest,
+    context: PluginCenterExecutionContext = {}
+  ): Promise<PluginCenterSnapshotResult> {
     const requestId = ++this.snapshotRequestSequence
     const snapshotStartedAt = this.nowMs()
     const cwd = this.cwdFor(input)
@@ -192,8 +329,11 @@ export class PluginCenterService {
     const includeSkills = sections.has('skills')
     const includeApps = sections.has('apps')
     const includeMcp = sections.has('mcp')
+    const isManagedSkillList = input.skillListMode === 'manage'
+    const needsManagedRecommendedSkills = isManagedSkillList && includeSkills
     const includePluginDetails =
-      input.includePluginDetails ?? (input.sections === undefined || includeSkills)
+      !isManagedSkillList &&
+      (input.includePluginDetails ?? (input.sections === undefined || includeSkills))
     this.logPerformance('snapshot:start', {
       requestId,
       sections: [...sections].join(','),
@@ -207,17 +347,18 @@ export class PluginCenterService {
       installedResult,
       catalogPluginDetails,
       skillsResult,
+      recommendedSkillsResult,
       appsResult,
       mcpResult
     ] = await Promise.all([
       includePlugins
         ? this.readSnapshotSection(requestId, 'plugin/list', () =>
-            this.readPluginCatalog(cwd, input.forceRefresh === true, requestId)
+            this.readPluginCatalog(cwd, input.forceRefresh === true, requestId, context)
           )
         : Promise.resolve({ ok: true, value: {} } satisfies SafeResult<unknown>),
       includePlugins
         ? this.readSnapshotSection(requestId, 'plugin/installed', () =>
-            this.readInstalledPlugins(cwd, input.forceRefresh === true, requestId)
+            this.readInstalledPlugins(cwd, input.forceRefresh === true, requestId, context)
           )
         : Promise.resolve({ ok: true, value: [] } satisfies SafeResult<PluginCenterPlugin[]>),
       includePluginDetails && this.dependencies.provider.readPluginDetailsForManagement
@@ -227,38 +368,64 @@ export class PluginCenterService {
         : Promise.resolve({ ok: true, value: [] } satisfies SafeResult<unknown[]>),
       includeSkills
         ? this.readSnapshotSection(requestId, 'skills/list', () =>
-            this.dependencies.provider.listSkillsForManagement({
-              cwd,
-              forceReload: input.forceRefresh
-            })
+            this.dependencies.provider.listSkillsForManagement(
+              {
+                cwd,
+                forceReload: input.forceRefresh
+              },
+              ...pluginCenterProviderContextArgs(context)
+            )
           )
         : Promise.resolve({ ok: true, value: [] } satisfies SafeResult<unknown>),
+      needsManagedRecommendedSkills && this.dependencies.recommendedSkills
+        ? this.readSnapshotSection(requestId, 'recommended-skills', () =>
+            this.dependencies.recommendedSkills!.getRecommendedSkills(input.forceRefresh === true)
+          )
+        : Promise.resolve({
+            ok: true,
+            value: null
+          } satisfies SafeResult<PluginCenterGetRecommendedSkillsResult | null>),
       includeApps
         ? this.readSnapshotSection(requestId, 'app/list', () =>
-            this.dependencies.provider.listAppsForManagement({ forceRefetch: input.forceRefresh })
+            this.dependencies.provider.listAppsForManagement(
+              { forceRefetch: input.forceRefresh },
+              ...pluginCenterProviderContextArgs(context)
+            )
           )
         : Promise.resolve({ ok: true, value: [] } satisfies SafeResult<unknown>),
       includeMcp
         ? this.readSnapshotSection(requestId, 'mcp', () =>
-            this.dependencies.provider.readMcpManagementSnapshot({
-              cwd,
-              threadId: input.threadId
-            })
+            this.dependencies.provider.readMcpManagementSnapshot(
+              {
+                cwd
+              },
+              ...pluginCenterProviderContextArgs(context)
+            )
           )
         : Promise.resolve({ ok: true, value: {} } satisfies SafeResult<unknown>)
     ])
     const catalog = catalogResult.ok ? objectValue(catalogResult.value) : {}
     const mcp = mcpResult.ok
       ? normalizeMcpSnapshot(mcpResult.value)
-      : { config: {}, userConfig: {}, origins: {}, servers: [], pluginDetails: [] }
-    const pluginDetails = [
-      ...arrayValue(catalogResult.ok && catalogPluginDetails.ok ? catalogPluginDetails.value : []),
-      ...mcp.pluginDetails
-    ]
+      : { config: {}, userConfig: {}, origins: {}, servers: [] }
+    const pluginDetails = arrayValue(
+      catalogResult.ok && catalogPluginDetails.ok ? catalogPluginDetails.value : []
+    )
+    let recommendedSkills: PluginCenterGetRecommendedSkillsResult['skills'] | null = null
+    if (needsManagedRecommendedSkills && recommendedSkillsResult.ok) {
+      const recommendedCatalog = recommendedSkillsResult.value
+      if (recommendedCatalog !== null && !recommendedCatalog.error) {
+        recommendedSkills = recommendedCatalog.skills
+      }
+    }
+    const rawSkills = skillsResult.ok ? skillsResult.value : []
+    const skills = isManagedSkillList
+      ? preferredManagedRawSkills(rawSkills, recommendedSkills)
+      : rawSkills
     const plugins = mergePluginsWithInstalled(
       normalizePlugins(catalog, pluginDetails),
       installedResult.ok ? installedResult.value : []
-    )
+    ).filter((plugin) => !this.isInternalPlugin(plugin))
     let catalogUnavailableMessage: string | undefined
     if (includePlugins) {
       catalogUnavailableMessage =
@@ -270,9 +437,9 @@ export class PluginCenterService {
       version: PLUGIN_CENTER_API_VERSION,
       generatedAt: (this.dependencies.now ?? (() => new Date()))().toISOString(),
       plugins,
-      skills: normalizeSkills(skillsResult.ok ? skillsResult.value : [], pluginDetails, plugins),
+      skills: normalizeSkills(skills, isManagedSkillList ? [] : pluginDetails, plugins),
       apps: normalizeApps(appsResult.ok ? appsResult.value : []),
-      mcp: normalizeMcpForUi(mcp),
+      mcp: normalizeMcpForUi(mcp, pluginDetails),
       marketplaces: normalizeMarketplaces(catalog),
       capabilities: {
         plugins: capabilityFor(catalogResult, catalogPluginDetails),
@@ -298,7 +465,8 @@ export class PluginCenterService {
   }
 
   async getInstalledPlugins(
-    input: PluginCenterInstalledPluginsRequest
+    input: PluginCenterInstalledPluginsRequest,
+    context: PluginCenterExecutionContext = {}
   ): Promise<PluginCenterInstalledPluginsResult> {
     const requestId = ++this.snapshotRequestSequence
     const cwd = this.cwdFor(input)
@@ -306,7 +474,12 @@ export class PluginCenterService {
       requestId,
       hasCwd: Boolean(cwd)
     })
-    const plugins = await this.readInstalledPlugins(cwd, false, requestId)
+    const plugins = await this.readInstalledPlugins(
+      cwd,
+      input.forceRefresh === true,
+      requestId,
+      context
+    )
     const result = pluginCenterInstalledPluginsResultSchema.parse({
       version: PLUGIN_CENTER_API_VERSION,
       generatedAt: (this.dependencies.now ?? (() => new Date()))().toISOString(),
@@ -320,10 +493,14 @@ export class PluginCenterService {
   }
 
   async getPluginDetail(
-    input: PluginCenterGetPluginDetailRequest
+    input: PluginCenterGetPluginDetailRequest,
+    context: PluginCenterExecutionContext = {}
   ): Promise<PluginCenterGetPluginDetailResult> {
+    if (context.signal?.aborted) throw new PluginCenterAbortError()
+    this.assertUserManagedPlugin(input.plugin)
     const cwd = this.cwdFor(input)
     const located = await this.resolvePluginLocator(input)
+    if (context.signal?.aborted) throw new PluginCenterAbortError()
     if (located.status === 'missing') {
       return pluginCenterGetPluginDetailResultSchema.parse({
         version: PLUGIN_CENTER_API_VERSION,
@@ -338,20 +515,33 @@ export class PluginCenterService {
     const key = pluginDetailCacheKey(cwd, input.plugin.id, input.plugin.marketplaceId)
     const now = this.nowMs()
     const cached = this.singlePluginDetailCache.get(key)
-    let detailPromise: Promise<PluginCenterPluginDetail>
+    let entry: SharedPluginDetailCacheEntry
     if (!input.forceRefresh && cached && cached.expiresAt > now) {
-      detailPromise = cached.promise
+      entry = cached
     } else {
-      detailPromise = this.dependencies.provider
-        .readPluginDetailForManagement({
-          ...(located.locator.marketplacePath
-            ? { marketplacePath: located.locator.marketplacePath }
-            : {}),
-          ...(located.locator.remoteMarketplaceName
-            ? { remoteMarketplaceName: located.locator.remoteMarketplaceName }
-            : {}),
-          pluginName: located.locator.pluginName
-        })
+      const ownerController = new AbortController()
+      const ownerContext: PluginCenterExecutionContext = { signal: ownerController.signal }
+      entry = {
+        key,
+        expiresAt: now + 30_000,
+        promise: new Promise<PluginCenterPluginDetail>(() => undefined),
+        pending: true,
+        ownerController,
+        consumers: new Set()
+      }
+      entry.promise = this.dependencies.provider
+        .readPluginDetailForManagement(
+          {
+            ...(located.locator.marketplacePath
+              ? { marketplacePath: located.locator.marketplacePath }
+              : {}),
+            ...(located.locator.remoteMarketplaceName
+              ? { remoteMarketplaceName: located.locator.remoteMarketplaceName }
+              : {}),
+            pluginName: pluginReadOrInstallRequestName(located.locator)
+          },
+          ...pluginCenterProviderContextArgs(ownerContext)
+        )
         .then(async (rawDetail) => {
           const appIds = arrayValue(objectValue(rawDetail).apps)
             .map((app) => stringValue(objectValue(app).id))
@@ -362,29 +552,56 @@ export class PluginCenterService {
             this.readInstalledPlugins(
               cwd,
               input.forceRefresh === true,
-              ++this.snapshotRequestSequence
+              ++this.snapshotRequestSequence,
+              ownerContext
             )
           )
           const readAppsPromise =
             readAppsForManagement && appIds.length > 0
-              ? safeRead(() => readAppsForManagement.call(provider, { appIds }))
+              ? safeRead(() =>
+                  readAppsForManagement.call(
+                    provider,
+                    { appIds },
+                    ...pluginCenterProviderContextArgs(ownerContext)
+                  )
+                )
               : Promise.resolve(null)
-          const [directoryAppsResult, readAppsResult, skillsResult, installedPluginsResult] =
-            await Promise.all([
-              safeRead(() =>
-                this.dependencies.provider.listAppsForManagement({
+          const readConfigPromise = provider.readConfigForManagement
+            ? safeRead(() =>
+                provider.readConfigForManagement!(
+                  { cwd },
+                  ...pluginCenterProviderContextArgs(ownerContext)
+                )
+              )
+            : Promise.resolve(null)
+          const [
+            directoryAppsResult,
+            readAppsResult,
+            skillsResult,
+            installedPluginsResult,
+            configResult
+          ] = await Promise.all([
+            safeRead(() =>
+              this.dependencies.provider.listAppsForManagement(
+                {
                   forceRefetch: input.forceRefresh
-                })
-              ),
-              readAppsPromise,
-              safeRead(() =>
-                this.dependencies.provider.listSkillsForManagement({
+                },
+                ...pluginCenterProviderContextArgs(ownerContext)
+              )
+            ),
+            readAppsPromise,
+            safeRead(() =>
+              this.dependencies.provider.listSkillsForManagement(
+                {
                   ...(cwd ? { cwd } : {}),
                   forceReload: input.forceRefresh
-                })
-              ),
-              installedPluginsPromise
-            ])
+                },
+                ...pluginCenterProviderContextArgs(ownerContext)
+              )
+            ),
+            installedPluginsPromise,
+            readConfigPromise
+          ])
           const directoryApps = directoryAppsResult.ok ? directoryAppsResult.value : []
           const installedPlugin = installedPluginsResult.ok
             ? installedPluginsResult.value.find((plugin) => plugin.id === located.locator.plugin.id)
@@ -395,17 +612,281 @@ export class PluginCenterService {
             readAppsResult?.ok ? readAppsResult.value : [],
             directoryApps,
             skillsResult.ok ? skillsResult.value : null,
-            installedPlugin
+            installedPlugin,
+            configResult?.ok ? normalizeConfigReadSnapshot(configResult.value) : undefined
           )
         })
-      this.singlePluginDetailCache.set(key, { expiresAt: now + 30_000, promise: detailPromise })
-      void detailPromise.catch(() => this.singlePluginDetailCache.delete(key))
+        .then(
+          (detail) => {
+            entry.pending = false
+            entry.ownerController = undefined
+            return detail
+          },
+          (error) => {
+            entry.pending = false
+            entry.ownerController = undefined
+            if (this.singlePluginDetailCache.get(key) === entry) {
+              this.singlePluginDetailCache.delete(key)
+            }
+            throw error
+          }
+        )
+      this.singlePluginDetailCache.set(key, entry)
+      void entry.promise.catch(() => undefined)
     }
 
     return pluginCenterGetPluginDetailResultSchema.parse({
       version: PLUGIN_CENTER_API_VERSION,
       status: 'ready',
-      detail: await detailPromise
+      detail: await this.waitForSharedPluginDetail(entry, context.signal)
+    })
+  }
+
+  async getAppTools(
+    input: PluginCenterGetAppToolsRequest,
+    context: PluginCenterExecutionContext = {}
+  ): Promise<PluginCenterGetAppToolsResult> {
+    const readAppsForManagement = this.dependencies.provider.readAppsForManagement
+    if (!readAppsForManagement) {
+      throw new Error('当前 Codex app server 不支持读取应用工具')
+    }
+
+    const rawRead = await readAppsForManagement.call(
+      this.dependencies.provider,
+      {
+        appIds: [input.app.id],
+        ...(input.threadId ? { threadId: input.threadId } : {}),
+        includeTools: true
+      },
+      ...pluginCenterProviderContextArgs(context)
+    )
+    const read = normalizeReadAppsResponse(rawRead)
+    const app = read.apps.find((candidate) => stringValue(candidate.id) === input.app.id)
+    if (!app) {
+      return pluginCenterGetAppToolsResultSchema.parse({
+        version: PLUGIN_CENTER_API_VERSION,
+        status: 'missing',
+        app: { id: input.app.id },
+        missingReason: read.missingAppIds.includes(input.app.id) ? 'not_found' : 'unavailable'
+      })
+    }
+
+    let configOrigins: ConfigReadSnapshot['origins'] = {}
+    const readConfigForManagement = this.dependencies.provider.readConfigForManagement
+    if (readConfigForManagement) {
+      const configResult = await safeRead(() =>
+        readConfigForManagement.call(
+          this.dependencies.provider,
+          { cwd: this.cwdFor(input) },
+          ...pluginCenterProviderContextArgs(context)
+        )
+      )
+      if (configResult.ok) {
+        configOrigins = normalizeConfigReadSnapshot(configResult.value).origins
+      }
+    }
+    return pluginCenterGetAppToolsResultSchema.parse({
+      version: PLUGIN_CENTER_API_VERSION,
+      status: 'ready',
+      app: { id: input.app.id },
+      tools: normalizeAppToolSummaries(app, input.app.id, configOrigins)
+    })
+  }
+
+  async getSkillContents(
+    input: PluginCenterGetSkillContentsRequest,
+    context: PluginCenterExecutionContext = {}
+  ): Promise<PluginCenterGetSkillContentsResult> {
+    const plugin = input.plugin
+    if (!plugin) return this.getLocalSkillContents(input, context)
+
+    const pluginInput = { ...input, plugin }
+    const located = await this.resolvePluginLocator(pluginInput)
+    if (located.status === 'missing') {
+      return pluginCenterGetSkillContentsResultSchema.parse({
+        version: PLUGIN_CENTER_API_VERSION,
+        status: 'missing',
+        plugin: input.plugin,
+        skill: input.skill,
+        missingReason: located.missingReason
+      })
+    }
+    const readPluginDetailForManagement = this.dependencies.provider.readPluginDetailForManagement
+    if (!readPluginDetailForManagement) {
+      return this.missingSkillContents(input, 'unavailable')
+    }
+
+    const rawDetail = await readPluginDetailForManagement.call(
+      this.dependencies.provider,
+      {
+        ...(located.locator.marketplacePath
+          ? { marketplacePath: located.locator.marketplacePath }
+          : {}),
+        ...(located.locator.remoteMarketplaceName
+          ? { remoteMarketplaceName: located.locator.remoteMarketplaceName }
+          : {}),
+        pluginName: pluginReadOrInstallRequestName(located.locator)
+      },
+      ...pluginCenterProviderContextArgs(context)
+    )
+    const cwd = this.cwdFor(input)
+    const installedSkills = await safeRead(() =>
+      this.dependencies.provider.listSkillsForManagement(
+        {
+          ...(cwd ? { cwd } : {}),
+          forceReload: input.forceRefresh
+        },
+        ...pluginCenterProviderContextArgs(context)
+      )
+    )
+    const trustedSkill = findTrustedPluginSkill(
+      located.locator,
+      rawDetail,
+      installedSkills.ok ? installedSkills.value : null,
+      input.skill
+    )
+    if (!trustedSkill) {
+      return this.missingSkillContents(input, 'not_found')
+    }
+
+    if (trustedSkill.localPath) {
+      const readSkillFileContents = this.dependencies.provider.readSkillFileContents
+      if (!readSkillFileContents) {
+        return this.missingSkillContents(input, 'unavailable')
+      }
+      const contents = await readSkillFileContents.call(
+        this.dependencies.provider,
+        {
+          path: trustedSkill.localPath,
+          maxBytes: PLUGIN_CENTER_SKILL_CONTENTS_MAX_BYTES
+        },
+        ...pluginCenterProviderContextArgs(context)
+      )
+      return pluginCenterGetSkillContentsResultSchema.parse({
+        version: PLUGIN_CENTER_API_VERSION,
+        status: 'ready',
+        plugin: input.plugin,
+        skill: input.skill,
+        contents,
+        localPath: trustedSkill.localPath
+      })
+    }
+
+    const readRemotePluginSkillContents = this.dependencies.provider.readRemotePluginSkillContents
+    if (
+      !readRemotePluginSkillContents ||
+      !trustedSkill.remoteMarketplaceName ||
+      !trustedSkill.remotePluginId
+    ) {
+      return this.missingSkillContents(input, 'unavailable')
+    }
+    const contents = await readRemotePluginSkillContents.call(
+      this.dependencies.provider,
+      {
+        remoteMarketplaceName: trustedSkill.remoteMarketplaceName,
+        remotePluginId: trustedSkill.remotePluginId,
+        skillName: trustedSkill.name,
+        maxBytes: PLUGIN_CENTER_SKILL_CONTENTS_MAX_BYTES
+      },
+      ...pluginCenterProviderContextArgs(context)
+    )
+    if (contents === null) {
+      return this.missingSkillContents(input, 'not_found')
+    }
+    return pluginCenterGetSkillContentsResultSchema.parse({
+      version: PLUGIN_CENTER_API_VERSION,
+      status: 'ready',
+      plugin: input.plugin,
+      skill: input.skill,
+      contents
+    })
+  }
+
+  async getRecommendedSkills(
+    input: PluginCenterGetRecommendedSkillsRequest
+  ): Promise<PluginCenterGetRecommendedSkillsResult> {
+    const service = this.dependencies.recommendedSkills
+    if (!service) {
+      return pluginCenterGetRecommendedSkillsResultSchema.parse({
+        version: PLUGIN_CENTER_API_VERSION,
+        skills: [],
+        fetchedAt: new Date(this.nowMs()).toISOString(),
+        source: 'cache',
+        error: '推荐技能目录暂时不可用，请重试。'
+      })
+    }
+    return pluginCenterGetRecommendedSkillsResultSchema.parse(
+      await service.getRecommendedSkills(input.forceRefresh === true)
+    )
+  }
+
+  async installRecommendedSkill(input: {
+    id: string
+    repoPath: string
+  }): Promise<PluginCenterMutationResult> {
+    const service = this.dependencies.recommendedSkills
+    if (!service) throw new Error('Recommended skills are unavailable')
+    return this.queue(`recommended-skill:${input.id}`, async () => {
+      const status = await service.installRecommendedSkill(input)
+      return pluginCenterMutationResultSchema.parse({
+        version: PLUGIN_CENTER_API_VERSION,
+        status: status === 'installed' ? 'applied' : 'unchanged',
+        message: status === 'installed' ? '技能已安装' : '技能已安装，无需重复安装',
+        changedItemId: input.id,
+        changedSections: status === 'installed' ? ['skills'] : []
+      })
+    })
+  }
+
+  private async getLocalSkillContents(
+    input: PluginCenterGetSkillContentsRequest,
+    context: PluginCenterExecutionContext = {}
+  ): Promise<PluginCenterGetSkillContentsResult> {
+    const readSkillFileContents = this.dependencies.provider.readSkillFileContents
+    if (!readSkillFileContents) return this.missingSkillContents(input, 'unavailable')
+
+    const cwd = this.cwdFor(input)
+    const rawSkills = await safeRead(() =>
+      this.dependencies.provider.listSkillsForManagement(
+        {
+          ...(cwd ? { cwd } : {}),
+          forceReload: input.forceRefresh
+        },
+        ...pluginCenterProviderContextArgs(context)
+      )
+    )
+    if (!rawSkills.ok) return this.missingSkillContents(input, 'unavailable')
+
+    const localPath = findTrustedLocalSkillPath(rawSkills.value, input.skill)
+    if (!localPath) return this.missingSkillContents(input, 'not_found')
+
+    const contents = await readSkillFileContents.call(
+      this.dependencies.provider,
+      {
+        path: localPath,
+        maxBytes: PLUGIN_CENTER_SKILL_CONTENTS_MAX_BYTES
+      },
+      ...pluginCenterProviderContextArgs(context)
+    )
+    return pluginCenterGetSkillContentsResultSchema.parse({
+      version: PLUGIN_CENTER_API_VERSION,
+      status: 'ready',
+      skill: input.skill,
+      contents,
+      localPath
+    })
+  }
+
+  private missingSkillContents(
+    input: PluginCenterGetSkillContentsRequest,
+    missingReason: 'not_found' | 'ambiguous' | 'unavailable'
+  ): PluginCenterGetSkillContentsResult {
+    return pluginCenterGetSkillContentsResultSchema.parse({
+      version: PLUGIN_CENTER_API_VERSION,
+      status: 'missing',
+      plugin: input.plugin,
+      skill: input.skill,
+      missingReason
     })
   }
 
@@ -417,12 +898,15 @@ export class PluginCenterService {
       sections: (input.sections ?? ['plugins']).join(','),
       hasCwd: Boolean(cwd)
     })
-    void this.getSnapshot({
-      ...input,
-      sections: input.sections ?? ['plugins'],
-      includePluginDetails: input.includePluginDetails ?? false,
-      forceRefresh: false
-    })
+    void this.getSnapshot(
+      {
+        ...input,
+        sections: input.sections ?? ['plugins'],
+        includePluginDetails: input.includePluginDetails ?? false,
+        forceRefresh: false
+      },
+      { retainCacheOwner: true }
+    )
       .then((result) => {
         this.logPerformance('prefetch:complete', {
           requestId,
@@ -438,7 +922,8 @@ export class PluginCenterService {
   private async readPluginCatalog(
     cwd: string | undefined,
     forceRefresh: boolean,
-    requestId: number
+    requestId: number,
+    context: PluginCenterExecutionContext = {}
   ): Promise<unknown> {
     const key = cacheKeyForCwd(cwd)
     const lastCompleteCatalog = this.catalogCache.get(key)?.value?.lastCompleteCatalog
@@ -449,14 +934,19 @@ export class PluginCenterService {
       cwd,
       forceRefresh,
       freshForMs: (value) => (value.degraded ? 0 : CATALOG_CACHE_FRESH_MS),
-      read: async (): Promise<PluginCatalogCacheValue> => {
+      context,
+      read: async (signal): Promise<PluginCatalogCacheValue> => {
         let catalog: unknown
         try {
-          catalog = await this.dependencies.provider.listPluginCatalog({
-            cwd,
-            forceRefetch: forceRefresh ? true : undefined
-          })
+          catalog = await this.dependencies.provider.listPluginCatalog(
+            {
+              cwd,
+              forceRefetch: forceRefresh ? true : undefined
+            },
+            { signal }
+          )
         } catch (error) {
+          if (isPluginCenterAbortError(error)) throw error
           if (lastCompleteCatalog === undefined) throw error
           this.logPerformance('catalog:degraded', {
             requestId,
@@ -484,7 +974,8 @@ export class PluginCenterService {
   private async readInstalledPlugins(
     cwd: string | undefined,
     forceRefresh: boolean,
-    requestId: number
+    requestId: number,
+    context: PluginCenterExecutionContext = {}
   ): Promise<PluginCenterPlugin[]> {
     return this.readSharedCache({
       requestId,
@@ -493,12 +984,14 @@ export class PluginCenterService {
       cwd,
       forceRefresh,
       freshForMs: INSTALLED_CACHE_FRESH_MS,
-      read: async () => {
+      context,
+      read: async (signal) => {
         const raw = this.dependencies.provider.listInstalledPluginsForManagement
-          ? await this.dependencies.provider.listInstalledPluginsForManagement({ cwd })
-          : await this.readPluginCatalog(cwd, forceRefresh, requestId)
+          ? await this.dependencies.provider.listInstalledPluginsForManagement({ cwd }, { signal })
+          : await this.readPluginCatalog(cwd, forceRefresh, requestId, { signal })
         return normalizePlugins(objectValue(raw), [])
           .filter((plugin) => plugin.installed)
+          .filter((plugin) => !this.isInternalPlugin(plugin))
           .map((plugin) => ({
             ...plugin,
             installed: true,
@@ -517,6 +1010,7 @@ export class PluginCenterService {
     cwd,
     forceRefresh,
     freshForMs,
+    context,
     read
   }: {
     requestId: number
@@ -525,7 +1019,8 @@ export class PluginCenterService {
     cwd: string | undefined
     forceRefresh: boolean
     freshForMs: CacheFreshness<T>
-    read: () => Promise<T>
+    context: PluginCenterExecutionContext
+    read: (signal: AbortSignal) => Promise<T>
   }): Promise<T> {
     const key = cacheKeyForCwd(cwd)
     const now = this.nowMs()
@@ -533,6 +1028,7 @@ export class PluginCenterService {
     const cached = cache.get(key)
     if (!forceRefresh && cached) {
       cached.gcAt = now + SHARED_CACHE_GC_MS
+      if (context.retainCacheOwner && cached.pending) cached.retainedByPrewarm = true
       if (cached.freshUntil > now) {
         this.logPerformance('cache:hit', {
           requestId,
@@ -542,7 +1038,7 @@ export class PluginCenterService {
           providerCallCount: 0,
           key: cacheLogKey(key)
         })
-        return cached.promise
+        return this.waitForSharedCache(cache, cached, context.signal)
       }
       this.logPerformance('cache:hit', {
         requestId,
@@ -560,14 +1056,24 @@ export class PluginCenterService {
           providerCallCount: 0,
           key: cacheLogKey(key)
         })
-        return cached.promise
+        return this.waitForSharedCache(cache, cached, context.signal)
       }
       if (cached.value !== undefined) {
-        return this.refreshSharedCache(cache, cached, freshForMs, read, requestId, kind)
+        const promise = this.refreshSharedCache(
+          cache,
+          cached,
+          freshForMs,
+          read,
+          requestId,
+          kind,
+          context
+        )
+        return this.waitForSharedCache(cache, cached, context.signal, promise)
       }
-      return cached.promise
+      return this.waitForSharedCache(cache, cached, context.signal)
     }
     if (cached?.pending && forceRefresh) {
+      if (context.retainCacheOwner) cached.retainedByPrewarm = true
       this.logPerformance('cache:join-inflight', {
         requestId,
         kind,
@@ -575,7 +1081,7 @@ export class PluginCenterService {
         providerCallCount: 0,
         key: cacheLogKey(key)
       })
-      return cached.promise
+      return this.waitForSharedCache(cache, cached, context.signal)
     }
     this.logPerformance('cache:miss', {
       requestId,
@@ -585,38 +1091,49 @@ export class PluginCenterService {
       cacheStatus: 'miss',
       providerCallCount: 1
     })
+    const ownerController = new AbortController()
     const entry: SharedCacheEntry<T> = {
       key,
       freshUntil: Number.POSITIVE_INFINITY,
       gcAt: now + SHARED_CACHE_GC_MS,
-      promise: read(),
-      pending: true
+      promise: Promise.resolve(undefined as T),
+      pending: true,
+      ownerController,
+      retainedByPrewarm: context.retainCacheOwner === true,
+      consumers: new Set()
     }
-    entry.promise = entry.promise
+    entry.promise = read(ownerController.signal)
       .then((value) => {
         entry.value = value
         entry.pending = false
+        entry.ownerController = undefined
+        entry.retainedByPrewarm = false
         entry.freshUntil = this.nowMs() + resolveCacheFreshness(freshForMs, value)
         entry.gcAt = this.nowMs() + SHARED_CACHE_GC_MS
         return value
       })
       .catch((error) => {
+        entry.pending = false
+        entry.ownerController = undefined
+        entry.retainedByPrewarm = false
         if (cache.get(key) === entry) cache.delete(key)
         throw error
       })
+    void entry.promise.catch(() => undefined)
     cache.set(key, entry)
     this.trimCatalogCwdKeys()
     this.trimInstalledCwdKeys()
-    return entry.promise
+    return this.waitForSharedCache(cache, entry, context.signal)
   }
 
   private refreshSharedCache<T>(
     cache: Map<string, SharedCacheEntry<T>>,
     entry: SharedCacheEntry<T>,
     freshForMs: CacheFreshness<T>,
-    read: () => Promise<T>,
+    read: (signal: AbortSignal) => Promise<T>,
     requestId: number,
-    kind: CachedReadName
+    kind: CachedReadName,
+    context: PluginCenterExecutionContext
   ): Promise<T> {
     if (entry.pending) return entry.promise
     this.logPerformance('cache:revalidate', {
@@ -627,16 +1144,22 @@ export class PluginCenterService {
       key: cacheLogKey(entry.key)
     })
     entry.pending = true
-    entry.promise = read()
+    entry.ownerController = new AbortController()
+    entry.retainedByPrewarm = context.retainCacheOwner === true
+    entry.promise = read(entry.ownerController.signal)
       .then((value) => {
         entry.value = value
         entry.pending = false
+        entry.ownerController = undefined
+        entry.retainedByPrewarm = false
         entry.freshUntil = this.nowMs() + resolveCacheFreshness(freshForMs, value)
         entry.gcAt = this.nowMs() + SHARED_CACHE_GC_MS
         return value
       })
       .catch((error) => {
         entry.pending = false
+        entry.ownerController = undefined
+        entry.retainedByPrewarm = false
         if (entry.value === undefined && cache.get(entry.key) === entry) cache.delete(entry.key)
         throw error
       })
@@ -644,9 +1167,91 @@ export class PluginCenterService {
     return entry.promise
   }
 
+  private waitForSharedCache<T>(
+    cache: Map<string, SharedCacheEntry<T>>,
+    entry: SharedCacheEntry<T>,
+    signal: AbortSignal | undefined,
+    promise: Promise<T> = entry.promise
+  ): Promise<T> {
+    if (signal?.aborted) {
+      this.abortSharedCacheOwnerIfUnused(cache, entry)
+      return Promise.reject(new PluginCenterAbortError())
+    }
+    return this.waitForSharedRequest(
+      entry,
+      signal,
+      () => this.abortSharedCacheOwnerIfUnused(cache, entry),
+      promise
+    )
+  }
+
+  private abortSharedCacheOwnerIfUnused<T>(
+    cache: Map<string, SharedCacheEntry<T>>,
+    entry: SharedCacheEntry<T>
+  ): void {
+    if (!entry.pending || entry.consumers.size > 0 || entry.retainedByPrewarm) return
+    entry.ownerController?.abort()
+    if (cache.get(entry.key) === entry && entry.value === undefined) cache.delete(entry.key)
+  }
+
+  private waitForSharedPluginDetail(
+    entry: SharedPluginDetailCacheEntry,
+    signal: AbortSignal | undefined
+  ): Promise<PluginCenterPluginDetail> {
+    if (signal?.aborted) {
+      if (entry.pending && entry.consumers.size === 0) {
+        entry.ownerController?.abort()
+        if (this.singlePluginDetailCache.get(entry.key) === entry) {
+          this.singlePluginDetailCache.delete(entry.key)
+        }
+      }
+      return Promise.reject(new PluginCenterAbortError())
+    }
+    return this.waitForSharedRequest(entry, signal, () => {
+      if (entry.pending && entry.consumers.size === 0) {
+        entry.ownerController?.abort()
+        if (this.singlePluginDetailCache.get(entry.key) === entry) {
+          this.singlePluginDetailCache.delete(entry.key)
+        }
+      }
+    })
+  }
+
+  private waitForSharedRequest<T>(
+    entry: SharedRequestEntry<T>,
+    signal: AbortSignal | undefined,
+    onConsumerReleased: () => void,
+    promise: Promise<T> = entry.promise
+  ): Promise<T> {
+    if (signal?.aborted) return Promise.reject(new PluginCenterAbortError())
+
+    const consumer = Symbol('plugin-center-shared-request-consumer')
+    entry.consumers.add(consumer)
+    return new Promise<T>((resolve, reject) => {
+      let settled = false
+      const settle = (action: () => void): void => {
+        if (settled) return
+        settled = true
+        signal?.removeEventListener('abort', abort)
+        entry.consumers.delete(consumer)
+        onConsumerReleased()
+        action()
+      }
+      const abort = (): void => settle(() => reject(new PluginCenterAbortError()))
+      signal?.addEventListener('abort', abort, { once: true })
+      promise.then(
+        (value) => settle(() => resolve(value)),
+        (error) => settle(() => reject(error))
+      )
+    })
+  }
+
   private gcSharedCache<T>(cache: Map<string, SharedCacheEntry<T>>, now: number): void {
     for (const [key, entry] of cache) {
-      if (entry.gcAt <= now && entry.freshUntil <= now) cache.delete(key)
+      if (entry.gcAt <= now && entry.freshUntil <= now) {
+        entry.ownerController?.abort()
+        cache.delete(key)
+      }
     }
   }
 
@@ -698,7 +1303,19 @@ export class PluginCenterService {
     read: () => Promise<T>
   ): Promise<SafeResult<T>> {
     const startedAt = this.nowMs()
-    const result = await safeRead(read)
+    let result: SafeResult<T>
+    try {
+      result = { ok: true, value: await read() }
+    } catch (error) {
+      if (isPluginCenterAbortError(error)) throw error
+      result = {
+        ok: false,
+        restriction: {
+          code: 'error',
+          message: '该数据源暂时不可用'
+        }
+      }
+    }
     this.logPerformance('snapshot:section', {
       requestId,
       name,
@@ -712,6 +1329,20 @@ export class PluginCenterService {
     return (this.dependencies.nowMs ?? Date.now)()
   }
 
+  private isInternalPlugin(plugin: { id: string; name?: string; marketplaceId?: string }): boolean {
+    return this.dependencies.isInternalPlugin?.(plugin) === true
+  }
+
+  private assertUserManagedPlugin(plugin: {
+    id: string
+    name?: string
+    marketplaceId?: string
+  }): void {
+    if (this.isInternalPlugin(plugin)) {
+      throw new Error('Internal bundled plugins are managed by the desktop runtime.')
+    }
+  }
+
   private logPerformance(
     event: string,
     details: Record<string, string | number | boolean | undefined>
@@ -722,39 +1353,38 @@ export class PluginCenterService {
   async installPlugin(
     input: PluginCenterRequestContext & { plugin: { id: string; marketplaceId?: string } }
   ): Promise<PluginCenterMutationResult> {
+    this.assertUserManagedPlugin(input.plugin)
     return this.queue(`plugin:${input.plugin.id}`, async () => {
       const locator = await this.findPluginLocator(input)
-      await this.dependencies.provider.installPlugin({
+      const write = await this.dependencies.provider.installPlugin({
         ...(locator.marketplacePath ? { marketplacePath: locator.marketplacePath } : {}),
         ...(locator.remoteMarketplaceName
           ? { remoteMarketplaceName: locator.remoteMarketplaceName }
           : {}),
         installAttemptId: crypto.randomUUID(),
-        pluginName: locator.pluginName
+        pluginName: pluginReadOrInstallRequestName(locator)
       })
-      return this.successWithInstalledState(input, input.plugin.id, undefined, (plugins) =>
-        plugins.some((plugin) => plugin.id === input.plugin.id && plugin.installed)
-      )
+      return this.successAfterPluginMutation(input, input.plugin.id, true, write)
     })
   }
 
   async uninstallPlugin(
-    input: PluginCenterRequestContext & { plugin: { id: string } }
+    input: PluginCenterRequestContext & { plugin: { id: string; marketplaceId?: string } }
   ): Promise<PluginCenterMutationResult> {
+    this.assertUserManagedPlugin(input.plugin)
     return this.queue(`plugin:${input.plugin.id}`, async () => {
-      await this.dependencies.provider.uninstallPlugin({ pluginId: input.plugin.id })
-      return this.successWithInstalledState(
-        input,
-        input.plugin.id,
-        undefined,
-        (plugins) => !plugins.some((plugin) => plugin.id === input.plugin.id && plugin.installed)
-      )
+      const locator = await this.findPluginLocator(input)
+      const write = await this.dependencies.provider.uninstallPlugin({
+        pluginId: pluginUninstallRequestId(locator)
+      })
+      return this.successAfterPluginMutation(input, input.plugin.id, false, write)
     })
   }
 
   async setPluginEnabled(
     input: PluginCenterRequestContext & { plugin: { id: string }; enabled: boolean }
   ): Promise<PluginCenterMutationResult> {
+    this.assertUserManagedPlugin(input.plugin)
     return this.queue(`plugin:${input.plugin.id}`, async () => {
       const write = await this.dependencies.provider.setPluginEnabled({
         cwd: this.cwdFor(input),
@@ -779,15 +1409,38 @@ export class PluginCenterService {
       })
       const skill = snapshot.snapshot.skills.find((candidate) => candidate.id === input.skill.id)
       if (!skill) throw new Error('Skill is no longer available')
-      await this.dependencies.provider.setSkillEnabled({
-        ...(skill.id.startsWith('/') ? { path: skill.id } : { name: skill.name }),
+      const write = await this.dependencies.provider.setSkillEnabled({
+        ...(skill.name.includes(':') ? { name: skill.name } : { path: skill.id }),
         enabled: input.enabled
       })
-      return this.successWithSnapshot(input, input.skill.id, ['skills'], undefined, (snapshot) =>
-        snapshot.skills.some(
-          (candidate) => candidate.id === input.skill.id && candidate.enabled === input.enabled
-        )
-      )
+      return this.successAfterWrite(input.skill.id, ['skills'], write)
+    })
+  }
+
+  async uninstallSkill(
+    input: PluginCenterUninstallSkillRequest
+  ): Promise<PluginCenterMutationResult> {
+    return this.queue(`skill:${input.skill.id}`, async () => {
+      const cwd = this.cwdFor(input)
+      const rawSkills = await this.dependencies.provider.listSkillsForManagement({
+        ...(cwd ? { cwd } : {}),
+        forceReload: true
+      })
+      const directory = await findRemovableLocalSkillDirectory(rawSkills, input.skill, {
+        codexHome: this.dependencies.codexHome,
+        cwd
+      })
+      if (!directory) {
+        throw new Error('Only independent user or project skills can be uninstalled')
+      }
+      const remove = this.dependencies.removeSkillDirectory ?? removeSkillDirectory
+      await remove(directory)
+      return pluginCenterMutationResultSchema.parse({
+        version: PLUGIN_CENTER_API_VERSION,
+        status: 'applied',
+        changedItemId: input.skill.id,
+        changedSections: ['skills']
+      })
     })
   }
 
@@ -816,12 +1469,12 @@ export class PluginCenterService {
         sections: ['mcp'],
         includePluginDetails: false
       })
-      if (
-        !snapshot.snapshot.mcp.userServers.some(
-          (server) => server.id === input.server.id && server.editable
-        )
-      ) {
-        throw new Error('Only user-configured MCP servers can be changed here')
+      const server = [
+        ...snapshot.snapshot.mcp.userServers,
+        ...snapshot.snapshot.mcp.pluginServers
+      ].find((candidate) => candidate.id === input.server.id)
+      if (!server?.canToggle) {
+        throw new Error('Only user-toggleable MCP servers can be changed here')
       }
       const write = await this.dependencies.provider.setMcpServerEnabled({
         cwd: this.cwdFor(input),
@@ -829,8 +1482,8 @@ export class PluginCenterService {
         enabled: input.enabled
       })
       return this.successWithSnapshot(input, input.server.id, ['mcp'], write, (snapshot) =>
-        snapshot.mcp.userServers.some(
-          (server) => server.id === input.server.id && server.enabled === input.enabled
+        [...snapshot.mcp.userServers, ...snapshot.mcp.pluginServers].some(
+          (candidate) => candidate.id === input.server.id && candidate.enabled === input.enabled
         )
       )
     })
@@ -844,8 +1497,7 @@ export class PluginCenterService {
       const cwd = this.cwdFor(input)
       const raw = normalizeMcpSnapshot(
         await this.dependencies.provider.readMcpManagementSnapshot({
-          cwd,
-          threadId: input.threadId
+          cwd
         })
       )
       const existingEntries = mcpConfigEntries(raw.config)
@@ -956,6 +1608,39 @@ export class PluginCenterService {
     }
   }
 
+  private successAfterWrite(
+    changedItemId: string,
+    changedSections: PluginCenterChangedSection[],
+    write: unknown
+  ): PluginCenterMutationResult {
+    const response = objectValue(objectValue(write).response)
+    const overridden = stringValue(response.status) === 'okOverridden'
+    const writeStatus = stringValue(response.status)
+    const reloadFailed = stringValue(objectValue(write).reloadStatus) === 'failed'
+    const status = mutationStatus({
+      overridden,
+      reloadFailed,
+      writeStatus,
+      verified: true
+    })
+    this.logPerformance('mutation:write', {
+      hasChangedItemId: Boolean(changedItemId),
+      changedSections: changedSections.join(','),
+      status
+    })
+    return pluginCenterMutationResultSchema.parse({
+      version: PLUGIN_CENTER_API_VERSION,
+      status,
+      ...(overridden ? { message: '设置已被更高优先级的配置覆盖' } : {}),
+      ...(!overridden && reloadFailed ? { message: '配置已写入，但 MCP 运行时重载失败' } : {}),
+      ...(!overridden && !reloadFailed && status === 'partial'
+        ? { message: '配置写入未完全确认' }
+        : {}),
+      changedItemId,
+      changedSections
+    })
+  }
+
   private async successWithSnapshot(
     input: PluginCenterRequestContext,
     changedItemId: string,
@@ -1038,6 +1723,21 @@ export class PluginCenterService {
     })
   }
 
+  private successAfterPluginMutation(
+    input: PluginCenterRequestContext,
+    changedItemId: string,
+    targetInstalled: boolean,
+    write: unknown
+  ): PluginCenterMutationResult {
+    const cwd = this.cwdFor(input)
+    this.invalidateInstalledCache(cwd)
+    this.invalidateSinglePluginDetail(cwd, changedItemId)
+    return pluginCenterMutationResultSchema.parse({
+      ...this.successAfterWrite(changedItemId, ['installed'], write),
+      targetInstalled
+    })
+  }
+
   private async findPluginLocator(
     input: PluginCenterRequestContext & { plugin: { id: string; marketplaceId?: string } }
   ): Promise<PluginLocator> {
@@ -1066,6 +1766,7 @@ export class PluginCenterService {
         const pluginName = stringValue(plugin.name)
         if (!pluginName || !marketplaceName) continue
         const marketplacePath = stringValue(marketplace.path)
+        const remotePluginId = stringValue(plugin.remotePluginId)
         candidates.push(
           marketplacePath
             ? { plugin, marketplace, pluginName, marketplaceName, marketplacePath }
@@ -1073,6 +1774,7 @@ export class PluginCenterService {
                 plugin,
                 marketplace,
                 pluginName,
+                ...(remotePluginId ? { remotePluginId } : {}),
                 marketplaceName,
                 remoteMarketplaceName: marketplaceName
               }
@@ -1096,6 +1798,19 @@ export class PluginCenterService {
       })
       .catch(() => undefined)
     return current
+  }
+
+  private async primaryRuntimeStatus(): Promise<PluginCenterPrimaryRuntimeStatus> {
+    const runtime = this.dependencies.primaryRuntime
+    if (runtime) return runtime.getUserStatus()
+    return {
+      state: 'disabled',
+      message: '此版本尚未配置 Primary Runtime 发布服务。',
+      recovery: '请联系管理员配置受信任的 Runtime 发布服务。',
+      canInstallOrRepair: false,
+      canRunUpdate: false,
+      canCancel: false
+    }
   }
 
   private cwdFor(input: { cwd?: string }): string | undefined {
@@ -1126,7 +1841,8 @@ function normalizePluginDetail(
   rawReadApps: unknown,
   rawDirectoryApps: unknown,
   rawInstalledSkills: unknown | null,
-  installedPlugin?: PluginCenterPlugin
+  installedPlugin?: PluginCenterPlugin,
+  config?: ConfigReadSnapshot
 ): PluginCenterPluginDetail {
   const detail = objectValue(rawDetail)
   const detailSummary = objectValue(detail.summary)
@@ -1189,9 +1905,10 @@ function normalizePluginDetail(
   const capabilities = uniqueStrings(
     arrayValue(interfaceInfo.capabilities).map(displayTextValue).filter(Boolean)
   ).slice(0, 30)
+  const remotePluginId = stringValue(detailSummary.remotePluginId) || undefined
   const readAppsById = new Map(
-    arrayValue(rawReadApps)
-      .map(objectValue)
+    normalizeReadAppsResponse(rawReadApps)
+      .apps.map(objectValue)
       .flatMap((app) => {
         const id = stringValue(app.id)
         return id ? [[id, app] as const] : []
@@ -1225,16 +1942,20 @@ function normalizePluginDetail(
       safeHttpsUrl(directoryApp?.logoUrl) ??
       safeHttpsUrl(pluginApp.logoUrlDark) ??
       safeHttpsUrl(pluginApp.logoUrl)
-    const installUrl =
-      safeHttpUrl(readApp?.installUrl) ??
-      safeHttpUrl(directoryApp?.installUrl) ??
-      safeHttpUrl(pluginApp.installUrl)
+    const rawInstallUrl = readApp?.installUrl ?? directoryApp?.installUrl ?? pluginApp.installUrl
+    const installUrl = safeAppInstallUrl(rawInstallUrl)
+    const settingsUrl = buildAppSettingsUrl({
+      appId: id,
+      installUrl: rawInstallUrl,
+      remotePluginId
+    })
     const category =
       displayTextValue(pluginApp.category) ||
       displayTextValue(objectValue(directoryApp?.branding).category)
     const accessible = directoryApp
       ? booleanValue(directoryApp.isAccessible)
       : booleanValue(pluginApp.isAccessible)
+    const restriction = appRestrictionForConfig(config?.origins ?? {}, id)
     return [
       {
         id,
@@ -1242,12 +1963,20 @@ function normalizePluginDetail(
         ...(description ? { description } : {}),
         ...(category ? { category } : {}),
         ...(installUrl ? { installUrl } : {}),
+        ...(settingsUrl ? { settingsUrl } : {}),
         ...(icon ? { icon: { kind: 'url' as const, value: icon } } : {}),
+        mention: { path: `app://${encodeURIComponent(id)}`, name },
+        multiAccountCapability: 'unknown' as const,
         enabled: directoryApp
           ? booleanValue(directoryApp.isEnabled)
           : booleanValue(pluginApp.isEnabled),
         accessible,
-        canToggle: plugin.installed && plugin.canToggle && Boolean(directoryApp)
+        canToggle:
+          plugin.installed &&
+          plugin.canToggle &&
+          Boolean(directoryApp) &&
+          (restriction?.editable ?? true),
+        ...(restriction ? { restriction } : {})
       }
     ]
   })
@@ -1333,10 +2062,206 @@ function normalizePluginDetail(
   }
 }
 
+function normalizeReadAppsResponse(raw: unknown): { apps: JsonRecord[]; missingAppIds: string[] } {
+  const response = objectValue(raw)
+  const apps = Array.isArray(raw) ? raw : arrayValue(response.apps)
+  return {
+    apps: apps.map(objectValue),
+    missingAppIds: arrayValue(response.missingAppIds).map(stringValue).filter(Boolean)
+  }
+}
+
+function normalizeConfigReadSnapshot(raw: unknown): ConfigReadSnapshot {
+  const response = objectValue(raw)
+  return {
+    config: objectValue(response.config),
+    origins: objectValue(response.origins)
+  }
+}
+
+function normalizeAppToolSummaries(
+  app: JsonRecord,
+  appId: string,
+  origins: JsonRecord
+): PluginCenterAppToolSummary[] {
+  const seenNames = new Set<string>()
+  const tools: PluginCenterAppToolSummary[] = []
+  for (const value of arrayValue(app.toolSummaries)) {
+    const tool = objectValue(value)
+    const name = displayTextValue(tool.name) || displayTextValue(tool.toolName)
+    if (!name || seenNames.has(name)) continue
+    seenNames.add(name)
+    const enabled = booleanValue(tool.enabled) || booleanValue(tool.isEnabled)
+    const explicitlyDisabled = tool.enabled === false || tool.isEnabled === false
+    const disabledReason = displayTextValue(tool.disabledReason)
+    const restriction = toolRestriction({
+      appId,
+      toolName: name,
+      enabled: explicitlyDisabled ? false : enabled || !disabledReason,
+      disabledReason,
+      origins
+    })
+    tools.push({
+      name,
+      ...(displayTextValue(tool.title) ? { title: displayTextValue(tool.title) } : {}),
+      ...(displayTextValue(tool.description)
+        ? { description: displayTextValue(tool.description) }
+        : {}),
+      enabled: explicitlyDisabled ? false : enabled || !disabledReason,
+      ...(disabledReason ? { disabledReason } : {}),
+      readOnly: booleanValue(tool.readOnly) || booleanValue(tool.isReadOnly),
+      ...(restriction ? { restriction } : {})
+    })
+    if (tools.length === 200) break
+  }
+  return tools
+}
+
+function toolRestriction({
+  appId,
+  toolName,
+  enabled,
+  disabledReason,
+  origins
+}: {
+  appId: string
+  toolName: string
+  enabled: boolean
+  disabledReason: string
+  origins: JsonRecord
+}): PluginCenterAppToolRestriction | undefined {
+  if (disabledReason === 'disabled_by_admin') {
+    return {
+      kind: 'admin',
+      message: '此工具已被管理员禁用',
+      editable: false
+    }
+  }
+  if (enabled) return undefined
+
+  const toolKeyPath = configPathKey(['apps', appId, 'tools', toolName, 'enabled'])
+  const appKeyPath = configPathKey(['apps', appId, 'enabled'])
+  const source = configOriginSource(origins, toolKeyPath) ?? configOriginSource(origins, appKeyPath)
+  if (!source) {
+    return {
+      kind: 'unavailable',
+      message: '此工具当前不可用',
+      editable: false
+    }
+  }
+  const editable = source === 'user'
+  return {
+    source,
+    kind: 'configuration',
+    message: editable
+      ? '此工具已在你的配置中停用，可在应用设置中恢复。'
+      : `此工具由${configSourceLabel(source)}配置停用。`,
+    recoveryKeyPath: toolKeyPath,
+    editable
+  }
+}
+
+function appRestrictionForConfig(
+  origins: JsonRecord,
+  appId: string
+): PluginCenterPluginDetail['apps'][number]['restriction'] | undefined {
+  const source = configOriginSource(origins, configPathKey(['apps', appId, 'enabled']))
+  if (!source || source === 'user') return undefined
+  return {
+    code: source === 'unknown' ? 'readonly' : 'policy',
+    source,
+    editable: false,
+    message: `此应用由${configSourceLabel(source)}配置管理，无法在此处更改。`
+  }
+}
+
+function configOriginSource(
+  origins: JsonRecord,
+  keyPath: string
+): PluginCenterConfigRestrictionSource | undefined {
+  const metadata = objectValue(origins[keyPath])
+  if (Object.keys(metadata).length === 0) return undefined
+  const sourceType = stringValue(objectValue(metadata.name).type) || stringValue(metadata.type)
+  switch (sourceType) {
+    case 'user':
+      return 'user'
+    case 'project':
+      return 'project'
+    case 'system':
+    case 'packagedDefaults':
+      return 'system'
+    case 'mdm':
+      return 'mdm'
+    case 'enterpriseManaged':
+      return 'enterprise'
+    case 'sessionFlags':
+      return 'session'
+    case 'legacyManagedConfigTomlFromFile':
+    case 'legacyManagedConfigTomlFromMdm':
+      return 'managed'
+    default:
+      return 'unknown'
+  }
+}
+
+function configSourceLabel(source: PluginCenterConfigRestrictionSource): string {
+  switch (source) {
+    case 'user':
+      return '用户'
+    case 'project':
+      return '项目'
+    case 'system':
+      return '系统'
+    case 'mdm':
+      return '设备管理'
+    case 'enterprise':
+      return '企业策略'
+    case 'session':
+      return '会话策略'
+    case 'managed':
+      return '受管'
+    case 'unknown':
+      return '受管'
+  }
+}
+
+function buildAppSettingsUrl({
+  appId,
+  installUrl,
+  remotePluginId
+}: {
+  appId: string
+  installUrl: unknown
+  remotePluginId?: string
+}): string | undefined {
+  const suppliedInstallUrl = stringValue(installUrl)
+  const base = suppliedInstallUrl ? safeHttpUrl(suppliedInstallUrl) : 'https://chatgpt.com'
+  if (!base) return undefined
+
+  const url = new URL(base)
+  url.search = ''
+  if (remotePluginId) {
+    const encodedPluginId = encodeURIComponent(remotePluginId)
+    url.pathname = `/plugins/${encodedPluginId}`
+    url.hash = `settings/Plugins/${encodedPluginId}?product-sku=CODEX`
+  } else {
+    url.pathname = '/plugins'
+    url.hash = `settings/Connectors?connector=${encodeURIComponent(appId)}&product-sku=CODEX&referrer=codex`
+  }
+  return safeHttpUrl(url.toString())
+}
+
 type InstalledSkillIndex = {
   byPath: Map<string, JsonRecord>
   byName: Map<string, JsonRecord>
   byComparableName: Map<string, JsonRecord[]>
+}
+
+type TrustedPluginSkill = {
+  name: string
+  localPath?: string
+  remoteMarketplaceName?: string
+  remotePluginId?: string
 }
 
 function createInstalledSkillIndex(rawSkills: unknown): InstalledSkillIndex {
@@ -1383,6 +2308,156 @@ function matchInstalledSkill(
   return comparableMatches.length === 1 ? comparableMatches[0] : undefined
 }
 
+function findTrustedPluginSkill(
+  locator: PluginLocator,
+  rawDetail: unknown,
+  rawInstalledSkills: unknown | null,
+  requestSkill: { id: string; name: string }
+): TrustedPluginSkill | undefined {
+  const detail = objectValue(rawDetail)
+  const detailSummary = objectValue(detail.summary)
+  const pluginId = stringValue(detailSummary.id) || stringValue(locator.plugin.id)
+  if (pluginId && pluginId !== stringValue(locator.plugin.id)) return undefined
+
+  const installedSkillIndex =
+    rawInstalledSkills === null ? undefined : createInstalledSkillIndex(rawInstalledSkills)
+  const pluginName = stringValue(detailSummary.name) || locator.pluginName
+  for (const value of arrayValue(detail.skills)) {
+    const skill = objectValue(value)
+    const name = stringValue(skill.name)
+    if (!name) continue
+    const path = stringValue(skill.path)
+    let installedSkill: JsonRecord | undefined
+    if (installedSkillIndex) {
+      installedSkill = matchInstalledSkill(installedSkillIndex, { name, path, pluginName })
+    }
+    const installedPath = stringValue(installedSkill?.path)
+    const candidateIds = new Set([
+      name,
+      path,
+      installedPath,
+      `plugin:${pluginId || stringValue(locator.plugin.id)}:${name}`
+    ])
+    const candidateNames = new Set([
+      name,
+      stringValue(installedSkill?.name),
+      `${pluginName}:${name}`
+    ])
+    if (!candidateIds.has(requestSkill.id) && !candidateNames.has(requestSkill.name)) continue
+
+    const localPath = trustedLocalSkillPath(locator, detailSummary, path, installedPath)
+    const remotePluginId =
+      stringValue(detailSummary.remotePluginId) || stringValue(locator.plugin.remotePluginId)
+    return {
+      name,
+      ...(localPath ? { localPath } : {}),
+      ...(locator.remoteMarketplaceName
+        ? { remoteMarketplaceName: locator.remoteMarketplaceName }
+        : {}),
+      ...(remotePluginId ? { remotePluginId } : {})
+    }
+  }
+  return undefined
+}
+
+function findTrustedLocalSkillPath(
+  rawSkills: unknown,
+  requestSkill: { id: string; name: string }
+): string | undefined {
+  for (const value of arrayValue(rawSkills)) {
+    const skill = objectValue(value)
+    const path = stringValue(skill.path)
+    const name = stringValue(skill.name)
+    if (!path || !name) continue
+    if (requestSkill.id === path && requestSkill.name === name) return path
+  }
+  return undefined
+}
+
+async function findRemovableLocalSkillDirectory(
+  rawSkills: unknown,
+  requestSkill: { id: string; name: string },
+  roots: { codexHome?: string; cwd?: string }
+): Promise<string | undefined> {
+  for (const value of arrayValue(rawSkills)) {
+    const skill = objectValue(value)
+    if (
+      stringValue(skill.path) !== requestSkill.id ||
+      stringValue(skill.name) !== requestSkill.name
+    ) {
+      continue
+    }
+    return resolveRemovableLocalSkillDirectory(skill, roots)
+  }
+  return undefined
+}
+
+function hasRemovableLocalSkillShape(skill: JsonRecord): boolean {
+  const scope = stringValue(skill.scope)
+  const name = stringValue(skill.name)
+  const path = stringValue(skill.path)
+  return (
+    (scope === 'user' || scope === 'repo') &&
+    safeSkillDirectoryName(name) &&
+    isAbsolute(path) &&
+    basename(path) === 'SKILL.md'
+  )
+}
+
+async function resolveRemovableLocalSkillDirectory(
+  skill: JsonRecord,
+  roots: { codexHome?: string; cwd?: string }
+): Promise<string | undefined> {
+  const scope = stringValue(skill.scope)
+  const name = stringValue(skill.name)
+  const path = stringValue(skill.path)
+  if (!hasRemovableLocalSkillShape(skill)) return undefined
+  const directory = dirname(path)
+  const root =
+    scope === 'user'
+      ? roots.codexHome && join(roots.codexHome, 'skills')
+      : roots.cwd && join(roots.cwd, '.codex', 'skills')
+  if (!root) return undefined
+  try {
+    const [realRoot, realDirectory] = await Promise.all([realpath(root), realpath(directory)])
+    const expectedDirectory = join(realRoot, name)
+    if (realDirectory !== expectedDirectory) return undefined
+    const distance = relative(realRoot, realDirectory)
+    if (
+      !distance ||
+      distance === '..' ||
+      distance.startsWith(`..${process.platform === 'win32' ? '\\' : '/'}`)
+    ) {
+      return undefined
+    }
+    return realDirectory
+  } catch {
+    return undefined
+  }
+}
+
+function safeSkillDirectoryName(name: string): boolean {
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$/.test(name)
+}
+
+async function removeSkillDirectory(path: string): Promise<void> {
+  await removeDirectory(path, { recursive: true, force: false })
+}
+
+function trustedLocalSkillPath(
+  locator: PluginLocator,
+  detailSummary: JsonRecord,
+  detailPath: string,
+  installedPath: string
+): string | undefined {
+  if (installedPath) return installedPath
+  const source = objectValue(locator.plugin.source)
+  const isLocalPlugin = stringValue(source.type) === 'local'
+  const isInstalledPlugin =
+    booleanValue(locator.plugin.installed) || booleanValue(detailSummary.installed)
+  return detailPath && (isLocalPlugin || isInstalledPlugin) ? detailPath : undefined
+}
+
 function comparableSkillName(value: string): string {
   const unqualifiedName = value.split(':').at(-1) ?? value
   return unqualifiedName
@@ -1421,10 +2496,12 @@ function normalizePlugins(catalog: JsonRecord, pluginDetails: unknown[]): Plugin
       const displayName = displayTextValue(interfaceInfo.displayName)
       const description = displayTextValue(interfaceInfo.shortDescription)
       const versionLabel = displayTextValue(plugin.version)
+      const installedAt = optionalNonNegativeInteger(plugin.installedAt)
       return {
         kind: 'plugin' as const,
         id,
         name,
+        ...(installedAt !== undefined ? { installedAt } : {}),
         ...(displayName ? { displayName } : {}),
         ...(description ? { description } : {}),
         ...(iconUrl ? { icon: { kind: 'url' as const, value: iconUrl } } : {}),
@@ -1500,6 +2577,7 @@ function mergePluginsWithInstalled(
       ...plugin,
       installed: true,
       enabled: installed.enabled,
+      ...(installed.installedAt !== undefined ? { installedAt: installed.installedAt } : {}),
       canInstall: false,
       canUninstall: true,
       canToggle: true
@@ -1524,19 +2602,23 @@ function normalizeSkills(
       const path = stringValue(skill.path)
       const name = stringValue(skill.name) || path
       const scope = stringValue(skill.scope)
-      const displayName = displayTextValue(skill.shortDescription)
+      const interfaceInfo = objectValue(skill.interface)
+      const displayName = displayTextValue(interfaceInfo.displayName)
       const description = displayTextValue(skill.description)
+      const icons = localSkillIcons(interfaceInfo)
       return {
         id: path || name,
         name,
         ...(displayName ? { displayName } : {}),
         ...(description ? { description } : {}),
+        ...icons,
         scope: normalizeSkillScope(scope),
         sourceKind: scope === 'system' ? 'builtin' : 'personal',
         enabled: booleanValue(skill.enabled),
         installed: true,
         recommended: false,
         canToggle: true,
+        canUninstall: hasRemovableLocalSkillShape(skill),
         tags: []
       }
     })
@@ -1555,10 +2637,13 @@ function normalizeSkills(
       if (!name) continue
       const path = stringValue(skill.path)
       const id = path || `plugin:${pluginId}:${name}`
+      const interfaceInfo = objectValue(skill.interface)
+      const icons = pluginSkillIcons(summary, interfaceInfo)
       const existingIndex = skills.findIndex((candidate) => candidate.id === id)
       if (existingIndex >= 0) {
         skills[existingIndex] = {
           ...skills[existingIndex],
+          ...icons,
           recommended: true,
           pluginId,
           pluginDisplayName
@@ -1566,7 +2651,6 @@ function normalizeSkills(
         continue
       }
       if (existingSkillIds.has(id)) continue
-      const interfaceInfo = objectValue(skill.interface)
       const installed = owningPlugin?.installed === true
       const displayName = displayTextValue(interfaceInfo.displayName)
       const description = displayTextValue(skill.description)
@@ -1575,6 +2659,7 @@ function normalizeSkills(
         name,
         ...(displayName ? { displayName } : {}),
         ...(description ? { description } : {}),
+        ...icons,
         scope: 'plugin',
         sourceKind: 'marketplace',
         pluginId,
@@ -1583,6 +2668,7 @@ function normalizeSkills(
         installed,
         recommended: true,
         canToggle: installed,
+        canUninstall: false,
         tags: [],
         ...(!installed
           ? {
@@ -1599,6 +2685,126 @@ function normalizeSkills(
   return skills
 }
 
+/** Mirrors the Codex manage-skills projection before it renders cards. */
+function preferredManagedRawSkills(
+  raw: unknown,
+  recommendedSkills: PluginCenterGetRecommendedSkillsResult['skills'] | null
+): JsonRecord[] {
+  if (recommendedSkills === null) return []
+
+  const byName = new Map<string, JsonRecord>()
+  for (const candidate of arrayValue(raw).map(objectValue)) {
+    if (stringValue(candidate.scope) !== 'user') continue
+    if (pluginIdFromRawSkillPath(stringValue(candidate.path)) !== null) continue
+
+    const name = stringValue(candidate.name) || stringValue(candidate.path)
+    if (!name) continue
+
+    const existing = byName.get(name)
+    if (!existing || rawSkillPrecedes(candidate, existing)) {
+      byName.set(name, candidate)
+    }
+  }
+
+  const recommendedKeys = new Set(
+    recommendedSkills.flatMap((skill) => recommendedSkillMatchKeys(skill))
+  )
+  return [...byName.values()]
+    .filter((skill) => !rawSkillMatchesRecommended(skill, recommendedKeys))
+    .sort(
+      (left, right) =>
+        rawSkillDisplayName(left).localeCompare(rawSkillDisplayName(right)) ||
+        stringValue(left.name).localeCompare(stringValue(right.name))
+    )
+}
+
+function rawSkillPrecedes(candidate: JsonRecord, current: JsonRecord): boolean {
+  return stringValue(candidate.path).localeCompare(stringValue(current.path)) < 0
+}
+
+function pluginIdFromRawSkillPath(path: string): string | null {
+  const segments = path
+    .trim()
+    .replace(/^\.\/+/, '')
+    .replaceAll('\\', '/')
+    .replace(/\/+$/, '')
+    .split('/')
+    .filter(Boolean)
+
+  for (let index = 0; index < segments.length; index += 1) {
+    if (segments[index]?.toLowerCase() !== 'plugins') continue
+
+    const isCachedPlugin = segments[index + 1]?.toLowerCase() === 'cache'
+    const pluginIndex = index + (isCachedPlugin ? 3 : 1)
+    const pluginId = segments[pluginIndex]
+    if (!pluginId) continue
+
+    const searchAfter = pluginIndex + Number(isCachedPlugin)
+    const skillsIndex = segments.findIndex(
+      (segment, segmentIndex) => segmentIndex > searchAfter && segment.toLowerCase() === 'skills'
+    )
+    const skillIndex = skillsIndex < 0 ? searchAfter : skillsIndex + 1
+    const skillId = segments[skillIndex]
+    const relativePath = segments.slice(skillIndex + 1)
+    if (
+      skillId &&
+      (skillsIndex >= 0 ||
+        (relativePath.length === 1 && relativePath[0]?.toLowerCase() === 'skill.md'))
+    ) {
+      return pluginId
+    }
+  }
+
+  return null
+}
+
+function rawSkillDisplayName(skill: JsonRecord): string {
+  return displayTextValue(objectValue(skill.interface).displayName) || stringValue(skill.name)
+}
+
+function rawSkillMatchesRecommended(skill: JsonRecord, recommendedKeys: Set<string>): boolean {
+  return rawSkillMatchKeys(skill).some((key) => recommendedKeys.has(key))
+}
+
+function rawSkillMatchKeys(skill: JsonRecord): string[] {
+  const path = stringValue(skill.path)
+  return skillMatchKeys([
+    rawSkillNameFromPath(path),
+    stringValue(skill.name),
+    formattedSkillName(stringValue(skill.name)),
+    rawSkillDisplayName(skill)
+  ])
+}
+
+function recommendedSkillMatchKeys(
+  skill: PluginCenterGetRecommendedSkillsResult['skills'][number]
+): string[] {
+  return skillMatchKeys([skill.id, skill.name, formattedSkillName(skill.name)])
+}
+
+function skillMatchKeys(values: Array<string | undefined>): string[] {
+  const keys = new Set<string>()
+  for (const value of values) {
+    const normalized = value?.trim().toLowerCase()
+    if (!normalized) continue
+    keys.add(normalized)
+    const compact = normalized.replace(/[^a-z0-9]+/g, '')
+    if (compact) keys.add(compact)
+  }
+  return [...keys]
+}
+
+function rawSkillNameFromPath(path: string): string | undefined {
+  const segments = path.replaceAll('\\', '/').split('/').filter(Boolean)
+  const lastSegment = segments.at(-1)
+  if (!lastSegment) return undefined
+  return lastSegment.toLowerCase() === 'skill.md' ? segments.at(-2) : lastSegment
+}
+
+function formattedSkillName(name: string): string {
+  return name.replaceAll(/[-_]+/g, ' ')
+}
+
 function normalizeApps(raw: unknown): PluginCenterApp[] {
   return arrayValue(raw)
     .map(objectValue)
@@ -1606,6 +2812,12 @@ function normalizeApps(raw: unknown): PluginCenterApp[] {
       const logo = safeHttpsUrl(app.logoUrlDark) ?? safeHttpsUrl(app.logoUrl)
       const accessible = booleanValue(app.isAccessible)
       const description = displayTextValue(app.description)
+      const labels = Object.fromEntries(
+        Object.entries(objectValue(app.labels)).flatMap(([key, value]) => {
+          const label = stringValue(value)
+          return label ? [[key, label]] : []
+        })
+      )
       return {
         id: requiredString(app.id, 'app id'),
         name: stringValue(app.name) || requiredString(app.id, 'app id'),
@@ -1614,6 +2826,7 @@ function normalizeApps(raw: unknown): PluginCenterApp[] {
         sourceKind: 'marketplace',
         pluginIds: [],
         pluginDisplayNames: arrayValue(app.pluginDisplayNames).map(stringValue).filter(Boolean),
+        ...(Object.keys(labels).length > 0 ? { labels } : {}),
         enabled: booleanValue(app.isEnabled),
         accessible,
         canToggle: true,
@@ -1707,17 +2920,19 @@ function normalizeMcpSnapshot(raw: unknown): McpRawSnapshot {
     config: objectValue(configResponse.config),
     userConfig: userConfigFromReadResponse(configResponse),
     origins: objectValue(configResponse.origins),
-    servers: arrayValue(source.servers),
-    pluginDetails: arrayValue(source.pluginDetails)
+    servers: arrayValue(source.servers)
   }
 }
 
-function normalizeMcpForUi(raw: McpRawSnapshot): PluginCenterSnapshot['mcp'] {
+function normalizeMcpForUi(
+  raw: McpRawSnapshot,
+  pluginDetails: unknown[] = []
+): PluginCenterSnapshot['mcp'] {
   const statuses = new Map(
     raw.servers.map(objectValue).map((server) => [stringValue(server.name), server] as const)
   )
-  const pluginServers: PluginCenterPluginMcpServer[] = []
-  for (const rawDetail of raw.pluginDetails) {
+  const pluginMetadata = new Map<string, { pluginId: string; pluginDisplayName?: string }>()
+  for (const rawDetail of pluginDetails) {
     const detail = objectValue(rawDetail)
     const summary = objectValue(detail.summary)
     const pluginId = stringValue(summary.id)
@@ -1725,31 +2940,46 @@ function normalizeMcpForUi(raw: McpRawSnapshot): PluginCenterSnapshot['mcp'] {
     const pluginDisplayName =
       displayTextValue(objectValue(summary.interface).displayName) || displayTextValue(summary.name)
     for (const name of arrayValue(detail.mcpServers).map(stringValue).filter(Boolean)) {
-      const status = statuses.get(name) ?? {}
-      pluginServers.push({
-        id: name,
-        name,
-        enabled: booleanValue(summary.enabled),
-        connected: booleanValue(status.connected),
-        authStatus: normalizeAuthStatus(status.authStatus),
-        toolCount: nonNegativeInteger(status.toolCount),
-        origin: 'plugin' as const,
-        editable: false as const,
+      pluginMetadata.set(name, {
         pluginId,
-        ...(pluginDisplayName ? { pluginDisplayName } : {}),
-        transport: 'unknown' as const
+        ...(pluginDisplayName ? { pluginDisplayName } : {})
       })
     }
   }
-  const pluginServerNames = new Set(pluginServers.map((server) => server.id))
+  const configuredServerNames = mcpConfiguredServerNames(raw.config)
+  const pluginServers: PluginCenterPluginMcpServer[] = []
+  for (const rawServer of raw.servers) {
+    const status = objectValue(rawServer)
+    const name = stringValue(status.name)
+    if (!name || name === 'daswork_app' || configuredServerNames.has(name)) continue
+    const metadata = pluginMetadata.get(name)
+    pluginServers.push({
+      id: name,
+      name,
+      enabled: true,
+      connected: booleanValue(status.connected),
+      authStatus: normalizeAuthStatus(status.authStatus),
+      toolCount: nonNegativeInteger(status.toolCount),
+      origin: 'plugin',
+      editable: false,
+      canToggle: false,
+      ...(metadata ?? {}),
+      transport: 'unknown',
+      restriction: {
+        code: 'readonly',
+        editable: false,
+        message: '此 MCP 服务器由插件提供，请通过所属插件管理。'
+      }
+    })
+  }
   const userServers: PluginCenterSnapshot['mcp']['userServers'] = []
   const userEntries = mcpConfigEntries(raw.userConfig)
   for (const [id, value] of Object.entries(mcpConfigEntries(raw.config))) {
-    if (pluginServerNames.has(id)) continue
-    const status = statuses.get(id) ?? {}
+    const status = statuses.get(id) ?? statuses.get(stringValue(value.name)) ?? {}
     const enabled = value.enabled !== false
     const origin = mcpOrigin(raw.origins, id, Boolean(userEntries[id]))
     const editable = origin === 'user'
+    const canToggle = editable
     const restriction = editable
       ? undefined
       : { code: 'readonly' as const, message: '此 MCP 服务器来自不可写配置层' }
@@ -1763,6 +2993,7 @@ function normalizeMcpForUi(raw: McpRawSnapshot): PluginCenterSnapshot['mcp'] {
         toolCount: nonNegativeInteger(status.toolCount),
         origin,
         editable,
+        canToggle,
         transport: 'streamable-http',
         ...(safeHttpUrl(value.url) ? { url: safeHttpUrl(value.url) } : {}),
         ...(stringValue(value.bearer_token_env_var)
@@ -1784,6 +3015,7 @@ function normalizeMcpForUi(raw: McpRawSnapshot): PluginCenterSnapshot['mcp'] {
       toolCount: nonNegativeInteger(status.toolCount),
       origin,
       editable,
+      canToggle,
       transport: 'stdio',
       ...(stringValue(value.command) ? { command: stringValue(value.command) } : {}),
       args: arrayValue(value.args).map(stringValue).filter(Boolean),
@@ -1797,8 +3029,22 @@ function normalizeMcpForUi(raw: McpRawSnapshot): PluginCenterSnapshot['mcp'] {
   return { userServers, pluginServers }
 }
 
+function mcpConfiguredServerNames(config: JsonRecord): Set<string> {
+  const names = new Set<string>()
+  for (const [id, value] of Object.entries(mcpConfigEntries(config))) {
+    names.add(id)
+    const runtimeName = stringValue(value.name)
+    if (runtimeName) names.add(runtimeName)
+  }
+  return names
+}
+
 function mcpConfigEntries(config: JsonRecord): Record<string, JsonRecord> {
-  const entries = objectValue(config.mcp_servers)
+  // Codex App Server may expose MCP configuration with either its protocol
+  // field (`mcp_servers`) or the legacy/imported JSON field (`mcpServers`).
+  // Keep the protocol form authoritative when both are present, matching the
+  // reference desktop implementation.
+  const entries = objectValue(config.mcp_servers ?? config.mcpServers)
   return Object.fromEntries(
     Object.entries(entries).flatMap(([name, value]) => {
       const entry = objectValue(value)
@@ -2053,17 +3299,48 @@ function pluginSkillIcon(
   detailSummary: JsonRecord,
   interfaceInfo: JsonRecord
 ): { kind: 'url'; value: string } | undefined {
+  const { iconSmall, iconLarge } = pluginSkillIcons(detailSummary, interfaceInfo)
+  return iconSmall ?? iconLarge
+}
+
+type SkillIconFields = {
+  iconSmall?: { kind: 'url'; value: string }
+  iconLarge?: { kind: 'url'; value: string }
+}
+
+function pluginSkillIcons(detailSummary: JsonRecord, interfaceInfo: JsonRecord): SkillIconFields {
   const source = objectValue(detailSummary.source)
   const sourcePath = stringValue(source.path)
-  const icon = interfaceInfo.iconSmall ?? interfaceInfo.iconLarge
-
   if (stringValue(source.type) === 'local' && sourcePath) {
-    const value = localPluginMediaUrl(icon, sourcePath)
-    return value ? { kind: 'url', value } : undefined
+    return skillIconFields(interfaceInfo, (icon) => {
+      const value = localPluginMediaUrl(icon, sourcePath)
+      return value ? { kind: 'url', value } : undefined
+    })
   }
 
-  const value = safeHttpsUrl(icon)
-  return value ? { kind: 'url', value } : undefined
+  return skillIconFields(interfaceInfo, (icon) => {
+    const value = safeHttpsUrl(icon)
+    return value ? { kind: 'url', value } : undefined
+  })
+}
+
+function localSkillIcons(interfaceInfo: JsonRecord): SkillIconFields {
+  return skillIconFields(interfaceInfo, (icon) => {
+    const value = toAppMediaUrl(stringValue(icon))
+    return value ? { kind: 'url', value } : undefined
+  })
+}
+
+function skillIconFields(
+  interfaceInfo: JsonRecord,
+  toIcon: (value: unknown) => { kind: 'url'; value: string } | undefined
+): SkillIconFields {
+  const iconSmall = toIcon(interfaceInfo.iconSmall)
+  const iconLarge = toIcon(interfaceInfo.iconLarge)
+  return {
+    ...(iconSmall ? { iconSmall } : {}),
+    ...(iconLarge ? { iconLarge } : {})
+  }
 }
 
 function localPluginMediaUrl(value: unknown, sourcePath: string): string | undefined {
@@ -2131,7 +3408,8 @@ function normalizeAuthStatus(value: unknown): PluginCenterStdioMcpServer['authSt
 async function safeRead<T>(read: () => Promise<T>): Promise<SafeResult<T>> {
   try {
     return { ok: true, value: await read() }
-  } catch {
+  } catch (error) {
+    if (isPluginCenterAbortError(error)) throw error
     return {
       ok: false,
       restriction: {
@@ -2140,6 +3418,28 @@ async function safeRead<T>(read: () => Promise<T>): Promise<SafeResult<T>> {
       }
     }
   }
+}
+
+function isPluginCenterAbortError(error: unknown): boolean {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code)
+      : ''
+  return (
+    error instanceof PluginCenterAbortError ||
+    (error instanceof Error && error.name === 'AbortError') ||
+    (error instanceof Error && error.constructor.name === 'CodexRequestCancelledError') ||
+    code === 'app_server_request_cancelled' ||
+    (typeof DOMException !== 'undefined' &&
+      error instanceof DOMException &&
+      error.name === 'AbortError')
+  )
+}
+
+function pluginCenterProviderContextArgs(
+  context: PluginCenterExecutionContext
+): [] | [PluginCenterExecutionContext] {
+  return context.signal ? [{ signal: context.signal }] : []
 }
 
 function capabilityFor(...results: SafeResult<unknown>[]): SnapshotCapability {
@@ -2185,6 +3485,10 @@ function nonNegativeInteger(value: unknown): number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : 0
 }
 
+function optionalNonNegativeInteger(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined
+}
+
 function requiredString(value: unknown, label: string): string {
   const result = stringValue(value)
   if (!result) throw new Error(`Invalid ${label} from Codex app server`)
@@ -2193,12 +3497,28 @@ function requiredString(value: unknown, label: string): string {
 
 function safeHttpUrl(value: unknown): string | undefined {
   const candidate = stringValue(value)
+  if (!candidate || candidate.length > 4_000) return undefined
   try {
     const url = new URL(candidate)
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : undefined
+    if (
+      (url.protocol !== 'http:' && url.protocol !== 'https:') ||
+      url.username.length > 0 ||
+      url.password.length > 0
+    ) {
+      return undefined
+    }
+    return url.toString()
   } catch {
     return undefined
   }
+}
+
+function safeAppInstallUrl(value: unknown): string | undefined {
+  const url = safeHttpUrl(value)
+  if (!url) return undefined
+  const parsed = new URL(url)
+  parsed.hash = ''
+  return parsed.toString()
 }
 
 function safeHttpsUrl(value: unknown): string | undefined {

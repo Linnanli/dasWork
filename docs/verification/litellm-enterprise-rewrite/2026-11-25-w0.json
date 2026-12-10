@@ -1,0 +1,432 @@
+{
+  "date": "2026-11-25",
+  "timezone": "Asia/Shanghai",
+  "scope": "W0 / W2 / W3 首轮：社区版对照及 Java 适配器实测，不是全链验收",
+  "result": {
+    "community_controls": "verified",
+    "licensed_enterprise_parity": "blocked_no_enabled_reference",
+    "paired_candidate": "not_run",
+    "product_runtime_changes": false
+  },
+  "baseline": {
+    "workspace_commit": "8b304fa460678c4fb37c48a66080a3fbc23c939a",
+    "litellm_tree": "d44eb4226d2b6b252151b35aa41f14ecaac134b2",
+    "image": "ghcr.io/berriai/litellm@sha256:192404922cf3ede22cfef2692a0f0e9915413c2d72e623b5d3cf0eabb0bc5eb9",
+    "image_oci_revision": "6c4ead4fc064d14e36b0c69d6795acc130c866bf",
+    "image_architecture": "amd64",
+    "packages": {
+      "litellm": "1.109.1",
+      "litellm-enterprise": "0.1.82",
+      "litellm-proxy-extras": "0.4.113"
+    },
+    "matching_image_and_workspace_sha256": {
+      "proxy/auth/litellm_license.py": "2bce83887d26ac2741a6834329f249285a36d4610115ff02b5886a6c2037e70c",
+      "proxy/management_endpoints/organization_endpoints.py": "6415078196bd31d6ade3a27523abee1f765311485c7fa6a8b65424c88f4ff33c",
+      "proxy/management_endpoints/key_management_endpoints.py": "cb8ad39b186b8cc39e2e9950edc545277977224413581f31f00c0098c32c5647",
+      "proxy/proxy_server.py": "b894dd22cb206910cbe1a145981c1b973cfbced3bcdbe3cd3c30677511e0c5f3",
+      "proxy/health_endpoints/_health_endpoints.py": "15ef3ba579199c22e76f0be8a69cfa06055fc7706f1d4917aef0824a12628f10",
+      "proxy/schema.prisma": "efc10ff2c4c2ed7b1a394648841ed2180cd3e972051dc3a2fd1cccf58b607e3d"
+    },
+    "config": "deployments/daswork/native.yaml",
+    "config_sha256": "f83cce64d049e2d831c9a77204ce23ac69f1a90e7ca719cc97cdafa3b40c50af",
+    "health": [
+      {
+        "check": "/health/readiness",
+        "fields": {
+          "db": "connected",
+          "status": "healthy"
+        },
+        "status": 200
+      },
+      {
+        "check": "/health/license",
+        "fields": {
+          "allowed_features": [],
+          "expiration_date": null,
+          "has_license": false,
+          "license_type": "community"
+        },
+        "status": 200
+      }
+    ],
+    "isolation": {
+      "proxy_workers": 1,
+      "internal_docker_network": true,
+      "postgres_image": "postgres:17-alpine",
+      "redis_image": "redis:7.4-alpine",
+      "redis_db_2_ping": "PONG",
+      "db_and_redis_storage": "tmpfs",
+      "license": "unset/empty; no simulation",
+      "model_provider_calls": 0,
+      "transport": "TLS; Java used its production adapter and pinned the fixture certificate, not a mock or the full web application"
+    }
+  },
+  "java_contract_tests": {
+    "working_directory": "management/backend",
+    "command": "./mvnw -o -B -ntp -Pdev,gen -pl ruoyi-admin -am '-Dtest=NativeV1ContractsTest,NativeSessionKeyContractTest,NativeV1AdminAdapterTest#session*+lostSession*+keyCreateChecksNativePrincipalsAllTagsAndOnlyDeliversTemporaryMaterial+missingAncestorOrChangedPrincipalPreventsPlaintextDeliveryWithoutRetry+budgetInitializationRetainsNumericProtocolWithRealPublicPresentationModule+claimedAdjustmentSendsOnlyOneEntityMutationWithoutHiddenReads+blockedZeroAuthorizationKeyIsReadableButUnblockedKeyIsRejected' -Dsurefire.failIfNoSpecifiedTests=false test",
+    "suites": [
+      {
+        "suite": "NativeV1ContractsTest",
+        "tests": 4,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "cases": [
+          "adjustmentNeverResetsCycleOrSpendAndRemovalSendsExplicitNull",
+          "keyHasNonemptyPriceVersionRouteAllAncestorsAndNativePrincipals",
+          "explicitCalendarMonthCrossesShanghaiMidnightAndYear",
+          "zeroNullAndRemoveRemainDistinctAndEnterpriseCannotRemove"
+        ]
+      },
+      {
+        "suite": "NativeSessionKeyContractTest",
+        "tests": 5,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "cases": [
+          "accessUpdateRejectsAnotherKeyOwnerAndRegressedCreationVersions",
+          "stableRoutesCanReplaceHistoricalModelPermissionsOnTheSameKeyWithoutExtendingItsLifetime",
+          "zeroAuthorizationIsBlockedNativelyRatherThanBeingAnUnrestrictedEmptyList",
+          "sessionContractSeparatesMultiModelKeyFromHistoricalTaskAndDoesNotAddRenewalOrTaskLimits",
+          "accessUpdateChangesOnlyAuthorizationAndRetainsOriginalCreationFacts"
+        ]
+      },
+      {
+        "suite": "NativeV1AdminAdapterTest",
+        "tests": 15,
+        "errors": 0,
+        "failures": 0,
+        "skipped": 0,
+        "cases": [
+          "sessionAccessReadbackOfMissingKeyDoesNotIssueAReplacement",
+          "sessionAccessReadbackRejectsIncompleteAuthorizationWithoutWriting",
+          "keyCreateChecksNativePrincipalsAllTagsAndOnlyDeliversTemporaryMaterial",
+          "budgetInitializationRetainsNumericProtocolWithRealPublicPresentationModule",
+          "missingAncestorOrChangedPrincipalPreventsPlaintextDeliveryWithoutRetry",
+          "sessionCreateUsesFrozenDurationAndReturnsActualNativeExpiryWithoutTaskKeyClamp",
+          "sessionDeletionUsesOriginalIdentityAfterInPlaceAuthorizationChanges",
+          "lostSessionDeletionReplyIsRecoveredByOriginalAbsenceWithoutAnotherPost",
+          "sessionReadbackRejectsWrongOwnerScopeAndImplicitTaskBudgetBeforeDelivery",
+          "lostSessionCreateReplyIsNeverRetriedByTransportAndCanOnlyBeQueried",
+          "blockedZeroAuthorizationKeyIsReadableButUnblockedKeyIsRejected",
+          "sessionAccessLostReplyCanBeObservedWithoutResendingOrReplacingTheKey",
+          "sessionAccessUpdateUsesOriginalKeyAndReadbackRetainsExpiryAfterDepartmentAndModelChange",
+          "claimedAdjustmentSendsOnlyOneEntityMutationWithoutHiddenReads",
+          "sessionDeletionRejectsChangedIdentityAndExpiryBeforeWriting"
+        ]
+      }
+    ]
+  },
+  "real_java_calls": {
+    "actors": "Java management adapter / master; synthetic targets; each operation attempted independently, no retry",
+    "inputs": {
+      "budget": {
+        "max_budget": 100,
+        "duration": "1mo"
+      },
+      "organization": "new with existing budget_id; info/update attempted independently after create was rejected; update limit=90",
+      "session": "NativeSessionKeyContract.Specification: synthetic organization/user/team, two ancestor tags, one model route and a 600s duration; no principals created"
+    },
+    "native_access_method_path_status": [
+      [
+        "POST",
+        "/budget/new",
+        200
+      ],
+      [
+        "POST",
+        "/budget/info",
+        200
+      ],
+      [
+        "POST",
+        "/organization/new",
+        403
+      ],
+      [
+        "GET",
+        "/organization/info",
+        403
+      ],
+      [
+        "PATCH",
+        "/organization/update",
+        403
+      ],
+      [
+        "POST",
+        "/key/generate",
+        403
+      ]
+    ],
+    "adapter_output": [
+      "W0 budget.create+read OK",
+      "W0 organization.new NATIVE_RESULT_UNKNOWN 503",
+      "W0 organization.info NATIVE_RESULT_UNKNOWN 503",
+      "W0 organization.update NATIVE_RESULT_UNKNOWN 503",
+      "W0 session.generate NATIVE_RESULT_UNKNOWN 503",
+      "W0 delivered false"
+    ]
+  },
+  "independent_http_controls": {
+    "actors": "master unless unauthenticated/temporary key indicated",
+    "inputs": {
+      "organization": "fixed synthetic id/alias and existing budget; read/update same synthetic org; max_budget=90",
+      "key_generate_comparison": "fresh aliases with duration=10m; empty top-level tags vs two synthetic top-level tags; other control omits tags",
+      "plain_key_mutation": "read by exact alias, update blocked=true without tags/duration, delete by native key identifier; check /v1/models using the issued key"
+    },
+    "guards": [
+      {
+        "check": "org-new",
+        "error_code": null,
+        "reason": "enterprise",
+        "status": 403
+      },
+      {
+        "check": "org-info",
+        "error_code": null,
+        "reason": "enterprise",
+        "status": 403
+      },
+      {
+        "check": "org-update",
+        "error_code": null,
+        "reason": "enterprise",
+        "status": 403
+      },
+      {
+        "check": "key-generate-empty",
+        "error_code": null,
+        "reason": null,
+        "status": 200
+      },
+      {
+        "check": "key-generate-nonempty",
+        "error_code": "403",
+        "reason": "enterprise",
+        "status": 403
+      },
+      {
+        "check": "key-list-unauthenticated",
+        "error_code": "401",
+        "reason": "authentication",
+        "status": 401
+      }
+    ],
+    "plain_key": [
+      {
+        "check": "plain-generate",
+        "error_code": null,
+        "reason": null,
+        "status": 200
+      },
+      {
+        "check": "plain-list",
+        "expiry_set": true,
+        "matching_rows": 1,
+        "status": 200
+      },
+      {
+        "blocked": null,
+        "check": "plain-db-created",
+        "expiry_present": true,
+        "rows": 1,
+        "same_expiry": null,
+        "spend": 0.0
+      },
+      {
+        "check": "plain-model-list-before-block",
+        "error_code": null,
+        "reason": null,
+        "status": 200
+      },
+      {
+        "check": "plain-update-block",
+        "error_code": null,
+        "reason": null,
+        "status": 200
+      },
+      {
+        "blocked": true,
+        "check": "plain-db-blocked",
+        "expiry_present": true,
+        "rows": 1,
+        "same_expiry": true,
+        "spend": 0.0
+      },
+      {
+        "check": "plain-model-list-after-block",
+        "error_code": "401",
+        "reason": "authentication",
+        "status": 401
+      },
+      {
+        "check": "plain-delete",
+        "error_code": null,
+        "reason": null,
+        "status": 200
+      },
+      {
+        "blocked": null,
+        "check": "plain-db-deleted",
+        "expiry_present": false,
+        "rows": 0,
+        "same_expiry": null,
+        "spend": null
+      },
+      {
+        "check": "plain-model-list-after-delete",
+        "error_code": "401",
+        "reason": "authentication",
+        "status": 401
+      }
+    ],
+    "native_access_method_path_status": [
+      [
+        "POST",
+        "/organization/new",
+        403
+      ],
+      [
+        "GET",
+        "/organization/info",
+        403
+      ],
+      [
+        "PATCH",
+        "/organization/update",
+        403
+      ],
+      [
+        "POST",
+        "/key/generate",
+        200
+      ],
+      [
+        "POST",
+        "/key/generate",
+        403
+      ],
+      [
+        "GET",
+        "/key/list",
+        401
+      ],
+      [
+        "POST",
+        "/key/generate",
+        200
+      ],
+      [
+        "GET",
+        "/key/list",
+        200
+      ],
+      [
+        "GET",
+        "/v1/models",
+        200
+      ],
+      [
+        "POST",
+        "/key/update",
+        200
+      ],
+      [
+        "GET",
+        "/v1/models",
+        401
+      ],
+      [
+        "POST",
+        "/key/delete",
+        200
+      ],
+      [
+        "GET",
+        "/v1/models",
+        401
+      ]
+    ]
+  },
+  "database_observer": {
+    "before": {
+      "budget": 0,
+      "org": 0,
+      "keys": 0,
+      "audit": 0,
+      "spend_logs": 0,
+      "applied_migrations": 225,
+      "last_migration": "20261028000000_subscription_accounts"
+    },
+    "after_real_java": {
+      "native_budget_matches": 1,
+      "budget_reset_utc": "2026-11-30T16:00:00",
+      "org_rows": 0,
+      "key_rows": 0,
+      "audit_rows": 0,
+      "spend_rows": 0
+    },
+    "after_http_guards": {
+      "org_rows": 0,
+      "key_rows": 1,
+      "budget_rows": 1,
+      "audit_rows": 0,
+      "spend_rows": 0
+    },
+    "after_plain_key_control": {
+      "empty_tags_key_rows": 1,
+      "empty_tags_metadata_kind": "array",
+      "empty_tags_metadata_count": 0,
+      "nonempty_tags_key_rows": 0,
+      "session_key_rows": 0,
+      "plain_key_rows": 0,
+      "org_rows": 0,
+      "budgets": 1,
+      "audit_rows": 0,
+      "spend_rows": 3
+    },
+    "spend_groups_after_control": [
+      {
+        "call_type": "/key/list",
+        "status": "failure",
+        "rows": 1,
+        "total_spend": 0,
+        "total_tokens": 0
+      },
+      {
+        "call_type": "/v1/models",
+        "status": "failure",
+        "rows": 2,
+        "total_spend": 0,
+        "total_tokens": 0
+      }
+    ],
+    "before_teardown": {
+      "keys": 0,
+      "org": 0,
+      "budgets": 1,
+      "audit": 0,
+      "spend_logs": 3
+    }
+  },
+  "cleanup": {
+    "last_fixture_key_revocation": {
+      "operation": "delete_empty_tag_fixture_by_alias",
+      "status": 200
+    },
+    "remaining_compose_resources": {
+      "containers": 0,
+      "networks": 0,
+      "volumes": 0
+    },
+    "temporary_environment_and_tls_private_key_removed": true
+  },
+  "not_verified": [
+    "正式授权下组织绑定、读取、调额及多角色/跨组织权限",
+    "产品会话 Key 签发、带标签改绑、回读、撤销、并发与失联恢复的原生一致性",
+    "真实 Responses 推理、热缓存、流式/取消、预占与费用收敛、日报和 CSV",
+    "授权管理审计与候选配对；默认部署、Desktop、升级/回切均未验证"
+  ]
+}

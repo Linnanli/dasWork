@@ -1,0 +1,223 @@
+{
+  "scope": "2026-11-29 本地单实例七服务装配、价格能力、会话 Key 生命周期、原生管理审计与构建回执",
+  "status": "PASS_LOCAL_ARCHITECTURE_ACCEPTANCE",
+  "recordedAt": "2026-11-29T14:20:27+08:00",
+  "workingTreeBase": "76d9cad140be08879017038afbe0eab77799cf62",
+  "priorBusinessAcceptance": "2026-11-28-v109-local-parity.json",
+  "sameCandidate": {
+    "imageId": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07",
+    "platform": "linux/amd64",
+    "sourceInputSha256": "dc6393458347a20fd0413726d8ac9b98c64f3d61cdf3433e6f6ac3b102710f4c",
+    "layerCount": 12,
+    "scanStatus": "PASS",
+    "runtime": {
+      "distributions": {
+        "litellm": "1.109.1",
+        "litellm-proxy-extras": "0.4.113",
+        "prisma": "0.11.0"
+      },
+      "extension": {
+        "module": "/app/.venv/lib/python3.13/site-packages/daswork_enterprise/__init__.py",
+        "version": "0.1.0"
+      },
+      "licenseEnvironmentPresent": false,
+      "nativeBridge": "/app/.venv/lib/python3.13/site-packages/litellm/rust_bridge/_native.abi3.so",
+      "prismaCli": "5.4.2",
+      "proxyModule": "litellm.proxy.proxy_server",
+      "upstreamEnterpriseImportable": false
+    }
+  },
+  "gatewayInputs": {
+    "sourceCommit": "60994805fe6fe0b4f27c4bd7a9a91053152166a1",
+    "sourceTree": "d44eb4226d2b6b252151b35aa41f14ecaac134b2",
+    "extensionReference": "b822a984fa8f7a610f6be9f6652e4353ec9636f4"
+  },
+  "buildVerification": {
+    "development": {
+      "images": {
+        "litellm": "sha256:21a340fac923b0e53e0ca7b0c8ae877bc8fc20f06ea98cded5ccc225422ceef1"
+      },
+      "services": {
+        "litellm": {
+          "sourceCommit": "76d9cad140be08879017038afbe0eab77799cf62",
+          "workingTreeDirty": true,
+          "fromHostArtifacts": false
+        }
+      }
+    },
+    "release": {
+      "source": "为本地发布验证建立的独立 Git 副本，构建输入从其干净提交导出",
+      "receipt": {
+        "images": {
+          "litellm": "sha256:c65bad6958464da5e76af6f6899b79c765f3011a2afb94d15cbac0f6ca6444f3"
+        },
+        "services": {
+          "litellm": {
+            "sourceCommit": "a9be47853bcbf2284b73ff03e95c736de79be643",
+            "workingTreeDirty": false,
+            "fromHostArtifacts": false
+          }
+        }
+      },
+      "audit": {
+        "imageId": "sha256:c65bad6958464da5e76af6f6899b79c765f3011a2afb94d15cbac0f6ca6444f3",
+        "platform": "linux/amd64",
+        "sourceInputSha256": "dc6393458347a20fd0413726d8ac9b98c64f3d61cdf3433e6f6ac3b102710f4c",
+        "layerCount": 12,
+        "scanStatus": "PASS",
+        "runtime": {
+          "distributions": {
+            "litellm": "1.109.1",
+            "litellm-proxy-extras": "0.4.113",
+            "prisma": "0.11.0"
+          },
+          "extension": {
+            "module": "/app/.venv/lib/python3.13/site-packages/daswork_enterprise/__init__.py",
+            "version": "0.1.0"
+          },
+          "licenseEnvironmentPresent": false,
+          "nativeBridge": "/app/.venv/lib/python3.13/site-packages/litellm/rust_bridge/_native.abi3.so",
+          "prismaCli": "5.4.2",
+          "proxyModule": "litellm.proxy.proxy_server",
+          "upstreamEnterpriseImportable": false
+        }
+      },
+      "offlineAuditUnitTests": 2
+    },
+    "identicalGatewaySourceFingerprint": true,
+    "runtimeAcceptanceUsesPriorImageId": true,
+    "githubHostedWorkflow": "未触发，工作流的构建、逐层扫描和禁网测试命令已在本地执行"
+  },
+  "productLaunch": {
+    "services": {
+      "litellm": "healthy",
+      "backend": "healthy",
+      "frontend": "healthy",
+      "postgres": "healthy",
+      "redis": "healthy",
+      "delivery-redis": "healthy",
+      "litellm-postgres": "healthy"
+    },
+    "gatewayImageId": "sha256:fd8903851a08ff657f13fc8dce7c41a008b93b77b27ca819f4b8d4b194c4af07",
+    "backendImageId": "sha256:60870020c5fad7cfad112d1209c25e301a3ccc758a891614e9f4b9357ed2c7e9",
+    "frontendImageId": "sha256:23257be34117e0d98fc568376d6fdff1fff2e1c67de77e22e4d564c98eb370cc",
+    "nativeMigrations": 225,
+    "wrongAcceptedIdRefused": true,
+    "allContainerStartTimesPreservedOnRefusal": true,
+    "existingDbRelaunchAndSmoke": "PASS"
+  },
+  "javaProductApi": {
+    "schema": {
+      "offPeakDatesState": "NOT_PRESENT",
+      "offPeakDatesSupported": false
+    },
+    "calendarEdit": {
+      "http": 422,
+      "code": "NATIVE_PRICE_DATES_UNSUPPORTED",
+      "javaConfigurationRowsAdded": 0,
+      "nativeModelRowsAdded": 0
+    },
+    "weekdayWindow": {
+      "state": "SAVED",
+      "javaConfigurationRowsAdded": 1,
+      "nativeModelRowsAdded": 1
+    },
+    "gatewayToJavaTcp": {
+      "8080": true,
+      "9443": true,
+      "9444": false
+    }
+  },
+  "nativePricing": {
+    "utcFixture": "2026-11-29，星期日，01:30 在所选时窗内，12:30 在时窗外。基础输入单价 1.0，时窗输入单价 0.25。",
+    "inputRates": {
+      "inWindow": 0.25,
+      "outsideWindow": 1.0,
+      "dateOnly": 1.0
+    }
+  },
+  "sessionLifecycleViaJava": {
+    "employeeEntitlement": "no spendable model assigned",
+    "sessionKeyIssued": true,
+    "sameKeyUpdatedToNewTeam": true,
+    "oldDepartmentTagRemoved": true,
+    "originalExpiryAndUserPreserved": true,
+    "keyAbsentAfterLogout": true,
+    "providerCalls": 0
+  },
+  "managementParity": {
+    "reference": "2026-11-28 同版本官方授权对照的已保存结果",
+    "comparedWithOfficial": true,
+    "organizationModels": {
+      "user_model": {
+        "http": 200,
+        "row_count": 1,
+        "models_match": true
+      },
+      "key_model": {
+        "http": 403,
+        "row_count": 0,
+        "models_match": false
+      },
+      "all_models": {
+        "http": 400,
+        "row_count": 0,
+        "models_match": false
+      }
+    },
+    "singleKeyRebindPreservedMetadata": true,
+    "untaggedServiceAccountHttp": 200,
+    "outOfScopeTaggedServiceAccount": {
+      "http": 403,
+      "created_rows": 0
+    },
+    "auditRows": 16,
+    "batchDeletedKeys": 2,
+    "organizationAndBudgetAuditRows": 0,
+    "noPlaintextCredentialsInAudit": true,
+    "normalizedAuditProjectionSha256": "6af2afe4b7452c40284ac01d16e4474d199f9fb546a0555b698931d88d844386"
+  },
+  "retainedLegacy": {
+    "installedImageSelection": {
+      "withoutDatePatch": {
+        "imageId": "sha256:90a108f4279516c96aa455585caeeac6207c778c3e6648ea4ee03c623175bbd7",
+        "offPeakDatesSupported": false
+      },
+      "withDatePatch": {
+        "imageId": "sha256:da7f3fbdfddb49a688e592841f6d4fdc29846e97ca859ec78f61230750c70551",
+        "offPeakDatesSupported": true
+      }
+    },
+    "inventoryPostgreSQL17": {
+      "objectDate": true,
+      "serializedDate": true,
+      "validWeekdayExcluded": true,
+      "unreadableMetadataFlagged": true,
+      "malformedScheduleFlagged": true,
+      "nullExcluded": true
+    },
+    "targetStockDatabase": "未连接。隔离数据库切换盘点时没有指定日期的模型。",
+    "retainUntil": "目标存量副本验证旧日期规则、待结算费用排空及同一原 Key 回切"
+  },
+  "regressions": {
+    "deploymentWithRealComposeConfig": 37,
+    "javaFocusedTests": 77,
+    "frontendPricingTests": 4,
+    "frontendTypecheck": "PASS",
+    "frontendLint": "PASS",
+    "frontendProductionBuild": "PASS",
+    "workflowYaml": "PASS"
+  },
+  "localEnvironment": {
+    "backendPackaging": "Docker Hub 拉取 Temurin 超时。本地用原后端 Dockerfile、当前 JAR 及已缓存的 Temurin 21 运行层打包。",
+    "backendBaseId": "sha256:cdc5602a912671a550738f2a9366a7c7347a0a015a61ef800ce57047b69335a3",
+    "network": "Docker 默认地址池已满，隔离项目的 default 网络显式分配未占用网段。",
+    "recovery": "并行扫描期间隔离 Java 被 OOM 终止。待扫描结束后使用相同网关与数据库恢复，原库发布启动、会话改绑、注销和最终冒烟通过。",
+    "teardown": "仅停止本轮七服务并移除其项目网络，保留隔离卷。"
+  },
+  "remainingScope": [
+    "组织调额短缓存窗口继续采用 2026-11-28 已确认的例外。",
+    "真实存量切换和回切、商业供应商及实际人民币结算未在本轮执行。",
+    "完整 Desktop 推理、报表与预算竞争沿用 2026-11-28 同一候选的业务验收，本轮员工验证使用 Java 的 Desktop 登录和注销接口。"
+  ]
+}

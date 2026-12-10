@@ -32,7 +32,7 @@ describe('reviewSnapshot', () => {
   })
 
   it('P004-EDGE-02 returns an empty snapshot for a repository without a HEAD commit', async () => {
-    const repo = await mkdtemp(join(tmpdir(), 'dascowork-empty-git-'))
+    const repo = await mkdtemp(join(tmpdir(), 'daswork-empty-git-'))
     git(repo, ['init'])
 
     const { snapshot } = await createReviewSnapshot({ gitRoot: repo, source: { type: 'unstaged' } })

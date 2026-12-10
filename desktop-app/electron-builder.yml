@@ -1,5 +1,5 @@
-appId: com.electron.app
-productName: desktop-app
+appId: com.daswork.desktop
+productName: DasWork
 directories:
   buildResources: build
 files:
@@ -7,7 +7,9 @@ files:
   - '!.bundle-resources/**'
   - '!.code-review-graph/**'
   - '!dist/**'
+  - '!resources/enterprise-native/**'
   - '!src/*'
+  - '!vendors/codex-app-server-client/**'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
@@ -18,8 +20,20 @@ files:
 asarUnpack:
   - resources/**
   - node_modules/node-pty/**
+extraResources:
+  - from: resources/enterprise-native
+    to: enterprise-native
+    filter:
+      - credential-helper.mjs
+      - app-server-supervisor.mjs
+  - from: resources/runtime/primary-runtime-product-config.json
+    to: primary-runtime-product-config.json
+  - from: resources/bundled-plugins
+    to: plugins
+    filter:
+      - '**/*'
 win:
-  executableName: desktop-app
+  executableName: daswork
 nsis:
   artifactName: ${name}-${version}-${arch}-setup.${ext}
   shortcutName: ${productName}
@@ -32,7 +46,6 @@ mac:
     - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
     - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
     - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
-  notarize: false
 dmg:
   artifactName: ${name}-${version}-${arch}.${ext}
 linux:
@@ -49,6 +62,3 @@ deb:
 snap:
   artifactName: ${name}-${version}-${arch}.${ext}
 npmRebuild: false
-publish:
-  provider: generic
-  url: https://example.com/auto-updates

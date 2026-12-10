@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
 
 import type {
+  AddLocalModelInput,
   CodexApprovalRequest,
   CodexApprovalResponse,
   CodexModelList,
@@ -12,6 +20,7 @@ import type { ProjectSelection } from '../../../shared/projects/projectTypes'
 import type { ModelOption } from '../components/assistant-ui'
 import {
   ConversationChatRegistry,
+  type ActiveConversationRestoration,
   type ConversationChatEntry,
   type ConversationScrollSnapshot
 } from '../runtime/ConversationChatRegistry'
@@ -32,6 +41,8 @@ export type CodexIpcAssistantRuntimeState = {
   models: readonly ModelOption[]
   selectedModelId: string | undefined
   modelSelectionError: string | undefined
+  modelCatalogRefreshing: boolean
+  refreshModelCatalog: () => Promise<void>
   startNewConversation: (projectSelection?: ProjectSelection) => ConversationChatEntry
   startNewConversationWithDraft: (
     draft: string,
@@ -39,10 +50,15 @@ export type CodexIpcAssistantRuntimeState = {
   ) => ConversationChatEntry
   prepareNewConversation: (projectSelection?: ProjectSelection) => ConversationChatEntry
   activateConversation: (entry: ConversationChatEntry) => void
-  restoreActiveConversation: (conversationId: string) => Promise<boolean>
+  restoreActiveConversation: (conversationId: string) => Promise<ActiveConversationRestoration>
   restoreSingleActiveConversation: () => Promise<boolean>
-  openConversation: (input: SidebarConversationActionPayload) => Promise<void>
+  openConversation: (
+    input: SidebarConversationActionPayload,
+    originConversationId?: string
+  ) => Promise<void>
+  refreshConversation: (input: SidebarConversationActionPayload) => Promise<void>
   setSelectedModelId: (modelId: string) => Promise<void>
+  addLocalModel: (input: AddLocalModelInput) => Promise<void>
   setActiveProjectSelection: (selection: ProjectSelection | undefined) => void
   setActiveDraft: (draft: string) => void
   setActiveDraftAttachments: (attachments: readonly ConversationDraftAttachment[]) => void
@@ -70,7 +86,7 @@ export type CodexIpcAssistantRuntimeOptions = {
   projectSelection?: ProjectSelection
 }
 
-const activeConversationStorageKey = 'das-cowork.active-conversation.v1'
+const activeConversationStorageKey = 'daswork.active-conversation.v1'
 
 function persistActiveConversationId(conversationId: string): void {
   try {
@@ -86,6 +102,11 @@ export function useCodexIpcAssistantRuntime(
   const [serverRequests, setServerRequests] = useState<CodexApprovalRequest[]>([])
   const [models, setModels] = useState<ModelOption[]>([])
   const [selectedModelId, setSelectedModelIdState] = useState<string | undefined>()
+  const [modelCatalogError, setModelCatalogError] = useState<string | undefined>()
+  const [modelCatalogRefreshing, setModelCatalogRefreshing] = useState(false)
+  const [modelReselectionRequired, setModelReselectionRequired] = useState(false)
+  const catalogRequest = useRef(0)
+  const catalogMounted = useRef(false)
 
   const [registry] = useState(
     () =>
@@ -130,14 +151,53 @@ export function useCodexIpcAssistantRuntime(
     setActiveProjectSelection(options.projectSelection)
   }, [options.projectSelection, setActiveProjectSelection])
 
+  const loadModelCatalog = useCallback(
+    async (restoreSelection = true): Promise<void> => {
+      const request = ++catalogRequest.current
+      setModelCatalogRefreshing(true)
+      setModels([])
+      setSelectedModelIdState(undefined)
+      setModelCatalogError(undefined)
+      registry.applyDefaultModel(undefined)
+      try {
+        const list = await window.desktopApp.codex.listModels()
+        if (!catalogMounted.current || request !== catalogRequest.current) return
+        setModels(toModelOptions(list))
+        setModelCatalogError(list.unavailableReason)
+        if (restoreSelection) {
+          setSelectedModelIdState(list.selectedModelId)
+          registry.applyDefaultModel(list.selectedModelId)
+        }
+      } catch {
+        if (!catalogMounted.current || request !== catalogRequest.current) return
+        setModelCatalogError('模型目录暂时无法核验，请刷新模型目录后重试。')
+      } finally {
+        if (catalogMounted.current && request === catalogRequest.current)
+          setModelCatalogRefreshing(false)
+      }
+    },
+    [registry]
+  )
+
+  const refreshModelCatalog = useCallback(async (): Promise<void> => {
+    setModelReselectionRequired(true)
+    await loadModelCatalog(false)
+  }, [loadModelCatalog])
+
+  useEffect(() => {
+    catalogMounted.current = true
+    const request = catalogRequest.current
+    void Promise.resolve().then(() => {
+      if (catalogMounted.current && request === catalogRequest.current) void loadModelCatalog()
+    })
+    return () => {
+      catalogMounted.current = false
+      catalogRequest.current++
+    }
+  }, [loadModelCatalog])
+
   useEffect(() => {
     let cancelled = false
-    void window.desktopApp.codex.listModels().then((list) => {
-      if (cancelled) return
-      setModels(toModelOptions(list))
-      setSelectedModelIdState(list.selectedModelId)
-      registry.applyDefaultModel(list.selectedModelId)
-    })
     const removeApproval = window.desktopApp.codex.onApprovalRequest((request) => {
       registry.markUnreadByThread(request.context?.threadId)
       setServerRequests((current) => {
@@ -181,10 +241,23 @@ export function useCodexIpcAssistantRuntime(
   }, [conversationIndicators, registry])
 
   const openConversation = useCallback(
-    async (input: SidebarConversationActionPayload) => {
-      await registry.openConversation(input.conversationId, () =>
-        window.desktopApp.conversations.openConversation(input)
+    async (input: SidebarConversationActionPayload, originConversationId?: string) => {
+      await registry.openConversation(
+        input.conversationId,
+        () => window.desktopApp.conversations.openConversation(input),
+        { originConversationId }
       )
+    },
+    [registry]
+  )
+  const refreshConversation = useCallback(
+    async (input: SidebarConversationActionPayload) => {
+      const refreshed = await registry.openConversation(
+        input.conversationId,
+        () => window.desktopApp.conversations.openConversation(input),
+        { refresh: true }
+      )
+      if (refreshed.error) throw refreshed.error
     },
     [registry]
   )
@@ -225,11 +298,41 @@ export function useCodexIpcAssistantRuntime(
   const setSelectedModelId = useCallback(
     async (modelId: string) => {
       const targetEntry = activeEntry
+      const request = ++catalogRequest.current
+      setModelCatalogRefreshing(false)
       try {
         const response = await window.desktopApp.codex.setSelectedModel(modelId)
+        if (!catalogMounted.current || request !== catalogRequest.current) return
+        setModelReselectionRequired(false)
+        setModelCatalogError(undefined)
         setSelectedModelIdState(response.selectedModelId)
         registry.applyDefaultModel(response.selectedModelId)
         registry.setSelectedModel(targetEntry, response.selectedModelId)
+      } catch (error) {
+        if (!catalogMounted.current || request !== catalogRequest.current) throw error
+        // Main invalidates the displayed catalog when a concurrent policy/configuration
+        // change rejects selection. Refresh choices so the next explicit choice can
+        // use that catalog; never retry selection or inference on the user's behalf.
+        const recovery = loadModelCatalog()
+        const recoveryRequest = catalogRequest.current
+        await recovery
+        if (!catalogMounted.current || recoveryRequest !== catalogRequest.current) throw error
+        registry.setModelSelectionError(targetEntry, errorMessage(error))
+        throw error
+      }
+    },
+    [activeEntry, loadModelCatalog, registry]
+  )
+
+  const addLocalModel = useCallback(
+    async (input: AddLocalModelInput) => {
+      const targetEntry = activeEntry
+      try {
+        const list = await window.desktopApp.codex.addLocalModel(input)
+        setModels(toModelOptions(list))
+        setSelectedModelIdState(list.selectedModelId)
+        registry.applyDefaultModel(list.selectedModelId)
+        if (list.selectedModelId) registry.setSelectedModel(targetEntry, list.selectedModelId)
       } catch (error) {
         registry.setModelSelectionError(targetEntry, errorMessage(error))
         throw error
@@ -335,8 +438,17 @@ export function useCodexIpcAssistantRuntime(
     activeServerRequests,
     serverRequests,
     models,
-    selectedModelId: activeEntry.selectedModelId ?? selectedModelId,
-    modelSelectionError: activeEntry.modelSelectionError,
+    selectedModelId:
+      !modelCatalogRefreshing &&
+      !modelReselectionRequired &&
+      models.some(
+        (model) => model.id === (activeEntry.selectedModelId ?? selectedModelId) && !model.disabled
+      )
+        ? (activeEntry.selectedModelId ?? selectedModelId)
+        : undefined,
+    modelSelectionError: activeEntry.modelSelectionError ?? modelCatalogError,
+    modelCatalogRefreshing,
+    refreshModelCatalog,
     startNewConversation,
     startNewConversationWithDraft,
     prepareNewConversation,
@@ -344,7 +456,9 @@ export function useCodexIpcAssistantRuntime(
     restoreActiveConversation,
     restoreSingleActiveConversation,
     openConversation,
+    refreshConversation,
     setSelectedModelId,
+    addLocalModel,
     setActiveProjectSelection,
     setActiveDraft,
     setActiveDraftAttachments,
@@ -368,7 +482,7 @@ function errorMessage(error: unknown): string {
 }
 
 function toModelOptions(list: CodexModelList): ModelOption[] {
-  if (list.unavailableReason) {
+  if (list.unavailableReason && list.models.length === 0) {
     return [{ id: '__unavailable__', name: list.unavailableReason, disabled: true }]
   }
   return list.models.map((model) => ({

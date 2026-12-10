@@ -13,6 +13,17 @@ import {
 
 const version = '9.8.7'
 
+test('expects the filenames produced by electron-builder for each release target', () => {
+  assert.deepEqual(expectedReleaseAssetNames(version), [
+    'daswork-9.8.7-amd64.deb',
+    'daswork-9.8.7-amd64.snap',
+    'daswork-9.8.7-arm64.dmg',
+    'daswork-9.8.7-x64-setup.exe',
+    'daswork-9.8.7-x64.dmg',
+    'daswork-9.8.7-x86_64.AppImage'
+  ])
+})
+
 test('verifies exact release assets and writes a SHA256 manifest', async () => {
   const directory = await createAssetDirectory()
   try {
@@ -53,7 +64,7 @@ test('rejects empty release assets', async () => {
 })
 
 async function createAssetDirectory() {
-  const directory = await mkdtemp(join(tmpdir(), 'dascowork-release-assets-'))
+  const directory = await mkdtemp(join(tmpdir(), 'daswork-release-assets-'))
   await Promise.all(
     expectedReleaseAssetNames(version).map((name) => writeFile(join(directory, name), name))
   )

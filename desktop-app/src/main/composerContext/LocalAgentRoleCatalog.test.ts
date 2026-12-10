@@ -231,7 +231,7 @@ describe('LocalAgentRoleCatalog', () => {
 })
 
 async function temporaryDirectory(): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), 'dascowork-agent-roles-'))
+  const directory = await mkdtemp(join(tmpdir(), 'daswork-agent-roles-'))
   temporaryDirectories.push(directory)
   return directory
 }

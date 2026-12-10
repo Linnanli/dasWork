@@ -12,7 +12,7 @@ export type ConversationStreamPerformanceEvent =
   | 'scroll-restore-cleanup'
 
 declare global {
-  var __DASCOWORK_CONVERSATION_PERF__: boolean | undefined
+  var __DASWORK_CONVERSATION_PERF__: boolean | undefined
 }
 
 export type ConversationStreamPerformanceCounter =
@@ -28,8 +28,8 @@ export type ConversationStreamPerformanceCounter =
   | 'scrollRestoreApplyCount'
   | 'scrollRestoreCleanupCount'
 
-function enabled(): boolean {
-  return globalThis.__DASCOWORK_CONVERSATION_PERF__ === true
+export function isConversationStreamPerformanceEnabled(): boolean {
+  return globalThis.__DASWORK_CONVERSATION_PERF__ === true
 }
 
 function markName(
@@ -48,20 +48,20 @@ export function markConversationStreamEvent(
   controllerId?: string,
   version?: number
 ): void {
-  if (!enabled() || typeof performance === 'undefined') return
+  if (!isConversationStreamPerformanceEnabled() || typeof performance === 'undefined') return
   performance.mark(markName(event, controllerId, version))
 }
 
 export function countConversationStreamPerformance(
   counter: ConversationStreamPerformanceCounter
 ): void {
-  if (!enabled()) return
+  if (!isConversationStreamPerformanceEnabled()) return
   const target = globalThis as typeof globalThis & {
-    __DASCOWORK_CONVERSATION_PERF_COUNTS__?: Partial<
+    __DASWORK_CONVERSATION_PERF_COUNTS__?: Partial<
       Record<ConversationStreamPerformanceCounter, number>
     >
   }
-  const counts = (target.__DASCOWORK_CONVERSATION_PERF_COUNTS__ ??= {})
+  const counts = (target.__DASWORK_CONVERSATION_PERF_COUNTS__ ??= {})
   counts[counter] = (counts[counter] ?? 0) + 1
 }
 
@@ -70,7 +70,7 @@ export function markConversationStreamPublish(controllerId: string, version: num
 }
 
 export function markConversationStreamCommit(controllerId: string, version: number): void {
-  if (!enabled() || typeof performance === 'undefined') return
+  if (!isConversationStreamPerformanceEnabled() || typeof performance === 'undefined') return
   const publish = markName('publish', controllerId, version)
   const commit = markName('commit', controllerId, version)
   performance.mark(commit)
@@ -86,9 +86,9 @@ export function markConversationStreamCommit(controllerId: string, version: numb
 }
 
 export function scheduleConversationStreamNextFrame(controllerId: string, version: number): void {
-  if (!enabled() || typeof window === 'undefined') return
+  if (!isConversationStreamPerformanceEnabled() || typeof window === 'undefined') return
   window.requestAnimationFrame(() => {
-    if (!enabled() || typeof performance === 'undefined') return
+    if (!isConversationStreamPerformanceEnabled() || typeof performance === 'undefined') return
     const nextFrame = markName('next-frame', controllerId, version)
     performance.mark(nextFrame)
     try {
@@ -106,11 +106,11 @@ export function scheduleConversationStreamNextFrame(controllerId: string, versio
 export function clearConversationStreamPerformance(): void {
   if (typeof performance === 'undefined') return
   const target = globalThis as typeof globalThis & {
-    __DASCOWORK_CONVERSATION_PERF_COUNTS__?: Partial<
+    __DASWORK_CONVERSATION_PERF_COUNTS__?: Partial<
       Record<ConversationStreamPerformanceCounter, number>
     >
   }
-  target.__DASCOWORK_CONVERSATION_PERF_COUNTS__ = {}
+  target.__DASWORK_CONVERSATION_PERF_COUNTS__ = {}
   for (const entry of performance.getEntriesByType('mark')) {
     if (entry.name.startsWith('conversation-stream:')) performance.clearMarks(entry.name)
   }

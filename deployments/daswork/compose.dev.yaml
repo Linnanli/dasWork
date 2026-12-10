@@ -1,0 +1,8 @@
+services:
+  backend:
+    build:
+      context: ${DASWORK_SOURCE_ROOT:-../..}/management/backend
+      dockerfile: Dockerfile.management
+  frontend:
+    build:
+      context: ${DASWORK_SOURCE_ROOT:-../..}/management/frontend

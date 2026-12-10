@@ -6,13 +6,13 @@ import type { ElectronApplication } from '@playwright/test'
 import { attachDiagnostics, closeApp, collectRendererLogs, launchApp } from './support/app'
 import { createLocalProject, sendComposerMessage } from './support/chatActions'
 import {
-  assistantMessageAndShellCommandResponse,
+  assistantMessageAndExecCommandResponse,
   assistantMessageResponse,
   deferred,
   functionCallOutputText,
   isResponsesUrl,
   providerResponseBodies,
-  shellCommandResponse,
+  execCommandResponse,
   startMockBackend
 } from './support/mockBackend'
 
@@ -37,26 +37,25 @@ test('shows the correct thinking state across repeated unphased tool rounds', as
   const releaseFinal = deferred()
   const backend = await startMockBackend({
     responses: [
-      assistantMessageAndShellCommandResponse(
+      assistantMessageAndExecCommandResponse(
         'resp-fde-read',
         'msg-fde-preamble-read',
         'Let me explore the repository structure first.',
         'call-fde-readme',
         {
-          command: 'cat README.md',
-          timeout_ms: 5000
+          cmd: 'cat README.md',
+          yield_time_ms: 5000
         }
       ),
       {
-        ...assistantMessageAndShellCommandResponse(
+        ...assistantMessageAndExecCommandResponse(
           'resp-fde-slow-list',
           'msg-fde-preamble-list',
           'Let me check one more part of the project.',
           'call-fde-slow-list',
           {
-            command:
-              'python3 -c "import time; time.sleep(2); print(\\"README.md\\\\nfront/README.md\\\\nproduct/README.md\\")"',
-            timeout_ms: 5000
+            cmd: 'python3 -c "import time; time.sleep(2); print(\\"README.md\\\\nfront/README.md\\\\nproduct/README.md\\")"',
+            yield_time_ms: 5000
           }
         ),
         beforeResponse: () => releaseSecondTool.promise
@@ -197,13 +196,13 @@ test('keeps adjacent tool activity in one group without intervening text', async
   const releaseFinal = deferred()
   const backend = await startMockBackend({
     responses: [
-      shellCommandResponse('resp-adjacent-read', 'call-adjacent-read', {
-        command: 'cat README.md',
-        timeout_ms: 5000
+      execCommandResponse('resp-adjacent-read', 'call-adjacent-read', {
+        cmd: 'cat README.md',
+        yield_time_ms: 5000
       }),
-      shellCommandResponse('resp-adjacent-command', 'call-adjacent-command', {
-        command: 'printf ADJACENT_TOOL_COMPLETE',
-        timeout_ms: 5000
+      execCommandResponse('resp-adjacent-command', 'call-adjacent-command', {
+        cmd: 'printf ADJACENT_TOOL_COMPLETE',
+        yield_time_ms: 5000
       }),
       {
         ...assistantMessageResponse(

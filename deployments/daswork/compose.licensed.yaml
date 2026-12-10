@@ -1,0 +1,4 @@
+services:
+  litellm:
+    environment:
+      LITELLM_LICENSE: ${LITELLM_LICENSE:?Licensed deployments require LITELLM_LICENSE}

@@ -25,7 +25,7 @@ test.describe('local media app protocol', () => {
 
   test.beforeEach(async () => {
     backend = await startMockBackend({ responses: [] })
-    tempDir = await mkdtemp(join(tmpdir(), 'dascowork-local-media-e2e-'))
+    tempDir = await mkdtemp(join(tmpdir(), 'daswork-local-media-e2e-'))
     const imagePath = join(tempDir, 'image space.png')
     const textPath = join(tempDir, 'secret.txt')
     await Promise.all([writeFile(imagePath, onePixelPng), writeFile(textPath, 'do not expose')])

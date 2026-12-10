@@ -1,0 +1,21 @@
+model_list: []
+general_settings:
+  store_model_in_db: true
+  master_key: os.environ/LITELLM_MASTER_KEY
+  coordination_redis:
+    host: redis
+    port: 6379
+    password: os.environ/DASWORK_NATIVE_REDIS_PASSWORD
+    db: 2
+  background_health_checks: false
+  apply_user_budget_to_team_keys: true
+  fail_closed_budget_enforcement: true
+  disable_budget_reservation: false
+  disable_reset_budget: false
+router_settings:
+  num_retries: 0
+litellm_settings:
+  num_retries: 0
+  telemetry: false
+  timezone: Asia/Shanghai
+  budget_reset_time: "00:00"

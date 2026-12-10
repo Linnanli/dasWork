@@ -1,0 +1,55 @@
+# Activate after management: SPRING_PROFILES_ACTIVE=management,enterprise.
+enterprise:
+  enabled: true
+  # New normal Desktop sessions only; Web and restricted password sessions keep their existing policy.
+  desktop-session-duration-seconds: ${ENTERPRISE_DESKTOP_SESSION_DURATION_SECONDS:86400}
+  ai:
+    execution:
+      # Only TRUSTED_MAIN_V1 is supported. Obsolete values fail startup; this is not a mode switch.
+      admission-profile: ${ENTERPRISE_AI_EXECUTION_ADMISSION_PROFILE:TRUSTED_MAIN_V1}
+    allowed-provider-hosts: ${ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS:}
+    settlement-currency: ${ENTERPRISE_AI_SETTLEMENT_CURRENCY:}
+    gateway:
+      enabled: ${ENTERPRISE_AI_GATEWAY_SERVICE_ENABLED:false}
+      service-identities: ${ENTERPRISE_AI_GATEWAY_SERVICE_IDENTITIES:}
+      tls:
+        host: ${ENTERPRISE_AI_GATEWAY_TLS_HOST:127.0.0.1}
+        port: ${ENTERPRISE_AI_GATEWAY_TLS_PORT:-1}
+        key-store: ${ENTERPRISE_AI_GATEWAY_TLS_KEY_STORE:}
+        key-store-password: ${ENTERPRISE_AI_GATEWAY_TLS_KEY_STORE_PASSWORD:}
+        trust-store: ${ENTERPRISE_AI_GATEWAY_TLS_TRUST_STORE:}
+        trust-store-password: ${ENTERPRISE_AI_GATEWAY_TLS_TRUST_STORE_PASSWORD:}
+  command:
+    current-key-id: ${ENTERPRISE_COMMAND_KEY_ID:}
+    keys: ${ENTERPRISE_COMMAND_KEYS:}
+  trusted-proxy-hosts: ${ENTERPRISE_TRUSTED_PROXY_HOSTS:}
+  delivery:
+    encryption-key: ${ENTERPRISE_DELIVERY_KEY}
+    redis:
+      host: ${ENTERPRISE_DELIVERY_REDIS_HOST:127.0.0.1}
+      port: ${ENTERPRISE_DELIVERY_REDIS_PORT:16381}
+      password: ${ENTERPRISE_DELIVERY_REDIS_PASSWORD}
+      database: 0
+  import:
+    max-bytes: ${ENTERPRISE_IMPORT_MAX_BYTES:10485760}
+    max-rows: ${ENTERPRISE_IMPORT_MAX_ROWS:5000}
+    validated: ${ENTERPRISE_IMPORT_VALIDATED:false}
+
+redisson:
+  keyPrefix: daswork-enterprise
+  singleServerConfig:
+    clientName: daswork-enterprise
+
+# The enterprise login endpoints implement their own contract and rate limits.
+captcha:
+  enable: false
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+
+springdoc:
+  api-docs:
+    enabled: false

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type {
   GitRepositoryTarget,
+  LocalGitChangeEvent,
   LocalBranchSummary,
   LocalGitPublishStatus
 } from '../../../../../shared/localGitApi'
@@ -42,6 +43,7 @@ let git: {
   listBranches: ReturnType<typeof vi.fn>
   subscribe: ReturnType<typeof vi.fn>
   commitChanges: ReturnType<typeof vi.fn>
+  cancelCommitMessage: ReturnType<typeof vi.fn>
   pushChanges: ReturnType<typeof vi.fn>
   createBranch: ReturnType<typeof vi.fn>
 }
@@ -60,6 +62,7 @@ describe('ReviewCommitControl', () => {
       listBranches: vi.fn(async () => branchSummary()),
       subscribe: vi.fn(() => () => undefined),
       commitChanges: vi.fn(async () => ({ status: 'success', commitSha: 'abc1234' })),
+      cancelCommitMessage: vi.fn(async () => ({ accepted: false })),
       pushChanges: vi.fn(async () => ({
         status: 'success',
         branch: 'main',
@@ -121,7 +124,12 @@ describe('ReviewCommitControl', () => {
     await act(async () => actionButton('commit-and-push').click())
     await flush()
 
-    expect(git.commitChanges).toHaveBeenCalledWith({ target, message: '', includeUnstaged: true })
+    expect(git.commitChanges).toHaveBeenCalledWith({
+      target,
+      message: '',
+      includeUnstaged: true,
+      generationRequestId: expect.stringMatching(/^[a-f0-9-]{36}$/)
+    })
     expect(git.pushChanges).toHaveBeenCalledWith({ target })
     expect(git.commitChanges.mock.invocationCallOrder[0]).toBeLessThan(
       git.pushChanges.mock.invocationCallOrder[0]!
@@ -142,6 +150,47 @@ describe('ReviewCommitControl', () => {
     expect(git.pushChanges).toHaveBeenCalledWith({ target })
   })
 
+  it('does not send generation or push after cancellation while new branch creation is pending', async () => {
+    const branch = deferred<Awaited<ReturnType<typeof window.desktopApp.git.createBranch>>>()
+    git.getPublishStatus.mockResolvedValue(publishStatus({ stagedFiles: 1, branch: null }))
+    git.createBranch.mockReturnValue(branch.promise)
+    await render()
+    await act(async () => button().click())
+    await act(flush)
+    await act(async () => branchTargetButton().click())
+    await act(async () => newBranchButton().click())
+    await act(async () => setInputValue(newBranchInput(), 'feature/cancel-before-generation'))
+    await act(async () => actionButton('commit-and-push').click())
+    await act(async () => cancelGenerationButton().click())
+    await act(async () => {
+      branch.resolve({ status: 'success', current: 'feature/cancel-before-generation' })
+      await flush()
+    })
+
+    expect(git.cancelCommitMessage).toHaveBeenCalledTimes(1)
+    expect(git.commitChanges).not.toHaveBeenCalled()
+    expect(git.pushChanges).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('已取消提交信息生成，未执行提交。')
+  })
+
+  it('finishes the requested push when Main no longer accepts generation cancellation', async () => {
+    const commit = deferred<Awaited<ReturnType<typeof window.desktopApp.git.commitChanges>>>()
+    git.commitChanges.mockReturnValue(commit.promise)
+    await render()
+    await act(async () => button().click())
+    await act(flush)
+    await act(async () => actionButton('commit-and-push').click())
+    await act(async () => cancelGenerationButton().click())
+    await act(async () => {
+      commit.resolve({ status: 'success', commitSha: 'abc1234' })
+      await flush()
+    })
+
+    expect(git.cancelCommitMessage).toHaveBeenCalledTimes(1)
+    expect(git.commitChanges).toHaveBeenCalledTimes(1)
+    expect(git.pushChanges).toHaveBeenCalledExactlyOnceWith({ target })
+  })
+
   it('disables the toolbar after a completed operation refreshes a clean repository status', async () => {
     git.getPublishStatus
       .mockResolvedValueOnce(publishStatus({ stagedFiles: 1 }))
@@ -156,6 +205,75 @@ describe('ReviewCommitControl', () => {
 
     expect(git.getPublishStatus).toHaveBeenCalledTimes(2)
     expect(button().disabled).toBe(true)
+  })
+
+  it('refreshes a disabled toolbar when an external working-tree change arrives', async () => {
+    let notifyGitChange: ((event: LocalGitChangeEvent) => void) | undefined
+    git.subscribe.mockImplementation((listener) => {
+      notifyGitChange = listener
+      return () => undefined
+    })
+    git.getPublishStatus
+      .mockResolvedValueOnce(publishStatus({ stagedFiles: 1 }))
+      .mockResolvedValueOnce(publishStatus({ stagedFiles: 0 }))
+      .mockResolvedValueOnce(publishStatus({ stagedFiles: 1 }))
+
+    await render()
+    await act(flush)
+    await act(async () => button().click())
+    await act(flush)
+    await act(async () => actionButton('commit').click())
+    await act(flush)
+    expect(button().disabled).toBe(true)
+
+    await act(async () => {
+      notifyGitChange?.({
+        target,
+        snapshotGeneration: 'external-working-tree-change',
+        changeTypes: ['working-tree']
+      })
+      await flush()
+    })
+
+    expect(git.getPublishStatus).toHaveBeenCalledTimes(3)
+    expect(button().disabled).toBe(false)
+  })
+
+  it('coalesces repository change events while a publish workflow is active', async () => {
+    let notifyGitChange: ((event: LocalGitChangeEvent) => void) | undefined
+    const commit = deferred<Awaited<ReturnType<typeof window.desktopApp.git.commitChanges>>>()
+    git.subscribe.mockImplementation((listener) => {
+      notifyGitChange = listener
+      return () => undefined
+    })
+    git.commitChanges.mockReturnValue(commit.promise)
+    git.getPublishStatus
+      .mockResolvedValueOnce(publishStatus({ stagedFiles: 1 }))
+      .mockResolvedValueOnce(publishStatus({ stagedFiles: 0 }))
+
+    await render()
+    await act(flush)
+    await act(async () => button().click())
+    await act(flush)
+    await act(async () => actionButton('commit').click())
+
+    await act(async () => {
+      notifyGitChange?.({
+        target,
+        snapshotGeneration: 'commit-in-progress',
+        changeTypes: ['head', 'index', 'working-tree']
+      })
+      await flush()
+    })
+
+    expect(git.getPublishStatus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      commit.resolve({ status: 'success', commitSha: 'abc1234' })
+      await flush()
+    })
+
+    expect(git.getPublishStatus).toHaveBeenCalledTimes(2)
   })
 
   it('opens from a clean detached HEAD when a remote can publish a new branch', async () => {
@@ -287,7 +405,8 @@ describe('ReviewCommitControl', () => {
     expect(git.commitChanges).toHaveBeenCalledWith({
       target: otherTarget,
       message: '',
-      includeUnstaged: true
+      includeUnstaged: true,
+      generationRequestId: expect.stringMatching(/^[a-f0-9-]{36}$/)
     })
   })
 })
@@ -376,6 +495,14 @@ function buttons(): HTMLButtonElement[] {
 function actionButton(action: 'commit' | 'commit-and-push' | 'push'): HTMLButtonElement {
   const element = document.body.querySelector<HTMLButtonElement>(`button[data-action="${action}"]`)
   if (!element) throw new Error(`Missing ${action} action`)
+  return element
+}
+
+function cancelGenerationButton(): HTMLButtonElement {
+  const element = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(
+    (candidate) => candidate.textContent?.trim() === '取消生成'
+  )
+  if (!element) throw new Error('Missing generation cancellation button')
   return element
 }
 

@@ -1,0 +1,129 @@
+/* eslint-disable @typescript-eslint/explicit-function-return-type -- E2E helper configuration is covered by Node contract tests. */
+
+import { access } from 'node:fs/promises'
+import { isAbsolute, join, resolve } from 'node:path'
+
+import {
+  parseFeedPublicKeyring,
+  publishStagedRuntimeFixture
+} from '../../primary-runtime/feed/src/repository.mjs'
+import { createPrimaryRuntimeFeedServer } from '../../primary-runtime/feed/src/server.mjs'
+
+/**
+ * Starts an already-built, signed local feed and launches Electron with only
+ * the signed manifest path enabled. Runtime construction stays in the release
+ * builder; this command intentionally cannot point Electron at a local root
+ * or a direct archive override.
+ */
+export function resolvePrimaryRuntimeFeedDevelopmentConfiguration(env = process.env) {
+  const host = (env.DASWORK_PRIMARY_RUNTIME_FEED_HOST ?? '127.0.0.1').trim()
+  const port = Number(env.DASWORK_PRIMARY_RUNTIME_FEED_PORT ?? '9443')
+  if (!isLoopbackHost(host)) {
+    throw new Error('Primary Runtime development feed host must be a loopback address.')
+  }
+  if (!Number.isSafeInteger(port) || port <= 0 || port > 65_535) {
+    throw new Error('Primary Runtime development feed port is invalid.')
+  }
+
+  const configuration = {
+    repositoryRoot: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_REPOSITORY_ROOT'),
+    stagedRoot: env.DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT
+      ? requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_STAGED_ROOT')
+      : undefined,
+    tlsKeyPath: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_TLS_KEY'),
+    tlsCertPath: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_TLS_CERT'),
+    tlsCaPath: requiredAbsolutePath(env, 'DASWORK_PRIMARY_RUNTIME_FEED_TLS_CA'),
+    manifestPublicKeys: requiredValue(env, 'DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON'),
+    channel: requiredValue(env, 'DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL'),
+    host,
+    port
+  }
+  if (!/^[a-z0-9][a-z0-9._-]{0,63}$/u.test(configuration.channel)) {
+    throw new Error('DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL is invalid.')
+  }
+  return Object.freeze(configuration)
+}
+
+export function primaryRuntimeFeedChildEnvironment(configuration, baseEnvironment = process.env) {
+  const origin = `https://${runtimeFeedRequestHost(configuration.host, configuration.port)}`
+  const environment = { ...baseEnvironment }
+  for (const key of directRuntimeOverrides) delete environment[key]
+  return {
+    ...environment,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: `${origin}/v1/runtime/${configuration.channel}/LATEST.json`,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: origin,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: configuration.channel,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_PUBLIC_KEYS_JSON: configuration.manifestPublicKeys,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_LOCAL_TEST_CA_PATH: configuration.tlsCaPath
+  }
+}
+
+export async function startPrimaryRuntimeFeed(
+  configuration,
+  { allowSyntheticTestOnly = false, allowCalibrationCandidate = false } = {}
+) {
+  if (configuration.stagedRoot) {
+    await publishStagedRuntimeFixture({
+      repositoryRoot: configuration.repositoryRoot,
+      stagedRoot: configuration.stagedRoot,
+      manifestPublicKeys: parseFeedPublicKeyring(configuration.manifestPublicKeys, 'manifest'),
+      allowSyntheticTestOnly,
+      allowCalibrationCandidate
+    })
+  }
+  await access(join(configuration.repositoryRoot, configuration.channel, 'LATEST.json'))
+  const server = await createPrimaryRuntimeFeedServer({
+    repositoryRoot: configuration.repositoryRoot,
+    tls: { keyPath: configuration.tlsKeyPath, certPath: configuration.tlsCertPath },
+    allowedHosts: [runtimeFeedRequestHost(configuration.host, configuration.port)]
+  })
+  await new Promise((resolveServer, reject) => {
+    server.once('error', reject)
+    server.listen(configuration.port, configuration.host, () => {
+      server.off('error', reject)
+      resolveServer(undefined)
+    })
+  })
+  return server
+}
+
+function runtimeFeedRequestHost(host, port) {
+  const formattedHost = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host
+  return `${formattedHost}:${port}`
+}
+
+function requiredValue(env, name) {
+  const value = env[name]?.trim()
+  if (!value) throw new Error(`${name} is required.`)
+  return value
+}
+
+function requiredAbsolutePath(env, name) {
+  const value = requiredValue(env, name)
+  if (!isAbsolute(value)) throw new Error(`${name} must be an absolute path.`)
+  return value
+}
+
+function isLoopbackHost(host) {
+  const normalized = host.toLowerCase()
+  return normalized === 'localhost' || normalized === '::1' || normalized === '127.0.0.1'
+}
+
+const directRuntimeOverrides = [
+  'DASWORK_PRIMARY_RUNTIME_ROOT',
+  'DASWORK_PRIMARY_RUNTIME_VERSION',
+  'DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL',
+  'DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256',
+  'DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES',
+  'DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS',
+  'DASWORK_PRIMARY_RUNTIME_MANIFEST_URL',
+  'DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS',
+  'DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL'
+]
+
+if (resolve(process.argv[1] ?? '') === new URL(import.meta.url).pathname) {
+  console.error(
+    'dev-with-primary-runtime-feed.mjs is an internal signed-Feed E2E helper. Use npm run dev:local-feed for desktop development.'
+  )
+  process.exitCode = 1
+}

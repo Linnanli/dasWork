@@ -1,4 +1,5 @@
-const fullAccessConfirmationStorageKey = 'das-cowork.full-access-confirmation.v1'
+import { readMigratedStorageValue } from './storageMigration'
+const fullAccessConfirmationStorageKey = 'daswork.full-access-confirmation.v1'
 
 type FullAccessConfirmationPayload = {
   version: 1
@@ -17,7 +18,7 @@ export class FullAccessConfirmationStore {
   hasConfirmed(): boolean {
     if (!this.storage) return false
     try {
-      const raw = this.storage.getItem(fullAccessConfirmationStorageKey)
+      const raw = readMigratedStorageValue(this.storage, fullAccessConfirmationStorageKey)
       if (!raw) return false
       const parsed = JSON.parse(raw) as Partial<FullAccessConfirmationPayload>
       return parsed.version === 1 && parsed.confirmed === true

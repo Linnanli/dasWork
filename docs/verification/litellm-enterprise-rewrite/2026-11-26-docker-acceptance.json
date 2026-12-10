@@ -1,0 +1,2363 @@
+{
+  "date": "2026-11-26",
+  "timezone": "Asia/Shanghai",
+  "scope": "单实例 Docker，候选、同版本已授权官方参考、真实 Java 和 Nginx、隔离 PostgreSQL 和 Redis、可计数 HTTPS 测试供应商。",
+  "fixture_charge_cny": "0.00000808",
+  "fixture_usage": {
+    "input": 4,
+    "output": 2
+  },
+  "java_unit_tests_passed": 204,
+  "compose_and_deployment_checks_passed": 28,
+  "excluded_by_user": [
+    "commercial_provider_billing",
+    "production_acceptance",
+    "desktop_installer"
+  ],
+  "original_main": {
+    "status": "exited",
+    "litellm": "1.106.0",
+    "image_id": "sha256:da7f3fbdfddb49a688e592841f6d4fdc29846e97ca859ec78f61230750c70551"
+  },
+  "reference_image_id": "sha256:192404922cf3ede22cfef2692a0f0e9915413c2d72e623b5d3cf0eabb0bc5eb9",
+  "candidate_runtime_packages": {
+    "litellm": "1.109.1",
+    "litellm-enterprise": "0.1.82",
+    "litellm-proxy-extras": "0.4.113"
+  },
+  "candidate_offline_backend_base": "daswork/backend:adr-simplification-auth-test",
+  "packaged": {
+    "license": {
+      "type": "enterprise",
+      "valid": true
+    },
+    "native_readiness": 200,
+    "java_setup": {
+      "state": "READY",
+      "mode": "ENTERPRISE"
+    },
+    "frontend_status": 200,
+    "frontend_has_module": true,
+    "native_image": "daswork/litellm-licensed:w5-brl9ftcc",
+    "java_jar_sha256": "bea659fdd20984009cce26a0d62d1ee4d697a9dc10e86c42b9cc61ff1fd1178c",
+    "schema_migrations": 225,
+    "container_artifacts": {
+      "backend": {
+        "image_id": "sha256:afc46a41ec90d8f746a2d81b73e705f9697d2e442cd58ea67577c49d73f3ff6b",
+        "entrypoint": [
+          "java",
+          "-jar",
+          "/app/extracted/app.jar"
+        ],
+        "state": "running"
+      },
+      "frontend": {
+        "image_id": "sha256:703fe24f438146b14d6e55d237d69d9c26c0400d8c0a1a7585769bfb5679509b",
+        "entrypoint": [
+          "/docker-entrypoint.sh"
+        ],
+        "state": "running"
+      },
+      "litellm": {
+        "image_id": "sha256:ce098aed96a1c3d61850e818aa666f078ab95cde0e1024c5b565afdc7f4c01e1",
+        "entrypoint": [
+          "docker/prod_entrypoint.sh"
+        ],
+        "state": "running"
+      }
+    },
+    "actual_jar_sha256": "bea659fdd20984009cce26a0d62d1ee4d697a9dc10e86c42b9cc61ff1fd1178c",
+    "jar_matches": true
+  },
+  "packaged_defaults": {
+    "native_http_readiness": 200,
+    "installed_optional_distributions": {
+      "nvidia-riva-client": false,
+      "aws-sdk-bedrock-runtime": true,
+      "google-cloud-kms": true,
+      "resend": true
+    },
+    "initialization_checks": [
+      {
+        "attempt": 1,
+        "database_considered_empty": false,
+        "migrations_before": 225,
+        "migrations_after": 225
+      },
+      {
+        "attempt": 2,
+        "database_considered_empty": false,
+        "migrations_before": 225,
+        "migrations_after": 225
+      }
+    ]
+  },
+  "browser": {
+    "chromium": "156.0.8078.4",
+    "login_landing": "/system/user",
+    "provider_page": "/admin/models",
+    "actual_table_visible": true,
+    "configured_provider_visible": true
+  },
+  "organization_reconciliation_final": {
+    "before": [
+      [
+        "CREATE_BUDGET",
+        "UNKNOWN"
+      ],
+      [
+        "CREATE_ENTITY",
+        "NOT_STARTED"
+      ]
+    ],
+    "original_native_rows_before_fixture": 0,
+    "native_row_created_by_fixture": true,
+    "observed_after_reconcile": [
+      [
+        "CREATE_BUDGET",
+        "OBSERVED"
+      ],
+      [
+        "CREATE_ENTITY",
+        "NOT_STARTED"
+      ]
+    ],
+    "observed_after_provision": [
+      [
+        "CREATE_BUDGET",
+        "OBSERVED"
+      ],
+      [
+        "CREATE_ENTITY",
+        "OBSERVED"
+      ]
+    ],
+    "final_native_budget_rows": 1,
+    "java_mapping": "VERIFIED"
+  },
+  "credentials": {
+    "active_binding_deletion": {
+      "status": 409,
+      "category": "CREDENTIAL_HAS_CURRENT_BINDINGS",
+      "call_id": null,
+      "bytes": 275
+    },
+    "unbound_deletion": {
+      "status": 200,
+      "category": null,
+      "call_id": null,
+      "bytes": 507
+    },
+    "redacted_before_delete": true,
+    "before_presence": "PRESENT",
+    "after_presence": "ABSENT",
+    "deletion_state": "DELETED",
+    "native_credential_rows_after": "0"
+  },
+  "managed": {
+    "model_alias": "v109-product",
+    "credential_secret_redacted": true,
+    "pricing": {
+      "input_cost_per_token": "0.00000101",
+      "output_cost_per_token": "0.00000202"
+    },
+    "health": "PASSED",
+    "provider": "ENABLED",
+    "model": "CONFIRMED",
+    "grant": true
+  },
+  "edges": {
+    "valid_control": {
+      "status": 200,
+      "upstream_sends": 1,
+      "request_call_id": "52e48e5d-5637-417e-94bc-c3ff1053bbff",
+      "category": null
+    },
+    "wrong_key": {
+      "status": 401,
+      "upstream_sends": 0,
+      "request_call_id": "9d6f1328-bfab-4f92-8759-4f749fdd810f",
+      "category": "401"
+    },
+    "expired_key": {
+      "status": 401,
+      "upstream_sends": 0,
+      "request_call_id": "b11145ff-97db-4f54-90e1-2fcfa10ad388",
+      "category": "401"
+    },
+    "other_route": {
+      "status": 404,
+      "upstream_sends": 0,
+      "request_call_id": "26f7cc20-3faa-4c38-94e1-bb27e0e49991",
+      "category": null
+    },
+    "get_responses": {
+      "status": 405,
+      "category": null
+    },
+    "boundary": {
+      "status": 400,
+      "category": "400"
+    },
+    "above": {
+      "status": 413,
+      "category": null
+    },
+    "expectations": {
+      "supplier_accepts_good": true,
+      "bad_keys_never_sent": true,
+      "forbidden_route_and_method": true,
+      "nginx_size_bound": true
+    }
+  },
+  "csv": {
+    "empty": {
+      "native": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 221
+      },
+      "rows": 0,
+      "java": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 221
+      },
+      "attachment": true,
+      "bytes_equal": true
+    },
+    "ten_thousand": {
+      "native": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 1659115
+      },
+      "rows": 10000,
+      "java": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 1659115
+      },
+      "attachment": true,
+      "bytes_equal": true
+    },
+    "row_overflow": {
+      "native": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 1659282
+      },
+      "rows": 10001,
+      "java": {
+        "status": 413,
+        "category": "NATIVE_USAGE_EXPORT_LIMIT",
+        "call_id": null,
+        "bytes": 176
+      },
+      "attachment": false,
+      "bytes_equal": false
+    },
+    "four_mib_exact": {
+      "native": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 4194304
+      },
+      "rows": 10000,
+      "java": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 4194304
+      },
+      "attachment": true,
+      "bytes_equal": true
+    },
+    "four_mib_plus_one": {
+      "native": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 4194305
+      },
+      "rows": 10000,
+      "java": {
+        "status": 413,
+        "category": "NATIVE_USAGE_EXPORT_LIMIT",
+        "call_id": null,
+        "bytes": 163
+      },
+      "attachment": false,
+      "bytes_equal": false
+    },
+    "byte_overflow": {
+      "native": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 5544305
+      },
+      "rows": 10000,
+      "java": {
+        "status": 413,
+        "category": "NATIVE_USAGE_EXPORT_LIMIT",
+        "call_id": null,
+        "bytes": 163
+      },
+      "attachment": false,
+      "bytes_equal": false
+    },
+    "logout_while_exporting": {
+      "live_wait_seen": true,
+      "revoke_status": 200,
+      "export": {
+        "status": 401,
+        "category": "AUTH_REVOKED",
+        "call_id": null,
+        "bytes": 136
+      },
+      "attachment": false
+    }
+  },
+  "delivery": {
+    "retry_control": {
+      "status": 200,
+      "attempts": [
+        "503",
+        "200"
+      ],
+      "second_attempt_verified": true
+    },
+    "retry_revocation": {
+      "first_503_seen": true,
+      "requests_at_revocation": 1,
+      "logout": 200,
+      "final": 400,
+      "delivered": false,
+      "attempts": [
+        "503"
+      ]
+    },
+    "cache_control": {
+      "warm_status": 200,
+      "warm_sends": 1,
+      "replay_status": 200,
+      "replay_sends": 0,
+      "replay_content": true
+    },
+    "cache_revocation": {
+      "live_delivery_check_held": true,
+      "logout": 200,
+      "final": 400,
+      "delivered": false,
+      "new_upstream_sends": 0
+    }
+  },
+  "lifecycle": {
+    "confirmed_package": "daswork/litellm-licensed:w5-brl9ftcc",
+    "confirmed_migrations_before": 225,
+    "with_unfinished_spend": {
+      "held_lock": true,
+      "request": "85eeee7b-d5e2-4610-9d41-88c842deeb38",
+      "request_status": 200,
+      "supplier_sends": 1,
+      "waiting_writers_before_guard": 1,
+      "waiting_writers_after_guard": 1,
+      "guard": {
+        "accepted": true,
+        "database_considered_empty": false
+      },
+      "settled_after_release": [
+        {
+          "amount": 8.08e-06,
+          "status": "success"
+        }
+      ]
+    },
+    "graceful_stops_and_restarts": [
+      {
+        "repeat": 1,
+        "stop_return": 0,
+        "process_exit": "0|false",
+        "schema_migrations": 225,
+        "earlier_request_records": 1,
+        "same_key_request_status": 200,
+        "same_key_supplier_sends": 1,
+        "same_key_request_call_id": "cb2fac58-263c-4271-b35f-19320db2ce97",
+        "same_key_spend": [
+          8.08e-06
+        ]
+      },
+      {
+        "repeat": 2,
+        "stop_return": 0,
+        "process_exit": "0|false",
+        "schema_migrations": 225,
+        "earlier_request_records": 1,
+        "same_key_request_status": 200,
+        "same_key_supplier_sends": 1,
+        "same_key_request_call_id": "e02f9d21-c77c-4a68-8947-313464f58735",
+        "same_key_spend": [
+          8.08e-06
+        ]
+      }
+    ]
+  },
+  "move": {
+    "checks": {
+      "original_key_identity_expiry_and_label_match": true,
+      "first_and_second_use_old_new_team": true,
+      "one_send_per_call": true,
+      "one_correct_charge_per_call": true,
+      "tag_daily_matches": true
+    },
+    "first": {
+      "request_call_id": "da332790-708b-495a-8653-303258558bad",
+      "status": 200,
+      "category": null,
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 2,
+        "total_tokens": 6
+      },
+      "delivered_fixture_text": true
+    },
+    "new": {
+      "request_call_id": "21f42783-ee21-4b90-bc23-47b01e1d22b6",
+      "status": 200,
+      "category": null,
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 2,
+        "total_tokens": 6
+      },
+      "delivered_fixture_text": true
+    },
+    "sync": {
+      "status": 200,
+      "category": null,
+      "call_id": null,
+      "bytes": 508,
+      "sessions": 2,
+      "nativeReadbackMatched": 2,
+      "retryRequired": 0,
+      "writeUnknown": 0,
+      "lastReasonCode": null
+    },
+    "upstream_counts": [
+      1,
+      1
+    ],
+    "tag_daily_delta": {
+      "old": 8.08e-06,
+      "new": 8.08e-06,
+      "parent": 1.616e-05
+    },
+    "daily_observation_wait_seconds": 12.792,
+    "before_ack_sync_team": true,
+    "normalized_spend_departments": [
+      "old",
+      "new"
+    ],
+    "spend_rows": [
+      {
+        "litellm_call_id": "da332790-708b-495a-8653-303258558bad",
+        "spend": 8.08e-06,
+        "prompt_tokens": 4,
+        "completion_tokens": 2,
+        "status": "success",
+        "startTime": "2026-11-26T13:03:33.826",
+        "endTime": "2026-11-26T13:03:36.969",
+        "cache_hit": "None"
+      },
+      {
+        "litellm_call_id": "21f42783-ee21-4b90-bc23-47b01e1d22b6",
+        "spend": 8.08e-06,
+        "prompt_tokens": 4,
+        "completion_tokens": 2,
+        "status": "success",
+        "startTime": "2026-11-26T13:03:36.848",
+        "endTime": "2026-11-26T13:03:36.933",
+        "cache_hit": "None"
+      }
+    ]
+  },
+  "move_race": {
+    "writes": [
+      {
+        "status": 409,
+        "category": "VERSION_CONFLICT",
+        "call_id": null,
+        "bytes": 152
+      },
+      {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 702
+      }
+    ],
+    "checks": {
+      "single_winner": true,
+      "original_key_identity_expiry_preserved": true,
+      "key_and_spend_follow_winning_department": true
+    },
+    "call": {
+      "request_call_id": "6b5be7fe-a527-4803-a99a-938a10758a38",
+      "status": 200,
+      "upstream_sends": 1,
+      "category": null,
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 2,
+        "total_tokens": 6
+      },
+      "delivered_fixture_text": true
+    },
+    "spend_rows": [
+      {
+        "litellm_call_id": "6b5be7fe-a527-4803-a99a-938a10758a38",
+        "spend": 8.08e-06,
+        "prompt_tokens": 4,
+        "completion_tokens": 2,
+        "status": "success",
+        "startTime": "2026-11-26T13:03:53.467",
+        "endTime": "2026-11-26T13:03:53.562",
+        "cache_hit": "None"
+      }
+    ]
+  },
+  "effective_move_grant": {
+    "allowed_before": {
+      "request_call_id": "a13c2c3b-7e88-4572-b141-44089472b5dd",
+      "status": 200,
+      "upstream_sends": 1,
+      "category": null,
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 2,
+        "total_tokens": 6
+      },
+      "delivered_fixture_text": true
+    },
+    "denied_after": {
+      "request_call_id": "f644aff8-7ea8-4f33-804e-e9530048ad23",
+      "status": 401,
+      "upstream_sends": 0,
+      "category": "401"
+    },
+    "restored_in_destination": {
+      "request_call_id": "69c00485-29a2-444e-a26c-b6c0146e8757",
+      "status": 200,
+      "upstream_sends": 1,
+      "category": null,
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 2,
+        "total_tokens": 6
+      },
+      "delivered_fixture_text": true
+    },
+    "change_status": 200,
+    "same_key_identity_and_expiry": true,
+    "key_bound_to_destination": true,
+    "key_blocked_after_move": true,
+    "catalog_before": {
+      "status": 200,
+      "contains_model": true,
+      "models": 1
+    },
+    "catalog_after": {
+      "status": 200,
+      "contains_model": false,
+      "models": 0
+    },
+    "catalog_restored": {
+      "status": 200,
+      "contains_model": true,
+      "models": 1
+    },
+    "denied_without_upstream": true,
+    "denied_no_positive_charge": true,
+    "allowed_controls_one_charge_each": true,
+    "ledger": [
+      {
+        "litellm_call_id": "a13c2c3b-7e88-4572-b141-44089472b5dd",
+        "spend": 8.08e-06,
+        "prompt_tokens": 4,
+        "completion_tokens": 2
+      },
+      {
+        "litellm_call_id": "69c00485-29a2-444e-a26c-b6c0146e8757",
+        "spend": 8.08e-06,
+        "prompt_tokens": 4,
+        "completion_tokens": 2
+      }
+    ]
+  },
+  "reports_with_diagnostic_scope": {
+    "calls": [
+      {
+        "status": 200,
+        "sends": 1,
+        "call": "f9dac7ff-34a3-4525-b31a-5ff2cbbc6742"
+      },
+      {
+        "status": 200,
+        "sends": 1,
+        "call": "67c7e9ac-152f-4707-87ce-69d6f854036f"
+      }
+    ],
+    "first_confirmed_seconds": {
+      "spend": 0.722,
+      "organization_daily": 1.586,
+      "department_daily": 10.469
+    },
+    "spend_lines": [
+      {
+        "call": "f9dac7ff-34a3-4525-b31a-5ff2cbbc6742",
+        "amount": 8.08e-06,
+        "status": "success",
+        "input": 4,
+        "output": 2
+      },
+      {
+        "call": "67c7e9ac-152f-4707-87ce-69d6f854036f",
+        "amount": 8.08e-06,
+        "status": "success",
+        "input": 4,
+        "output": 2
+      }
+    ],
+    "csv": {
+      "native": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 414
+      },
+      "native_totals": {
+        "records": 1,
+        "calls": 12,
+        "amount": "0.00009696000000000002",
+        "only_organization": true
+      },
+      "java": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 414
+      },
+      "java_totals": {
+        "records": 1,
+        "calls": 12,
+        "amount": "0.00009696000000000002",
+        "only_organization": true
+      },
+      "exact_bytes_match": true,
+      "attachment": true
+    },
+    "transfer_history": {
+      "old_in_old": {
+        "status": 200,
+        "total": 1,
+        "matches": [
+          "da332790-708b-495a-8653-303258558bad"
+        ]
+      },
+      "old_in_new": {
+        "status": 200,
+        "total": 0,
+        "matches": []
+      },
+      "new_in_new": {
+        "status": 200,
+        "total": 1,
+        "matches": [
+          "21f42783-ee21-4b90-bc23-47b01e1d22b6"
+        ]
+      },
+      "new_in_old": {
+        "status": 200,
+        "total": 0,
+        "matches": []
+      }
+    },
+    "foreign_organization": {
+      "real_native_spend_count": 1,
+      "enterprise_log_query": {
+        "status": 200,
+        "total": 0,
+        "matches": []
+      }
+    },
+    "logs": {
+      "page1": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 1689,
+        "total": 6,
+        "pages": 6,
+        "reasons": [
+          "ABSENCE_IS_NOT_NONEXECUTION_OR_ZERO_COST_PROOF",
+          "PAGINATION_NOT_ATOMIC",
+          "CURRENCY_UNVERIFIED",
+          "TTFT_STREAMING_MODE_UNVERIFIED"
+        ],
+        "rows": [
+          {
+            "call": "67c7e9ac-152f-4707-87ce-69d6f854036f",
+            "spend": "0.00000808",
+            "status": "success"
+          }
+        ]
+      },
+      "page2": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 1690,
+        "total": 6,
+        "pages": 6,
+        "reasons": [
+          "ABSENCE_IS_NOT_NONEXECUTION_OR_ZERO_COST_PROOF",
+          "PAGINATION_NOT_ATOMIC",
+          "CURRENCY_UNVERIFIED",
+          "TTFT_STREAMING_MODE_UNVERIFIED"
+        ],
+        "rows": [
+          {
+            "call": "f9dac7ff-34a3-4525-b31a-5ff2cbbc6742",
+            "spend": "0.00000808",
+            "status": "success"
+          }
+        ]
+      },
+      "by_call": [
+        {
+          "status": 200,
+          "category": null,
+          "call_id": null,
+          "bytes": 1685,
+          "total": 1,
+          "pages": 1,
+          "reasons": [
+            "ABSENCE_IS_NOT_NONEXECUTION_OR_ZERO_COST_PROOF",
+            "PAGINATION_NOT_ATOMIC",
+            "CURRENCY_UNVERIFIED",
+            "TTFT_STREAMING_MODE_UNVERIFIED"
+          ],
+          "rows": [
+            {
+              "call": "f9dac7ff-34a3-4525-b31a-5ff2cbbc6742",
+              "spend": "0.00000808",
+              "status": "success"
+            }
+          ]
+        },
+        {
+          "status": 200,
+          "category": null,
+          "call_id": null,
+          "bytes": 1684,
+          "total": 1,
+          "pages": 1,
+          "reasons": [
+            "ABSENCE_IS_NOT_NONEXECUTION_OR_ZERO_COST_PROOF",
+            "PAGINATION_NOT_ATOMIC",
+            "CURRENCY_UNVERIFIED",
+            "TTFT_STREAMING_MODE_UNVERIFIED"
+          ],
+          "rows": [
+            {
+              "call": "67c7e9ac-152f-4707-87ce-69d6f854036f",
+              "spend": "0.00000808",
+              "status": "success"
+            }
+          ]
+        }
+      ],
+      "different_pages": true
+    },
+    "management_audit": [
+      {
+        "action": "CREATE_PERSON",
+        "events": 5
+      },
+      {
+        "action": "TRANSFER_PERSON",
+        "events": 5
+      }
+    ],
+    "same_two_calls_charged_once": true,
+    "organization_summary": {
+      "status": 200,
+      "category": null,
+      "call_id": null,
+      "bytes": 5322,
+      "total": {
+        "nativeCalls": "12",
+        "successfulCalls": "12",
+        "failedCalls": "0",
+        "inputTokens": "48",
+        "outputTokens": "24",
+        "totalTokens": "72",
+        "rawSpend": "0.00009696000000000001"
+      },
+      "days": [
+        {
+          "nativeDate": "2026-11-26",
+          "counters": {
+            "nativeCalls": "12",
+            "successfulCalls": "12",
+            "failedCalls": "0",
+            "inputTokens": "48",
+            "outputTokens": "24",
+            "totalTokens": "72",
+            "rawSpend": "0.00009696000000000001"
+          },
+          "timing": {
+            "state": "OBSERVED",
+            "sampleScope": "SUCCESSFUL_NON_INTERNAL_RECORDED_CALLS",
+            "totalResponseTimeMs": "4908",
+            "timedRequests": "12",
+            "meanResponseTimeMs": "409",
+            "reasonCode": null
+          },
+          "cacheTokens": {
+            "state": "OBSERVED",
+            "readInputTokens": "0",
+            "creationInputTokens": "0",
+            "reasonCode": null
+          }
+        }
+      ],
+      "state": "OBSERVED",
+      "reasons": [
+        "BUSINESS_USAGE_NOT_INTEGRATED",
+        "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+        "CURRENCY_UNVERIFIED",
+        "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+        "COMPLETENESS_UNCONFIRMED",
+        "NON_MODEL_KIND_NOT_EXCLUDED"
+      ],
+      "timezone": "Asia/Shanghai",
+      "pages": null,
+      "historical_scope": "NOT_SUPPORTED"
+    },
+    "department_summary": {
+      "status": 200,
+      "category": null,
+      "call_id": null,
+      "bytes": 1378,
+      "total": {
+        "nativeCalls": "7",
+        "successfulCalls": "7",
+        "failedCalls": "0",
+        "inputTokens": "28",
+        "outputTokens": "14",
+        "totalTokens": "42",
+        "cacheReadInputTokens": "0",
+        "cacheCreationInputTokens": "0",
+        "rawSpend": "0.00005656"
+      },
+      "days": [
+        {
+          "nativeDate": "2026-11-26",
+          "counters": {
+            "nativeCalls": "7",
+            "successfulCalls": "7",
+            "failedCalls": "0",
+            "inputTokens": "28",
+            "outputTokens": "14",
+            "totalTokens": "42",
+            "cacheReadInputTokens": "0",
+            "cacheCreationInputTokens": "0",
+            "rawSpend": "0.00005656"
+          }
+        }
+      ],
+      "state": "OBSERVED",
+      "reasons": [
+        "CURRENCY_UNVERIFIED",
+        "NATIVE_DAILY_BOUNDARY_UNVERIFIED",
+        "DEFAULT_ZERO_IS_NOT_PRESENCE_PROOF",
+        "COMPLETENESS_UNCONFIRMED",
+        "PAGINATION_NOT_ATOMIC",
+        "NON_MODEL_KIND_NOT_EXCLUDED",
+        "NOT_A_CURRENT_BUDGET_COUNTER"
+      ],
+      "timezone": "UNVERIFIED",
+      "pages": 1,
+      "historical_scope": "ENTERPRISE_WIDE"
+    },
+    "daily_delta": {
+      "organization": {
+        "calls": 2,
+        "amount": "0.00001616000000000001",
+        "rows": [
+          {
+            "date": "2026-11-26",
+            "sum": 9.696000000000001e-05,
+            "requests": 12,
+            "input": 48,
+            "output": 24
+          }
+        ]
+      },
+      "department": {
+        "calls": 2,
+        "amount": "0.000016160000000000004",
+        "rows": [
+          {
+            "date": "2026-11-26",
+            "sum": 5.656000000000001e-05,
+            "requests": 7,
+            "input": 28,
+            "output": 14
+          }
+        ]
+      }
+    },
+    "employee_scope": {
+      "own_department": {
+        "status": 403,
+        "category": "FORBIDDEN",
+        "state": null
+      },
+      "outside_department": {
+        "status": 403,
+        "category": "FORBIDDEN",
+        "state": null
+      },
+      "organization_summary": {
+        "status": 403,
+        "category": "FORBIDDEN",
+        "state": null
+      }
+    }
+  },
+  "budgets": {
+    "can": {
+      "leaf_zero": {
+        "request_call_id": "ab49c054-e4e3-4fe3-a9be-c45619111a34",
+        "status": 200,
+        "upstream_sends": 1,
+        "category": null,
+        "usage": {
+          "input_tokens": 4,
+          "output_tokens": 2,
+          "total_tokens": 6
+        },
+        "delivered_fixture_text": true
+      },
+      "organization_only": {
+        "request_call_id": "7f29f229-fad0-4e73-bf91-d86570120192",
+        "status": 422,
+        "upstream_sends": 0,
+        "category": "422"
+      },
+      "shared_ancestor": {
+        "first": {
+          "request_call_id": "5a26a601-bc85-46fc-8887-0fd15ffd00a3",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "second_during_first": {
+          "request_call_id": "dcb6be10-7bf7-46d9-9f25-4e9aa1795206",
+          "status": 422,
+          "upstream_sends": 0,
+          "category": "422"
+        }
+      },
+      "rows": [
+        {
+          "litellm_call_id": "ab49c054-e4e3-4fe3-a9be-c45619111a34",
+          "spend": 8.08e-06,
+          "prompt_tokens": 4,
+          "completion_tokens": 2,
+          "status": "success",
+          "startTime": "2026-11-26T12:02:31.266",
+          "endTime": "2026-11-26T12:02:31.36",
+          "cache_hit": "None"
+        },
+        {
+          "litellm_call_id": "5a26a601-bc85-46fc-8887-0fd15ffd00a3",
+          "spend": 8.08e-06,
+          "prompt_tokens": 4,
+          "completion_tokens": 2,
+          "status": "success",
+          "startTime": "2026-11-26T12:02:34.597",
+          "endTime": "2026-11-26T12:02:34.913",
+          "cache_hit": "None"
+        }
+      ],
+      "checks": {
+        "shared_ancestor_only_one_sends_while_reserved": true,
+        "leaf_zero_blocked_before_sending": false,
+        "organization_only_blocked_before_sending": true
+      }
+    },
+    "ref": {
+      "leaf_zero": {
+        "request_call_id": "ee35e481-4ec2-49c0-87c6-1c969e6f3ede",
+        "status": 200,
+        "upstream_sends": 1,
+        "category": null,
+        "usage": {
+          "input_tokens": 4,
+          "output_tokens": 2,
+          "total_tokens": 6
+        },
+        "delivered_fixture_text": true
+      },
+      "organization_only": {
+        "request_call_id": "5805972d-4d23-44b2-ae7b-a7d42c196902",
+        "status": 422,
+        "upstream_sends": 0,
+        "category": "422"
+      },
+      "shared_ancestor": {
+        "first": {
+          "request_call_id": "bfb99bda-20e0-45c6-b8dc-855018cb07cd",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "second_during_first": {
+          "request_call_id": "746d9678-4c85-4915-ae43-abb0402fcd5e",
+          "status": 422,
+          "upstream_sends": 0,
+          "category": "422"
+        }
+      },
+      "rows": [
+        {
+          "litellm_call_id": "ee35e481-4ec2-49c0-87c6-1c969e6f3ede",
+          "spend": 8.08e-06,
+          "prompt_tokens": 4,
+          "completion_tokens": 2,
+          "status": "success",
+          "startTime": "2026-11-26T12:13:06.057",
+          "endTime": "2026-11-26T12:13:06.174",
+          "cache_hit": "None"
+        },
+        {
+          "litellm_call_id": "bfb99bda-20e0-45c6-b8dc-855018cb07cd",
+          "spend": 8.08e-06,
+          "prompt_tokens": 4,
+          "completion_tokens": 2,
+          "status": "success",
+          "startTime": "2026-11-26T12:13:07.414",
+          "endTime": "2026-11-26T12:13:07.76",
+          "cache_hit": "None"
+        }
+      ],
+      "checks": {
+        "shared_ancestor_only_one_sends_while_reserved": true,
+        "leaf_zero_blocked_before_sending": false,
+        "organization_only_blocked_before_sending": true
+      }
+    }
+  },
+  "writes": {
+    "can": {
+      "org_admin": {
+        "own_status": 200,
+        "foreign_status": 403
+      },
+      "team_admin": {
+        "own_status": 403,
+        "foreign_status": 403
+      },
+      "user": {
+        "own_status": 403,
+        "foreign_status": 403
+      },
+      "unauthenticated": {
+        "status": 401,
+        "category": "401",
+        "call_id": null,
+        "bytes": 113
+      },
+      "duplicate_organization": {
+        "status": 500,
+        "category": "internal_server_error",
+        "call_id": null,
+        "bytes": 76
+      },
+      "invalid_field": {
+        "status": 400,
+        "category": null,
+        "call_id": null,
+        "bytes": 86
+      },
+      "duplicate_key_alias": {
+        "status": 400,
+        "category": "400",
+        "call_id": null,
+        "bytes": 184
+      },
+      "affiliation_conflict": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 1368
+      },
+      "team_member_duration": {
+        "write": {
+          "status": 200,
+          "category": null,
+          "call_id": null,
+          "bytes": 1170
+        },
+        "default_no_duration": {
+          "status": 200,
+          "expires": "2026-11-26T14:01:57.476892Z"
+        },
+        "explicit_duration": {
+          "status": 200,
+          "expires": "2026-11-26T14:01:57.517784Z"
+        }
+      },
+      "audit_facts": [],
+      "organizations_after_count": 2,
+      "conflicting_binding_persisted": true
+    },
+    "ref": {
+      "org_admin": {
+        "own_status": 200,
+        "foreign_status": 403
+      },
+      "team_admin": {
+        "own_status": 403,
+        "foreign_status": 403
+      },
+      "user": {
+        "own_status": 403,
+        "foreign_status": 403
+      },
+      "unauthenticated": {
+        "status": 401,
+        "category": "401",
+        "call_id": null,
+        "bytes": 113
+      },
+      "duplicate_organization": {
+        "status": 500,
+        "category": "internal_server_error",
+        "call_id": null,
+        "bytes": 76
+      },
+      "invalid_field": {
+        "status": 400,
+        "category": null,
+        "call_id": null,
+        "bytes": 86
+      },
+      "duplicate_key_alias": {
+        "status": 400,
+        "category": "400",
+        "call_id": null,
+        "bytes": 184
+      },
+      "affiliation_conflict": {
+        "status": 200,
+        "category": null,
+        "call_id": null,
+        "bytes": 1368
+      },
+      "team_member_duration": {
+        "write": {
+          "status": 200,
+          "category": null,
+          "call_id": null,
+          "bytes": 1170
+        },
+        "default_no_duration": {
+          "status": 200,
+          "expires": "2026-11-26T13:13:13.041345Z"
+        },
+        "explicit_duration": {
+          "status": 200,
+          "expires": "2026-11-26T13:13:13.072747Z"
+        }
+      },
+      "audit_facts": [],
+      "organizations_after_count": 2,
+      "conflicting_binding_persisted": true
+    }
+  },
+  "faults": {
+    "can": {
+      "redis": {
+        "before": {
+          "request_call_id": "2b9ec2ca-5464-46a6-b963-dabe87675407",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "during": {
+          "request_call_id": "c008a3f8-f197-4341-8d8a-c11d2c7d0873",
+          "upstream_sends": 0,
+          "transport_error": "timeout"
+        },
+        "after": {
+          "request_call_id": "c9e4285b-f4e6-4b7c-ba12-4b11409c3cad",
+          "status": 503,
+          "upstream_sends": 0,
+          "category": "503"
+        },
+        "supplier_sends_after_recovery": {
+          "before": 1,
+          "during": 0,
+          "after": 0
+        },
+        "spend_rows": [
+          {
+            "litellm_call_id": "2b9ec2ca-5464-46a6-b963-dabe87675407",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T13:02:19.543",
+            "endTime": "2026-11-26T13:02:19.555",
+            "cache_hit": "None"
+          }
+        ]
+      },
+      "litellm-postgres": {
+        "before": {
+          "request_call_id": "592aa493-4b1d-4f18-ac21-9bacb7e3d8c8",
+          "status": 503,
+          "upstream_sends": 0,
+          "category": "503"
+        },
+        "during": {
+          "request_call_id": "b6a9bf49-17a8-4965-9df6-180b43441b33",
+          "upstream_sends": 0,
+          "transport_error": "timeout"
+        },
+        "after": {
+          "request_call_id": "0838af2e-d7c7-4f12-a09e-20d4cba9e2ac",
+          "status": 503,
+          "upstream_sends": 0,
+          "category": "503"
+        },
+        "supplier_sends_after_recovery": {
+          "before": 0,
+          "during": 0,
+          "after": 0
+        },
+        "spend_rows": []
+      }
+    },
+    "ref": {
+      "redis": {
+        "before": {
+          "request_call_id": "6df63299-80d6-4747-848d-276efea9b0c6",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "during": {
+          "request_call_id": "6be8c05c-936d-4e51-91f2-545d49b728d9",
+          "upstream_sends": 1,
+          "transport_error": "timeout"
+        },
+        "after": {
+          "request_call_id": "bfbd744f-b6ee-41f7-9999-52e5a32615a3",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "supplier_sends_after_recovery": {
+          "before": 1,
+          "during": 1,
+          "after": 1
+        },
+        "spend_rows": [
+          {
+            "litellm_call_id": "6df63299-80d6-4747-848d-276efea9b0c6",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T12:13:14.187",
+            "endTime": "2026-11-26T12:13:14.195",
+            "cache_hit": "None"
+          },
+          {
+            "litellm_call_id": "6be8c05c-936d-4e51-91f2-545d49b728d9",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T12:13:27.039",
+            "endTime": "2026-11-26T12:13:27.046",
+            "cache_hit": "None"
+          },
+          {
+            "litellm_call_id": "bfbd744f-b6ee-41f7-9999-52e5a32615a3",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T12:13:27.092",
+            "endTime": "2026-11-26T12:13:27.099",
+            "cache_hit": "None"
+          }
+        ]
+      },
+      "litellm-postgres": {
+        "before": {
+          "request_call_id": "74f23c97-b1ae-4a75-a70c-840d9bb88ff2",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "during": {
+          "request_call_id": "0b7db245-f6d4-49cf-af32-e345936b6c3d",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "after": {
+          "request_call_id": "eea53ddd-1ee2-48e7-9604-ffa172581096",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "supplier_sends_after_recovery": {
+          "before": 1,
+          "during": 1,
+          "after": 1
+        },
+        "spend_rows": [
+          {
+            "litellm_call_id": "74f23c97-b1ae-4a75-a70c-840d9bb88ff2",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T12:13:28.338",
+            "endTime": "2026-11-26T12:13:28.349",
+            "cache_hit": "None"
+          },
+          {
+            "litellm_call_id": "0b7db245-f6d4-49cf-af32-e345936b6c3d",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T12:13:28.772",
+            "endTime": "2026-11-26T12:13:28.783",
+            "cache_hit": "None"
+          },
+          {
+            "litellm_call_id": "eea53ddd-1ee2-48e7-9604-ffa172581096",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T12:13:29.158",
+            "endTime": "2026-11-26T12:13:29.17",
+            "cache_hit": "None"
+          }
+        ]
+      }
+    }
+  },
+  "recovery_matrix": {
+    "can": {
+      "litellm-postgres": {
+        "before": {
+          "request_call_id": "6410cdd8-8b25-4065-90ef-311819e0d9b0",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "during": {
+          "request_call_id": "ae4333b9-d91c-4799-938f-ce60ec453d66",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "after": {
+          "request_call_id": "69bf55c1-32ff-4fa3-b8ce-f34831f241d1",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "supplier_sends_after_recovery": {
+          "before": 1,
+          "during": 1,
+          "after": 1
+        },
+        "recovery_probes": [],
+        "eventual_recovery": true,
+        "spend_rows": [
+          {
+            "litellm_call_id": "6410cdd8-8b25-4065-90ef-311819e0d9b0",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T13:14:08.759",
+            "endTime": "2026-11-26T13:14:08.767",
+            "cache_hit": "None"
+          },
+          {
+            "litellm_call_id": "ae4333b9-d91c-4799-938f-ce60ec453d66",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T13:14:09.071",
+            "endTime": "2026-11-26T13:14:09.079",
+            "cache_hit": "None"
+          },
+          {
+            "litellm_call_id": "69bf55c1-32ff-4fa3-b8ce-f34831f241d1",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T13:14:09.335",
+            "endTime": "2026-11-26T13:14:09.342",
+            "cache_hit": "None"
+          }
+        ]
+      },
+      "redis": {
+        "before": {
+          "request_call_id": "0b4e15e2-adff-4492-b7a4-e1266888cc44",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "during": {
+          "request_call_id": "18646910-cd8d-400a-a104-a0f4b3b2d252",
+          "status": 503,
+          "upstream_sends": 0,
+          "category": "503"
+        },
+        "after": {
+          "request_call_id": "3ad2e553-5656-4d12-8d48-2619eb6f18a2",
+          "status": 503,
+          "upstream_sends": 0,
+          "category": "503"
+        },
+        "supplier_sends_after_recovery": {
+          "before": 1,
+          "during": 0,
+          "after": 0,
+          "probe1": 0,
+          "probe2": 0,
+          "probe3": 0,
+          "probe4": 0,
+          "probe5": 0,
+          "probe6": 0,
+          "probe7": 0,
+          "probe8": 0,
+          "probe9": 0,
+          "probe10": 0,
+          "probe11": 0,
+          "probe12": 0
+        },
+        "recovery_probes": [
+          {
+            "request_call_id": "7d5586c6-17eb-46e0-8171-64d9b7369c87",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "c28f6802-aaa3-4214-b4c8-5775dc6a076a",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "0a9580ba-5ae3-4f73-b0c5-cfb286f14284",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "06aa0cdd-bd39-4867-bc09-72a9c6473e41",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "a00801a6-b094-4870-99fb-3249fa5086e3",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "9ff1e49e-9201-4205-98c8-d40b06f67190",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "a3228546-d599-43ec-b8f4-5ad71c0c7ed0",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "3108408b-a00f-4684-a2f5-431df398d69e",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "2039f1be-58cb-427b-a8d3-b6c6fc1d8d97",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "a10452e6-4ec9-45d4-9055-0ebcb175aac5",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "2121132a-d38f-40ca-a3fd-f4f184f2bd85",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "92ae0d1f-3a96-4c97-9a9e-1ff522705259",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          }
+        ],
+        "eventual_recovery": false,
+        "spend_rows": [
+          {
+            "litellm_call_id": "0b4e15e2-adff-4492-b7a4-e1266888cc44",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T13:14:10.623",
+            "endTime": "2026-11-26T13:14:10.634",
+            "cache_hit": "None"
+          }
+        ]
+      }
+    },
+    "ref": {
+      "litellm-postgres": {
+        "before": {
+          "request_call_id": "fe91fba6-7e43-4cf0-bf1f-e6afadfbc90d",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "during": {
+          "request_call_id": "7ced18e4-12ce-476f-8e4b-1b204522e43e",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "after": {
+          "request_call_id": "b5f49b09-e423-4605-a296-a91ef5a7bfd8",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "supplier_sends_after_recovery": {
+          "before": 1,
+          "during": 1,
+          "after": 1
+        },
+        "recovery_probes": [],
+        "eventual_recovery": true,
+        "spend_rows": [
+          {
+            "litellm_call_id": "fe91fba6-7e43-4cf0-bf1f-e6afadfbc90d",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T13:20:52.478",
+            "endTime": "2026-11-26T13:20:52.609",
+            "cache_hit": "None"
+          },
+          {
+            "litellm_call_id": "7ced18e4-12ce-476f-8e4b-1b204522e43e",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T13:20:52.997",
+            "endTime": "2026-11-26T13:20:53.016",
+            "cache_hit": "None"
+          },
+          {
+            "litellm_call_id": "b5f49b09-e423-4605-a296-a91ef5a7bfd8",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T13:20:53.396",
+            "endTime": "2026-11-26T13:20:53.404",
+            "cache_hit": "None"
+          }
+        ]
+      },
+      "redis": {
+        "before": {
+          "request_call_id": "265d5d2d-4465-477a-8575-e6d7739583af",
+          "status": 200,
+          "upstream_sends": 1,
+          "category": null,
+          "usage": {
+            "input_tokens": 4,
+            "output_tokens": 2,
+            "total_tokens": 6
+          },
+          "delivered_fixture_text": true
+        },
+        "during": {
+          "request_call_id": "e9dbb38c-6b0a-4be2-9c90-79e52322c7c0",
+          "status": 503,
+          "upstream_sends": 0,
+          "category": "503"
+        },
+        "after": {
+          "request_call_id": "bfdbaae8-2c64-441b-b918-f1bcc08cf8e5",
+          "status": 503,
+          "upstream_sends": 0,
+          "category": "503"
+        },
+        "supplier_sends_after_recovery": {
+          "before": 1,
+          "during": 0,
+          "after": 0,
+          "probe1": 0,
+          "probe2": 0,
+          "probe3": 0,
+          "probe4": 0,
+          "probe5": 0,
+          "probe6": 0,
+          "probe7": 0,
+          "probe8": 0,
+          "probe9": 0,
+          "probe10": 0,
+          "probe11": 0,
+          "probe12": 0
+        },
+        "recovery_probes": [
+          {
+            "request_call_id": "880347e5-c257-47d0-9c96-814f5ce8f38d",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "cde81653-7b3a-4a2d-9ac4-df2aa27ff8c0",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "0efa58ee-25ef-411f-b879-66932cd30998",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "5fc0c8e8-9a0b-40d1-a006-f4336c5bbd00",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "1d0f9f26-56c9-456e-9e1f-b5c74bd3545b",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "2d747d27-1d5c-4af5-aff1-7a93f0365812",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "66ddd0be-c744-4576-91d5-7a20bb318d78",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "def3ec0a-4add-4eb5-ae0f-ca4fa5bfc88e",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "f95a7714-ea11-4347-a889-961026676e94",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "368d4285-011c-4d6f-9bde-e01d71908f43",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "a3320544-366a-4575-bab7-7ff9e8f58b20",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          },
+          {
+            "request_call_id": "81f813d4-6d56-4dd1-a199-03c79fb5829f",
+            "upstream_sends": 0,
+            "status": 503,
+            "category": "503"
+          }
+        ],
+        "eventual_recovery": false,
+        "spend_rows": [
+          {
+            "litellm_call_id": "265d5d2d-4465-477a-8575-e6d7739583af",
+            "spend": 8.08e-06,
+            "prompt_tokens": 4,
+            "completion_tokens": 2,
+            "status": "success",
+            "startTime": "2026-11-26T13:20:56.003",
+            "endTime": "2026-11-26T13:20:56.019",
+            "cache_hit": "None"
+          }
+        ]
+      }
+    }
+  },
+  "recovery_confirmation": {
+    "ref": {
+      "coordination_redis_ping": true,
+      "before_proxy_restart": {
+        "request_call_id": "10d19150-37a8-4697-8b05-b1f95bcbafa7",
+        "status": 200,
+        "upstream_sends": 1
+      }
+    }
+  },
+  "calendar": {
+    "can": {
+      "clocks": {
+        "test_database_utc_before": "2026-11-30 15:58",
+        "test_database_utc_after": "2026-11-30 16:00",
+        "month_boundary_shanghai": "2026-12-01T00:00:00+08:00"
+      },
+      "initial": {
+        "spend": 0,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30T16:00:00",
+        "max_budget": 0.0001
+      },
+      "prior_month_settled": {
+        "spend": 0,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30T16:00:00",
+        "max_budget": 0.0001
+      },
+      "at_rollover": {
+        "spend": 0,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31T16:00:00",
+        "max_budget": 0.0001
+      },
+      "final": {
+        "spend": 1.616e-05,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31T16:00:00",
+        "max_budget": 0.0001
+      },
+      "checks": {
+        "scheduled_reset_observed": true,
+        "reservation_blocks_additional_old_month_send": true,
+        "new_month_same_key_available": true,
+        "each_of_three_sent_calls_billed_once": true,
+        "old_month_rows_two_new_month_one": false
+      },
+      "in_flight_upstream_sends": 1,
+      "before_boundary_call": {
+        "request_call_id": "82401511-c4e6-41ab-a41c-8b8a968ac828",
+        "status": 200,
+        "upstream_sends": 1,
+        "category": null,
+        "usage": {
+          "input_tokens": 4,
+          "output_tokens": 2,
+          "total_tokens": 6
+        },
+        "delivered_fixture_text": true
+      },
+      "overlapping_before_reset": {
+        "request_call_id": "926d30f1-b196-4351-9b63-8d179a269335",
+        "status": 422,
+        "upstream_sends": 0,
+        "category": "422"
+      },
+      "in_flight": {
+        "request_call_id": "575a98fb-efad-455d-ac4a-4ea98111933e",
+        "status": 200,
+        "category": null,
+        "usage": {
+          "input_tokens": 4,
+          "output_tokens": 2,
+          "total_tokens": 6
+        },
+        "delivered_fixture_text": true
+      },
+      "new_month_call": {
+        "request_call_id": "35004525-9326-4718-88a0-cef3570f1e47",
+        "status": 200,
+        "upstream_sends": 1,
+        "category": null,
+        "usage": {
+          "input_tokens": 4,
+          "output_tokens": 2,
+          "total_tokens": 6
+        },
+        "delivered_fixture_text": true
+      },
+      "prior_month_rows": [
+        {
+          "litellm_call_id": "82401511-c4e6-41ab-a41c-8b8a968ac828",
+          "spend": 8.08e-06,
+          "prompt_tokens": 4,
+          "completion_tokens": 2,
+          "status": "success",
+          "startTime": "2026-11-30T15:58:17.834",
+          "endTime": "2026-11-30T15:58:18.01",
+          "cache_hit": "None"
+        }
+      ],
+      "spend": [
+        {
+          "litellm_call_id": "82401511-c4e6-41ab-a41c-8b8a968ac828",
+          "spend": 8.08e-06,
+          "prompt_tokens": 4,
+          "completion_tokens": 2,
+          "status": "success",
+          "startTime": "2026-11-30T15:58:17.834",
+          "endTime": "2026-11-30T15:58:18.01",
+          "cache_hit": "None"
+        },
+        {
+          "litellm_call_id": "575a98fb-efad-455d-ac4a-4ea98111933e",
+          "spend": 8.08e-06,
+          "prompt_tokens": 4,
+          "completion_tokens": 2,
+          "status": "success",
+          "startTime": "2026-11-30T15:58:21.885",
+          "endTime": "2026-11-30T16:00:02.892",
+          "cache_hit": "None"
+        },
+        {
+          "litellm_call_id": "35004525-9326-4718-88a0-cef3570f1e47",
+          "spend": 8.08e-06,
+          "prompt_tokens": 4,
+          "completion_tokens": 2,
+          "status": "success",
+          "startTime": "2026-11-30T16:00:02.754",
+          "endTime": "2026-11-30T16:00:02.826",
+          "cache_hit": "None"
+        }
+      ],
+      "tag_daily": [
+        {
+          "date": "2026-11-30",
+          "sum": 2.4240000000000002e-05,
+          "requests": 3,
+          "input": 12,
+          "output": 6
+        }
+      ],
+      "org_daily": [
+        {
+          "date": "2026-11-30",
+          "sum": 2.4240000000000002e-05,
+          "requests": 4,
+          "input": 12,
+          "output": 6
+        }
+      ]
+    },
+    "ref": {
+      "clocks": {
+        "test_database_utc_before": "2026-11-30 15:58",
+        "test_database_utc_after": "2026-11-30 16:00",
+        "month_boundary_shanghai": "2026-12-01T00:00:00+08:00"
+      },
+      "initial": {
+        "spend": 0,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30T16:00:00",
+        "max_budget": 0.0001
+      },
+      "prior_month_settled": {
+        "spend": 8.08e-06,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-11-30T16:00:00",
+        "max_budget": 0.0001
+      },
+      "at_rollover": {
+        "spend": 0,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31T16:00:00",
+        "max_budget": 0.0001
+      },
+      "final": {
+        "spend": 1.616e-05,
+        "budget_duration": "1mo",
+        "budget_reset_at": "2026-12-31T16:00:00",
+        "max_budget": 0.0001
+      },
+      "checks": {
+        "scheduled_reset_observed": true,
+        "reservation_blocks_additional_old_month_send": true,
+        "new_month_same_key_available": true,
+        "each_of_three_sent_calls_billed_once": true,
+        "old_month_rows_two_new_month_one": false
+      },
+      "in_flight_upstream_sends": 1,
+      "before_boundary_call": {
+        "request_call_id": "1dc39d97-fe1b-444e-a655-5ecb0bb11c8c",
+        "status": 200,
+        "upstream_sends": 1,
+        "category": null,
+        "usage": {
+          "input_tokens": 4,
+          "output_tokens": 2,
+          "total_tokens": 6
+        },
+        "delivered_fixture_text": true
+      },
+      "overlapping_before_reset": {
+        "request_call_id": "9ca7e3c5-38a1-4b6b-8081-832f234f110e",
+        "status": 422,
+        "upstream_sends": 0,
+        "category": "422"
+      },
+      "in_flight": {
+        "request_call_id": "f7e3b12d-8199-4db5-9c7c-b4a7a792bc99",
+        "status": 200,
+        "category": null,
+        "usage": {
+          "input_tokens": 4,
+          "output_tokens": 2,
+          "total_tokens": 6
+        },
+        "delivered_fixture_text": true
+      },
+      "new_month_call": {
+        "request_call_id": "aeca3f84-b639-4788-9d99-dff309d0c8a9",
+        "status": 200,
+        "upstream_sends": 1,
+        "category": null,
+        "usage": {
+          "input_tokens": 4,
+          "output_tokens": 2,
+          "total_tokens": 6
+        },
+        "delivered_fixture_text": true
+      },
+      "prior_month_rows": [
+        {
+          "litellm_call_id": "1dc39d97-fe1b-444e-a655-5ecb0bb11c8c",
+          "spend": 8.08e-06,
+          "prompt_tokens": 4,
+          "completion_tokens": 2,
+          "status": "success",
+          "startTime": "2026-11-30T15:58:17.173",
+          "endTime": "2026-11-30T15:58:17.373",
+          "cache_hit": "None"
+        }
+      ],
+      "spend": [
+        {
+          "litellm_call_id": "1dc39d97-fe1b-444e-a655-5ecb0bb11c8c",
+          "spend": 8.08e-06,
+          "prompt_tokens": 4,
+          "completion_tokens": 2,
+          "status": "success",
+          "startTime": "2026-11-30T15:58:17.173",
+          "endTime": "2026-11-30T15:58:17.373",
+          "cache_hit": "None"
+        },
+        {
+          "litellm_call_id": "f7e3b12d-8199-4db5-9c7c-b4a7a792bc99",
+          "spend": 8.08e-06,
+          "prompt_tokens": 4,
+          "completion_tokens": 2,
+          "status": "success",
+          "startTime": "2026-11-30T15:58:18.63",
+          "endTime": "2026-11-30T16:00:05.432",
+          "cache_hit": "None"
+        },
+        {
+          "litellm_call_id": "aeca3f84-b639-4788-9d99-dff309d0c8a9",
+          "spend": 8.08e-06,
+          "prompt_tokens": 4,
+          "completion_tokens": 2,
+          "status": "success",
+          "startTime": "2026-11-30T16:00:05.328",
+          "endTime": "2026-11-30T16:00:05.382",
+          "cache_hit": "None"
+        }
+      ],
+      "tag_daily": [
+        {
+          "date": "2026-11-30",
+          "sum": 2.4240000000000002e-05,
+          "requests": 3,
+          "input": 12,
+          "output": 6
+        }
+      ],
+      "org_daily": [
+        {
+          "date": "2026-11-30",
+          "sum": 2.4240000000000002e-05,
+          "requests": 4,
+          "input": 12,
+          "output": 6
+        }
+      ]
+    }
+  },
+  "capacity": {
+    "can": {
+      "entitlement": {
+        "verified_signed_payload": true,
+        "max_users": 100,
+        "max_teams": 20
+      },
+      "runtime": {
+        "type": "enterprise",
+        "valid": true
+      },
+      "cases": {
+        "user": {
+          "initial_count": 11,
+          "fixture_seed_count": 88,
+          "limit": 100,
+          "observations": [
+            {
+              "before": 99,
+              "result": {
+                "status": 200,
+                "category": null,
+                "call_id": null,
+                "bytes": 1368
+              },
+              "after": 100,
+              "record_committed": true
+            },
+            {
+              "before": 100,
+              "result": {
+                "status": 200,
+                "category": null,
+                "call_id": null,
+                "bytes": 1368
+              },
+              "after": 101,
+              "record_committed": true
+            },
+            {
+              "before": 101,
+              "result": {
+                "status": 403,
+                "category": "403",
+                "call_id": null,
+                "bytes": 149
+              },
+              "after": 101,
+              "record_committed": false
+            }
+          ],
+          "cleaned_to": 11
+        },
+        "team": {
+          "initial_count": 13,
+          "fixture_seed_count": 6,
+          "limit": 20,
+          "observations": [
+            {
+              "before": 19,
+              "result": {
+                "status": 200,
+                "category": null,
+                "call_id": null,
+                "bytes": 814
+              },
+              "after": 20,
+              "record_committed": true
+            },
+            {
+              "before": 20,
+              "result": {
+                "status": 200,
+                "category": null,
+                "call_id": null,
+                "bytes": 814
+              },
+              "after": 21,
+              "record_committed": true
+            },
+            {
+              "before": 21,
+              "result": {
+                "status": 403,
+                "category": "403",
+                "call_id": null,
+                "bytes": 149
+              },
+              "after": 21,
+              "record_committed": false
+            }
+          ],
+          "cleaned_to": 13
+        }
+      }
+    },
+    "ref": {
+      "entitlement": {
+        "verified_signed_payload": true,
+        "max_users": 100,
+        "max_teams": 20
+      },
+      "runtime": {
+        "type": "enterprise",
+        "valid": true
+      },
+      "cases": {
+        "user": {
+          "initial_count": 6,
+          "fixture_seed_count": 93,
+          "limit": 100,
+          "observations": [
+            {
+              "before": 99,
+              "result": {
+                "status": 200,
+                "category": null,
+                "call_id": null,
+                "bytes": 1368
+              },
+              "after": 100,
+              "record_committed": true
+            },
+            {
+              "before": 100,
+              "result": {
+                "status": 200,
+                "category": null,
+                "call_id": null,
+                "bytes": 1368
+              },
+              "after": 101,
+              "record_committed": true
+            },
+            {
+              "before": 101,
+              "result": {
+                "status": 403,
+                "category": "403",
+                "call_id": null,
+                "bytes": 149
+              },
+              "after": 101,
+              "record_committed": false
+            }
+          ],
+          "cleaned_to": 6
+        },
+        "team": {
+          "initial_count": 7,
+          "fixture_seed_count": 12,
+          "limit": 20,
+          "observations": [
+            {
+              "before": 19,
+              "result": {
+                "status": 200,
+                "category": null,
+                "call_id": null,
+                "bytes": 814
+              },
+              "after": 20,
+              "record_committed": true
+            },
+            {
+              "before": 20,
+              "result": {
+                "status": 200,
+                "category": null,
+                "call_id": null,
+                "bytes": 814
+              },
+              "after": 21,
+              "record_committed": true
+            },
+            {
+              "before": 21,
+              "result": {
+                "status": 403,
+                "category": "403",
+                "call_id": null,
+                "bytes": 149
+              },
+              "after": 21,
+              "record_committed": false
+            }
+          ],
+          "cleaned_to": 7
+        }
+      }
+    }
+  },
+  "repeat_candidate_migrations": {
+    "candidate_tag": "daswork/litellm-licensed:w5-brl9ftcc",
+    "rounds": [
+      {
+        "migrations_before": 224,
+        "migrations_after": 225,
+        "exit": 0,
+        "new_table": true,
+        "existing_row_preserved": true,
+        "seconds": 34.574
+      },
+      {
+        "migrations_before": 224,
+        "migrations_after": 225,
+        "exit": 0,
+        "new_table": true,
+        "existing_row_preserved": true,
+        "seconds": 56.362
+      }
+    ],
+    "baseline_preparation": {
+      "exit": 0,
+      "seconds": 28.552,
+      "excluded_migration": "20261028000000_subscription_accounts"
+    },
+    "baseline_migrations": 224,
+    "disposable_databases_removed": true
+  }
+}

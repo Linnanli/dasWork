@@ -2,14 +2,25 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type -- Test-only JSON-RPC peer. */
 
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { pinnedAppServerVersion } from './pinned-app-server-version.mjs'
 
-const statePath = process.env.DASCOWORK_E2E_PLUGIN_CENTER_STATE_PATH
-const rpcLogPath = process.env.DASCOWORK_E2E_PLUGIN_CENTER_RPC_LOG_PATH
-const pluginListDelayMs = nonNegativeInteger(process.env.DASCOWORK_E2E_PLUGIN_CENTER_LIST_DELAY_MS)
-const appReadUnsupported = process.env.DASCOWORK_E2E_PLUGIN_CENTER_APP_READ_UNSUPPORTED === '1'
+if (process.argv.includes('--version')) {
+  process.stdout.write(`codex-cli ${pinnedAppServerVersion}\n`)
+  process.exit(0)
+}
+
+const statePath = process.env.DASWORK_E2E_PLUGIN_CENTER_STATE_PATH
+const rpcLogPath = process.env.DASWORK_E2E_PLUGIN_CENTER_RPC_LOG_PATH
+const pluginListDelayMs = nonNegativeInteger(process.env.DASWORK_E2E_PLUGIN_CENTER_LIST_DELAY_MS)
+const appReadUnsupported = process.env.DASWORK_E2E_PLUGIN_CENTER_APP_READ_UNSUPPORTED === '1'
 const extraPluginCount = nonNegativeInteger(
-  process.env.DASCOWORK_E2E_PLUGIN_CENTER_EXTRA_PLUGIN_COUNT
+  process.env.DASWORK_E2E_PLUGIN_CENTER_EXTRA_PLUGIN_COUNT
+)
+const mcpWriteDelayMs = nonNegativeInteger(process.env.DASWORK_E2E_PLUGIN_CENTER_MCP_WRITE_DELAY_MS)
+let remainingMcpWriteFailures = nonNegativeInteger(
+  process.env.DASWORK_E2E_PLUGIN_CENTER_MCP_WRITE_FAILURES
 )
 
 if (!statePath || !rpcLogPath) {
@@ -50,6 +61,9 @@ input.on('line', (line) => {
       case 'app/list':
         respond(message.id, appsList())
         return
+      case 'app/installed':
+        respond(message.id, installedApps())
+        return
       case 'app/read':
         if (appReadUnsupported) {
           emit({
@@ -67,7 +81,10 @@ input.on('line', (line) => {
         respond(message.id, configRead(loadState()))
         return
       case 'config/batchWrite':
-        respond(message.id, applyConfigWrite(message.params))
+        if (shouldFailMcpWrite(message.params)) {
+          throw new Error('Injected MCP write failure')
+        }
+        respondDelayed(message.id, applyConfigWrite(message.params), mcpWriteDelayMs)
         return
       case 'config/mcpServer/reload':
         respond(message.id, {})
@@ -136,13 +153,30 @@ function defaultState() {
   return {
     availableInstalled: false,
     installedEnabled: true,
+    e2eAppEnabled: false,
+    e2eAppAccessible: true,
     marketplaces: ['e2e-market'],
     mcpServers: {
       local_tools: {
-        command: 'node',
-        args: ['tools-server.js'],
+        command: 'npx',
+        args: ['-y', '@assistant-ui/mcp-docs-server'],
         env: { EXISTING_TOKEN: 'secret' },
         env_vars: ['PATH'],
+        cwd: '/tmp/e2e-plugin-center',
+        enabled: true
+      },
+      remote_tools: {
+        url: 'https://mcp.example.test/stream',
+        bearer_token_env_var: 'REMOTE_MCP_TOKEN',
+        http_headers: { Authorization: 'secret' },
+        env_http_headers: { 'X-Trace-Id': 'TRACE_ID' },
+        enabled: true
+      }
+    },
+    readonlyMcpServers: {
+      managed_tools: {
+        command: 'managed-mcp',
+        args: [],
         enabled: true
       }
     },
@@ -204,7 +238,7 @@ function pluginsForState(state) {
         shortDescription: 'Install target from the app-server fixture.',
         longDescription: 'Use the E2E fixture to inspect a repository.',
         category: 'Developer',
-        developerName: 'DasCowork E2E',
+        developerName: 'DasWork E2E',
         capabilities: ['Repository access', 'Pull request review'],
         defaultPrompt: ['Review this repository'],
         websiteUrl: 'https://example.test/e2e-plugin',
@@ -228,7 +262,7 @@ function pluginsForState(state) {
         shortDescription: 'Manage target from the app-server fixture.',
         longDescription: 'Manage the installed E2E fixture plugin.',
         category: 'Developer',
-        developerName: 'DasCowork E2E',
+        developerName: 'DasWork E2E',
         capabilities: ['Repository access'],
         defaultPrompt: ['Inspect the installed plugin'],
         websiteUrl: 'https://example.test/e2e-plugin',
@@ -301,26 +335,116 @@ function installPlugin(params) {
 }
 
 function skillsList() {
+  const skills = [
+    {
+      name: 'alpha-personal',
+      path: '/tmp/e2e-plugin-center/skills/alpha-personal/SKILL.md',
+      shortDescription: 'Alpha Personal',
+      description: 'Personal E2E skill Alpha.',
+      scope: 'user',
+      enabled: true
+    },
+    {
+      name: 'beta-workspace',
+      path: '/tmp/e2e-plugin-center/.codex/skills/beta-workspace/SKILL.md',
+      shortDescription: 'Beta Workspace',
+      description: 'Workspace E2E skill Beta.',
+      scope: 'repo',
+      enabled: true
+    },
+    {
+      name: 'gamma-planner',
+      path: '/tmp/e2e-plugin-center/skills/gamma-planner/SKILL.md',
+      shortDescription: 'Gamma Planner',
+      description: 'Personal E2E skill Gamma.',
+      scope: 'user',
+      enabled: true
+    },
+    {
+      name: 'system-audit',
+      path: '/tmp/e2e-plugin-center/system-skills/system-audit/SKILL.md',
+      shortDescription: 'System Audit',
+      description: 'System E2E skill Audit.',
+      scope: 'system',
+      enabled: true
+    },
+    {
+      name: 'system-shell',
+      path: '/tmp/e2e-plugin-center/system-skills/system-shell/SKILL.md',
+      shortDescription: 'System Shell',
+      description: 'System E2E skill Shell.',
+      scope: 'system',
+      enabled: true
+    },
+    {
+      name: 'workspace-skill',
+      path: '/tmp/e2e-plugin-center/.codex/skills/workspace-skill/SKILL.md',
+      shortDescription: 'Workspace Skill',
+      description: 'Skill returned by skills/list.',
+      scope: 'repo',
+      enabled: true
+    },
+    {
+      name: 'workflows',
+      path: '/tmp/e2e-plugin-center/skills/workflows/SKILL.md',
+      shortDescription: 'Workflows',
+      description: 'Personal E2E workflows skill.',
+      scope: 'user',
+      enabled: true
+    },
+    {
+      name: 'writing',
+      path: '/tmp/e2e-plugin-center/skills/writing/SKILL.md',
+      shortDescription: 'Writing',
+      description: 'Personal E2E writing skill.',
+      scope: 'user',
+      enabled: true
+    },
+    {
+      name: 'zeta',
+      path: '/tmp/e2e-plugin-center/skills/zeta/SKILL.md',
+      shortDescription: 'Zeta',
+      description: 'Personal E2E Zeta skill.',
+      scope: 'user',
+      enabled: true
+    },
+    {
+      name: 'plugin-cache-skill',
+      path: '/tmp/e2e-plugin-center/.codex/plugins/cache/official/fixture-plugin/skills/plugin-cache-skill/SKILL.md',
+      shortDescription: 'Plugin Cache Skill',
+      description: 'A plugin-provided skill that must not appear as standalone.',
+      scope: 'user',
+      enabled: true
+    }
+  ]
+  const installedCuratedSkill = join(
+    process.env.CODEX_HOME || '/tmp',
+    'skills',
+    'e2e-writer',
+    'SKILL.md'
+  )
+  if (existsSync(installedCuratedSkill)) {
+    skills.push({
+      name: 'e2e-writer',
+      path: installedCuratedSkill,
+      shortDescription: 'E2E Curated Writer',
+      description: 'Installed directly from the offline curated fixture.',
+      scope: 'user',
+      enabled: true
+    })
+  }
   return {
     data: [
       {
         cwd: '/tmp/e2e-plugin-center',
-        skills: [
-          {
-            name: 'workspace-skill',
-            path: '/tmp/e2e-plugin-center/.codex/skills/workspace-skill/SKILL.md',
-            shortDescription: 'Workspace Skill',
-            description: 'Skill returned by skills/list.',
-            scope: 'repo',
-            enabled: true
-          }
-        ]
+        skills
       }
     ]
   }
 }
 
 function appsList() {
+  const state = loadState()
   return {
     data: [
       {
@@ -328,14 +452,28 @@ function appsList() {
         name: 'E2E App',
         description: 'App returned by app/list.',
         installUrl: 'https://example.test/fixture-app',
-        isEnabled: true,
-        isAccessible: false,
+        isEnabled: state.e2eAppEnabled,
+        isAccessible: state.e2eAppAccessible,
         pluginDisplayNames: ['E2E Installed Plugin'],
         logoUrl: null,
         logoUrlDark: null
       }
     ],
     nextCursor: null
+  }
+}
+
+function installedApps() {
+  const state = loadState()
+  return {
+    apps: [
+      {
+        id: 'e2e-app',
+        runtimeName: 'E2E App',
+        enabled: state.e2eAppEnabled,
+        callable: state.e2eAppAccessible
+      }
+    ]
   }
 }
 
@@ -347,14 +485,35 @@ function appsRead(params) {
       .map((app) => ({
         ...app,
         name: 'E2E App from app/read',
-        description: 'Short description returned by app/read.'
-      }))
+        description: 'Short description returned by app/read.',
+        ...(params?.includeTools
+          ? {
+              toolSummaries: [
+                {
+                  name: 'e2e.create_issue',
+                  title: '创建议题',
+                  description: '创建一个测试议题。',
+                  isEnabled: true,
+                  isReadOnly: false
+                },
+                {
+                  name: 'e2e.search',
+                  title: '搜索',
+                  description: '搜索测试数据。',
+                  isEnabled: true,
+                  isReadOnly: true
+                }
+              ]
+            }
+          : {})
+      })),
+    missingAppIds: []
   }
 }
 
 function mcpServerStatus(state) {
   return {
-    data: Object.keys(state.mcpServers).map((name) => ({
+    data: Object.keys({ ...state.mcpServers, ...state.readonlyMcpServers }).map((name) => ({
       name,
       serverInfo: { name, version: '1.0.0' },
       authStatus: 'unsupported',
@@ -365,16 +524,41 @@ function mcpServerStatus(state) {
 }
 
 function configRead(state) {
+  const mcpServers = { ...state.mcpServers, ...state.readonlyMcpServers }
   return {
-    config: { mcp_servers: state.mcpServers },
+    config: {
+      apps: { 'e2e-app': { enabled: state.e2eAppEnabled } },
+      mcp_servers: mcpServers
+    },
     layers: [
       {
         name: { type: 'user' },
         version: state.configVersion,
-        config: { mcp_servers: state.mcpServers }
+        config: {
+          apps: { 'e2e-app': { enabled: state.e2eAppEnabled } },
+          mcp_servers: state.mcpServers
+        }
       }
-    ]
+    ],
+    origins: {
+      'apps."e2e-app".enabled': { name: { type: 'user' }, version: state.configVersion },
+      'mcp_servers."managed_tools"': {
+        name: { type: 'enterpriseManaged' },
+        version: state.configVersion
+      }
+    }
   }
+}
+
+function shouldFailMcpWrite(params) {
+  if (remainingMcpWriteFailures <= 0) return false
+  const edits = Array.isArray(params?.edits) ? params.edits : []
+  const mutatesServer = edits.some(
+    (edit) => /^mcp_servers\.(".*"|[^.]+)$/.test(edit?.keyPath ?? '')
+  )
+  if (!mutatesServer) return false
+  remainingMcpWriteFailures -= 1
+  return true
 }
 
 function applyConfigWrite(params) {
@@ -389,6 +573,12 @@ function applyConfigWrite(params) {
 
 function applyEdit(state, edit) {
   const value = edit.value
+  const appEnabledMatch = /^apps\.(".*"|[^.]+)\.enabled$/.exec(edit.keyPath)
+  if (appEnabledMatch) {
+    const appId = unquoteKeySegment(appEnabledMatch[1])
+    if (appId === 'e2e-app') state.e2eAppEnabled = value
+    return
+  }
   const enabledMatch = /^mcp_servers\.(".*"|[^.]+)\.enabled$/.exec(edit.keyPath)
   if (enabledMatch) {
     const serverName = unquoteKeySegment(enabledMatch[1])

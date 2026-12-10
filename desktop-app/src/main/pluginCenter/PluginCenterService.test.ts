@@ -1,10 +1,31 @@
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
   PLUGIN_CENTER_API_VERSION,
-  PLUGIN_CENTER_DISPLAY_TEXT_MAX_LENGTH
+  PLUGIN_CENTER_DISPLAY_TEXT_MAX_LENGTH,
+  type PluginCenterRecommendedSkill
 } from '../../shared/pluginCenterApi'
 import { PluginCenterService, type PluginCenterProvider } from './PluginCenterService'
+import type { RecommendedSkillsService } from './RecommendedSkillsService'
+
+function createRecommendedSkillsService(
+  skills: PluginCenterRecommendedSkill[],
+  error?: string
+): RecommendedSkillsService {
+  return {
+    getRecommendedSkills: vi.fn(async () => ({
+      version: PLUGIN_CENTER_API_VERSION,
+      skills,
+      fetchedAt: '2026-09-01T00:00:00.000Z',
+      source: 'cache',
+      ...(error ? { error } : {})
+    })),
+    installRecommendedSkill: vi.fn()
+  } as unknown as RecommendedSkillsService
+}
 
 function createProvider(overrides: Partial<PluginCenterProvider> = {}): PluginCenterProvider {
   const mcpConfig = {
@@ -126,6 +147,29 @@ function createProvider(overrides: Partial<PluginCenterProvider> = {}): PluginCe
         mcpServers: ['plugin-server']
       }
     ]),
+    readPluginDetailForManagement: vi.fn(async () => ({
+      summary: {
+        id: 'git@official',
+        name: 'git',
+        remotePluginId: 'remote-git',
+        enabled: true,
+        installed: true,
+        source: { type: 'local', path: '/plugins/git' },
+        interface: { displayName: 'Git helpers' }
+      },
+      skills: [
+        {
+          name: 'review',
+          description: 'Review code',
+          path: '/plugins/git/skills/review/SKILL.md',
+          enabled: true
+        }
+      ],
+      apps: [{ id: 'github', name: 'GitHub' }],
+      mcpServers: ['plugin-server']
+    })),
+    readSkillFileContents: vi.fn(async () => '# Review\nUse the trusted local file.'),
+    readRemotePluginSkillContents: vi.fn(async () => '# Remote Review\nUse remote contents.'),
     listSkillsForManagement: vi.fn(async () => [
       {
         name: 'writer',
@@ -145,6 +189,7 @@ function createProvider(overrides: Partial<PluginCenterProvider> = {}): PluginCe
         isEnabled: true,
         isAccessible: false,
         pluginDisplayNames: ['Git helpers'],
+        labels: { retrievable: 'true' },
         installUrl: 'https://github.com/apps/example'
       }
     ]),
@@ -153,17 +198,6 @@ function createProvider(overrides: Partial<PluginCenterProvider> = {}): PluginCe
       servers: [
         { name: 'local', connected: true, authStatus: 'unsupported', toolCount: 2 },
         { name: 'plugin-server', connected: false, authStatus: 'oAuth', toolCount: 1 }
-      ],
-      pluginDetails: [
-        {
-          summary: {
-            id: 'git@official',
-            name: 'git',
-            enabled: true,
-            interface: { displayName: 'Git helpers' }
-          },
-          mcpServers: ['plugin-server']
-        }
       ]
     })),
     installPlugin: vi.fn(async () => ({})),
@@ -180,6 +214,62 @@ function createProvider(overrides: Partial<PluginCenterProvider> = {}): PluginCe
 }
 
 describe('PluginCenterService', () => {
+  it('hides internal bundled plugins and refuses direct user mutations', async () => {
+    const internalPlugin = {
+      id: 'daswork-app-tools@daswork-bundled',
+      name: 'daswork-app-tools',
+      source: { type: 'local', path: '/plugins/daswork-app-tools' },
+      installed: true,
+      enabled: true,
+      installPolicy: 'AVAILABLE',
+      availability: 'AVAILABLE',
+      version: '0.1.0',
+      interface: { displayName: 'DasWork App Tools' }
+    }
+    const provider = createProvider({
+      listPluginCatalog: vi.fn(async () => ({
+        marketplaces: [{ name: 'daswork-bundled', path: '/plugins', plugins: [internalPlugin] }],
+        featuredPluginIds: [],
+        marketplaceLoadErrors: []
+      })),
+      listInstalledPluginsForManagement: vi.fn(async () => ({
+        marketplaces: [{ name: 'daswork-bundled', path: '/plugins', plugins: [internalPlugin] }],
+        featuredPluginIds: [],
+        marketplaceLoadErrors: []
+      }))
+    })
+    const service = new PluginCenterService({
+      provider,
+      defaultCwd: () => '/repo',
+      isInternalPlugin: (plugin) => plugin.id === internalPlugin.id
+    })
+    const pluginInput = {
+      version: PLUGIN_CENTER_API_VERSION,
+      plugin: { id: internalPlugin.id, marketplaceId: 'daswork-bundled' }
+    }
+
+    const snapshot = await service.getSnapshot({
+      version: PLUGIN_CENTER_API_VERSION,
+      sections: ['plugins'],
+      includePluginDetails: false
+    })
+    const installed = await service.getInstalledPlugins({
+      version: PLUGIN_CENTER_API_VERSION
+    })
+
+    expect(snapshot.snapshot.plugins).toEqual([])
+    expect(installed.plugins).toEqual([])
+    await expect(service.getPluginDetail(pluginInput)).rejects.toThrow('managed by the desktop')
+    await expect(service.installPlugin(pluginInput)).rejects.toThrow('managed by the desktop')
+    await expect(service.uninstallPlugin(pluginInput)).rejects.toThrow('managed by the desktop')
+    await expect(service.setPluginEnabled({ ...pluginInput, enabled: false })).rejects.toThrow(
+      'managed by the desktop'
+    )
+    expect(provider.installPlugin).not.toHaveBeenCalled()
+    expect(provider.uninstallPlugin).not.toHaveBeenCalled()
+    expect(provider.setPluginEnabled).not.toHaveBeenCalled()
+  })
+
   it('maps raw catalog/config data without returning MCP secret values', async () => {
     const service = new PluginCenterService({
       provider: createProvider(),
@@ -195,7 +285,9 @@ describe('PluginCenterService', () => {
     expect(result.snapshot.skills).toContainEqual(
       expect.objectContaining({ id: '/skills/writer/SKILL.md', enabled: false })
     )
-    expect(result.snapshot.apps).toMatchObject([{ id: 'github', accessible: false }])
+    expect(result.snapshot.apps).toMatchObject([
+      { id: 'github', accessible: false, labels: { retrievable: 'true' } }
+    ])
     expect(result.snapshot.apps[0]?.restriction).toBeUndefined()
     expect(result.snapshot.mcp.userServers).toMatchObject([
       {
@@ -210,6 +302,10 @@ describe('PluginCenterService', () => {
         ]
       },
       { id: 'inherited', transport: 'streamable-http', editable: false, origin: 'project' }
+    ])
+    expect(result.snapshot.mcp.userServers.map((server) => [server.id, server.canToggle])).toEqual([
+      ['local', true],
+      ['inherited', false]
     ])
     expect(JSON.stringify(result.snapshot)).not.toContain('secret-value')
     expect(result.snapshot.plugins[0]).toMatchObject({
@@ -226,8 +322,316 @@ describe('PluginCenterService', () => {
       })
     )
     expect(result.snapshot.mcp.pluginServers).toMatchObject([
-      { id: 'plugin-server', pluginId: 'git@official', editable: false }
+      { id: 'plugin-server', pluginId: 'git@official', editable: false, canToggle: false }
     ])
+  })
+
+  it('exposes only the safe Primary Runtime recovery surface', async () => {
+    const primaryRuntime = {
+      getUserStatus: vi.fn(async () => ({
+        state: 'failed' as const,
+        targetVersion: '2026.9.10',
+        failureKind: 'integrity' as const,
+        message: '下载的 Primary Runtime 未通过安全校验，未启用该版本。',
+        recovery: '请稍后重试；安全校验失败的文件不会被安装。',
+        canInstallOrRepair: true,
+        canRunUpdate: true,
+        canCancel: false
+      })),
+      installOrRepair: vi.fn(async () => undefined),
+      runUpdateNow: vi.fn(async () => undefined),
+      cancelInstall: vi.fn(async () => undefined)
+    }
+    const service = new PluginCenterService({
+      provider: createProvider(),
+      defaultCwd: () => '/repo',
+      primaryRuntime
+    })
+
+    await expect(service.getPrimaryRuntimeStatus(undefined)).resolves.toEqual({
+      version: PLUGIN_CENTER_API_VERSION,
+      runtime: expect.objectContaining({ state: 'failed', failureKind: 'integrity' })
+    })
+    await service.installOrRepairPrimaryRuntime(undefined)
+    await service.runPrimaryRuntimeUpdate(undefined)
+    await service.cancelPrimaryRuntime(undefined)
+
+    expect(primaryRuntime.installOrRepair).toHaveBeenCalledOnce()
+    expect(primaryRuntime.runUpdateNow).toHaveBeenCalledOnce()
+    expect(primaryRuntime.cancelInstall).toHaveBeenCalledOnce()
+    const response = JSON.stringify(await service.getPrimaryRuntimeStatus(undefined))
+    expect(response).not.toContain('https://')
+    expect(response).not.toContain('/primary-runtime/')
+  })
+
+  it('lists MCP servers when config/read returns the camelCase mcpServers field', async () => {
+    const service = new PluginCenterService({
+      provider: createProvider({
+        readMcpManagementSnapshot: vi.fn(async () => ({
+          config: {
+            config: {
+              mcpServers: {
+                filesystem: {
+                  command: 'npx',
+                  args: ['-y', '@modelcontextprotocol/server-filesystem', '/workspace'],
+                  enabled: true
+                }
+              }
+            },
+            layers: [],
+            origins: {}
+          },
+          servers: [
+            { name: 'filesystem', connected: true, authStatus: 'unsupported', toolCount: 4 }
+          ]
+        }))
+      }),
+      defaultCwd: () => '/repo'
+    })
+
+    const result = await service.getSnapshot({
+      version: PLUGIN_CENTER_API_VERSION,
+      sections: ['mcp']
+    })
+
+    expect(result.snapshot.mcp.userServers).toEqual([
+      expect.objectContaining({
+        id: 'filesystem',
+        transport: 'stdio',
+        command: 'npx',
+        args: ['-y', '@modelcontextprotocol/server-filesystem', '/workspace'],
+        connected: true,
+        toolCount: 4
+      })
+    ])
+  })
+
+  it('classifies runtime-only MCP servers as plugin-provided without plugin metadata', async () => {
+    const service = new PluginCenterService({
+      provider: createProvider({
+        readMcpManagementSnapshot: vi.fn(async () => ({
+          config: {
+            config: {
+              mcp_servers: {
+                local: { command: 'local-mcp', name: 'local-runtime' }
+              }
+            },
+            layers: [],
+            origins: {}
+          },
+          servers: [
+            { name: 'local-runtime', connected: true, authStatus: 'unsupported', toolCount: 1 },
+            { name: 'plugin-server', connected: true, authStatus: 'oAuth', toolCount: 3 },
+            { name: 'daswork_app', connected: true, authStatus: 'unsupported', toolCount: 2 }
+          ]
+        }))
+      }),
+      defaultCwd: () => '/repo'
+    })
+
+    const result = await service.getSnapshot({
+      version: PLUGIN_CENTER_API_VERSION,
+      sections: ['mcp'],
+      includePluginDetails: false
+    })
+
+    expect(result.snapshot.mcp.userServers).toEqual([
+      expect.objectContaining({ id: 'local', connected: true, toolCount: 1 })
+    ])
+    expect(result.snapshot.mcp.pluginServers).toEqual([
+      expect.objectContaining({
+        id: 'plugin-server',
+        origin: 'plugin',
+        editable: false,
+        canToggle: false,
+        connected: true,
+        toolCount: 3
+      })
+    ])
+  })
+
+  it('uses a skill interface display name instead of its short description', async () => {
+    const service = new PluginCenterService({
+      provider: createProvider({
+        listSkillsForManagement: vi.fn(async () => [
+          {
+            name: 'review-workflow',
+            shortDescription: 'Review each pull request with the team workflow.',
+            description: 'Use the team review workflow.',
+            path: '/skills/review-workflow/SKILL.md',
+            scope: 'user',
+            enabled: true,
+            interface: { displayName: 'Review workflow' }
+          }
+        ])
+      }),
+      defaultCwd: () => '/repo'
+    })
+
+    const result = await service.getSnapshot({
+      version: PLUGIN_CENTER_API_VERSION,
+      sections: ['skills']
+    })
+
+    expect(result.snapshot.skills).toContainEqual(
+      expect.objectContaining({
+        name: 'review-workflow',
+        displayName: 'Review workflow',
+        description: 'Use the team review workflow.'
+      })
+    )
+  })
+
+  it('keeps only standalone personal skills in the Codex manage skills tab', async () => {
+    const provider = createProvider({
+      listSkillsForManagement: vi.fn(async () => [
+        {
+          name: 'writer',
+          path: '/skills/z-writer/SKILL.md',
+          scope: 'user',
+          enabled: true,
+          interface: { displayName: 'Writer' }
+        },
+        {
+          name: 'review',
+          path: '/system/skills/review/SKILL.md',
+          scope: 'system',
+          enabled: true,
+          interface: { displayName: 'Code Review' }
+        },
+        {
+          name: 'review',
+          path: '/repo/.codex/skills/review/SKILL.md',
+          scope: 'repo',
+          enabled: false,
+          interface: { displayName: 'Code Review' }
+        },
+        {
+          name: 'writer',
+          path: '/skills/a-writer/SKILL.md',
+          scope: 'user',
+          enabled: false,
+          interface: { displayName: 'Writer' }
+        },
+        {
+          name: 'alpha',
+          path: '/skills/alpha/SKILL.md',
+          scope: 'user',
+          enabled: true,
+          interface: { displayName: 'Alpha' }
+        },
+        {
+          name: 'documents',
+          path: '/Users/test/.codex/plugins/cache/openai-bundled/documents/1.0.0/skills/documents/SKILL.md',
+          scope: 'user',
+          enabled: true,
+          interface: { displayName: 'Documents' }
+        },
+        {
+          name: 'github',
+          path: '/Users/test/.codex/plugins/github/skills/github/SKILL.md',
+          scope: 'user',
+          enabled: true,
+          interface: { displayName: 'GitHub' }
+        },
+        {
+          name: 'admin-skill',
+          path: '/admin/skills/admin-skill/SKILL.md',
+          scope: 'admin',
+          enabled: true,
+          interface: { displayName: 'Admin skill' }
+        }
+      ])
+    })
+    const recommendedSkills = createRecommendedSkillsService([])
+    const service = new PluginCenterService({
+      provider,
+      defaultCwd: () => '/repo',
+      recommendedSkills
+    })
+
+    const result = await service.getSnapshot({
+      version: PLUGIN_CENTER_API_VERSION,
+      sections: ['skills'],
+      skillListMode: 'manage'
+    })
+
+    expect(provider.listSkillsForManagement).toHaveBeenCalledWith({
+      cwd: '/repo',
+      forceReload: undefined
+    })
+    expect(recommendedSkills.getRecommendedSkills).toHaveBeenCalledWith(false)
+    expect(result.snapshot.skills.map(({ id, name, scope }) => ({ id, name, scope }))).toEqual([
+      { id: '/skills/alpha/SKILL.md', name: 'alpha', scope: 'personal' },
+      { id: '/skills/a-writer/SKILL.md', name: 'writer', scope: 'personal' }
+    ])
+  })
+
+  it('removes managed skills that match the recommended catalog', async () => {
+    const recommendedSkills = createRecommendedSkillsService([
+      {
+        id: 'aspnet-core',
+        name: 'aspnet-core',
+        description: 'Build ASP.NET Core applications.',
+        repoPath: 'skills/.curated/aspnet-core'
+      }
+    ])
+    const service = new PluginCenterService({
+      provider: createProvider({
+        listSkillsForManagement: vi.fn(async () => [
+          {
+            name: 'aspnet-core',
+            path: '/Users/test/.codex/skills/aspnet-core/SKILL.md',
+            scope: 'user',
+            enabled: false,
+            interface: { displayName: 'ASP.NET Core' }
+          },
+          {
+            name: 'writer',
+            path: '/Users/test/.codex/skills/writer/SKILL.md',
+            scope: 'user',
+            enabled: true,
+            interface: { displayName: 'Writer' }
+          }
+        ])
+      }),
+      defaultCwd: () => '/repo',
+      recommendedSkills
+    })
+
+    const result = await service.getSnapshot({
+      version: PLUGIN_CENTER_API_VERSION,
+      sections: ['skills'],
+      skillListMode: 'manage'
+    })
+
+    expect(result.snapshot.skills.map((skill) => skill.name)).toEqual(['writer'])
+  })
+
+  it('keeps the managed skill list empty while the recommended catalog is unavailable', async () => {
+    const service = new PluginCenterService({
+      provider: createProvider({
+        listSkillsForManagement: vi.fn(async () => [
+          {
+            name: 'writer',
+            path: '/Users/test/.codex/skills/writer/SKILL.md',
+            scope: 'user',
+            enabled: true,
+            interface: { displayName: 'Writer' }
+          }
+        ])
+      }),
+      defaultCwd: () => '/repo',
+      recommendedSkills: createRecommendedSkillsService([], '推荐技能目录暂时不可用')
+    })
+
+    const result = await service.getSnapshot({
+      version: PLUGIN_CENTER_API_VERSION,
+      sections: ['skills'],
+      skillListMode: 'manage'
+    })
+
+    expect(result.snapshot.skills).toEqual([])
   })
 
   it('bounds remote display text before validating the renderer snapshot', async () => {
@@ -396,10 +800,49 @@ describe('PluginCenterService', () => {
       missingReason: 'not_found'
     })
     expect(provider.readPluginDetailForManagement).toHaveBeenCalledTimes(1)
-    expect(provider.readPluginDetailForManagement).toHaveBeenCalledWith({
-      remoteMarketplaceName: 'openai-curated-remote',
-      pluginName: 'github'
+    expect(provider.readPluginDetailForManagement).toHaveBeenCalledWith(
+      {
+        remoteMarketplaceName: 'openai-curated-remote',
+        pluginName: 'github'
+      },
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
+  })
+
+  it('preserves the installation timestamp returned by plugin/installed', async () => {
+    const installedAt = 1_788_062_387
+    const provider = createProvider({
+      listInstalledPluginsForManagement: vi.fn(async () => ({
+        marketplaces: [
+          {
+            name: 'openai-curated-remote',
+            path: null,
+            plugins: [
+              {
+                id: 'gmail@openai-curated-remote',
+                name: 'gmail',
+                source: { type: 'remote' },
+                installed: true,
+                installedAt,
+                enabled: true,
+                installPolicy: 'AVAILABLE',
+                availability: 'AVAILABLE',
+                interface: { displayName: 'Gmail' }
+              }
+            ]
+          }
+        ],
+        featuredPluginIds: [],
+        marketplaceLoadErrors: []
+      }))
     })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    const result = await service.getInstalledPlugins({ version: PLUGIN_CENTER_API_VERSION })
+
+    expect(result.plugins).toEqual([
+      expect.objectContaining({ id: 'gmail@openai-curated-remote', installedAt })
+    ])
   })
 
   it('rejects writes to MCP servers outside the user config layer', async () => {
@@ -412,8 +855,276 @@ describe('PluginCenterService', () => {
         server: { id: 'inherited' },
         enabled: true
       })
-    ).rejects.toThrow('Only user-configured MCP servers')
+    ).rejects.toThrow('Only user-toggleable MCP servers')
     expect(provider.setMcpServerEnabled).not.toHaveBeenCalled()
+  })
+
+  it('keeps runtime-only plugin MCP servers read-only', async () => {
+    const provider = createProvider()
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    await expect(
+      service.setMcpServerEnabled({
+        version: PLUGIN_CENTER_API_VERSION,
+        server: { id: 'plugin-server' },
+        enabled: true
+      })
+    ).rejects.toThrow('Only user-toggleable MCP servers')
+    expect(provider.setMcpServerEnabled).not.toHaveBeenCalled()
+  })
+
+  it('blocks plugin MCP toggles when a higher-priority config layer owns enabled', async () => {
+    const provider = createProvider({
+      readMcpManagementSnapshot: vi.fn(async () => ({
+        config: {
+          config: {
+            mcp_servers: {
+              'plugin-server': { enabled: false }
+            }
+          },
+          layers: [],
+          origins: {
+            'mcp_servers."plugin-server".enabled': {
+              name: { type: 'project', dotCodexFolder: '/repo/.codex' },
+              version: 'v-project'
+            }
+          }
+        },
+        servers: [{ name: 'plugin-server', connected: false, authStatus: 'oAuth', toolCount: 1 }]
+      }))
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    await expect(
+      service.setMcpServerEnabled({
+        version: PLUGIN_CENTER_API_VERSION,
+        server: { id: 'plugin-server' },
+        enabled: true
+      })
+    ).rejects.toThrow('Only user-toggleable MCP servers')
+    expect(provider.setMcpServerEnabled).not.toHaveBeenCalled()
+  })
+
+  it('reads installed skill contents from provider-resolved metadata instead of renderer paths', async () => {
+    const provider = createProvider({
+      listSkillsForManagement: vi.fn(async () => [
+        {
+          name: 'git:review',
+          description: 'Review code',
+          path: '/trusted/installed/review/SKILL.md',
+          scope: 'plugin',
+          enabled: true
+        }
+      ])
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    const result = await service.getSkillContents({
+      version: PLUGIN_CENTER_API_VERSION,
+      plugin: { id: 'git@official', marketplaceId: 'official' },
+      skill: { id: '/private/not-allowed/SKILL.md', name: 'review' }
+    })
+
+    expect(result).toMatchObject({
+      status: 'ready',
+      contents: '# Review\nUse the trusted local file.',
+      localPath: '/trusted/installed/review/SKILL.md'
+    })
+    expect(provider.readSkillFileContents).toHaveBeenCalledWith({
+      path: '/trusted/installed/review/SKILL.md',
+      maxBytes: 524288
+    })
+  })
+
+  it('reads a local skill by matching the server-owned skills list when no plugin is supplied', async () => {
+    const provider = createProvider()
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    const result = await service.getSkillContents({
+      version: PLUGIN_CENTER_API_VERSION,
+      skill: { id: '/skills/writer/SKILL.md', name: 'writer' }
+    })
+
+    expect(result).toMatchObject({
+      status: 'ready',
+      contents: '# Review\nUse the trusted local file.',
+      localPath: '/skills/writer/SKILL.md'
+    })
+    expect(provider.readPluginDetailForManagement).not.toHaveBeenCalled()
+    expect(provider.readSkillFileContents).toHaveBeenCalledWith({
+      path: '/skills/writer/SKILL.md',
+      maxBytes: 524288
+    })
+  })
+
+  it('uninstalls only the independently managed skill directory resolved by the server', async () => {
+    const codexHome = await mkdtemp(join(tmpdir(), 'daswork-plugin-center-skills-'))
+    const skillDirectory = join(codexHome, 'skills', 'writer')
+    const removeSkillDirectory = vi.fn(async () => undefined)
+    try {
+      await mkdir(skillDirectory, { recursive: true })
+      await writeFile(join(skillDirectory, 'SKILL.md'), '# Writer')
+      const skillPath = join(skillDirectory, 'SKILL.md')
+      const service = new PluginCenterService({
+        provider: createProvider({
+          listSkillsForManagement: vi.fn(async () => [
+            { name: 'writer', path: skillPath, scope: 'user', enabled: true }
+          ])
+        }),
+        defaultCwd: () => '/repo',
+        codexHome,
+        removeSkillDirectory
+      })
+
+      await expect(
+        service.uninstallSkill({
+          version: PLUGIN_CENTER_API_VERSION,
+          skill: { id: skillPath, name: 'writer' }
+        })
+      ).resolves.toMatchObject({
+        status: 'applied',
+        changedItemId: skillPath,
+        changedSections: ['skills']
+      })
+      expect(removeSkillDirectory).toHaveBeenCalledWith(await realpath(skillDirectory))
+    } finally {
+      await rm(codexHome, { recursive: true, force: true })
+    }
+  })
+
+  it('does not remove a skill path outside the configured skills root', async () => {
+    const codexHome = await mkdtemp(join(tmpdir(), 'daswork-plugin-center-skills-'))
+    const outsideRoot = await mkdtemp(join(tmpdir(), 'daswork-plugin-center-outside-'))
+    const skillDirectory = join(outsideRoot, 'writer')
+    const removeSkillDirectory = vi.fn(async () => undefined)
+    try {
+      await mkdir(skillDirectory, { recursive: true })
+      const skillPath = join(skillDirectory, 'SKILL.md')
+      await writeFile(skillPath, '# Writer')
+      const service = new PluginCenterService({
+        provider: createProvider({
+          listSkillsForManagement: vi.fn(async () => [
+            { name: 'writer', path: skillPath, scope: 'user', enabled: true }
+          ])
+        }),
+        defaultCwd: () => '/repo',
+        codexHome,
+        removeSkillDirectory
+      })
+
+      await expect(
+        service.uninstallSkill({
+          version: PLUGIN_CENTER_API_VERSION,
+          skill: { id: skillPath, name: 'writer' }
+        })
+      ).rejects.toThrow('Only independent user or project skills')
+      expect(removeSkillDirectory).not.toHaveBeenCalled()
+    } finally {
+      await Promise.all([
+        rm(codexHome, { recursive: true, force: true }),
+        rm(outsideRoot, { recursive: true, force: true })
+      ])
+    }
+  })
+
+  it('refuses to uninstall plugin, system, or admin skills', async () => {
+    const removeSkillDirectory = vi.fn(async () => undefined)
+    const provider = createProvider({
+      listSkillsForManagement: vi.fn(async () => [
+        {
+          name: 'git:review',
+          path: '/plugins/git/skills/review/SKILL.md',
+          scope: 'user',
+          enabled: true
+        },
+        {
+          name: 'system-skill',
+          path: '/system/skills/system-skill/SKILL.md',
+          scope: 'system',
+          enabled: true
+        }
+      ])
+    })
+    const service = new PluginCenterService({
+      provider,
+      defaultCwd: () => '/repo',
+      removeSkillDirectory
+    })
+
+    await expect(
+      service.uninstallSkill({
+        version: PLUGIN_CENTER_API_VERSION,
+        skill: { id: '/plugins/git/skills/review/SKILL.md', name: 'git:review' }
+      })
+    ).rejects.toThrow('Only independent user or project skills')
+    await expect(
+      service.uninstallSkill({
+        version: PLUGIN_CENTER_API_VERSION,
+        skill: { id: '/system/skills/system-skill/SKILL.md', name: 'system-skill' }
+      })
+    ).rejects.toThrow('Only independent user or project skills')
+    expect(removeSkillDirectory).not.toHaveBeenCalled()
+  })
+
+  it('reads remote plugin skill contents from a server-resolved plugin locator', async () => {
+    const remotePlugin = {
+      id: 'remote@official',
+      name: 'remote',
+      remotePluginId: 'remote-plugin-id',
+      source: { type: 'remote' },
+      installed: false,
+      enabled: false,
+      installPolicy: 'AVAILABLE',
+      availability: 'AVAILABLE',
+      interface: { displayName: 'Remote helpers' }
+    }
+    const provider = createProvider({
+      listPluginCatalog: vi.fn(async () => ({
+        marketplaces: [{ name: 'official', path: null, plugins: [remotePlugin] }],
+        featuredPluginIds: [],
+        marketplaceLoadErrors: []
+      })),
+      readPluginDetailForManagement: vi.fn(async () => ({
+        summary: remotePlugin,
+        skills: [{ name: 'remote-review', description: 'Review remotely', enabled: true }],
+        apps: [],
+        mcpServers: []
+      })),
+      listSkillsForManagement: vi.fn(async () => []),
+      readSkillFileContents: vi.fn(),
+      readRemotePluginSkillContents: vi.fn(async () => '# Remote Review')
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    const result = await service.getSkillContents({
+      version: PLUGIN_CENTER_API_VERSION,
+      plugin: { id: 'remote@official', marketplaceId: 'official' },
+      skill: { id: 'plugin:remote@official:remote-review', name: 'remote-review' }
+    })
+
+    expect(result).toMatchObject({ status: 'ready', contents: '# Remote Review' })
+    expect(provider.readSkillFileContents).not.toHaveBeenCalled()
+    expect(provider.readRemotePluginSkillContents).toHaveBeenCalledWith({
+      remoteMarketplaceName: 'official',
+      remotePluginId: 'remote-plugin-id',
+      skillName: 'remote-review',
+      maxBytes: 524288
+    })
+  })
+
+  it('returns missing for unknown skill content requests without reading files', async () => {
+    const provider = createProvider()
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    await expect(
+      service.getSkillContents({
+        version: PLUGIN_CENTER_API_VERSION,
+        plugin: { id: 'git@official', marketplaceId: 'official' },
+        skill: { id: 'plugin:git@official:missing', name: 'missing' }
+      })
+    ).resolves.toMatchObject({ status: 'missing', missingReason: 'not_found' })
+    expect(provider.readSkillFileContents).not.toHaveBeenCalled()
+    expect(provider.readRemotePluginSkillContents).not.toHaveBeenCalled()
   })
 
   it('merges MCP edits with hidden fields and respects keep secret patches', async () => {
@@ -527,14 +1238,62 @@ describe('PluginCenterService', () => {
 
     await service.getSnapshot({ version: PLUGIN_CENTER_API_VERSION })
 
-    expect(provider.listPluginCatalog).toHaveBeenCalledWith({
-      cwd: undefined,
-      forceRefetch: undefined
-    })
+    expect(provider.listPluginCatalog).toHaveBeenCalledWith(
+      {
+        cwd: undefined,
+        forceRefetch: undefined
+      },
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
     expect(provider.listSkillsForManagement).toHaveBeenCalledWith({
       cwd: undefined,
       forceReload: undefined
     })
+  })
+
+  it('reads MCP management data by cwd without forwarding the active thread', async () => {
+    const provider = createProvider()
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    await service.getSnapshot({
+      version: PLUGIN_CENTER_API_VERSION,
+      sections: ['mcp'],
+      threadId: 'thread-secret'
+    })
+
+    expect(provider.readMcpManagementSnapshot).toHaveBeenCalledWith({ cwd: '/repo' })
+  })
+
+  it('preserves local skill interface images through the app media protocol', async () => {
+    const provider = createProvider({
+      listSkillsForManagement: vi.fn(async () => [
+        {
+          name: 'writer',
+          description: 'Write docs',
+          path: '/skills/writer/SKILL.md',
+          scope: 'user',
+          enabled: true,
+          interface: {
+            iconSmall: '/skills/writer/assets/icon-small.png',
+            iconLarge: '/skills/writer/assets/icon-large.png'
+          }
+        }
+      ])
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    const result = await service.getSnapshot({
+      version: PLUGIN_CENTER_API_VERSION,
+      sections: ['skills']
+    })
+
+    expect(result.snapshot.skills).toContainEqual(
+      expect.objectContaining({
+        id: '/skills/writer/SKILL.md',
+        iconSmall: { kind: 'url', value: 'app://fs/@fs/skills/writer/assets/icon-small.png' },
+        iconLarge: { kind: 'url', value: 'app://fs/@fs/skills/writer/assets/icon-large.png' }
+      })
+    )
   })
 
   it('keeps catalog-only recommended skills disabled until their plugin is installed', async () => {
@@ -563,15 +1322,23 @@ describe('PluginCenterService', () => {
       readPluginDetailsForManagement: vi.fn(async () => [
         {
           summary: { id: 'suggested@official', name: 'suggested' },
-          skills: [{ name: 'catalog-skill', enabled: true }],
+          skills: [
+            {
+              name: 'catalog-skill',
+              enabled: true,
+              interface: {
+                iconSmall: 'https://cdn.example.test/catalog-skill-small.png',
+                iconLarge: 'https://cdn.example.test/catalog-skill-large.png'
+              }
+            }
+          ],
           apps: [],
           mcpServers: []
         }
       ]),
       readMcpManagementSnapshot: vi.fn(async () => ({
         config: { config: {}, layers: [], origins: {} },
-        servers: [],
-        pluginDetails: []
+        servers: []
       }))
     })
     const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
@@ -585,6 +1352,8 @@ describe('PluginCenterService', () => {
         enabled: false,
         recommended: true,
         canToggle: false,
+        iconSmall: { kind: 'url', value: 'https://cdn.example.test/catalog-skill-small.png' },
+        iconLarge: { kind: 'url', value: 'https://cdn.example.test/catalog-skill-large.png' },
         restriction: { code: 'unavailable', message: '请先安装所属插件' }
       })
     )
@@ -711,6 +1480,79 @@ describe('PluginCenterService', () => {
     expect(provider.listPluginCatalog).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps a shared catalog read alive when a cancellable consumer leaves but an ordinary consumer remains', async () => {
+    const catalog = await createProvider().listPluginCatalog({ cwd: '/repo' })
+    const pendingCatalog = deferred<unknown>()
+    let ownerSignal: AbortSignal | undefined
+    const provider = createProvider({
+      listPluginCatalog: vi.fn((_input, context?: { signal?: AbortSignal }) => {
+        ownerSignal = context?.signal
+        return pendingCatalog.promise
+      })
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+    const controller = new AbortController()
+
+    const cancelled = service.getSnapshot(
+      { version: PLUGIN_CENTER_API_VERSION, sections: ['plugins'] },
+      { signal: controller.signal }
+    )
+    const remaining = service.getSnapshot({
+      version: PLUGIN_CENTER_API_VERSION,
+      sections: ['plugins'],
+      forceRefresh: true
+    })
+
+    await vi.waitFor(() => expect(provider.listPluginCatalog).toHaveBeenCalledOnce())
+    controller.abort()
+
+    await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' })
+    expect(ownerSignal?.aborted).toBe(false)
+
+    pendingCatalog.resolve(catalog)
+    await expect(remaining).resolves.toMatchObject({
+      snapshot: { plugins: [{ id: 'git@official' }] }
+    })
+  })
+
+  it('does not let a cancelled plugin-detail consumer poison another shared reader', async () => {
+    const rawDetail = await createProvider().readPluginDetailForManagement!({
+      marketplacePath: '/plugins',
+      pluginName: 'git'
+    })
+    const pendingDetail = deferred<unknown>()
+    let ownerSignal: AbortSignal | undefined
+    const provider = createProvider({
+      readPluginDetailForManagement: vi.fn((_input, context?: { signal?: AbortSignal }) => {
+        ownerSignal = context?.signal
+        return pendingDetail.promise
+      })
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+    const controller = new AbortController()
+    const input = {
+      version: PLUGIN_CENTER_API_VERSION,
+      plugin: { id: 'git@official', marketplaceId: 'official' }
+    }
+
+    const cancelled = service.getPluginDetail(input, { signal: controller.signal })
+    await vi.waitFor(() => expect(provider.readPluginDetailForManagement).toHaveBeenCalledOnce())
+    const remaining = service.getPluginDetail(input)
+    await vi.waitFor(() => expect(provider.readPluginDetailForManagement).toHaveBeenCalledOnce())
+
+    controller.abort()
+
+    await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' })
+    expect(ownerSignal).not.toBe(controller.signal)
+    expect(ownerSignal?.aborted).toBe(false)
+
+    pendingDetail.resolve(rawDetail)
+    await expect(remaining).resolves.toMatchObject({
+      status: 'ready',
+      detail: { plugin: { id: 'git@official' } }
+    })
+  })
+
   it('limits installed-state cache entries to the three most recent cwd keys', async () => {
     const provider = createProvider()
     const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
@@ -724,7 +1566,18 @@ describe('PluginCenterService', () => {
     expect(provider.listInstalledPluginsForManagement!).toHaveBeenCalledTimes(5)
   })
 
-  it('installs using the cached catalog locator and verifies only installed state', async () => {
+  it('bypasses the installed-state cache when explicitly refreshed', async () => {
+    const provider = createProvider()
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    await service.getInstalledPlugins({ version: PLUGIN_CENTER_API_VERSION })
+    await service.getInstalledPlugins({ version: PLUGIN_CENTER_API_VERSION })
+    await service.getInstalledPlugins({ version: PLUGIN_CENTER_API_VERSION, forceRefresh: true })
+
+    expect(provider.listInstalledPluginsForManagement).toHaveBeenCalledTimes(2)
+  })
+
+  it('installs and uninstalls using the cached catalog locator without treating an asynchronous readback as failure', async () => {
     const provider = createProvider()
     const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
 
@@ -745,14 +1598,123 @@ describe('PluginCenterService', () => {
       installAttemptId: expect.any(String),
       pluginName: 'git'
     })
+
+    await service.uninstallPlugin({
+      version: PLUGIN_CENTER_API_VERSION,
+      plugin: { id: 'git@official', marketplaceId: 'official' }
+    })
+
+    expect(provider.uninstallPlugin).toHaveBeenCalledWith({ pluginId: 'git@official' })
     expect(provider.listPluginCatalog).not.toHaveBeenCalled()
-    expect(provider.listInstalledPluginsForManagement).toHaveBeenCalledTimes(1)
+    expect(provider.listInstalledPluginsForManagement).not.toHaveBeenCalled()
     expect(result).toMatchObject({
       status: 'applied',
       changedItemId: 'git@official',
       changedSections: ['installed']
     })
     expect(result.snapshot).toBeUndefined()
+  })
+
+  it('uses the opaque remote plugin id for remote catalog detail and mutation requests', async () => {
+    const remotePlugin = {
+      id: 'gmail@openai-curated-remote',
+      name: 'gmail',
+      remotePluginId: 'plugins~Plugin_gmail_123',
+      source: { type: 'remote' },
+      installed: false,
+      enabled: false,
+      installPolicy: 'AVAILABLE',
+      availability: 'AVAILABLE',
+      interface: { displayName: 'Gmail' }
+    }
+    const provider = createProvider({
+      listPluginCatalog: vi.fn(async () => ({
+        marketplaces: [{ name: 'openai-curated-remote', path: null, plugins: [remotePlugin] }],
+        featuredPluginIds: [],
+        marketplaceLoadErrors: []
+      })),
+      listInstalledPluginsForManagement: vi.fn(async () => ({
+        marketplaces: [
+          {
+            name: 'openai-curated-remote',
+            path: null,
+            plugins: [{ ...remotePlugin, installed: true, enabled: true }]
+          }
+        ],
+        featuredPluginIds: [],
+        marketplaceLoadErrors: []
+      })),
+      readPluginDetailForManagement: vi.fn(async () => ({
+        summary: remotePlugin,
+        skills: [],
+        apps: [],
+        mcpServers: []
+      }))
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+    const input = {
+      version: PLUGIN_CENTER_API_VERSION,
+      plugin: { id: remotePlugin.id, marketplaceId: 'openai-curated-remote' }
+    }
+
+    await service.getPluginDetail(input)
+    await service.installPlugin(input)
+    await service.uninstallPlugin(input)
+
+    expect(provider.readPluginDetailForManagement).toHaveBeenCalledWith(
+      {
+        remoteMarketplaceName: 'openai-curated-remote',
+        pluginName: 'plugins~Plugin_gmail_123'
+      },
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
+    expect(provider.installPlugin).toHaveBeenCalledWith({
+      remoteMarketplaceName: 'openai-curated-remote',
+      installAttemptId: expect.any(String),
+      pluginName: 'plugins~Plugin_gmail_123'
+    })
+    expect(provider.uninstallPlugin).toHaveBeenCalledWith({
+      pluginId: 'plugins~Plugin_gmail_123'
+    })
+  })
+
+  it('returns remote installation success before the asynchronous installed-state cache catches up', async () => {
+    const remotePlugin = {
+      id: 'gmail@openai-curated-remote',
+      name: 'gmail',
+      remotePluginId: 'plugins~Plugin_gmail_123',
+      source: { type: 'remote' },
+      installed: false,
+      enabled: false,
+      installPolicy: 'AVAILABLE',
+      availability: 'AVAILABLE',
+      interface: { displayName: 'Gmail' }
+    }
+    const provider = createProvider({
+      listPluginCatalog: vi.fn(async () => ({
+        marketplaces: [{ name: 'openai-curated-remote', path: null, plugins: [remotePlugin] }],
+        featuredPluginIds: [],
+        marketplaceLoadErrors: []
+      })),
+      listInstalledPluginsForManagement: vi.fn(async () => ({
+        marketplaces: [],
+        featuredPluginIds: [],
+        marketplaceLoadErrors: []
+      }))
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    const result = await service.installPlugin({
+      version: PLUGIN_CENTER_API_VERSION,
+      plugin: { id: remotePlugin.id, marketplaceId: 'openai-curated-remote' }
+    })
+
+    expect(result).toMatchObject({
+      status: 'applied',
+      changedItemId: remotePlugin.id,
+      changedSections: ['installed']
+    })
+    expect(provider.listInstalledPluginsForManagement).not.toHaveBeenCalled()
   })
 
   it('keeps a fresh main-process catalog locator after the renderer gc window', async () => {
@@ -777,7 +1739,7 @@ describe('PluginCenterService', () => {
     })
 
     expect(provider.listPluginCatalog).toHaveBeenCalledTimes(1)
-    expect(provider.listInstalledPluginsForManagement!).toHaveBeenCalledTimes(1)
+    expect(provider.listInstalledPluginsForManagement!).not.toHaveBeenCalled()
   })
 
   it('awaits a stale main-process catalog refresh before returning data', async () => {
@@ -926,10 +1888,10 @@ describe('PluginCenterService', () => {
       listPluginCatalog: vi.fn(async () => ({
         marketplaces: [
           {
-            name: 'openai-primary-runtime',
+            name: 'officecli',
             plugins: [
               {
-                id: 'latex@openai-primary-runtime',
+                id: 'latex@officecli',
                 name: 'latex',
                 installed: false,
                 enabled: false,
@@ -956,9 +1918,7 @@ describe('PluginCenterService', () => {
       sections: ['plugins']
     })
 
-    expect(result.snapshot.plugins.map((plugin) => plugin.id)).toEqual([
-      'latex@openai-primary-runtime'
-    ])
+    expect(result.snapshot.plugins.map((plugin) => plugin.id)).toEqual(['latex@officecli'])
     expect(result.snapshot.catalogUnavailableReason).toContain('当前仅显示本地插件')
   })
 
@@ -1005,7 +1965,7 @@ describe('PluginCenterService', () => {
     expect(provider.listAppsForManagement).not.toHaveBeenCalled()
   })
 
-  it('writes a plugin detail skill through its installed path', async () => {
+  it('writes an unqualified plugin detail skill through its installed path', async () => {
     const skillPath = '/plugins/git/skills/review/SKILL.md'
     let enabled = true
     const provider = createProvider({
@@ -1027,6 +1987,49 @@ describe('PluginCenterService', () => {
 
     expect(provider.setSkillEnabled).toHaveBeenCalledWith({ path: skillPath, enabled: false })
     expect(result).toMatchObject({ status: 'applied', changedSections: ['skills'] })
+  })
+
+  it('writes a qualified plugin detail skill by name', async () => {
+    const skillPath = '/plugins/git/skills/review/SKILL.md'
+    let enabled = true
+    const provider = createProvider({
+      listSkillsForManagement: vi.fn(async () => [
+        { name: 'git:review', path: skillPath, scope: 'plugin', enabled }
+      ]),
+      setSkillEnabled: vi.fn(async (input) => {
+        enabled = input.enabled
+        return {}
+      })
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    const result = await service.setSkillEnabled({
+      version: PLUGIN_CENTER_API_VERSION,
+      skill: { id: skillPath },
+      enabled: false
+    })
+
+    expect(provider.setSkillEnabled).toHaveBeenCalledWith({ name: 'git:review', enabled: false })
+    expect(result).toMatchObject({ status: 'applied', changedSections: ['skills'] })
+  })
+
+  it('does not wait for a post-write skill readback', async () => {
+    const skillPath = '/skills/writer/SKILL.md'
+    const provider = createProvider({
+      listSkillsForManagement: vi.fn(async () => [
+        { name: 'writer', path: skillPath, scope: 'user', enabled: true }
+      ])
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    const result = await service.setSkillEnabled({
+      version: PLUGIN_CENTER_API_VERSION,
+      skill: { id: skillPath },
+      enabled: false
+    })
+
+    expect(result).toMatchObject({ status: 'applied', changedSections: ['skills'] })
+    expect(provider.listSkillsForManagement).toHaveBeenCalledTimes(1)
   })
 
   it('does not synchronously refresh the full catalog after adding a marketplace', async () => {
@@ -1146,8 +2149,8 @@ describe('PluginCenterService', () => {
 
     expect(events).toContainEqual(
       expect.objectContaining({
-        event: 'mutation:readback',
-        details: expect.objectContaining({ hasChangedItemId: true, readbackType: 'snapshot' })
+        event: 'mutation:write',
+        details: expect.objectContaining({ hasChangedItemId: true, changedSections: 'skills' })
       })
     )
     expect(JSON.stringify(events)).not.toContain('/skills/writer/SKILL.md')
@@ -1210,6 +2213,251 @@ describe('PluginCenterService', () => {
     expect(provider.upsertMcpServer).not.toHaveBeenCalled()
   })
 
+  it('projects one app tool list with redacted configuration restrictions', async () => {
+    const provider = createProvider({
+      readAppsForManagement: vi.fn(async () => ({
+        apps: [
+          {
+            id: 'github-app',
+            toolSummaries: [
+              {
+                name: 'github.write_issue',
+                title: '创建议题',
+                description: '创建一个新的议题。',
+                isEnabled: false,
+                isReadOnly: false
+              },
+              {
+                name: 'github.admin_only',
+                isEnabled: false,
+                disabledReason: 'disabled_by_admin',
+                isReadOnly: false
+              },
+              {
+                name: 'github.unavailable',
+                isEnabled: false,
+                isReadOnly: true
+              },
+              {
+                name: 'github.search',
+                isEnabled: true,
+                isReadOnly: true
+              }
+            ]
+          }
+        ],
+        missingAppIds: []
+      })),
+      readConfigForManagement: vi.fn(async () => ({
+        config: {},
+        origins: {
+          'apps."github-app"."tools"."github.write_issue".enabled': {
+            name: { type: 'project', dotCodexFolder: '/repo/.codex' },
+            version: 'v-project'
+          }
+        }
+      }))
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    const result = await service.getAppTools({
+      version: PLUGIN_CENTER_API_VERSION,
+      cwd: '/repo',
+      threadId: 'thread-app-tools',
+      app: { id: 'github-app' }
+    })
+
+    expect(provider.readAppsForManagement).toHaveBeenCalledWith({
+      appIds: ['github-app'],
+      threadId: 'thread-app-tools',
+      includeTools: true
+    })
+    expect(provider.readConfigForManagement).toHaveBeenCalledWith({ cwd: '/repo' })
+    expect(result).toMatchObject({
+      status: 'ready',
+      app: { id: 'github-app' },
+      tools: [
+        {
+          name: 'github.write_issue',
+          title: '创建议题',
+          enabled: false,
+          readOnly: false,
+          restriction: {
+            kind: 'configuration',
+            source: 'project',
+            editable: false,
+            recoveryKeyPath: 'apps."github-app"."tools"."github.write_issue".enabled'
+          }
+        },
+        {
+          name: 'github.admin_only',
+          enabled: false,
+          restriction: { kind: 'admin', editable: false }
+        },
+        {
+          name: 'github.unavailable',
+          enabled: false,
+          restriction: { kind: 'unavailable', editable: false }
+        },
+        { name: 'github.search', enabled: true, readOnly: true }
+      ]
+    })
+    expect(JSON.stringify(result)).not.toContain('/repo/.codex')
+  })
+
+  it('keeps app tools available when configuration origins cannot be read', async () => {
+    const provider = createProvider({
+      readAppsForManagement: vi.fn(async () => ({
+        apps: [
+          {
+            id: 'github-app',
+            toolSummaries: [
+              {
+                name: 'github.search',
+                isEnabled: true,
+                isReadOnly: true
+              }
+            ]
+          }
+        ],
+        missingAppIds: []
+      })),
+      readConfigForManagement: vi.fn(async () => {
+        throw new Error('config unavailable')
+      })
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    const result = await service.getAppTools({
+      version: PLUGIN_CENTER_API_VERSION,
+      cwd: '/repo',
+      app: { id: 'github-app' }
+    })
+
+    expect(result).toMatchObject({
+      status: 'ready',
+      app: { id: 'github-app' },
+      tools: [{ name: 'github.search', enabled: true, readOnly: true }]
+    })
+  })
+
+  it('builds safe settings URLs and stable app mentions from app/read metadata', async () => {
+    const provider = createProvider({
+      readPluginDetailForManagement: vi.fn(async () => ({
+        summary: {
+          id: 'git@official',
+          name: 'git',
+          installed: true,
+          enabled: true,
+          source: { type: 'local', path: '/plugins/git' },
+          interface: { displayName: 'Git helpers' }
+        },
+        apps: [
+          { id: 'google_drive', name: 'Google Drive' },
+          { id: 'remote-plugin', name: 'Remote Plugin' },
+          { id: 'unsafe-app', name: 'Unsafe App' }
+        ],
+        skills: [],
+        mcpServers: []
+      })),
+      readAppsForManagement: vi.fn(async () => ({
+        apps: [
+          {
+            id: 'google_drive',
+            name: 'Google Drive',
+            installUrl: 'https://chatgpt.com/install#untrusted-fragment'
+          },
+          {
+            id: 'remote-plugin',
+            name: 'Remote Plugin'
+          },
+          {
+            id: 'unsafe-app',
+            name: 'Unsafe App',
+            installUrl: 'javascript:alert(1)'
+          }
+        ],
+        missingAppIds: []
+      }))
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    const result = await service.getPluginDetail({
+      version: PLUGIN_CENTER_API_VERSION,
+      plugin: { id: 'git@official', marketplaceId: 'official' }
+    })
+
+    expect(result).toMatchObject({
+      status: 'ready',
+      detail: {
+        apps: [
+          {
+            id: 'google_drive',
+            mention: { path: 'app://google_drive', name: 'Google Drive' },
+            installUrl: 'https://chatgpt.com/install',
+            settingsUrl:
+              'https://chatgpt.com/plugins#settings/Connectors?connector=google_drive&product-sku=CODEX&referrer=codex'
+          },
+          {
+            id: 'remote-plugin',
+            settingsUrl:
+              'https://chatgpt.com/plugins#settings/Connectors?connector=remote-plugin&product-sku=CODEX&referrer=codex'
+          },
+          {
+            id: 'unsafe-app'
+          }
+        ]
+      }
+    })
+    const unsafeApp =
+      result.status === 'ready'
+        ? result.detail.apps.find((app) => app.id === 'unsafe-app')
+        : undefined
+    expect(unsafeApp?.installUrl).toBeUndefined()
+    expect(unsafeApp?.settingsUrl).toBeUndefined()
+  })
+
+  it('builds remote plugin settings URLs from plugin summary metadata', async () => {
+    const provider = createProvider({
+      readPluginDetailForManagement: vi.fn(async () => ({
+        summary: {
+          id: 'git@official',
+          name: 'git',
+          installed: true,
+          enabled: true,
+          source: { type: 'local', path: '/plugins/git' },
+          remotePluginId: 'rp/123'
+        },
+        apps: [{ id: 'remote-app', name: 'Remote App' }],
+        skills: [],
+        mcpServers: []
+      })),
+      readAppsForManagement: vi.fn(async () => ({
+        apps: [{ id: 'remote-app', name: 'Remote App' }],
+        missingAppIds: []
+      }))
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+
+    const result = await service.getPluginDetail({
+      version: PLUGIN_CENTER_API_VERSION,
+      plugin: { id: 'git@official', marketplaceId: 'official' }
+    })
+
+    expect(result).toMatchObject({
+      status: 'ready',
+      detail: {
+        apps: [
+          {
+            id: 'remote-app',
+            settingsUrl:
+              'https://chatgpt.com/plugins/rp%2F123#settings/Plugins/rp%2F123?product-sku=CODEX'
+          }
+        ]
+      }
+    })
+  })
+
   it('reads and projects a single safe plugin detail without batch detail reads', async () => {
     const provider = createProvider({
       readAppsForManagement: vi.fn(async () => [
@@ -1255,7 +2503,7 @@ describe('PluginCenterService', () => {
             displayName: 'Git helpers',
             shortDescription: 'Review a repository',
             longDescription: 'A long safe description',
-            developerName: 'dasCowork',
+            developerName: 'DasWork',
             category: '开发',
             capabilities: ['Review', 'Review'],
             defaultPrompt: ['Review this repository'],
@@ -1315,7 +2563,7 @@ describe('PluginCenterService', () => {
         brandColor: '#123456',
         screenshots: ['https://cdn.example.test/screenshot.png'],
         plugin: {
-          author: 'dasCowork',
+          author: 'DasWork',
           versionLabel: '2.0.0',
           installed: true,
           enabled: true
@@ -1359,18 +2607,25 @@ describe('PluginCenterService', () => {
     })
     expect(result.status === 'ready' && result.detail.privacyPolicyUrl).toBeUndefined()
     expect(result.status === 'ready' && result.detail.apps).toHaveLength(2)
-    expect(provider.readPluginDetailForManagement).toHaveBeenCalledWith({
-      remoteMarketplaceName: 'official',
-      pluginName: 'git'
-    })
-    expect(provider.listAppsForManagement).toHaveBeenCalledWith({ forceRefetch: undefined })
-    expect(provider.readAppsForManagement).toHaveBeenCalledWith({
-      appIds: ['github', 'fallback-app']
-    })
-    expect(provider.listSkillsForManagement).toHaveBeenCalledWith({
-      cwd: '/repo',
-      forceReload: undefined
-    })
+    expect(provider.readPluginDetailForManagement).toHaveBeenCalledWith(
+      {
+        remoteMarketplaceName: 'official',
+        pluginName: 'git'
+      },
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
+    expect(provider.listAppsForManagement).toHaveBeenCalledWith(
+      { forceRefetch: undefined },
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
+    expect(provider.readAppsForManagement).toHaveBeenCalledWith(
+      { appIds: ['github', 'fallback-app'] },
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
+    expect(provider.listSkillsForManagement).toHaveBeenCalledWith(
+      { cwd: '/repo', forceReload: undefined },
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
     expect(provider.readPluginDetailsForManagement).not.toHaveBeenCalled()
   })
 
@@ -1487,3 +2742,11 @@ describe('PluginCenterService', () => {
     expect(provider.readPluginDetailForManagement).not.toHaveBeenCalled()
   })
 })
+
+function deferred<T>(): { promise: Promise<T>; resolve(value: T): void } {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((nextResolve) => {
+    resolve = nextResolve
+  })
+  return { promise, resolve }
+}

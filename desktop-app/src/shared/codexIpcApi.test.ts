@@ -135,6 +135,25 @@ describe('codex IPC schemas', () => {
         chatId: 'chat-1',
         trigger: 'submit-message',
         messages: [],
+        body: { method: 'thread/start', params: {} }
+      }).success
+    ).toBe(false)
+    expect(
+      codexChatRequestSchema.safeParse({
+        chatId: 'chat-1',
+        trigger: 'submit-message',
+        messages: [],
+        body: {
+          modelProvider: 'untrusted-provider',
+          customModelProviders: { 'untrusted-provider': { experimental_bearer_token: 'secret' } }
+        }
+      }).success
+    ).toBe(false)
+    expect(
+      codexChatRequestSchema.safeParse({
+        chatId: 'chat-1',
+        trigger: 'submit-message',
+        messages: [],
         body: {
           approvalModeKind: 'auto-approve'
         }
@@ -378,9 +397,9 @@ describe('codex IPC schemas', () => {
         messages: [],
         projectAssignment: {
           projectKind: 'projectless',
-          cwd: '/tmp/dascowork/thread-1',
-          workspaceRoot: '/tmp/dascowork/thread-1',
-          outputDirectory: '/tmp/dascowork/thread-1/out'
+          cwd: '/tmp/daswork/thread-1',
+          workspaceRoot: '/tmp/daswork/thread-1',
+          outputDirectory: '/tmp/daswork/thread-1/out'
         }
       }).success
     ).toBe(true)

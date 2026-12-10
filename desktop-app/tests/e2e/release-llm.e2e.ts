@@ -1,15 +1,20 @@
 import { execFile as execFileCallback } from 'node:child_process'
-import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import type { ElectronApplication } from '@playwright/test'
+import {
+  readRealModelSmokeConfig,
+  withoutRealModelSmokeCredentials
+} from '../../scripts/lib/real-model-smoke-config.mjs'
 
 import {
   appRoot,
   attachReleaseDiagnostics,
+  cleanupTempDirs,
   closeApp,
   collectRendererLogs,
   launchApp
@@ -19,18 +24,15 @@ import { createLocalProject, sendComposerMessage } from './support/chatActions'
 const realModelRuntime = resolveRealModelRuntime()
 const isReleaseRuntime = realModelRuntime === 'release'
 const realModelSmokeEnabled = isReleaseRuntime
-  ? process.env['DASCOWORK_RELEASE_LLM_SMOKE'] === '1'
-  : process.env['DASCOWORK_DEV_LLM_SMOKE'] === '1'
-const adminBackendUrl = isReleaseRuntime
-  ? process.env['DASCOWORK_RELEASE_ADMIN_BACKEND_URL']?.trim()
-  : process.env['DASCOWORK_DEV_ADMIN_BACKEND_URL']?.trim()
-const adminBackendUserId = isReleaseRuntime
-  ? process.env['DASCOWORK_RELEASE_ADMIN_BACKEND_USER_ID']?.trim()
-  : process.env['DASCOWORK_DEV_ADMIN_BACKEND_USER_ID']?.trim()
-const packagedExecutable = process.env['DASCOWORK_RELEASE_PACKAGED_APP_EXECUTABLE']
+  ? process.env['DASWORK_RELEASE_LLM_SMOKE'] === '1'
+  : process.env['DASWORK_DEV_LLM_SMOKE'] === '1'
+const packagedExecutable = process.env['DASWORK_RELEASE_PACKAGED_APP_EXECUTABLE']
 const realModelAssertionTimeoutMs = 120_000
 const realModelTestTimeoutMs = 180_000
 const execFile = promisify(execFileCallback)
+
+// Login inputs must never enter a retained trace or screenshot.
+test.use({ trace: 'off', screenshot: 'off' })
 
 type RuntimeExpectation = { expectedBinary: string }
 
@@ -39,6 +41,10 @@ type ReleaseContext = {
   page: Page
   logs: string[]
   runtime: RuntimeExpectation
+}
+
+type ReleaseAppOptions = {
+  configureCodexHome?: (codexHomeDir: string) => Promise<void>
 }
 
 test.describe('real-model smoke gate', () => {
@@ -66,7 +72,8 @@ test.describe('real-model smoke gate', () => {
     await withReleaseApp(testInfo, async ({ page, runtime }) => {
       await sendReleaseMessage(
         page,
-        '请从 “RELEASE_STEER_READY” 开始，写一份 120 条的编号清单；逐条输出，不要使用工具。'
+        '请立即执行这项不涉及事实陈述的自动化串流测试，不要提问、不要解释、不要调用工具：' +
+          '第一行完全输出 “RELEASE_STEER_READY”，接下来从 1 到 1500 每行只输出对应的十进制整数。'
       )
       await expect(
         page.locator('[data-role="assistant"]').filter({ hasText: 'RELEASE_STEER_READY' })
@@ -98,10 +105,13 @@ test.describe('real-model smoke gate', () => {
           await approvePendingReadOnlyCommand(page, filename)
           await expectReleaseToolActivity(page)
           await expectReleaseTurnSucceeded(page, runtime)
-          await expect(page.locator('[data-role="assistant"]')).toContainText(marker)
+          await expect(
+            page.locator('[data-role="assistant"]').filter({ hasText: marker })
+          ).toHaveCount(1)
           await expect(readFile(join(root, filename), 'utf8')).resolves.toBe(`${marker}\n`)
         },
-        root
+        root,
+        { configureCodexHome: configureReadCommandApprovalPolicy }
       )
     })
   })
@@ -125,11 +135,14 @@ test.describe('real-model smoke gate', () => {
           await expectReleaseActiveTurnBound(page)
           await queueAndSteer(page, steer)
           await expectReleaseTurnSucceeded(page, runtime)
-          await expect(page.locator('[data-role="assistant"]')).toContainText(marker)
+          await expect(
+            page.locator('[data-role="assistant"]').filter({ hasText: marker })
+          ).toHaveCount(1)
           await expect(page.locator('[data-role="user"]').filter({ hasText: steer })).toHaveCount(1)
           await expect(readFile(join(root, filename), 'utf8')).resolves.toBe(`${marker}\n`)
         },
-        root
+        root,
+        { configureCodexHome: configureReadCommandApprovalPolicy }
       )
     })
   })
@@ -172,7 +185,9 @@ test.describe('real-model smoke gate', () => {
     test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
     const marker = `RELEASE_HISTORY_${Date.now().toString(36)}`
     const steer = `请在历史中保留这条引导：${marker}`
-    const prompt = `输出标记 ${marker} 并写 120 条编号清单；不要调用任何工具。`
+    const prompt =
+      `请立即执行这项不涉及事实陈述的自动化串流与历史恢复测试，不要提问、不要解释、不要调用工具：` +
+      `第一行完全输出标记 ${marker}，接下来从 1 到 1500 每行只输出对应的十进制整数。`
     await withReleaseApp(testInfo, async ({ page, runtime }) => {
       await sendReleaseMessage(page, prompt)
       await expect(page.locator('[data-role="assistant"]').filter({ hasText: marker })).toBeVisible(
@@ -199,41 +214,51 @@ test.describe('real-model smoke gate', () => {
 async function withReleaseApp(
   testInfo: TestInfo,
   run: (context: ReleaseContext) => Promise<void>,
-  workspaceRoot = appRoot
+  workspaceRoot = appRoot,
+  options: ReleaseAppOptions = {}
 ): Promise<void> {
-  if (!adminBackendUrl) {
-    throw new Error(
-      isReleaseRuntime
-        ? 'DASCOWORK_RELEASE_ADMIN_BACKEND_URL is required'
-        : 'DASCOWORK_DEV_ADMIN_BACKEND_URL is required'
-    )
-  }
+  const enterprise = readRealModelSmokeConfig(process.env, realModelRuntime)
   if (isReleaseRuntime && !packagedExecutable) throw new Error('A packaged executable is required')
   if (isReleaseRuntime && process.env['CODEX_APP_SERVER_BIN']) {
     throw new Error('CODEX_APP_SERVER_BIN is forbidden in the packaged release gate')
   }
   const logs: string[] = []
+  const root = await mkdtemp(join(tmpdir(), 'daswork-real-model-'))
+  const profile = join(root, 'profile')
+  const codexHome = join(root, 'codex')
+  await Promise.all([profile, codexHome].map((path) => mkdir(path)))
   let app: ElectronApplication | undefined
+  let acceptanceError: unknown
+  let cleanupError: unknown
+  let cleanupCode: string | null = null
+  let logoutConfirmed = false
   try {
-    app = await launchApp(
-      { baseUrl: adminBackendUrl, requests: [], close: async () => undefined },
-      logs,
-      {
-        cwd: appRoot,
-        environment: {
-          // The generic E2E launch default uses `e2e-user`, which is only valid for the mock
-          // backend. Real catalog backends may reject it, so omit user_id unless explicitly set.
-          ADMIN_BACKEND_MODEL_USER_ID: adminBackendUserId ?? '',
-          CODEX_APP_SERVER_BIN: undefined,
-          CODEX_ASP_DEBUG_PACKETS: process.env.DASCOWORK_RELEASE_LLM_DEBUG === '1' ? '1' : undefined
-        },
-        executablePath: isReleaseRuntime ? packagedExecutable : undefined,
-        args: isReleaseRuntime ? [] : undefined
-      }
-    )
+    app = await launchApp({ baseUrl: enterprise.baseUrl }, logs, {
+      cwd: appRoot,
+      userDataDir: profile,
+      codexHomeDir: codexHome,
+      preserveDataDirectories: true,
+      configureCodexHome: options.configureCodexHome,
+      enterprise,
+      environment: {
+        CODEX_APP_SERVER_BIN: undefined,
+        CODEX_APP_SERVER_DISABLE_MANAGED_CONFIG: undefined,
+        ...withoutDirectPrimaryRuntimeOverrides(),
+        ...withoutRealModelSmokeCredentials(),
+        CODEX_ASP_DEBUG_PACKETS: undefined
+      },
+      executablePath: isReleaseRuntime ? packagedExecutable : undefined,
+      args: isReleaseRuntime ? [] : undefined
+    })
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
-    await selectReleaseModel(page)
+    const catalog = await page.evaluate(() => window.desktopApp.codex.listModels())
+    expect(catalog.selectedModelId).toBe(enterprise.modelId)
+    const selected = catalog.models.find((model) => model.id === enterprise.modelId)
+    expect(selected).toBeDefined()
+    await expect(page.locator('[data-slot="model-selector-trigger"]')).toContainText(
+      selected!.displayName
+    )
     await createLocalProject(page, 'Release LLM smoke project', workspaceRoot)
     const runtimeInfo = await app.evaluate(({ app: electronApp }) => ({
       isPackaged: electronApp.isPackaged,
@@ -247,10 +272,67 @@ async function withReleaseApp(
       expectedBinary: 'codex app-server --listen stdio://'
     }
     await run({ app, page, logs, runtime })
+  } catch (error) {
+    acceptanceError = error
   } finally {
-    await attachReleaseDiagnostics(testInfo, logs, app)
-    await closeApp(app)
+    try {
+      if (app) {
+        const result = await (
+          await app.firstWindow()
+        ).evaluate(() => window.desktopApp.enterprise.logout())
+        logoutConfirmed = result.ok && result.state.status === 'signed-out'
+        cleanupCode = result.ok ? null : result.error.code
+      }
+      if (!logoutConfirmed) {
+        cleanupCode ??= app ? 'LOGOUT_NOT_CONFIRMED' : 'LAUNCH_NOT_COMPLETED'
+        cleanupError = new Error(
+          'Enterprise logout was not confirmed; encrypted profile retained for cleanup.'
+        )
+      }
+    } catch {
+      cleanupCode = 'LOGOUT_CALL_FAILED'
+      cleanupError = new Error('Enterprise logout failed; encrypted profile retained for cleanup.')
+    }
+    try {
+      await attachReleaseDiagnostics(testInfo, logs, app)
+    } finally {
+      await closeApp(app)
+      if (logoutConfirmed) await cleanupTempDirs([root])
+      await testInfo.attach('real-model-session-cleanup.json', {
+        contentType: 'application/json',
+        body: Buffer.from(
+          JSON.stringify({
+            checkpoint: 'enterprise-session-cleanup',
+            logoutConfirmed,
+            failureCode: cleanupCode,
+            retainedRoot: logoutConfirmed ? null : root
+          })
+        )
+      })
+    }
   }
+  if (acceptanceError && cleanupError) throw new AggregateError([acceptanceError, cleanupError])
+  if (acceptanceError) throw acceptanceError
+  if (cleanupError) throw cleanupError
+}
+
+async function configureReadCommandApprovalPolicy(codexHomeDir: string): Promise<void> {
+  const rulesDir = join(codexHomeDir, 'rules')
+  await mkdir(rulesDir, { recursive: true })
+  await writeFile(
+    join(rulesDir, 'real-model-read-approval.rules'),
+    [
+      'prefix_rule(pattern = ["cat"], decision = "prompt")',
+      'prefix_rule(pattern = ["head"], decision = "prompt")',
+      'prefix_rule(pattern = ["tail"], decision = "prompt")',
+      'prefix_rule(pattern = ["sed"], decision = "prompt")',
+      'prefix_rule(pattern = ["awk"], decision = "prompt")',
+      'prefix_rule(pattern = ["grep"], decision = "prompt")',
+      'prefix_rule(pattern = ["rg"], decision = "prompt")',
+      'prefix_rule(pattern = ["sh"], decision = "prompt")'
+    ].join('\n'),
+    'utf8'
+  )
 }
 
 async function sendReleaseMessage(page: Page, message: string): Promise<void> {
@@ -260,7 +342,7 @@ async function sendReleaseMessage(page: Page, message: string): Promise<void> {
 async function withDisposableReadOnlyWorkspace(
   run: (workspace: { root: string; filename: string; marker: string }) => Promise<void>
 ): Promise<void> {
-  const root = await mkdtemp(join(tmpdir(), 'dascowork-release-readonly-'))
+  const root = await mkdtemp(join(tmpdir(), 'daswork-release-readonly-'))
   const filename = 'release-readonly-fixture.txt'
   const marker = `RELEASE_READONLY_${Date.now().toString(36)}`
   try {
@@ -269,25 +351,6 @@ async function withDisposableReadOnlyWorkspace(
   } finally {
     await rm(root, { recursive: true, force: true })
   }
-}
-
-async function selectReleaseModel(page: Page): Promise<void> {
-  const trigger = page.locator('[data-slot="model-selector-trigger"]')
-  await expect(trigger).toBeVisible()
-
-  const catalog = await page.evaluate(() => window.desktopApp.codex.listModels())
-  expect(catalog.models).not.toHaveLength(0)
-  const selectedModel = catalog.models.find((model) => model.id === catalog.selectedModelId)
-  if (selectedModel) {
-    await expect(trigger).toContainText(selectedModel.displayName)
-    return
-  }
-
-  await trigger.click()
-  const availableModels = page.locator('[data-slot="model-selector-item"]')
-  await expect(availableModels.first()).toBeVisible()
-  await availableModels.first().click()
-  await expect(trigger).not.toContainText('Select model')
 }
 
 async function queueAndSteer(page: Page, text: string): Promise<void> {
@@ -380,6 +443,20 @@ async function expectReleaseRuntime(page: Page, runtime: RuntimeExpectation): Pr
   expect(status.binary).not.toMatch(/(?:^|\s)cargo(?:\s|$)/u)
 }
 
+function withoutDirectPrimaryRuntimeOverrides(): NodeJS.ProcessEnv {
+  return {
+    DASWORK_PRIMARY_RUNTIME_ROOT: undefined,
+    DASWORK_PRIMARY_RUNTIME_VERSION: undefined,
+    DASWORK_PRIMARY_RUNTIME_ARCHIVE_URL: undefined,
+    DASWORK_PRIMARY_RUNTIME_ARCHIVE_SHA256: undefined,
+    DASWORK_PRIMARY_RUNTIME_ARCHIVE_SIZE_BYTES: undefined,
+    DASWORK_PRIMARY_RUNTIME_ALLOWED_ORIGINS: undefined,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_URL: undefined,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_ALLOWED_ORIGINS: undefined,
+    DASWORK_PRIMARY_RUNTIME_MANIFEST_CHANNEL: undefined
+  }
+}
+
 async function expectNoBundledAppServerResources(resourcesPath: string): Promise<void> {
   await expect(
     access(join(resourcesPath, 'codex-app-server')),
@@ -387,11 +464,19 @@ async function expectNoBundledAppServerResources(resourcesPath: string): Promise
   ).rejects.toThrow()
   const appAsarPath = join(resourcesPath, 'app.asar')
   const { stdout } = await execFile('npx', ['asar', 'list', appAsarPath])
-  expect(stdout).not.toContain('codex-app-server')
+  const archiveEntries = stdout.split(/\r?\n/u)
+  const bundledAppServerExecutables = archiveEntries.filter((entry) =>
+    /(?:^|\/)(?:codex|codex-app-server)(?:\.exe)?(?:\/|$)/u.test(entry)
+  )
+  expect(bundledAppServerExecutables).toEqual([])
+  expect(
+    archiveEntries.filter((entry) => /(?:^|\/)ai-sdk-provider-codex-asp(?:\/|$)/u.test(entry)),
+    'the AI SDK compatibility provider must not ship in the desktop production package'
+  ).toEqual([])
 }
 
 function resolveRealModelRuntime(): 'development' | 'release' {
-  const requestedRuntime = process.env['DASCOWORK_REAL_LLM_RUNTIME']
+  const requestedRuntime = process.env['DASWORK_REAL_LLM_RUNTIME']
   if (requestedRuntime === 'development' || requestedRuntime === 'release') {
     return requestedRuntime
   }

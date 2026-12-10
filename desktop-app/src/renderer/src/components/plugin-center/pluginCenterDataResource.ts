@@ -1,7 +1,11 @@
 import type {
   DesktopPluginCenterApi,
+  PluginCenterGetAppToolsResult,
   PluginCenterGetPluginDetailResult,
+  PluginCenterGetRecommendedSkillsResult,
+  PluginCenterGetSkillContentsResult,
   PluginCenterPlugin,
+  PluginCenterSkillListMode,
   PluginCenterSnapshot,
   PluginCenterSnapshotSection
 } from '../../../../shared/pluginCenterApi'
@@ -11,21 +15,18 @@ const CATALOG_FRESH_MS = 6 * 60 * 60 * 1_000
 const INSTALLED_FRESH_MS = 60_000
 const SKILLS_FRESH_MS = 60_000
 const APPS_FRESH_MS = 60_000
-const MCP_FRESH_MS = 30_000
+const MCP_FRESH_MS = 5 * 60_000
 const PLUGIN_DETAIL_FRESH_MS = 30_000
+const APP_TOOLS_FRESH_MS = 5 * 60_000
+const RECOMMENDED_SKILLS_FRESH_MS = 5 * 60_000
 const RESOURCE_GC_MS = 5 * 60_000
 const MAX_CWD_RESOURCES = 3
 const MAX_PLUGIN_DETAIL_RESOURCES = 20
+const MAX_APP_TOOLS_RESOURCES = 40
+const MAX_SKILL_CONTENTS_RESOURCES = 40
 
 type ResourceStatus = 'idle' | 'loading' | 'ready' | 'error'
-type ResourceKind = 'catalog' | 'installed' | 'detail' | PluginCenterSupplementalSection
 export type PluginCenterSupplementalSection = Exclude<PluginCenterSnapshotSection, 'plugins'>
-type ResourceLogEvent =
-  | 'prefetch-start'
-  | 'prefetch-complete'
-  | 'cache-hit-fresh'
-  | 'cache-hit-stale'
-  | 'inflight-joined'
 
 export type PluginCenterResourceSnapshot<T> = {
   data: T | null
@@ -40,6 +41,7 @@ export type PluginCenterResource<T> = {
   getSnapshot(): PluginCenterResourceSnapshot<T>
   prefetch(forceRefresh?: boolean): Promise<void>
   refresh(forceRefresh?: boolean): Promise<void>
+  update(updater: (data: T) => T): void
   invalidate(): void
   release(): void
 }
@@ -56,11 +58,47 @@ type ApiResources = {
   apps: Map<string, ResourceStore<PluginCenterSnapshot>>
   mcp: Map<string, ResourceStore<PluginCenterSnapshot>>
   details: Map<string, ResourceStore<PluginCenterGetPluginDetailResult>>
+  appTools: Map<string, ResourceStore<PluginCenterGetAppToolsResult>>
+  skillContents: Map<string, ResourceStore<PluginCenterGetSkillContentsResult>>
+  recommendedSkills: Map<string, ResourceStore<PluginCenterGetRecommendedSkillsResult>>
 }
 
 type InFlightRequest = {
   generation: number
+  controller: AbortController
   promise: Promise<void>
+}
+
+type PluginCenterRequestOptions = {
+  signal?: AbortSignal
+  requestId?: string
+}
+
+type AbortableDesktopPluginCenterApi = DesktopPluginCenterApi & {
+  getSnapshot(
+    input: Parameters<DesktopPluginCenterApi['getSnapshot']>[0],
+    options?: PluginCenterRequestOptions
+  ): ReturnType<DesktopPluginCenterApi['getSnapshot']>
+  getInstalledPlugins(
+    input: Parameters<DesktopPluginCenterApi['getInstalledPlugins']>[0],
+    options?: PluginCenterRequestOptions
+  ): ReturnType<DesktopPluginCenterApi['getInstalledPlugins']>
+  getPluginDetail(
+    input: Parameters<DesktopPluginCenterApi['getPluginDetail']>[0],
+    options?: PluginCenterRequestOptions
+  ): ReturnType<DesktopPluginCenterApi['getPluginDetail']>
+  getAppTools(
+    input: Parameters<DesktopPluginCenterApi['getAppTools']>[0],
+    options?: PluginCenterRequestOptions
+  ): ReturnType<DesktopPluginCenterApi['getAppTools']>
+  getSkillContents(
+    input: Parameters<DesktopPluginCenterApi['getSkillContents']>[0],
+    options?: PluginCenterRequestOptions
+  ): ReturnType<DesktopPluginCenterApi['getSkillContents']>
+  getRecommendedSkills(
+    input: Parameters<DesktopPluginCenterApi['getRecommendedSkills']>[0],
+    options?: PluginCenterRequestOptions
+  ): ReturnType<DesktopPluginCenterApi['getRecommendedSkills']>
 }
 
 const resourcesByApi = new WeakMap<DesktopPluginCenterApi, ApiResources>()
@@ -75,23 +113,20 @@ function normalizeCwd(cwd?: string): string {
   return trimmed.replace(/\/+$/, '')
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : '读取插件中心失败'
+function appToolsResourceKey(appId: string, cwd?: string, threadId?: string): string {
+  return `${normalizeCwd(cwd)}\u0000${threadId?.trim() ?? ''}\u0000${appId}`
 }
 
-function logResourceEvent(
-  event: ResourceLogEvent,
-  details: {
-    kind: ResourceKind
-    cacheStatus?: 'fresh' | 'stale' | 'miss'
-    durationMs?: number
-    hasCwd?: boolean
-  }
-): void {
-  console.info(`[plugin-center:perf:${event}]`, {
-    atMs: now(),
-    ...details
-  })
+function skillContentsResourceKey(
+  plugin: { id: string; marketplaceId?: string } | undefined,
+  skill: { id: string },
+  cwd?: string
+): string {
+  return `${normalizeCwd(cwd)}\u0000${plugin?.id ?? 'local'}\u0000${plugin?.marketplaceId ?? ''}\u0000${skill.id}`
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : '读取插件中心失败'
 }
 
 function resourcesForApi(api: DesktopPluginCenterApi): ApiResources {
@@ -103,7 +138,10 @@ function resourcesForApi(api: DesktopPluginCenterApi): ApiResources {
     skills: new Map(),
     apps: new Map(),
     mcp: new Map(),
-    details: new Map()
+    details: new Map(),
+    appTools: new Map(),
+    skillContents: new Map(),
+    recommendedSkills: new Map()
   }
   resourcesByApi.set(api, created)
   return created
@@ -129,17 +167,15 @@ function evictOldestCwdResource<T>(
 }
 
 function createResource<T>({
-  kind,
-  cwd,
   freshMs,
   load,
-  onRelease
+  onRelease,
+  cancelRequest
 }: {
-  kind: ResourceKind
-  cwd?: string
   freshMs: number | ((data: T) => number)
-  load(forceRefresh: boolean): Promise<T>
+  load(forceRefresh: boolean, options: PluginCenterRequestOptions): Promise<T>
   onRelease(): void
+  cancelRequest?: (requestId: string) => void
 }): ResourceStore<T> {
   const listeners = new Set<() => void>()
   let gcTimer: ReturnType<typeof setTimeout> | null = null
@@ -180,26 +216,20 @@ function createResource<T>({
     reason: 'prefetch' | 'refresh'
   ): Promise<void> {
     resource.lastAccessedAt = now()
-    if (!forceRefresh && isFresh()) {
-      logResourceEvent('cache-hit-fresh', { kind, cacheStatus: 'fresh', hasCwd: Boolean(cwd) })
-      return
-    }
-    if (!forceRefresh && snapshot.data !== null) {
-      logResourceEvent('cache-hit-stale', { kind, cacheStatus: 'stale', hasCwd: Boolean(cwd) })
-    }
+    if (!forceRefresh && isFresh()) return
     const requestGeneration = generation
     if (inFlight?.generation === requestGeneration) {
-      logResourceEvent('inflight-joined', { kind, hasCwd: Boolean(cwd) })
       await inFlight.promise
       return
     }
 
-    const startedAt = performance.now()
-    logResourceEvent('prefetch-start', {
-      kind,
-      cacheStatus: snapshot.data === null ? 'miss' : 'stale',
-      hasCwd: Boolean(cwd)
-    })
+    inFlight?.controller.abort()
+    const controller = new AbortController()
+    const requestId = createPluginCenterRequestId()
+    const cancel = (): void => {
+      cancelRequest?.(requestId)
+    }
+    controller.signal.addEventListener('abort', cancel, { once: true })
     snapshot = {
       ...snapshot,
       error: null,
@@ -208,7 +238,7 @@ function createResource<T>({
     }
     emit()
 
-    const requestPromise = load(forceRefresh)
+    const requestPromise = load(forceRefresh, { signal: controller.signal, requestId })
       .then((data) => {
         if (requestGeneration !== generation) return
         snapshot = {
@@ -221,6 +251,7 @@ function createResource<T>({
       })
       .catch((error: unknown) => {
         if (requestGeneration !== generation) return
+        if (isAbortError(error)) return
         snapshot = {
           ...snapshot,
           error: errorMessage(error),
@@ -229,18 +260,14 @@ function createResource<T>({
         }
       })
       .finally(() => {
-        logResourceEvent('prefetch-complete', {
-          kind,
-          durationMs: Math.round(performance.now() - startedAt),
-          hasCwd: Boolean(cwd)
-        })
+        controller.signal.removeEventListener('abort', cancel)
         if (inFlight?.promise !== requestPromise) return
         inFlight = null
         if (listeners.size === 0) scheduleGc()
         if (requestGeneration === generation) emit()
       })
 
-    inFlight = { generation: requestGeneration, promise: requestPromise }
+    inFlight = { generation: requestGeneration, controller, promise: requestPromise }
     await requestPromise
   }
 
@@ -267,8 +294,20 @@ function createResource<T>({
     refresh(forceRefresh = false) {
       return loadResource(forceRefresh, 'refresh')
     },
+    update(updater) {
+      if (snapshot.data === null) return
+      snapshot = {
+        ...snapshot,
+        data: updater(snapshot.data),
+        error: null,
+        status: 'ready',
+        updatedAt: now()
+      }
+      emit()
+    },
     invalidate() {
       generation += 1
+      inFlight?.controller.abort()
       snapshot = {
         ...snapshot,
         updatedAt: 0
@@ -277,12 +316,23 @@ function createResource<T>({
     release() {
       clearGcTimer()
       listeners.clear()
+      inFlight?.controller.abort()
       onRelease()
     }
   }
 
   scheduleGc()
   return resource
+}
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'AbortError'
+}
+
+function createPluginCenterRequestId(): string {
+  const requestId = globalThis.crypto?.randomUUID?.()
+  if (requestId) return requestId
+  return `plugin-center-${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
 function supplementalFreshMs(section: PluginCenterSupplementalSection): number {
@@ -296,15 +346,25 @@ function supplementalFreshMs(section: PluginCenterSupplementalSection): number {
   }
 }
 
+function unavailableMcpMessage(
+  snapshot: PluginCenterSnapshot,
+  section: PluginCenterSupplementalSection
+): string | null {
+  if (section !== 'mcp') return null
+  const capability = snapshot.capabilities?.mcp
+  if (!capability || capability.available) return null
+  return capability.restriction?.message ?? '该数据源暂时不可用'
+}
+
 export function getPluginCenterSupplementalResource(
   api: DesktopPluginCenterApi,
   section: PluginCenterSupplementalSection,
   cwd?: string,
-  threadId?: string
+  skillListMode?: PluginCenterSkillListMode
 ): PluginCenterResource<PluginCenterSnapshot> {
   const normalizedCwd = normalizeCwd(cwd)
-  const normalizedThreadId = threadId?.trim() ?? ''
-  const key = section === 'mcp' ? `${normalizedCwd}\u0000${normalizedThreadId}` : normalizedCwd
+  const normalizedSkillListMode = section === 'skills' ? skillListMode : undefined
+  const key = `${normalizedCwd}\u0000${normalizedSkillListMode ?? 'default'}`
   const resources = resourcesForApi(api)
   const resourceMap = resources[section]
   const existing = resourceMap.get(key)
@@ -314,23 +374,30 @@ export function getPluginCenterSupplementalResource(
   }
 
   const resource = createResource({
-    kind: section,
-    cwd: normalizedCwd,
     freshMs: supplementalFreshMs(section),
-    load: async (forceRefresh) => {
-      const result = await api.getSnapshot({
+    load: async (forceRefresh, options) => {
+      const requestApi = api as AbortableDesktopPluginCenterApi
+      const request = {
         version: PLUGIN_CENTER_API_VERSION,
         cwd: normalizedCwd || undefined,
-        threadId: section === 'mcp' ? normalizedThreadId || undefined : undefined,
         sections: [section],
         includePluginDetails: false,
+        ...(normalizedSkillListMode ? { skillListMode: normalizedSkillListMode } : {}),
         forceRefresh
-      })
+      }
+      let result = await requestApi.getSnapshot(request, options)
+      let unavailableMessage = unavailableMcpMessage(result.snapshot, section)
+      if (unavailableMessage && !forceRefresh) {
+        result = await requestApi.getSnapshot({ ...request, forceRefresh: true }, options)
+        unavailableMessage = unavailableMcpMessage(result.snapshot, section)
+      }
+      if (unavailableMessage) throw new Error(unavailableMessage)
       return result.snapshot
     },
     onRelease: () => {
       resourceMap.delete(key)
-    }
+    },
+    cancelRequest: api.cancelRequest
   })
   resourceMap.set(key, resource)
   evictOldestCwdResource(resourceMap)
@@ -350,22 +417,24 @@ export function getPluginCenterCatalogResource(
   }
 
   const resource = createResource<PluginCenterSnapshot>({
-    kind: 'catalog',
-    cwd: key,
     freshMs: (snapshot) => (snapshot.catalogUnavailableReason ? 0 : CATALOG_FRESH_MS),
-    load: async (forceRefresh) => {
-      const result = await api.getSnapshot({
-        version: PLUGIN_CENTER_API_VERSION,
-        cwd: key || undefined,
-        sections: ['plugins'],
-        includePluginDetails: false,
-        forceRefresh
-      })
+    load: async (forceRefresh, options) => {
+      const result = await (api as AbortableDesktopPluginCenterApi).getSnapshot(
+        {
+          version: PLUGIN_CENTER_API_VERSION,
+          cwd: key || undefined,
+          sections: ['plugins'],
+          includePluginDetails: false,
+          forceRefresh
+        },
+        options
+      )
       return result.snapshot
     },
     onRelease: () => {
       resources.catalog.delete(key)
-    }
+    },
+    cancelRequest: api.cancelRequest
   })
   resources.catalog.set(key, resource)
   evictOldestCwdResource(resources.catalog)
@@ -385,19 +454,22 @@ export function getPluginCenterInstalledResource(
   }
 
   const resource = createResource({
-    kind: 'installed',
-    cwd: key,
     freshMs: INSTALLED_FRESH_MS,
-    load: async () => {
-      const result = await api.getInstalledPlugins({
-        version: PLUGIN_CENTER_API_VERSION,
-        cwd: key || undefined
-      })
+    load: async (forceRefresh, options) => {
+      const result = await (api as AbortableDesktopPluginCenterApi).getInstalledPlugins(
+        {
+          version: PLUGIN_CENTER_API_VERSION,
+          cwd: key || undefined,
+          forceRefresh
+        },
+        options
+      )
       return result.plugins
     },
     onRelease: () => {
       resources.installed.delete(key)
-    }
+    },
+    cancelRequest: api.cancelRequest
   })
   resources.installed.set(key, resource)
   evictOldestCwdResource(resources.installed)
@@ -419,23 +491,143 @@ export function getPluginCenterPluginDetailResource(
   }
 
   const resource = createResource({
-    kind: 'detail',
-    cwd: normalizedCwd,
     freshMs: PLUGIN_DETAIL_FRESH_MS,
-    load: (forceRefresh) =>
-      api.getPluginDetail({
-        version: PLUGIN_CENTER_API_VERSION,
-        cwd: normalizedCwd || undefined,
-        plugin,
-        forceRefresh
-      }),
+    load: (forceRefresh, options) =>
+      (api as AbortableDesktopPluginCenterApi).getPluginDetail(
+        {
+          version: PLUGIN_CENTER_API_VERSION,
+          cwd: normalizedCwd || undefined,
+          plugin,
+          forceRefresh
+        },
+        options
+      ),
     onRelease: () => {
       resources.details.delete(key)
-    }
+    },
+    cancelRequest: api.cancelRequest
   })
   resources.details.set(key, resource)
   evictOldestCwdResource(resources.details, MAX_PLUGIN_DETAIL_RESOURCES)
   return resource
+}
+
+export function getPluginCenterAppToolsResource(
+  api: DesktopPluginCenterApi,
+  appId: string,
+  cwd?: string,
+  threadId?: string
+): PluginCenterResource<PluginCenterGetAppToolsResult> {
+  const normalizedCwd = normalizeCwd(cwd)
+  const normalizedThreadId = threadId?.trim() ?? ''
+  const key = appToolsResourceKey(appId, normalizedCwd, normalizedThreadId)
+  const resources = resourcesForApi(api)
+  const existing = resources.appTools.get(key)
+  if (existing) {
+    existing.lastAccessedAt = now()
+    return existing
+  }
+
+  const resource = createResource({
+    freshMs: APP_TOOLS_FRESH_MS,
+    load: (forceRefresh, options) =>
+      (api as AbortableDesktopPluginCenterApi).getAppTools(
+        {
+          version: PLUGIN_CENTER_API_VERSION,
+          cwd: normalizedCwd || undefined,
+          threadId: normalizedThreadId || undefined,
+          app: { id: appId },
+          ...(forceRefresh ? { forceRefresh: true } : {})
+        },
+        options
+      ),
+    onRelease: () => {
+      resources.appTools.delete(key)
+    },
+    cancelRequest: api.cancelRequest
+  })
+  resources.appTools.set(key, resource)
+  evictOldestCwdResource(resources.appTools, MAX_APP_TOOLS_RESOURCES)
+  return resource
+}
+
+export function getPluginCenterSkillContentsResource(
+  api: DesktopPluginCenterApi,
+  plugin: { id: string; marketplaceId?: string } | undefined,
+  skill: { id: string; name: string },
+  cwd?: string
+): PluginCenterResource<PluginCenterGetSkillContentsResult> {
+  const normalizedCwd = normalizeCwd(cwd)
+  const key = skillContentsResourceKey(plugin, skill, normalizedCwd)
+  const resources = resourcesForApi(api)
+  const existing = resources.skillContents.get(key)
+  if (existing) {
+    existing.lastAccessedAt = now()
+    return existing
+  }
+
+  const resource = createResource({
+    freshMs: APP_TOOLS_FRESH_MS,
+    load: (forceRefresh, options) =>
+      (api as AbortableDesktopPluginCenterApi).getSkillContents(
+        {
+          version: PLUGIN_CENTER_API_VERSION,
+          cwd: normalizedCwd || undefined,
+          ...(plugin ? { plugin } : {}),
+          skill,
+          ...(forceRefresh ? { forceRefresh: true } : {})
+        },
+        options
+      ),
+    onRelease: () => {
+      resources.skillContents.delete(key)
+    },
+    cancelRequest: api.cancelRequest
+  })
+  resources.skillContents.set(key, resource)
+  evictOldestCwdResource(resources.skillContents, MAX_SKILL_CONTENTS_RESOURCES)
+  return resource
+}
+
+/** Curated skills deliberately have a separate cache from skills/list. */
+export function getPluginCenterRecommendedSkillsResource(
+  api: DesktopPluginCenterApi
+): PluginCenterResource<PluginCenterGetRecommendedSkillsResult> {
+  const key = 'global'
+  const resources = resourcesForApi(api)
+  const existing = resources.recommendedSkills.get(key)
+  if (existing) {
+    existing.lastAccessedAt = now()
+    return existing
+  }
+
+  const resource = createResource({
+    freshMs: RECOMMENDED_SKILLS_FRESH_MS,
+    load: (forceRefresh, options) =>
+      (api as AbortableDesktopPluginCenterApi).getRecommendedSkills(
+        {
+          version: PLUGIN_CENTER_API_VERSION,
+          forceRefresh
+        },
+        options
+      ),
+    onRelease: () => {
+      resources.recommendedSkills.delete(key)
+    },
+    cancelRequest: api.cancelRequest
+  })
+  resources.recommendedSkills.set(key, resource)
+  return resource
+}
+
+export function invalidatePluginCenterAppToolsResource(
+  api: DesktopPluginCenterApi,
+  appId: string,
+  cwd?: string,
+  threadId?: string
+): void {
+  const key = appToolsResourceKey(appId, cwd, threadId)
+  resourcesByApi.get(api)?.appTools.get(key)?.invalidate()
 }
 
 export async function prefetchPluginCenterData(
@@ -484,6 +676,9 @@ export function mergePluginCatalogWithInstalled(
       ...plugin,
       installed: installedPlugin.installed,
       enabled: installedPlugin.enabled,
+      ...(installedPlugin.installedAt !== undefined
+        ? { installedAt: installedPlugin.installedAt }
+        : {}),
       canInstall: installedPlugin.canInstall,
       canToggle: installedPlugin.canToggle,
       canUninstall: installedPlugin.canUninstall,
@@ -503,4 +698,69 @@ export function mergePluginCatalogWithInstalled(
     })
   }
   return merged
+}
+
+const BUNDLED_PLUGIN_MARKETPLACES = new Set([
+  'daswork-bundled',
+  'dascowork-bundled',
+  'openai-bundled',
+  'officecli'
+])
+
+const BROWSER_EXTENSION_PLUGIN_NAMES = new Set(['chrome', 'chrome-dev', 'chrome-internal'])
+const BROWSER_EXTENSION_UNIFICATION_ENABLED = true
+
+function pluginMarketplace(plugin: PluginCenterPlugin): string | undefined {
+  return plugin.marketplaceId ?? plugin.marketplaceName
+}
+
+function isVisibleInstalledPlugin(plugin: PluginCenterPlugin): boolean {
+  const marketplace = pluginMarketplace(plugin)
+  if (
+    (plugin.name === 'daswork-app-tools' && marketplace === 'daswork-bundled') ||
+    (plugin.name === 'codex-app-tools' &&
+      (marketplace === 'openai-bundled' || marketplace === 'dascowork-bundled'))
+  ) {
+    return false
+  }
+  if (BROWSER_EXTENSION_UNIFICATION_ENABLED && BROWSER_EXTENSION_PLUGIN_NAMES.has(plugin.name)) {
+    return false
+  }
+  return true
+}
+
+function installedPluginDisplayGroup(plugin: PluginCenterPlugin): number {
+  if (plugin.restriction?.code === 'policy') return 2
+  const marketplaceId = pluginMarketplace(plugin)
+  if (marketplaceId && BUNDLED_PLUGIN_MARKETPLACES.has(marketplaceId)) return 1
+  return 0
+}
+
+/**
+ * Mirrors the reference app's installed-plugin visibility and stable ordering.
+ * Installation time owns the primary order with installed-list order as the
+ * stable fallback, then bundled and admin-disabled plugins move to the end.
+ */
+export function mergeInstalledPluginsForDisplay(
+  catalog: PluginCenterPlugin[],
+  installed: PluginCenterPlugin[]
+): PluginCenterPlugin[] {
+  const mergedById = new Map(
+    mergePluginCatalogWithInstalled(catalog, installed).map((plugin) => [plugin.id, plugin])
+  )
+  const orderedInstalledById = new Map<string, PluginCenterPlugin>()
+  for (const installedPlugin of installed) {
+    orderedInstalledById.set(
+      installedPlugin.id,
+      mergedById.get(installedPlugin.id) ?? installedPlugin
+    )
+  }
+
+  const plugins = Array.from(orderedInstalledById.values()).filter(
+    (plugin) => plugin.installed && isVisibleInstalledPlugin(plugin)
+  )
+
+  return plugins
+    .sort((left, right) => (right.installedAt ?? 0) - (left.installedAt ?? 0))
+    .sort((left, right) => installedPluginDisplayGroup(left) - installedPluginDisplayGroup(right))
 }

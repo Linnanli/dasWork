@@ -1,11 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  CodexProviderError,
-  CodexSteerError,
-  type CodexCallOptions,
-  type CodexCommandApprovalRequest,
-  type CodexSession
-} from '@janole/ai-sdk-provider-codex-asp'
 
 import { createVitestPlanAssertionRecorder } from '../../scripts/lib/test-plan-assertions.mjs'
 
@@ -28,18 +21,16 @@ async function assertRacePlanEvidence(
   }
 }
 
-const providerState = vi.hoisted(() => ({
+const nativeDriverState = vi.hoisted(() => ({
   listModels: vi.fn(),
-  shutdown: vi.fn(),
-  startThread: vi.fn()
+  shutdown: vi.fn()
 }))
 
-vi.mock('./codexAspProvider', () => ({
-  createCodexAspProvider: vi.fn(() => ({
-    listModels: providerState.listModels,
-    shutdown: providerState.shutdown,
-    startThread: providerState.startThread,
-    chat: vi.fn()
+vi.mock('./codexRun/CodexRunDriver', () => ({
+  createNativeCodexRunDriver: vi.fn(() => ({
+    listModels: nativeDriverState.listModels,
+    shutdown: nativeDriverState.shutdown,
+    start: vi.fn()
   }))
 }))
 
@@ -52,13 +43,13 @@ vi.mock('electron', () => ({
 
 import {
   CodexChatRuntimeService,
+  CodexSteerError,
   approvalSettingsForMode,
   commandApprovalDecisionFromResponse,
   mcpElicitationResponseFromApprovalResponse,
   permissionsApprovalResponseFromApprovalResponse,
   type CodexPortLike,
-  type CodexChatRuntimeServiceOptions,
-  type ModelCatalogLike
+  type CodexChatRuntimeServiceOptions
 } from './codexChatRuntimeService'
 import type {
   CodexChatStreamEnvelope,
@@ -66,11 +57,14 @@ import type {
   CodexChatRequest,
   CodexTurnLifecycleEvent
 } from '../shared/codexIpcApi'
+import { codexMessageProviderMetadata } from '../shared/codexMessageMetadata'
 import type {
   ConversationFollowUpQueueService,
   FollowUpClaim
 } from './followUps/ConversationFollowUpQueueService'
 import { ProjectStore, createDefaultProjectState } from './projects/ProjectStore'
+import { DesktopHostCapabilityRuntime } from './appTools/DesktopHostCapabilityRuntime'
+import { PrimaryRuntimeCapabilityPolicy } from './primaryRuntime'
 
 class FakePort implements CodexPortLike {
   readonly messages: unknown[] = []
@@ -127,8 +121,10 @@ async function* emptyUiMessageStream(): AsyncGenerator<never, void, unknown> {
   }
 }
 
-type RuntimeStreamTextInput = {
+type RuntimeRunDriverInput = {
   request: CodexChatRequest
+  dynamicTools?: readonly unknown[]
+  threadConfig?: Record<string, unknown>
   collaborationMode?: {
     mode: 'default' | 'plan'
     settings: {
@@ -137,10 +133,12 @@ type RuntimeStreamTextInput = {
       developer_instructions: string | null
     }
   }
-  approvalSettings?: Pick<
-    CodexCallOptions,
-    'approvalPolicy' | 'approvalsReviewer' | 'sandbox' | 'sandboxPolicy'
-  >
+  approvalSettings?: {
+    approvalPolicy: 'never' | 'on-request'
+    approvalsReviewer: 'user' | 'auto_review'
+    sandbox: 'workspace-write' | 'danger-full-access'
+    sandboxPolicy: Record<string, unknown>
+  }
   goalControlObjective?: string
   goalContinuous?: boolean
   resumeThreadId?: string
@@ -154,36 +152,57 @@ type RuntimeStreamTextInput = {
   startFreshTerminalRetry?: boolean
   onThreadStarted?: (thread: { threadId: string; threadPath?: string }) => void | Promise<void>
   onTurnLifecycle?: (event: CodexTurnLifecycleEvent) => void | Promise<void>
+  onTurnActivity?: (event: { threadId: string; turnId: string }) => void | Promise<void>
   onTurnDiffUpdated?: (event: {
     threadId: string
     turnId: string
     diff: string
   }) => void | Promise<void>
-  onThreadSettingsUpdated?: CodexCallOptions['onThreadSettingsUpdated']
-  onThreadGoalUpdated?: CodexCallOptions['onThreadGoalUpdated']
-  onSessionCreated?: (session: CodexSession) => void
+  onThreadSettingsUpdated?: (event: {
+    threadId: string
+    modeKind: 'default' | 'plan'
+    [key: string]: unknown
+  }) => void
+  onThreadGoalUpdated?: (event: { threadId: string; goal: unknown }) => void
+  onSessionCreated?: (session: RuntimeSession) => void
   onExistingTurnRecoveryState?: (
-    state: NonNullable<RuntimeStreamTextInput['existingTurnRecoveryState']>
+    state: NonNullable<RuntimeRunDriverInput['existingTurnRecoveryState']>
   ) => void
   onProviderToolCall?: (toolName: string) => void
+  onDynamicToolCall?: (params: Record<string, unknown>) => Promise<unknown>
+  approvals?: {
+    command?: (params: unknown) => Promise<unknown>
+  }
 }
 
-type RecordedStreamText = NonNullable<CodexChatRuntimeServiceOptions['streamText']> & {
-  mock: { calls: Array<[RuntimeStreamTextInput]> }
+type RuntimeSession = {
+  threadId: string
+  turnId?: string
+  canInterruptBeforeTurn?: boolean
+  isActive(): boolean
+  steerMessage(...args: unknown[]): Promise<{ turnId: string }>
+  setThreadGoal?(): Promise<unknown>
+  clearThreadGoal?(): Promise<boolean>
+  interrupt(): Promise<void>
+  injectMessage?: unknown
 }
 
-function streamTextWithStartedThread(threadId = 'thread-prestarted'): RecordedStreamText {
-  return vi.fn(async (input: RuntimeStreamTextInput) => {
+type RecordedRunDriver = NonNullable<CodexChatRuntimeServiceOptions['runDriver']> & {
+  mock: { calls: Array<[RuntimeRunDriverInput]> }
+}
+
+function runDriverWithStartedThread(threadId = 'thread-prestarted'): RecordedRunDriver {
+  return vi.fn(async (input: RuntimeRunDriverInput) => {
     await input.onThreadStarted?.({ threadId })
     await completeCanonicalTurn(input, threadId)
     return {
       toUIMessageStream: () => emptyUiMessageStream()
     }
-  }) as unknown as RecordedStreamText
+  }) as unknown as RecordedRunDriver
 }
 
-function recordedStreamInput(streamText: RecordedStreamText): RuntimeStreamTextInput | undefined {
-  return streamText.mock.calls[0]?.[0]
+function recordedRunInput(runDriver: RecordedRunDriver): RuntimeRunDriverInput | undefined {
+  return runDriver.mock.calls[0]?.[0]
 }
 
 function deferred<T = void>(): {
@@ -204,14 +223,12 @@ function activeSession(
   threadId: string,
   turnId: string,
   interrupt: () => Promise<void>
-): CodexSession {
+): RuntimeSession {
   return {
     threadId,
     turnId,
     isActive: () => true,
-    injectMessage: async () => undefined,
-    steerPrompt: async () => ({ turnId }),
-    getThreadGoal: async () => null,
+    steerMessage: async () => ({ turnId }),
     setThreadGoal: async () => ({
       threadId,
       objective: 'goal',
@@ -228,7 +245,7 @@ function activeSession(
 }
 
 async function completeCanonicalTurn(
-  input: RuntimeStreamTextInput,
+  input: RuntimeRunDriverInput,
   threadId = 'thread-prestarted',
   turnId = 'turn-prestarted'
 ): Promise<void> {
@@ -307,84 +324,51 @@ function createSteerClaim(overrides: Partial<FollowUpClaim> = {}): FollowUpClaim
 
 describe('CodexChatRuntimeService', () => {
   beforeEach(() => {
-    providerState.listModels.mockReset()
-    providerState.shutdown.mockReset()
-    providerState.startThread.mockReset()
-    providerState.startThread.mockResolvedValue({ threadId: 'thread-prestarted' })
+    nativeDriverState.listModels.mockReset()
+    nativeDriverState.shutdown.mockReset()
   })
 
-  it('generates a commit subject through the configured Codex provider in the trusted local cwd', async () => {
-    const streamText = vi.fn(async () => ({
-      toUIMessageStream: () =>
-        (async function* () {
-          yield {
-            type: 'text-delta',
-            id: 'commit-subject',
-            delta: 'Update local review flow'
-          } as never
-        })()
-    }))
-    const resolveExistingThreadTarget = vi.fn(async () => ({
-      hostId: 'local',
-      cwd: '/repo',
-      workspaceRoots: ['/repo']
-    }))
+  it('uses only authorized models and requires enterprise native context', async () => {
+    const authorizedModels = {
+      listModels: vi.fn().mockResolvedValue({ models: [], unavailableReason: '模型目录不可用' }),
+      setSelectedModel: vi.fn().mockResolvedValue({ selectedModelId: '42' }),
+      requireSelectedModel: vi.fn().mockRejectedValue(new Error('当前模型授权已失效'))
+    }
+    expect(() => new CodexChatRuntimeService({ authorizedModels })).toThrow('enterprise native')
+    const driver = runDriverWithStartedThread()
+    const localModels = { listModels: vi.fn(), resolveClientModel: vi.fn(), addModel: vi.fn() }
     const service = new CodexChatRuntimeService({
-      modelCatalog: {
-        listModels: vi.fn(async () => ({
-          models: [{ id: 'gpt-test', displayName: 'Test', inputModalities: [], isDefault: true }],
-          selectedModelId: 'gpt-test'
-        })),
-        setSelectedModel: vi.fn(async (modelId: string) => ({ selectedModelId: modelId })),
-        resolveClientModel: vi.fn(async () => ({
-          model_id: 'gpt-test',
-          display_name: 'Test',
-          description: null,
-          provider: 'test',
-          is_default: true,
-          capabilities: [],
-          api_base_url: null,
-          api_key: null,
-          api_format: 'responses',
-          source: 'test'
-        }))
-      } satisfies ModelCatalogLike,
-      projectService: { resolveExistingThreadTarget } as never,
-      streamText
+      authorizedModels,
+      localModels,
+      prepareRunContext: vi.fn().mockRejectedValue(new Error('enterprise-preparation-failed')),
+      runDriver: driver
     })
-
-    await expect(
-      service.generateCommitMessage({
-        target: {
-          conversationId: 'conversation-1',
-          threadId: 'thread-1',
-          hostId: 'local',
-          cwd: '/repo',
-          gitRoot: '/repo'
-        },
-        changeSummary: 'Staged changes:\n review.ts | 2 +-'
-      })
-    ).resolves.toBe('Update local review flow')
-
-    expect(resolveExistingThreadTarget).toHaveBeenCalledWith({
-      conversationId: 'conversation-1',
-      threadId: 'thread-1',
-      allowActiveProjectFallback: false
+    expect(await service.listModels()).toEqual({
+      models: [],
+      unavailableReason: '模型目录不可用'
     })
-    expect(streamText).toHaveBeenCalledWith(
-      expect.objectContaining({
-        modelId: 'gpt-test',
-        executionTarget: { cwd: '/repo', runtimeWorkspaceRoots: ['/repo'] },
-        request: expect.objectContaining({
-          body: expect.not.objectContaining({ threadId: expect.anything() })
-        })
-      })
+    expect(await service.setSelectedModel('42')).toEqual({ selectedModelId: '42' })
+    const port = new FakePort()
+    await service.startChatStream(
+      {
+        chatId: 'authorized-chat',
+        trigger: 'submit-message',
+        modelId: 'unmanaged',
+        messages: [{ id: 'user-1', role: 'user', parts: [{ type: 'text', text: 'Hello' }] }]
+      },
+      port
     )
+    expect(authorizedModels.requireSelectedModel).toHaveBeenCalledWith('unmanaged')
+    expect(driver).not.toHaveBeenCalled()
+    expect(nativeDriverState.listModels).not.toHaveBeenCalled()
+    expect(localModels.listModels).not.toHaveBeenCalled()
+    expect(localModels.resolveClientModel).not.toHaveBeenCalled()
+    expect(port.messages).toContainEqual({ type: 'error', error: '当前模型授权已失效' })
   })
 
   it('resolves renderer composer mode into an explicit app-server collaboration mode', async () => {
     const port = new FakePort()
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       await input.onThreadStarted?.({ threadId: 'thread-plan-mode' })
       await completeCanonicalTurn(input, 'thread-plan-mode', 'turn-plan-mode')
       return { toUIMessageStream: () => emptyUiMessageStream() }
@@ -396,7 +380,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     await service.startChatStream(
@@ -426,7 +410,7 @@ describe('CodexChatRuntimeService', () => {
 
   it('adds desktop instructions without changing normal user messages', async () => {
     const port = new FakePort()
-    const streamText = streamTextWithStartedThread()
+    const streamText = runDriverWithStartedThread()
     const messages = [
       {
         id: 'user-1',
@@ -451,7 +435,7 @@ describe('CodexChatRuntimeService', () => {
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       projectService,
-      streamText
+      runDriver: streamText
     })
 
     await service.startChatStream(
@@ -468,30 +452,140 @@ describe('CodexChatRuntimeService', () => {
       port
     )
 
-    const modelInput = recordedStreamInput(streamText)
+    const modelInput = recordedRunInput(streamText)
     expect(modelInput?.request.body?.system).toContain('Preserve these existing instructions.')
     expect(modelInput?.request.body?.system).toContain('<app-context>')
-    expect(modelInput?.request.body?.system).toContain('# DasCowork desktop context')
+    expect(modelInput?.request.body?.system).toContain('# DasWork desktop context')
     expect(modelInput?.request.body?.system).toContain('### Inline Code Comments')
     expect(modelInput?.request.body?.system).not.toContain('### Projectless Chat')
     expect(modelInput?.request.body?.system).not.toContain('automation_update')
     expect(modelInput?.request.messages).toEqual(messages)
   })
 
+  it('passes MCP configuration from the same capability snapshot as native tools', async () => {
+    const port = new FakePort()
+    const runDriver = runDriverWithStartedThread('thread-capability-snapshot')
+    const hostCapabilities = new DesktopHostCapabilityRuntime({})
+    const threadConfig = {
+      mcp_servers: { daswork_app: { command: '/runtime/launch_daswork_app_tools_mcp' } }
+    }
+    hostCapabilities.setDasWorkAppMcp({ status: 'ready', threadConfig })
+    const service = new CodexChatRuntimeService({
+      cwd: '/repo',
+      hostCapabilities,
+      runDriver
+    })
+
+    await service.startChatStream(
+      {
+        chatId: 'chat-capability-snapshot',
+        trigger: 'submit-message',
+        messages: [],
+        modelId: 'gpt-test'
+      },
+      port
+    )
+
+    expect(recordedRunInput(runDriver)?.threadConfig).toEqual(threadConfig)
+  })
+
+  it('does not add a Runtime-specific admission gate while resuming a thread', async () => {
+    const port = new FakePort()
+    const policy = new PrimaryRuntimeCapabilityPolicy(true)
+    const hostCapabilities = new DesktopHostCapabilityRuntime({
+      workspaceDependencies: {
+        diagnoseDependencies: async () => ({
+          status: 'ready',
+          issues: []
+        }),
+        loadDependencies: async () => ({ node: '/runtime/node' })
+      },
+      primaryRuntimeCapabilities: policy
+    })
+    hostCapabilities.updatePrimaryRuntimeState({
+      diagnostic: {
+        status: 'ready',
+        issues: []
+      },
+      runtimePluginsSynchronized: true
+    })
+    const runDriver = vi.fn()
+    const service = new CodexChatRuntimeService({
+      cwd: '/repo',
+      hostCapabilities,
+      runDriver: runDriver as unknown as RecordedRunDriver
+    })
+
+    await service.startChatStream(
+      {
+        chatId: 'chat-legacy-runtime-thread',
+        trigger: 'submit-message',
+        messages: [],
+        modelId: 'gpt-test',
+        body: { threadId: 'legacy-runtime-thread' }
+      },
+      port
+    )
+
+    expect(runDriver).toHaveBeenCalledOnce()
+  })
+
+  it('binds dynamic tool calls to the active thread instead of trusting a supplied thread id', async () => {
+    const port = new FakePort()
+    const hostCapabilities = new DesktopHostCapabilityRuntime({})
+    const dispatch = vi.spyOn(hostCapabilities, 'dispatch').mockResolvedValue({
+      success: true,
+      contentItems: []
+    })
+    const runDriver = vi.fn(async (input: RuntimeRunDriverInput) => {
+      await input.onDynamicToolCall?.({
+        tool: 'read_thread_terminal',
+        threadId: 'thread-from-tool-call',
+        arguments: {}
+      })
+      await completeCanonicalTurn(input, 'thread-active')
+      return { toUIMessageStream: () => emptyUiMessageStream() }
+    }) as unknown as RecordedRunDriver
+    const service = new CodexChatRuntimeService({
+      cwd: '/repo',
+      hostCapabilities,
+      runDriver
+    })
+
+    await service.startChatStream(
+      {
+        chatId: 'chat-dynamic-tool-thread-binding',
+        trigger: 'submit-message',
+        messages: [],
+        modelId: 'gpt-test',
+        body: { threadId: 'thread-active' }
+      },
+      port
+    )
+
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tool: 'read_thread_terminal',
+        threadId: 'thread-active'
+      }),
+      expect.any(AbortSignal)
+    )
+  })
+
   it('adds verified projectless directories to developer instructions only for projectless threads', async () => {
     const port = new FakePort()
-    const streamText = streamTextWithStartedThread()
+    const streamText = runDriverWithStartedThread()
     const projectService = {
       resolveNewThreadTarget: vi.fn().mockResolvedValue({
         hostId: 'local',
-        cwd: '/tmp/dascowork/projectless/task-1',
-        workspaceRoots: ['/tmp/dascowork/projectless/task-1'],
+        cwd: '/tmp/daswork/projectless/task-1',
+        workspaceRoots: ['/tmp/daswork/projectless/task-1'],
         workspaceKind: 'projectless',
         projectAssignment: {
           projectKind: 'projectless',
-          cwd: '/tmp/dascowork/projectless/task-1',
-          workspaceRoot: '/tmp/dascowork/projectless/task-1',
-          outputDirectory: '/tmp/dascowork/projectless/task-1/out'
+          cwd: '/tmp/daswork/projectless/task-1',
+          workspaceRoot: '/tmp/daswork/projectless/task-1',
+          outputDirectory: '/tmp/daswork/projectless/task-1/out'
         }
       }),
       resolveExistingThreadTarget: vi.fn()
@@ -499,7 +593,7 @@ describe('CodexChatRuntimeService', () => {
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       projectService,
-      streamText
+      runDriver: streamText
     })
 
     await service.startChatStream(
@@ -513,11 +607,11 @@ describe('CodexChatRuntimeService', () => {
       port
     )
 
-    const instructions = recordedStreamInput(streamText)?.request.body?.system
+    const instructions = recordedRunInput(streamText)?.request.body?.system
     expect(instructions).toContain('### Projectless Chat')
-    expect(instructions).toContain('Workspace root: /tmp/dascowork/projectless/task-1.')
-    expect(instructions).toContain('Working directory: /tmp/dascowork/projectless/task-1.')
-    expect(instructions).toContain('deliverables directory: /tmp/dascowork/projectless/task-1/out.')
+    expect(instructions).toContain('Workspace root: /tmp/daswork/projectless/task-1.')
+    expect(instructions).toContain('Working directory: /tmp/daswork/projectless/task-1.')
+    expect(instructions).toContain('deliverables directory: /tmp/daswork/projectless/task-1/out.')
   })
 
   it('maps approval mode kinds into provider approval and sandbox settings', () => {
@@ -564,7 +658,7 @@ describe('CodexChatRuntimeService', () => {
 
   it('passes the current approval mode snapshot to the provider stream', async () => {
     const port = new FakePort()
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       await input.onThreadStarted?.({ threadId: 'thread-full-access' })
       await completeCanonicalTurn(input, 'thread-full-access', 'turn-full-access')
       return { toUIMessageStream: () => emptyUiMessageStream() }
@@ -576,7 +670,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     await service.startChatStream(
@@ -604,7 +698,7 @@ describe('CodexChatRuntimeService', () => {
 
   it('uses the app-server Plan preset when the collaboration catalog is available', async () => {
     const port = new FakePort()
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       await input.onThreadStarted?.({ threadId: 'thread-plan-preset' })
       await completeCanonicalTurn(input, 'thread-plan-preset', 'turn-plan-preset')
       return { toUIMessageStream: () => emptyUiMessageStream() }
@@ -620,7 +714,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText,
+      runDriver: streamText,
       collaborationModeClient: { listCollaborationModes } as never
     })
 
@@ -659,7 +753,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText,
+      runDriver: streamText,
       collaborationModeClient: {
         listCollaborationModes: vi
           .fn()
@@ -699,7 +793,7 @@ describe('CodexChatRuntimeService', () => {
       createdAt: 0,
       updatedAt: 0
     })
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       await input.onThreadStarted?.({ threadId: 'thread-goal-mode' })
       await input.onSessionCreated?.({
         ...activeSession('thread-goal-mode', 'turn-goal-mode', async () => undefined),
@@ -727,7 +821,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     await service.startChatStream(
@@ -773,7 +867,7 @@ describe('CodexChatRuntimeService', () => {
       createdAt: 0,
       updatedAt: 0
     })
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       await input.onSessionCreated?.({
         ...activeSession('thread-existing-goal', 'turn-placeholder', async () => undefined),
         turnId: undefined,
@@ -814,7 +908,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     await service.startChatStream(
@@ -850,7 +944,7 @@ describe('CodexChatRuntimeService', () => {
 
   it('forwards Goal updates from the provider as renderer-safe stream events', async () => {
     const port = new FakePort()
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       await input.onThreadStarted?.({ threadId: 'thread-goal-events' })
       await input.onThreadGoalUpdated?.({
         threadId: 'thread-goal-events',
@@ -875,7 +969,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     await service.startChatStream(
@@ -906,7 +1000,7 @@ describe('CodexChatRuntimeService', () => {
 
   it('forwards the applied collaboration mode without exposing thread settings', async () => {
     const port = new FakePort()
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       await input.onThreadStarted?.({ threadId: 'thread-mode-events' })
       await input.onThreadSettingsUpdated?.({
         threadId: 'thread-mode-events',
@@ -924,7 +1018,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     await service.startChatStream(
@@ -1011,7 +1105,7 @@ describe('CodexChatRuntimeService', () => {
     const firstPort = new FakePort()
     const replacementPort = new FakePort()
     const releaseTurn = deferred()
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       await input.onThreadStarted?.({ threadId: 'thread-recoverable' })
       await releaseTurn.promise
       await completeCanonicalTurn(input, 'thread-recoverable', 'turn-recoverable')
@@ -1024,7 +1118,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     const running = service.startChatStream(
@@ -1050,7 +1144,8 @@ describe('CodexChatRuntimeService', () => {
     const descriptor = service.getActiveChatRun('thread-recoverable')
     expect(descriptor).toMatchObject({
       conversationId: 'conversation-recoverable',
-      threadId: 'thread-recoverable'
+      threadId: 'thread-recoverable',
+      state: 'active'
     })
     expect(descriptor?.runId).toEqual(expect.any(String))
     expect(descriptor?.lastSequence).toBeGreaterThan(0)
@@ -1130,33 +1225,6 @@ describe('CodexChatRuntimeService', () => {
     expect(port.messages).toEqual([])
   })
 
-  it('returns catalog unavailability instead of provider fallback when catalog is configured', async () => {
-    providerState.listModels.mockResolvedValue([])
-    const modelCatalog: ModelCatalogLike = {
-      listModels: vi.fn().mockResolvedValue({
-        models: [],
-        unavailableReason: 'backend down'
-      }),
-      setSelectedModel: vi.fn().mockRejectedValue(new Error('model catalog unavailable')),
-      resolveClientModel: vi.fn().mockRejectedValue(new Error('model catalog unavailable'))
-    }
-    const service = new CodexChatRuntimeService({
-      cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      modelCatalog
-    })
-
-    await expect(service.listModels()).resolves.toEqual({
-      models: [],
-      unavailableReason: 'backend down'
-    })
-    expect(providerState.listModels).not.toHaveBeenCalled()
-  })
-
   it('replays a recent failed terminal to a renderer that detached before it arrived', async () => {
     const firstPort = new FakePort()
     const replacementPort = new FakePort()
@@ -1167,7 +1235,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async () => ({
+      runDriver: async () => ({
         toUIMessageStream: () =>
           (async function* () {
             yield { type: 'text-start', id: 'retained-text' } as never
@@ -1190,6 +1258,7 @@ describe('CodexChatRuntimeService', () => {
     )
     const descriptor = service.getActiveChatRun('conversation-retained-terminal')
     expect(descriptor?.runId).toEqual(expect.any(String))
+    expect(descriptor?.state).toBe('terminal')
     expect(
       service.attachChatStream(
         'conversation-retained-terminal',
@@ -1205,63 +1274,10 @@ describe('CodexChatRuntimeService', () => {
     ])
   })
 
-  it('keeps catalog validation required after an unavailable catalog list', async () => {
-    const port = new FakePort()
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
-      await completeCanonicalTurn(input)
-      return { toUIMessageStream: () => emptyUiMessageStream() }
-    })
-    providerState.listModels.mockResolvedValue([
-      {
-        id: 'provider-model',
-        displayName: 'Provider Model',
-        inputModalities: ['text'],
-        isDefault: true
-      }
-    ])
-    const modelCatalog: ModelCatalogLike = {
-      listModels: vi.fn().mockResolvedValue({
-        models: [],
-        unavailableReason: 'backend down'
-      }),
-      setSelectedModel: vi.fn().mockRejectedValue(new Error('model catalog unavailable')),
-      resolveClientModel: vi.fn().mockRejectedValue(new Error('model catalog unavailable'))
-    }
-    const service = new CodexChatRuntimeService({
-      cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      modelCatalog,
-      streamText
-    })
-
-    await service.listModels()
-    await expect(service.setSelectedModel('provider-model')).rejects.toThrow(
-      'model catalog unavailable'
-    )
-    await service.startChatStream(
-      {
-        chatId: 'chat-1',
-        trigger: 'submit-message',
-        messages: [],
-        modelId: 'provider-model'
-      },
-      port
-    )
-
-    expect(modelCatalog.setSelectedModel).toHaveBeenCalledWith('provider-model')
-    expect(modelCatalog.resolveClientModel).toHaveBeenCalledWith('provider-model')
-    expect(streamText).not.toHaveBeenCalled()
-    expect(port.messages).toEqual([{ type: 'error', error: 'model catalog unavailable' }])
-  })
-
   it('restores app media URLs only in the model-input request copy', async () => {
     const port = new FakePort()
     let originalMessages: unknown
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       await completeCanonicalTurn(input)
       return {
         toUIMessageStream: (options?: { originalMessages?: unknown }) => {
@@ -1277,7 +1293,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
     const messages = [
       {
@@ -1335,7 +1351,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     await service.startChatStream(
@@ -1368,7 +1384,7 @@ describe('CodexChatRuntimeService', () => {
 
   it('revalidates local path attachments before invoking the provider boundary', async () => {
     const port = new FakePort()
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       await completeCanonicalTurn(input)
       return { toUIMessageStream: () => emptyUiMessageStream() }
     })
@@ -1379,7 +1395,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     await service.startChatStream(
@@ -1393,9 +1409,9 @@ describe('CodexChatRuntimeService', () => {
             parts: [
               {
                 type: 'file',
-                mediaType: 'application/vnd.dascowork.local-file',
+                mediaType: 'application/vnd.daswork.local-file',
                 filename: 'missing.txt',
-                url: 'file:///definitely-missing-dascowork-runtime.txt'
+                url: 'file:///definitely-missing-daswork-runtime.txt'
               }
             ]
           }
@@ -1414,203 +1430,103 @@ describe('CodexChatRuntimeService', () => {
     ])
   })
 
-  it('uses the configured model catalog for listModels', async () => {
-    const catalogList = {
-      models: [
-        {
-          id: 'backend-model',
-          displayName: 'Backend Model',
-          description: 'Catalog model',
-          inputModalities: ['text'],
-          isDefault: true
-        }
-      ],
-      selectedModelId: 'backend-model'
+  it('merges the static app-server catalog with local models and selects a newly added model', async () => {
+    nativeDriverState.listModels.mockResolvedValue([
+      {
+        id: 'gpt-5.5',
+        model: 'gpt-5.5',
+        displayName: 'GPT-5.5',
+        inputModalities: ['text', 'image'],
+        isDefault: true
+      },
+      {
+        id: 'custom-model',
+        model: 'custom-model',
+        displayName: 'custom-model',
+        inputModalities: ['text'],
+        isDefault: false
+      }
+    ])
+    const localModel = {
+      id: 'local:one',
+      modelId: 'custom-model',
+      displayName: 'custom-model · 自定义',
+      inputModalities: ['text'],
+      isDefault: false
     }
-    const modelCatalog: ModelCatalogLike = {
-      listModels: vi.fn().mockResolvedValue(catalogList),
-      setSelectedModel: vi.fn(),
-      resolveClientModel: vi.fn()
+    const localModels = {
+      listModels: vi.fn().mockResolvedValue([localModel]),
+      resolveClientModel: vi.fn(),
+      addModel: vi.fn().mockResolvedValue('local:one')
     }
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      modelCatalog
+      localModels
     })
 
-    await expect(service.listModels()).resolves.toEqual(catalogList)
-    expect(modelCatalog.listModels).toHaveBeenCalledTimes(1)
+    await expect(service.listModels()).resolves.toMatchObject({
+      models: [expect.objectContaining({ id: 'gpt-5.5' }), localModel],
+      selectedModelId: 'gpt-5.5'
+    })
+    await expect(
+      service.addLocalModel({
+        platform: 'custom',
+        baseUrl: 'https://models.example.test/v1',
+        fullUrl: false,
+        apiKey: 'secret',
+        modelId: 'custom-model',
+        imageInput: 'auto',
+        apiMode: 'auto'
+      })
+    ).resolves.toMatchObject({ selectedModelId: 'local:one' })
   })
 
-  it('uses the catalog selected model when chat requests omit modelId', async () => {
+  it('routes a local selection to its raw model ID and provider configuration', async () => {
+    nativeDriverState.listModels.mockResolvedValue([])
     const port = new FakePort()
-    const streamText = streamTextWithStartedThread()
-    const modelCatalog: ModelCatalogLike = {
-      listModels: vi.fn().mockResolvedValue({
-        models: [
-          {
-            id: 'backend-default',
-            displayName: 'Backend Default',
-            inputModalities: ['text'],
-            isDefault: true
-          }
-        ],
-        selectedModelId: 'backend-default'
-      }),
-      setSelectedModel: vi.fn(),
+    const streamText = runDriverWithStartedThread()
+    const localModels = {
+      listModels: vi.fn().mockResolvedValue([
+        {
+          id: 'local:one',
+          displayName: 'custom-model',
+          inputModalities: ['text'],
+          isDefault: false
+        }
+      ]),
       resolveClientModel: vi.fn().mockResolvedValue({
-        model_id: 'backend-default',
-        display_name: 'Backend Default',
+        model_id: 'custom-model',
+        display_name: 'custom-model',
         description: null,
-        provider: 'openai',
+        provider: 'local_provider_one',
+        is_default: false,
         capabilities: ['text'],
-        is_default: true,
-        api_base_url: 'https://models.example.test',
+        api_base_url: 'https://models.example.test/v1',
         api_key: 'secret',
         api_format: 'openai',
-        source: 'admin'
-      })
+        source: 'local'
+      }),
+      addModel: vi.fn()
     }
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      streamText,
-      modelCatalog
+      localModels,
+      runDriver: streamText
     })
 
     await service.listModels()
     await service.startChatStream(
-      {
-        chatId: 'chat-1',
-        trigger: 'submit-message',
-        messages: []
-      },
+      { chatId: 'chat-1', trigger: 'submit-message', modelId: 'local:one', messages: [] },
       port
     )
 
-    expect(modelCatalog.resolveClientModel).toHaveBeenCalledWith('backend-default')
+    expect(localModels.resolveClientModel).toHaveBeenCalledWith('local:one')
     expect(streamText).toHaveBeenCalledWith(
       expect.objectContaining({
-        modelId: 'backend-default'
+        modelId: 'custom-model',
+        clientModel: expect.objectContaining({ provider: 'local_provider_one' })
       })
     )
-    expect(port.messages).toContainEqual({ type: 'thread-bound', threadId: 'thread-prestarted' })
-    expect(port.messages.at(-1)).toEqual({ type: 'finish', threadId: 'thread-prestarted' })
-  })
-
-  it('rejects chat request modelId values that are not in the catalog', async () => {
-    const port = new FakePort()
-    const streamText = vi.fn(async () => ({
-      toUIMessageStream: () => emptyUiMessageStream()
-    }))
-    const modelCatalog: ModelCatalogLike = {
-      listModels: vi.fn(),
-      setSelectedModel: vi.fn(),
-      resolveClientModel: vi.fn().mockRejectedValue(new Error('Unknown model: unknown-model'))
-    }
-    const service = new CodexChatRuntimeService({
-      cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      streamText,
-      modelCatalog
-    })
-
-    await service.startChatStream(
-      {
-        chatId: 'chat-1',
-        trigger: 'submit-message',
-        messages: [],
-        modelId: 'unknown-model'
-      },
-      port
-    )
-
-    expect(streamText).not.toHaveBeenCalled()
-    expect(port.messages).toEqual([{ type: 'error', error: 'Unknown model: unknown-model' }])
-  })
-
-  it('streams with the canonical catalog model id after resolving padded request values', async () => {
-    const port = new FakePort()
-    const streamText = streamTextWithStartedThread()
-    const modelCatalog: ModelCatalogLike = {
-      listModels: vi.fn(),
-      setSelectedModel: vi.fn(),
-      resolveClientModel: vi.fn().mockResolvedValue({
-        model_id: 'canonical-model',
-        display_name: 'Canonical Model',
-        description: null,
-        provider: 'openai',
-        capabilities: ['text'],
-        is_default: false,
-        api_base_url: 'https://models.example.test',
-        api_key: 'secret',
-        api_format: 'openai',
-        source: 'admin'
-      })
-    }
-    const service = new CodexChatRuntimeService({
-      cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      streamText,
-      modelCatalog
-    })
-
-    await service.startChatStream(
-      {
-        chatId: 'chat-1',
-        trigger: 'submit-message',
-        messages: [],
-        modelId: '  canonical-model  '
-      },
-      port
-    )
-
-    expect(modelCatalog.resolveClientModel).toHaveBeenCalledWith('  canonical-model  ')
-    expect(streamText).toHaveBeenCalledWith(
-      expect.objectContaining({
-        modelId: 'canonical-model'
-      })
-    )
-    expect(port.messages).toContainEqual({ type: 'thread-bound', threadId: 'thread-prestarted' })
-    expect(port.messages.at(-1)).toEqual({ type: 'finish', threadId: 'thread-prestarted' })
-  })
-
-  it('delegates selected model validation to the catalog', async () => {
-    const modelCatalog: ModelCatalogLike = {
-      listModels: vi.fn(),
-      setSelectedModel: vi.fn().mockResolvedValue({ selectedModelId: 'backend-model' }),
-      resolveClientModel: vi.fn()
-    }
-    const service = new CodexChatRuntimeService({
-      cwd: '/repo',
-      launch: {
-        command: '/bin/codex-app-server',
-        args: ['--listen', 'stdio://'],
-        displayBinary: '/bin/codex-app-server --listen stdio://'
-      },
-      modelCatalog
-    })
-
-    await expect(service.setSelectedModel('backend-model')).resolves.toEqual({
-      selectedModelId: 'backend-model'
-    })
-    expect(modelCatalog.setSelectedModel).toHaveBeenCalledWith('backend-model')
   })
 
   it('streams UI message chunks to the provided port', async () => {
@@ -1622,7 +1538,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         await input.onThreadStarted?.({ threadId: 'thread-prestarted' })
         await completeCanonicalTurn(input)
         return {
@@ -1666,7 +1582,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         await input.onThreadStarted?.({ threadId: 'thread-prestarted' })
         await completeCanonicalTurn(input)
         return {
@@ -1721,7 +1637,7 @@ describe('CodexChatRuntimeService', () => {
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
       turnDiffStore,
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         input.onSessionCreated?.(
           activeSession('thread-final-diff', 'turn-final-diff', async () => undefined)
         )
@@ -1766,7 +1682,7 @@ describe('CodexChatRuntimeService', () => {
 
   it('resumes the same active turn after an app-server transport disconnect', async () => {
     const port = new FakePort()
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       if (!input.resumeActiveTurn) {
         input.onSessionCreated?.(
           activeSession('thread-recover', 'turn-recover', async () => undefined)
@@ -1784,18 +1700,13 @@ describe('CodexChatRuntimeService', () => {
           turnId: 'turn-recover'
         })
         return {
-          toUIMessageStream: (options?: { onError?: (error: unknown) => string }) =>
+          toUIMessageStream: () =>
             (async function* () {
               yield { type: 'text-start', id: 'text-recover' } as never
               yield { type: 'text-delta', id: 'text-recover', delta: 'Hel' } as never
               yield {
                 type: 'error',
-                errorText:
-                  options?.onError?.(
-                    new CodexProviderError('any transport message', {
-                      code: 'app_server_transport_closed'
-                    })
-                  ) ?? 'any transport message'
+                errorText: 'app_server_transport_closed'
               } as never
             })()
         }
@@ -1836,7 +1747,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     await service.startChatStream(
@@ -1871,20 +1782,15 @@ describe('CodexChatRuntimeService', () => {
 
   it('settles as interrupted when the restarted app-server no longer has the active turn', async () => {
     const port = new FakePort()
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       if (input.resumeActiveTurn) {
         expect(input.resumeThreadId).toBe('thread-restart')
         return {
-          toUIMessageStream: (options?: { onError?: (error: unknown) => string }) =>
+          toUIMessageStream: () =>
             (async function* () {
               yield {
                 type: 'error',
-                errorText:
-                  options?.onError?.(
-                    new CodexProviderError('any unavailable-turn message', {
-                      code: 'active_turn_unavailable'
-                    })
-                  ) ?? 'any unavailable-turn message'
+                errorText: 'active_turn_unavailable'
               } as never
             })()
         }
@@ -1905,18 +1811,13 @@ describe('CodexChatRuntimeService', () => {
         turnId: 'turn-restart'
       })
       return {
-        toUIMessageStream: (options?: { onError?: (error: unknown) => string }) =>
+        toUIMessageStream: () =>
           (async function* () {
             yield { type: 'text-start', id: 'text-restart' } as never
             yield { type: 'text-delta', id: 'text-restart', delta: 'partial history' } as never
             yield {
               type: 'error',
-              errorText:
-                options?.onError?.(
-                  new CodexProviderError('another arbitrary transport message', {
-                    code: 'app_server_transport_terminated'
-                  })
-                ) ?? 'another arbitrary transport message'
+              errorText: 'app_server_transport_terminated'
             } as never
           })()
       }
@@ -1928,7 +1829,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     await service.startChatStream(
@@ -1960,7 +1861,7 @@ describe('CodexChatRuntimeService', () => {
 
   it('does not resume an existing turn from a transport-looking message without a provider code', async () => {
     const port = new FakePort()
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       input.onSessionCreated?.(
         activeSession('thread-uncoded-transport', 'turn-uncoded-transport', async () => undefined)
       )
@@ -1990,7 +1891,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     await service.startChatStream(
@@ -2019,14 +1920,12 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async () => ({
+      runDriver: async () => ({
         toUIMessageStream: (options) => {
           expect(
             options?.messageMetadata?.({
               part: {
-                providerMetadata: {
-                  '@janole/ai-sdk-provider-codex-asp': { turnDurationMs: 1250 }
-                }
+                providerMetadata: codexMessageProviderMetadata({ turnDurationMs: 1250 })
               }
             })
           ).toEqual({ codexTurnDurationMs: 1250 })
@@ -2046,6 +1945,185 @@ describe('CodexChatRuntimeService', () => {
     )
   })
 
+  it('B02 queues an expected-turn mismatch without retrying the steer request', async () => {
+    const finish = deferred()
+    const steerMessage = vi.fn(async () => {
+      throw new CodexSteerError('expected_turn_mismatch', 'active turn changed')
+    })
+    const commitClaim = vi.fn()
+    const failClaim = vi.fn(async () => ({
+      version: 2 as const,
+      revision: 3,
+      conversationKey: 'conversation-1',
+      defaultMode: 'queue' as const,
+      archived: false,
+      items: []
+    }))
+    const service = new CodexChatRuntimeService({
+      cwd: '/repo',
+      launch: {
+        command: '/bin/codex-app-server',
+        args: ['--listen', 'stdio://'],
+        displayBinary: '/bin/codex-app-server --listen stdio://'
+      },
+      followUpQueue: {
+        commitClaim,
+        failClaim
+      } as unknown as ConversationFollowUpQueueService,
+      runDriver: async (input: RuntimeRunDriverInput) => {
+        input.onSessionCreated?.({
+          threadId: 'thread-1',
+          turnId: 'turn-1',
+          isActive: () => true,
+          steerMessage,
+          injectMessage: vi.fn(),
+          interrupt: vi.fn()
+        })
+        return { toUIMessageStream: () => waitThenEnd(finish.promise) }
+      }
+    })
+    const run = service.startChatStream(
+      {
+        chatId: 'chat-1',
+        trigger: 'submit-message',
+        messages: [],
+        modelId: 'gpt-test',
+        body: { conversationId: 'conversation-1', threadId: 'thread-1' }
+      },
+      new FakePort()
+    )
+    await flushAsyncWork()
+
+    const steer = service.steerClaimedFollowUp(createSteerClaim(), {
+      id: 'follow-up-1',
+      role: 'user',
+      parts: [{ type: 'text', text: 'change direction' }]
+    })
+    const rejected = expect(steer).rejects.toThrow('active turn changed')
+    finish.resolve()
+    await run
+    await rejected
+
+    await assertRacePlanEvidence(['B02'], () => {
+      expect(steerMessage).toHaveBeenCalledOnce()
+      expect(failClaim).toHaveBeenCalledTimes(1)
+      expect(failClaim).toHaveBeenCalledWith(
+        'conversation-1',
+        'follow-up-1',
+        'lease-1',
+        expect.objectContaining({ status: 'queued', kind: 'turn-race' })
+      )
+      expect(commitClaim).not.toHaveBeenCalled()
+      expect(service.isConversationRunning('conversation-1')).toBe(false)
+    })
+  })
+
+  async function assertNativeTransportFailure(
+    scenarioId: string,
+    chunks: readonly Record<string, unknown>[]
+  ): Promise<void> {
+    const port = new FakePort()
+    const runDriver = vi.fn(async () => ({
+      toUIMessageStream: () =>
+        (async function* () {
+          for (const chunk of chunks) yield chunk as never
+          yield { type: 'error', errorText: 'app-server transport disconnected' } as never
+        })()
+    }))
+    const service = new CodexChatRuntimeService({
+      cwd: '/repo',
+      launch: {
+        command: '/bin/codex-app-server',
+        args: ['--listen', 'stdio://'],
+        displayBinary: '/bin/codex-app-server --listen stdio://'
+      },
+      runDriver
+    })
+    const conversationId = `conversation-${scenarioId.toLowerCase()}`
+
+    await service.startChatStream(
+      { chatId: conversationId, trigger: 'submit-message', messages: [], modelId: 'gpt-test' },
+      port
+    )
+
+    const expectedVisible = chunks.map((chunk) => ({ type: 'chunk', chunk }))
+    await planAssert({
+      scenarioId,
+      assertionId: '保留可见内容并显示单一终态',
+      assertion: () => {
+        expect(port.messages).toEqual([
+          ...expectedVisible,
+          { type: 'error', error: 'app-server transport disconnected' }
+        ])
+      }
+    })
+    await planAssert({
+      scenarioId,
+      assertionId: 'terminal 只结算一次且 Composer 恢复',
+      assertion: () => {
+        expect(port.messages.filter((message) => isTerminalMessage(message))).toHaveLength(1)
+        expect(service.isConversationRunning(conversationId)).toBe(false)
+      }
+    })
+    await planAssert({
+      scenarioId,
+      assertionId: '无自动重试、额外请求或迟到事件应用',
+      assertion: () => {
+        expect(runDriver).toHaveBeenCalledOnce()
+        expect(port.messages).not.toContainEqual(expect.objectContaining({ type: 'finish' }))
+        expect(port.messages).not.toContainEqual(expect.objectContaining({ type: 'aborted' }))
+      }
+    })
+  }
+
+  it('C01 preserves native stream state when transport fails before the first chunk', () =>
+    assertNativeTransportFailure('C01', []))
+
+  it('C06 preserves reasoning when the native transport fails', () =>
+    assertNativeTransportFailure('C06', [
+      { type: 'reasoning-start', id: 'reasoning-1' },
+      { type: 'reasoning-delta', id: 'reasoning-1', delta: 'Inspecting the runtime' }
+    ]))
+
+  it('C09 preserves a started native tool when the transport fails', () =>
+    assertNativeTransportFailure('C09', [
+      {
+        type: 'tool-input-available',
+        toolCallId: 'tool-1',
+        toolName: 'lookup',
+        input: { id: 'TICK-42' },
+        providerExecuted: true,
+        dynamic: true
+      }
+    ]))
+
+  it('C11 preserves completed native tools when a later tool is interrupted', () =>
+    assertNativeTransportFailure('C11', [
+      {
+        type: 'tool-input-available',
+        toolCallId: 'tool-1',
+        toolName: 'lookup',
+        input: { id: 'TICK-42' },
+        providerExecuted: true,
+        dynamic: true
+      },
+      {
+        type: 'tool-output-available',
+        toolCallId: 'tool-1',
+        output: { status: 'open' },
+        providerExecuted: true,
+        dynamic: true
+      },
+      {
+        type: 'tool-input-available',
+        toolCallId: 'tool-2',
+        toolName: 'weather',
+        input: { city: 'Berlin' },
+        providerExecuted: true,
+        dynamic: true
+      }
+    ]))
+
   it('forwards model stream error messages as terminal IPC errors', async () => {
     const port = new FakePort()
     const service = new CodexChatRuntimeService({
@@ -2055,7 +2133,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async () => ({
+      runDriver: async () => ({
         toUIMessageStream: (options: { onError?: (error: unknown) => string } = {}) =>
           (async function* () {
             yield {
@@ -2092,7 +2170,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async ({ onSessionCreated, onTurnLifecycle }) => {
+      runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
         onSessionCreated?.(activeSession('thread-quota', 'turn-quota', async () => undefined))
         const failedLifecycle = {
           type: 'turn-completed',
@@ -2156,7 +2234,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async ({ onSessionCreated, onTurnLifecycle }) => {
+      runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
         onSessionCreated?.(activeSession('thread-journal', 'turn-journal', async () => undefined))
         await onTurnLifecycle?.({
           type: 'turn-started',
@@ -2205,6 +2283,45 @@ describe('CodexChatRuntimeService', () => {
     expect(JSON.stringify(port.messages)).not.toContain('aggregatedOutput')
   })
 
+  it('preserves native HTTP 401 from a canonical failed turn and redacts credentials', async () => {
+    const port = new FakePort()
+    const runDriver = vi.fn(async (input: RuntimeRunDriverInput) => {
+      await input.onTurnLifecycle?.({
+        type: 'turn-started',
+        sequence: 1,
+        threadId: 'thread-auth-canonical',
+        turnId: 'turn-auth-canonical'
+      })
+      await input.onTurnLifecycle?.({
+        type: 'turn-completed',
+        sequence: 2,
+        threadId: 'thread-auth-canonical',
+        turnId: 'turn-auth-canonical',
+        outcome: 'failed',
+        error: 'HTTP 401 Authentication failed sk-secret123'
+      } as CodexTurnLifecycleEvent)
+      return { toUIMessageStream: () => emptyUiMessageStream() }
+    })
+    const service = new CodexChatRuntimeService({ cwd: '/repo', runDriver })
+    await service.startChatStream(
+      {
+        chatId: 'chat-auth-canonical',
+        trigger: 'submit-message',
+        messages: [],
+        modelId: 'gpt-test'
+      },
+      port
+    )
+    expect(port.messages).toContainEqual({
+      type: 'error',
+      error: expect.stringContaining('HTTP 401 Authentication failed')
+    })
+    expect(JSON.stringify(port.messages)).not.toContain('sk-secret123')
+    expect(port.messages.some((message) => (message as { type?: string }).type === 'finish')).toBe(
+      false
+    )
+  })
+
   it('redacts credentials, explains a missing Codex CLI, and supplies a fallback before forwarding stream errors', async () => {
     const errors = [
       new Error('Authorization: Bearer secret-token api_key=secret-value sk-secret123'),
@@ -2220,7 +2337,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async () => {
+      runDriver: async () => {
         const currentError = errors[invocation++]
         return {
           toUIMessageStream: (options: { onError?: (error: unknown) => string } = {}) =>
@@ -2288,7 +2405,7 @@ describe('CodexChatRuntimeService', () => {
       },
       projectService,
       projectStore,
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         await input.onThreadStarted?.({ threadId: 'thread-prestarted' })
         await completeCanonicalTurn(input)
         return {
@@ -2297,11 +2414,9 @@ describe('CodexChatRuntimeService', () => {
               yield {
                 type: 'text-start',
                 id: 'text-1',
-                providerMetadata: {
-                  '@janole/ai-sdk-provider-codex-asp': {
-                    threadId: 'thread-prestarted'
-                  }
-                }
+                providerMetadata: codexMessageProviderMetadata({
+                  threadId: 'thread-prestarted'
+                })
               } as never
             })()
         }
@@ -2366,7 +2481,7 @@ describe('CodexChatRuntimeService', () => {
       },
       projectService,
       projectStore,
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         await input.onThreadStarted?.({ threadId: 'thread-prestarted' })
         await completeCanonicalTurn(input)
         return {
@@ -2424,7 +2539,7 @@ describe('CodexChatRuntimeService', () => {
     const onThreadIdAvailable = vi.fn((threadId: string) => {
       events.push(`callback:${threadId}`)
     })
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       const { resumeThreadId, onThreadStarted } = input
       expect(resumeThreadId).toBeUndefined()
       events.push('streamText')
@@ -2445,7 +2560,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     const result = await service.startChatStream(
@@ -2482,7 +2597,6 @@ describe('CodexChatRuntimeService', () => {
       'port:thread-prestarted',
       'chunk'
     ])
-    expect(providerState.startThread).not.toHaveBeenCalled()
     expect(onThreadIdAvailable).toHaveBeenCalledWith(
       'thread-prestarted',
       expect.objectContaining({
@@ -2509,7 +2623,7 @@ describe('CodexChatRuntimeService', () => {
 
   it('starts an explicit terminal retry in a fresh app-server thread', async () => {
     const port = new FakePort()
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       await input.onThreadStarted?.({ threadId: 'thread-replacement' })
       await completeCanonicalTurn(input, 'thread-replacement')
       return { toUIMessageStream: () => emptyUiMessageStream() }
@@ -2521,7 +2635,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     await service.startChatStream(
@@ -2549,7 +2663,7 @@ describe('CodexChatRuntimeService', () => {
     const port = new FakePort()
     const publication = deferred()
     const events: string[] = []
-    const streamText = vi.fn(async ({ onThreadStarted }: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async ({ onThreadStarted }: RuntimeRunDriverInput) => {
       await onThreadStarted?.({ threadId: 'thread-migrated' })
       return {
         toUIMessageStream: () =>
@@ -2566,7 +2680,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     const run = service.startChatStream(
@@ -2653,7 +2767,7 @@ describe('CodexChatRuntimeService', () => {
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
       followUpQueue,
-      streamText: vi.fn(async () => ({
+      runDriver: vi.fn(async () => ({
         toUIMessageStream: () => waitThenEnd(firstTurn.promise)
       }))
     })
@@ -2763,13 +2877,13 @@ describe('CodexChatRuntimeService', () => {
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
       followUpQueue,
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         await input.onThreadStarted?.({ threadId: 'thread-real' })
         input.onSessionCreated?.({
           threadId: 'thread-real',
           turnId: 'turn-real',
           isActive: () => true,
-          steerPrompt: vi.fn(),
+          steerMessage: vi.fn(),
           injectMessage: vi.fn(),
           interrupt: vi.fn()
         })
@@ -2811,7 +2925,7 @@ describe('CodexChatRuntimeService', () => {
   it('publishes durable thread metadata before asking the renderer to bind', async () => {
     const port = new FakePort(false)
     const onThreadIdAvailable = vi.fn()
-    const streamText = vi.fn(async ({ onThreadStarted }: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async ({ onThreadStarted }: RuntimeRunDriverInput) => {
       await onThreadStarted?.({ threadId: 'thread-acknowledged' })
       return { toUIMessageStream: () => emptyUiMessageStream() }
     })
@@ -2822,7 +2936,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
 
     const running = service.startChatStream(
@@ -2861,18 +2975,16 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async () => ({
+      runDriver: async () => ({
         toUIMessageStream: () =>
           (async function* () {
             yield {
               type: 'text-start',
               id: 'text-1',
-              providerMetadata: {
-                '@janole/ai-sdk-provider-codex-asp': {
-                  threadId: 'thread-real',
-                  turnId: 'turn-real'
-                }
-              }
+              providerMetadata: codexMessageProviderMetadata({
+                threadId: 'thread-real',
+                turnId: 'turn-real'
+              })
             } as never
             yield { type: 'text-end', id: 'text-1' } as never
           })()
@@ -2891,7 +3003,6 @@ describe('CodexChatRuntimeService', () => {
       { onThreadIdAvailable }
     )
 
-    expect(providerState.startThread).not.toHaveBeenCalled()
     expect(onThreadIdAvailable).not.toHaveBeenCalled()
     expect(result.threadId).toBe('thread-old')
     expect(port.messages).not.toContainEqual({ type: 'thread-bound', threadId: 'thread-real' })
@@ -2915,7 +3026,7 @@ describe('CodexChatRuntimeService', () => {
       })
       completed.resolve()
     })
-    let lifecycle: RuntimeStreamTextInput['onTurnLifecycle']
+    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       launch: {
@@ -2923,7 +3034,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async ({ onSessionCreated, onTurnLifecycle }) => {
+      runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
         lifecycle = onTurnLifecycle
         onSessionCreated?.(activeSession('thread-real', 'turn-real', interrupt))
         return {
@@ -2932,12 +3043,10 @@ describe('CodexChatRuntimeService', () => {
               yield {
                 type: 'text-start',
                 id: 'text-1',
-                providerMetadata: {
-                  '@janole/ai-sdk-provider-codex-asp': {
-                    threadId: 'thread-real',
-                    turnId: 'turn-real'
-                  }
-                }
+                providerMetadata: codexMessageProviderMetadata({
+                  threadId: 'thread-real',
+                  turnId: 'turn-real'
+                })
               } as never
               metadataSeen.resolve()
               await completed.promise
@@ -2985,7 +3094,7 @@ describe('CodexChatRuntimeService', () => {
       })
       completed.resolve()
     })
-    let lifecycle: RuntimeStreamTextInput['onTurnLifecycle']
+    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       launch: {
@@ -2993,7 +3102,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async ({ onSessionCreated, onTurnLifecycle }) => {
+      runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
         lifecycle = onTurnLifecycle
         onSessionCreated?.(activeSession('thread-stop-identity', 'turn-stop-identity', interrupt))
         return {
@@ -3002,12 +3111,10 @@ describe('CodexChatRuntimeService', () => {
               yield {
                 type: 'text-start',
                 id: 'text-stop-identity',
-                providerMetadata: {
-                  '@janole/ai-sdk-provider-codex-asp': {
-                    threadId: 'thread-stop-identity',
-                    turnId: 'turn-stop-identity'
-                  }
-                }
+                providerMetadata: codexMessageProviderMetadata({
+                  threadId: 'thread-stop-identity',
+                  turnId: 'turn-stop-identity'
+                })
               } as never
               metadataSeen.resolve()
               await completed.promise
@@ -3052,7 +3159,7 @@ describe('CodexChatRuntimeService', () => {
   it('does not deliver a terminal until the matching canonical completion arrives', async () => {
     const port = new FakePort()
     const releaseStream = deferred()
-    let lifecycle: RuntimeStreamTextInput['onTurnLifecycle']
+    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
     const interrupt = vi.fn(async () => undefined)
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
@@ -3061,7 +3168,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async ({ onSessionCreated, onTurnLifecycle }) => {
+      runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
         lifecycle = onTurnLifecycle
         onSessionCreated?.(activeSession('thread-gated', 'turn-gated', interrupt))
         return { toUIMessageStream: () => waitThenEnd(releaseStream.promise) }
@@ -3100,17 +3207,508 @@ describe('CodexChatRuntimeService', () => {
     ])
   })
 
-  it('interrupts a stop requested before session and turn binding once the session becomes available', async () => {
+  it('interrupts a turn with no model or tool activity before the inactivity deadline', async () => {
     const port = new FakePort()
-    const publishSession = deferred()
-    const completed = deferred()
-    let lifecycle: RuntimeStreamTextInput['onTurnLifecycle']
+    const releaseStream = deferred()
+    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
+    let expireInactivity: (() => void) | undefined
     const interrupt = vi.fn(async () => {
       await lifecycle?.({
         type: 'turn-completed',
-        sequence: 1,
-        threadId: 'thread-late',
-        turnId: 'turn-late',
+        sequence: 2,
+        threadId: 'thread-inactivity-timeout',
+        turnId: 'turn-inactivity-timeout',
+        outcome: 'interrupted'
+      })
+      releaseStream.resolve()
+    })
+    const options: CodexChatRuntimeServiceOptions = {
+      cwd: '/repo',
+      launch: {
+        command: '/bin/codex-app-server',
+        args: ['--listen', 'stdio://'],
+        displayBinary: '/bin/codex-app-server --listen stdio://'
+      },
+      turnInactivityTimeoutMs: 1_234,
+      scheduleTimeout: (callback, timeoutMs) => {
+        if (timeoutMs === 1_234) expireInactivity = callback
+        return 1 as unknown as ReturnType<typeof setTimeout>
+      },
+      clearScheduledTimeout: vi.fn(),
+      runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
+        lifecycle = onTurnLifecycle
+        onSessionCreated?.(
+          activeSession('thread-inactivity-timeout', 'turn-inactivity-timeout', interrupt)
+        )
+        await onTurnLifecycle?.({
+          type: 'turn-started',
+          sequence: 1,
+          threadId: 'thread-inactivity-timeout',
+          turnId: 'turn-inactivity-timeout'
+        })
+        return { toUIMessageStream: () => waitThenEnd(releaseStream.promise) }
+      }
+    }
+    const service = new CodexChatRuntimeService(options)
+
+    const running = service.startChatStream(
+      {
+        chatId: 'chat-inactivity-timeout',
+        trigger: 'submit-message',
+        messages: [],
+        modelId: 'gpt-test',
+        body: { conversationId: 'conversation-inactivity-timeout' }
+      },
+      port
+    )
+
+    try {
+      await vi.waitFor(() => expect(expireInactivity).toBeTypeOf('function'))
+      expireInactivity?.()
+      await vi.waitFor(() => expect(interrupt).toHaveBeenCalledOnce())
+      await running
+    } finally {
+      releaseStream.resolve()
+    }
+
+    expect(port.messages.filter((message) => isTerminalMessage(message))).toEqual([
+      {
+        type: 'error',
+        error: '模型长时间没有活动，已停止本次请求。请重试或切换模型。'
+      }
+    ])
+  })
+
+  it('releases a timed-out stream even when turn interruption does not settle', async () => {
+    const port = new FakePort()
+    const releaseStream = deferred()
+    const pendingInterrupt = deferred()
+    let expireInactivity: (() => void) | undefined
+    let reconcileCanonicalOutcome: (() => void) | undefined
+    let nextTimer = 0
+    const interrupt = vi.fn(() => pendingInterrupt.promise)
+    const service = new CodexChatRuntimeService({
+      cwd: '/repo',
+      launch: {
+        command: '/bin/codex-app-server',
+        args: ['--listen', 'stdio://'],
+        displayBinary: '/bin/codex-app-server --listen stdio://'
+      },
+      turnInactivityTimeoutMs: 1_234,
+      canonicalOutcomeTimeoutMs: 0,
+      readCanonicalTurnOutcome: async () => undefined,
+      scheduleTimeout: (callback, timeoutMs) => {
+        if (timeoutMs === 1_234) expireInactivity = callback
+        if (timeoutMs === 0) reconcileCanonicalOutcome = callback
+        nextTimer += 1
+        return nextTimer as unknown as ReturnType<typeof setTimeout>
+      },
+      clearScheduledTimeout: vi.fn(),
+      runDriver: async ({ abortSignal, onSessionCreated, onTurnLifecycle }) => {
+        onSessionCreated?.(
+          activeSession('thread-stalled-interrupt', 'turn-stalled-interrupt', interrupt)
+        )
+        abortSignal.addEventListener('abort', () => releaseStream.resolve(), { once: true })
+        await onTurnLifecycle?.({
+          type: 'turn-started',
+          sequence: 1,
+          threadId: 'thread-stalled-interrupt',
+          turnId: 'turn-stalled-interrupt'
+        })
+        return { toUIMessageStream: () => waitThenEnd(releaseStream.promise) }
+      }
+    })
+
+    const running = service.startChatStream(
+      {
+        chatId: 'chat-stalled-interrupt',
+        trigger: 'submit-message',
+        messages: [],
+        modelId: 'gpt-test',
+        body: { conversationId: 'conversation-stalled-interrupt' }
+      },
+      port
+    )
+
+    await vi.waitFor(() => expect(expireInactivity).toBeTypeOf('function'))
+    expireInactivity?.()
+    await vi.waitFor(() => {
+      expect(interrupt).toHaveBeenCalledOnce()
+      expect(reconcileCanonicalOutcome).toBeTypeOf('function')
+    })
+    reconcileCanonicalOutcome?.()
+    await running
+
+    expect(port.messages.filter((message) => isTerminalMessage(message))).toEqual([
+      {
+        type: 'error',
+        error: '模型长时间没有活动，已停止本次请求。请重试或切换模型。'
+      }
+    ])
+  })
+
+  it('uses canonical completion when it wins a race with the inactivity interrupt', async () => {
+    const port = new FakePort()
+    const releaseStream = deferred()
+    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
+    let expireInactivity: (() => void) | undefined
+    const interrupt = vi.fn(async () => undefined)
+    const service = new CodexChatRuntimeService({
+      cwd: '/repo',
+      launch: {
+        command: '/bin/codex-app-server',
+        args: ['--listen', 'stdio://'],
+        displayBinary: '/bin/codex-app-server --listen stdio://'
+      },
+      turnInactivityTimeoutMs: 1_234,
+      scheduleTimeout: (callback, timeoutMs) => {
+        if (timeoutMs === 1_234) expireInactivity = callback
+        return 1 as unknown as ReturnType<typeof setTimeout>
+      },
+      clearScheduledTimeout: vi.fn(),
+      runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
+        lifecycle = onTurnLifecycle
+        onSessionCreated?.(activeSession('thread-timeout-race', 'turn-timeout-race', interrupt))
+        await onTurnLifecycle?.({
+          type: 'turn-started',
+          sequence: 1,
+          threadId: 'thread-timeout-race',
+          turnId: 'turn-timeout-race'
+        })
+        return { toUIMessageStream: () => waitThenEnd(releaseStream.promise) }
+      }
+    })
+
+    const running = service.startChatStream(
+      {
+        chatId: 'chat-timeout-race',
+        trigger: 'submit-message',
+        messages: [],
+        modelId: 'gpt-test',
+        body: { conversationId: 'conversation-timeout-race' }
+      },
+      port
+    )
+
+    await vi.waitFor(() => expect(expireInactivity).toBeTypeOf('function'))
+    expireInactivity?.()
+    await vi.waitFor(() => expect(interrupt).toHaveBeenCalledOnce())
+    await lifecycle?.({
+      type: 'turn-completed',
+      sequence: 2,
+      threadId: 'thread-timeout-race',
+      turnId: 'turn-timeout-race',
+      outcome: 'completed'
+    })
+    releaseStream.resolve()
+    await running
+
+    expect(port.messages.filter((message) => isTerminalMessage(message))).toEqual([
+      { type: 'finish', threadId: 'thread-timeout-race' }
+    ])
+  })
+
+  it('does not treat the ordinary stream-start metadata chunk as model activity', async () => {
+    const port = new FakePort()
+    const streamStarted = deferred()
+    const releaseStream = deferred()
+    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
+    let expireInactivity: (() => void) | undefined
+    const interrupt = vi.fn(async () => {
+      await lifecycle?.({
+        type: 'turn-completed',
+        sequence: 2,
+        threadId: 'thread-stream-start',
+        turnId: 'turn-stream-start',
+        outcome: 'interrupted'
+      })
+      releaseStream.resolve()
+    })
+    const service = new CodexChatRuntimeService({
+      cwd: '/repo',
+      launch: {
+        command: '/bin/codex-app-server',
+        args: ['--listen', 'stdio://'],
+        displayBinary: '/bin/codex-app-server --listen stdio://'
+      },
+      turnInactivityTimeoutMs: 1_234,
+      scheduleTimeout: (callback, timeoutMs) => {
+        if (timeoutMs === 1_234) expireInactivity = callback
+        return 1 as unknown as ReturnType<typeof setTimeout>
+      },
+      clearScheduledTimeout: vi.fn(),
+      runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
+        lifecycle = onTurnLifecycle
+        onSessionCreated?.(activeSession('thread-stream-start', 'turn-stream-start', interrupt))
+        await onTurnLifecycle?.({
+          type: 'turn-started',
+          sequence: 1,
+          threadId: 'thread-stream-start',
+          turnId: 'turn-stream-start'
+        })
+        return {
+          toUIMessageStream: () =>
+            (async function* () {
+              yield {
+                type: 'start',
+                messageMetadata: {
+                  threadId: 'thread-stream-start',
+                  turnId: 'turn-stream-start'
+                }
+              } as never
+              streamStarted.resolve()
+              await releaseStream.promise
+            })()
+        }
+      }
+    })
+
+    const running = service.startChatStream(
+      {
+        chatId: 'chat-stream-start',
+        trigger: 'submit-message',
+        messages: [],
+        modelId: 'gpt-test',
+        body: { conversationId: 'conversation-stream-start' }
+      },
+      port
+    )
+
+    await streamStarted.promise
+    expireInactivity?.()
+    await vi.waitFor(() => expect(interrupt).toHaveBeenCalledOnce())
+    await running
+
+    expect(port.messages.filter((message) => isTerminalMessage(message))).toEqual([
+      {
+        type: 'error',
+        error: '模型长时间没有活动，已停止本次请求。请重试或切换模型。'
+      }
+    ])
+  })
+
+  it('refreshes the inactivity deadline only for activity from the active turn', async () => {
+    const port = new FakePort()
+    const releaseStream = deferred()
+    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
+    let activity: RuntimeRunDriverInput['onTurnActivity']
+    const inactivityCallbacks: Array<() => void> = []
+    let nextTimer = 0
+    const interrupt = vi.fn(async () => {
+      await lifecycle?.({
+        type: 'turn-completed',
+        sequence: 2,
+        threadId: 'thread-active-turn',
+        turnId: 'turn-active-turn',
+        outcome: 'interrupted'
+      })
+      releaseStream.resolve()
+    })
+    const service = new CodexChatRuntimeService({
+      cwd: '/repo',
+      launch: {
+        command: '/bin/codex-app-server',
+        args: ['--listen', 'stdio://'],
+        displayBinary: '/bin/codex-app-server --listen stdio://'
+      },
+      turnInactivityTimeoutMs: 1_234,
+      scheduleTimeout: (callback, timeoutMs) => {
+        if (timeoutMs === 1_234) inactivityCallbacks.push(callback)
+        nextTimer += 1
+        return nextTimer as unknown as ReturnType<typeof setTimeout>
+      },
+      clearScheduledTimeout: vi.fn(),
+      runDriver: async ({ onSessionCreated, onTurnLifecycle, onTurnActivity }) => {
+        lifecycle = onTurnLifecycle
+        activity = onTurnActivity
+        onSessionCreated?.(activeSession('thread-active-turn', 'turn-active-turn', interrupt))
+        await onTurnLifecycle?.({
+          type: 'turn-started',
+          sequence: 1,
+          threadId: 'thread-active-turn',
+          turnId: 'turn-active-turn'
+        })
+        return { toUIMessageStream: () => waitThenEnd(releaseStream.promise) }
+      }
+    })
+
+    const running = service.startChatStream(
+      {
+        chatId: 'chat-active-turn',
+        trigger: 'submit-message',
+        messages: [],
+        modelId: 'gpt-test',
+        body: { conversationId: 'conversation-active-turn' }
+      },
+      port
+    )
+
+    await vi.waitFor(() => expect(inactivityCallbacks).toHaveLength(1))
+    await activity?.({ threadId: 'thread-active-turn', turnId: 'turn-other' })
+    expect(inactivityCallbacks).toHaveLength(1)
+
+    await activity?.({ threadId: 'thread-active-turn', turnId: 'turn-active-turn' })
+    expect(inactivityCallbacks).toHaveLength(2)
+
+    inactivityCallbacks[0]?.()
+    await flushAsyncWork()
+    expect(interrupt).not.toHaveBeenCalled()
+
+    inactivityCallbacks[1]?.()
+    await vi.waitFor(() => expect(interrupt).toHaveBeenCalledOnce())
+    await running
+  })
+
+  it('suspends the inactivity watchdog while waiting for user approval', async () => {
+    const port = new FakePort()
+    const releaseStream = deferred()
+    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
+    let approvals: RuntimeRunDriverInput['approvals']
+    const inactivityCallbacks: Array<() => void> = []
+    let nextTimer = 0
+    const clearScheduledTimeout = vi.fn()
+    const interrupt = vi.fn(async () => {
+      await lifecycle?.({
+        type: 'turn-completed',
+        sequence: 2,
+        threadId: 'thread-approval-wait',
+        turnId: 'turn-approval-wait',
+        outcome: 'interrupted'
+      })
+      releaseStream.resolve()
+    })
+    const service = new CodexChatRuntimeService({
+      cwd: '/repo',
+      launch: {
+        command: '/bin/codex-app-server',
+        args: ['--listen', 'stdio://'],
+        displayBinary: '/bin/codex-app-server --listen stdio://'
+      },
+      turnInactivityTimeoutMs: 1_234,
+      scheduleTimeout: (callback, timeoutMs) => {
+        if (timeoutMs === 1_234) inactivityCallbacks.push(callback)
+        nextTimer += 1
+        return nextTimer as unknown as ReturnType<typeof setTimeout>
+      },
+      clearScheduledTimeout,
+      runDriver: async ({ onSessionCreated, onTurnLifecycle, approvals: runApprovals }) => {
+        lifecycle = onTurnLifecycle
+        approvals = runApprovals
+        onSessionCreated?.(activeSession('thread-approval-wait', 'turn-approval-wait', interrupt))
+        await onTurnLifecycle?.({
+          type: 'turn-started',
+          sequence: 1,
+          threadId: 'thread-approval-wait',
+          turnId: 'turn-approval-wait'
+        })
+        return { toUIMessageStream: () => waitThenEnd(releaseStream.promise) }
+      }
+    })
+
+    const running = service.startChatStream(
+      {
+        chatId: 'chat-approval-wait',
+        trigger: 'submit-message',
+        messages: [],
+        modelId: 'gpt-test',
+        body: { conversationId: 'conversation-approval-wait' }
+      },
+      port
+    )
+
+    await vi.waitFor(() => expect(inactivityCallbacks).toHaveLength(1))
+    const approval = approvals?.command?.({})
+    await vi.waitFor(() => expect(service.listPendingApprovals()).toHaveLength(1))
+    expect(clearScheduledTimeout).toHaveBeenCalledWith(1)
+
+    inactivityCallbacks[0]?.()
+    await flushAsyncWork()
+    expect(interrupt).not.toHaveBeenCalled()
+
+    const requestId = service.listPendingApprovals()[0]!.id
+    await service.respondApproval(requestId, { action: 'approve' })
+    await expect(approval).resolves.toBe('accept')
+    expect(inactivityCallbacks).toHaveLength(2)
+
+    inactivityCallbacks[1]?.()
+    await vi.waitFor(() => expect(interrupt).toHaveBeenCalledOnce())
+    await running
+  })
+
+  it.each([false, true])(
+    'stops a capable session before its turn exists (stop before binding: %s)',
+    async (stopBeforeBinding) => {
+      const port = new FakePort()
+      const publishSession = deferred()
+      const sessionBound = deferred()
+      const completed = deferred()
+      const readCanonicalTurnOutcome = vi.fn(async () => undefined)
+      const interrupt = vi.fn(async () => completed.resolve())
+      const service = new CodexChatRuntimeService({
+        cwd: '/repo',
+        launch: {
+          command: '/bin/codex-app-server',
+          args: ['--listen', 'stdio://'],
+          displayBinary: '/bin/codex-app-server --listen stdio://'
+        },
+        readCanonicalTurnOutcome,
+        runDriver: async ({ onSessionCreated }) => {
+          await publishSession.promise
+          onSessionCreated?.({
+            threadId: 'thread-before-turn',
+            turnId: undefined,
+            canInterruptBeforeTurn: true,
+            isActive: () => false,
+            steerMessage: async () => {
+              throw new Error('No turn has started')
+            },
+            interrupt
+          })
+          sessionBound.resolve()
+          return { toUIMessageStream: () => waitThenEnd(completed.promise) }
+        }
+      })
+      const running = service.startChatStream(
+        {
+          chatId: 'chat-before-turn',
+          trigger: 'submit-message',
+          messages: [],
+          modelId: 'gpt-test',
+          body: { conversationId: 'conversation-before-turn' }
+        },
+        port
+      )
+      await vi.waitFor(() =>
+        expect(service.isConversationRunning('conversation-before-turn')).toBe(true)
+      )
+      if (stopBeforeBinding) {
+        service.interruptConversation('conversation-before-turn')
+        expect(interrupt).not.toHaveBeenCalled()
+      }
+      publishSession.resolve()
+      await sessionBound.promise
+      if (!stopBeforeBinding) service.interruptConversation('conversation-before-turn')
+
+      await vi.waitFor(() => expect(interrupt).toHaveBeenCalledOnce())
+      await running
+      expect(readCanonicalTurnOutcome).not.toHaveBeenCalled()
+      expect(port.messages.filter((message) => isTerminalMessage(message))).toEqual([
+        { type: 'error', error: '停止结果无法确认，请重新打开任务检查状态' }
+      ])
+    }
+  )
+
+  it('waits for a real turn before interrupting a session without the pre-turn capability', async () => {
+    const port = new FakePort()
+    const sessionBound = deferred()
+    const completed = deferred()
+    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
+    const interrupt = vi.fn(async () => {
+      await lifecycle?.({
+        type: 'turn-completed',
+        sequence: 2,
+        threadId: 'thread-wait-turn',
+        turnId: 'actual-turn',
         outcome: 'interrupted'
       })
       completed.resolve()
@@ -3122,36 +3720,118 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async ({ onSessionCreated, onTurnLifecycle }) => {
+      runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
         lifecycle = onTurnLifecycle
-        await publishSession.promise
-        onSessionCreated?.(activeSession('thread-late', 'turn-late', interrupt))
+        onSessionCreated?.({
+          threadId: 'thread-wait-turn',
+          turnId: undefined,
+          isActive: () => false,
+          steerMessage: async () => {
+            throw new Error('No turn has started')
+          },
+          interrupt
+        })
+        sessionBound.resolve()
         return { toUIMessageStream: () => waitThenEnd(completed.promise) }
       }
     })
-    const run = service.startChatStream(
+    const running = service.startChatStream(
       {
-        chatId: 'chat-late',
+        chatId: 'chat-wait-turn',
         trigger: 'submit-message',
         messages: [],
         modelId: 'gpt-test',
-        body: { conversationId: 'conversation-late' }
+        body: { conversationId: 'conversation-wait-turn' }
       },
       port
     )
-
-    await vi.waitFor(() => expect(service.isConversationRunning('conversation-late')).toBe(true))
-    service.interruptConversation('conversation-late')
+    await sessionBound.promise
+    service.interruptConversation('conversation-wait-turn')
+    await flushAsyncWork()
     expect(interrupt).not.toHaveBeenCalled()
 
-    publishSession.resolve()
-    await vi.waitFor(() => expect(interrupt).toHaveBeenCalledTimes(1))
-    await run
-
+    await lifecycle?.({
+      type: 'turn-started',
+      sequence: 1,
+      threadId: 'thread-wait-turn',
+      turnId: 'actual-turn'
+    })
+    await vi.waitFor(() => expect(interrupt).toHaveBeenCalledOnce())
+    await running
     expect(port.messages.filter((message) => isTerminalMessage(message))).toEqual([
       { type: 'aborted' }
     ])
   })
+
+  it.each([false, true])(
+    'interrupts a stop before session binding without starting a fresh Goal (%s)',
+    async (freshGoal) => {
+      const port = new FakePort()
+      const publishSession = deferred()
+      const completed = deferred()
+      let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
+      const interrupt = vi.fn(async () => {
+        await lifecycle?.({
+          type: 'turn-completed',
+          sequence: 1,
+          threadId: 'thread-late',
+          turnId: 'turn-late',
+          outcome: 'interrupted'
+        })
+        completed.resolve()
+      })
+      const setThreadGoal = vi.fn()
+      const service = new CodexChatRuntimeService({
+        cwd: '/repo',
+        launch: {
+          command: '/bin/codex-app-server',
+          args: ['--listen', 'stdio://'],
+          displayBinary: '/bin/codex-app-server --listen stdio://'
+        },
+        runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
+          lifecycle = onTurnLifecycle
+          await publishSession.promise
+          await onSessionCreated?.({
+            ...activeSession('thread-late', 'turn-late', interrupt),
+            setThreadGoal
+          })
+          return { toUIMessageStream: () => waitThenEnd(completed.promise) }
+        }
+      })
+      const run = service.startChatStream(
+        {
+          chatId: 'chat-late',
+          trigger: 'submit-message',
+          messages: freshGoal
+            ? [{ id: 'goal-message', role: 'user', parts: [{ type: 'text', text: 'fresh Goal' }] }]
+            : [],
+          modelId: 'gpt-test',
+          body: {
+            conversationId: 'conversation-late',
+            ...(freshGoal
+              ? {
+                  threadGoalDraft: { objective: 'fresh Goal' }
+                }
+              : {})
+          }
+        },
+        port
+      )
+
+      await vi.waitFor(() => expect(service.isConversationRunning('conversation-late')).toBe(true))
+      service.interruptConversation('conversation-late')
+      expect(interrupt).not.toHaveBeenCalled()
+
+      publishSession.resolve()
+      await vi.waitFor(() => expect(interrupt).toHaveBeenCalledTimes(1))
+      await run
+      expect(setThreadGoal).not.toHaveBeenCalled()
+
+      expect(port.messages.filter((message) => isTerminalMessage(message))).toEqual([
+        { type: 'aborted' }
+      ])
+    }
+  )
 
   it.each([
     ['completed', { type: 'finish', threadId: 'thread-race' }],
@@ -3159,7 +3839,7 @@ describe('CodexChatRuntimeService', () => {
   ] as const)('lets canonical %s win a stop race', async (outcome, expectedTerminal) => {
     const port = new FakePort()
     const releaseStream = deferred()
-    let lifecycle: RuntimeStreamTextInput['onTurnLifecycle']
+    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       launch: {
@@ -3167,7 +3847,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async ({ onSessionCreated, onTurnLifecycle }) => {
+      runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
         lifecycle = onTurnLifecycle
         onSessionCreated?.(activeSession('thread-race', 'turn-race', async () => undefined))
         return { toUIMessageStream: () => waitThenEnd(releaseStream.promise) }
@@ -3215,7 +3895,7 @@ describe('CodexChatRuntimeService', () => {
       },
       canonicalOutcomeTimeoutMs: 0,
       readCanonicalTurnOutcome,
-      streamText: async ({ abortSignal, onSessionCreated }) => {
+      runDriver: async ({ abortSignal, onSessionCreated }) => {
         onSessionCreated?.(activeSession('thread-history', 'turn-history', interrupt))
         abortSignal.addEventListener('abort', () => abortSeen.resolve(), { once: true })
         return { toUIMessageStream: () => waitThenEnd(abortSeen.promise) }
@@ -3252,7 +3932,7 @@ describe('CodexChatRuntimeService', () => {
       },
       canonicalOutcomeTimeoutMs: 0,
       readCanonicalTurnOutcome: async () => undefined,
-      streamText: async ({ abortSignal, onSessionCreated }) => {
+      runDriver: async ({ abortSignal, onSessionCreated }) => {
         onSessionCreated?.(activeSession('thread-unknown', 'turn-unknown', async () => undefined))
         abortSignal.addEventListener('abort', () => abortSeen.resolve(), { once: true })
         return { toUIMessageStream: () => waitThenEnd(abortSeen.promise) }
@@ -3285,7 +3965,7 @@ describe('CodexChatRuntimeService', () => {
     const firstEntered = deferred()
     const firstCompleted = deferred()
     const streamText = vi.fn(
-      async ({ onSessionCreated, onTurnLifecycle }: RuntimeStreamTextInput) => {
+      async ({ onSessionCreated, onTurnLifecycle }: RuntimeRunDriverInput) => {
         onSessionCreated?.(
           activeSession('thread-first', 'turn-first', async () => {
             await onTurnLifecycle?.({
@@ -3303,7 +3983,7 @@ describe('CodexChatRuntimeService', () => {
           toUIMessageStream: () => waitThenEnd(firstCompleted.promise)
         }
       }
-    ) as NonNullable<CodexChatRuntimeServiceOptions['streamText']>
+    ) as NonNullable<CodexChatRuntimeServiceOptions['runDriver']>
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       launch: {
@@ -3311,7 +3991,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
     const firstRequest = service.startChatStream(
       {
@@ -3365,7 +4045,7 @@ describe('CodexChatRuntimeService', () => {
 
   it('clears the active run before delivering the authoritative terminal event', async () => {
     const secondPort = new FakePort()
-    const streamText = vi.fn(async (input: RuntimeStreamTextInput) => {
+    const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       await completeCanonicalTurn(input)
       return { toUIMessageStream: () => emptyUiMessageStream() }
     })
@@ -3376,7 +4056,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
     let secondRun: Promise<unknown> | undefined
     const firstPort = new FakePort()
@@ -3415,9 +4095,9 @@ describe('CodexChatRuntimeService', () => {
     })
   })
 
-  it('steers through the exact provider session associated with the active run', async () => {
+  it('steers through the exact native run session associated with the active run', async () => {
     const finish = deferred()
-    const steerPrompt = vi.fn().mockResolvedValue({ turnId: 'turn-1' })
+    const steerMessage = vi.fn().mockResolvedValue({ turnId: 'turn-1' })
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       launch: {
@@ -3425,12 +4105,12 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         input.onSessionCreated?.({
           threadId: 'thread-1',
           turnId: 'turn-1',
           isActive: () => true,
-          steerPrompt,
+          steerMessage,
           injectMessage: vi.fn(),
           interrupt: vi.fn()
         })
@@ -3462,9 +4142,10 @@ describe('CodexChatRuntimeService', () => {
         'follow-up-1'
       )
     ).resolves.toEqual({ turnId: 'turn-1' })
-    expect(steerPrompt).toHaveBeenCalledWith([expect.objectContaining({ role: 'user' })], {
-      clientUserMessageId: 'follow-up-1'
-    })
+    expect(steerMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ role: 'user' }),
+      'follow-up-1'
+    )
 
     finish.resolve()
     await run
@@ -3488,8 +4169,8 @@ describe('CodexChatRuntimeService', () => {
       archived: false,
       items: []
     }))
-    let onThreadStarted: RuntimeStreamTextInput['onThreadStarted']
-    let onTurnLifecycle: RuntimeStreamTextInput['onTurnLifecycle']
+    let onThreadStarted: RuntimeRunDriverInput['onThreadStarted']
+    let onTurnLifecycle: RuntimeRunDriverInput['onTurnLifecycle']
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       launch: {
@@ -3502,14 +4183,14 @@ describe('CodexChatRuntimeService', () => {
         commitClaim,
         failClaim: vi.fn()
       } as unknown as ConversationFollowUpQueueService,
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         onThreadStarted = input.onThreadStarted
         onTurnLifecycle = input.onTurnLifecycle
         input.onSessionCreated?.({
           threadId: 'thread-real',
           turnId: 'turn-real',
           isActive: () => true,
-          steerPrompt: vi.fn(async () => ({ turnId: 'turn-real' })),
+          steerMessage: vi.fn(async () => ({ turnId: 'turn-real' })),
           injectMessage: vi.fn(),
           interrupt: vi.fn()
         })
@@ -3590,14 +4271,14 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         invocation += 1
         if (invocation === 1) {
           await input.onSessionCreated?.({
             threadId: 'thread-shared',
             turnId: 'turn-first',
             isActive: () => true,
-            steerPrompt: firstSteerPrompt,
+            steerMessage: firstSteerPrompt,
             injectMessage: vi.fn(),
             interrupt: vi.fn()
           })
@@ -3609,7 +4290,7 @@ describe('CodexChatRuntimeService', () => {
           threadId: 'thread-shared',
           turnId: 'turn-mismatched',
           isActive: () => true,
-          steerPrompt: mismatchedSteerPrompt,
+          steerMessage: mismatchedSteerPrompt,
           injectMessage: vi.fn(),
           interrupt: vi.fn()
         })
@@ -3699,13 +4380,13 @@ describe('CodexChatRuntimeService', () => {
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
       followUpQueue,
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         onTurnLifecycle = input.onTurnLifecycle
         input.onSessionCreated?.({
           threadId: 'thread-1',
           turnId: 'turn-1',
           isActive: () => true,
-          steerPrompt: vi.fn(async () => ({ turnId: 'turn-1' })),
+          steerMessage: vi.fn(async () => ({ turnId: 'turn-1' })),
           injectMessage: vi.fn(),
           interrupt: vi.fn()
         })
@@ -3812,7 +4493,7 @@ describe('CodexChatRuntimeService', () => {
       archived: false,
       items: []
     }))
-    const steerPrompt = vi.fn(async () => ({ turnId: 'turn-1' }))
+    const steerMessage = vi.fn(async () => ({ turnId: 'turn-1' }))
     let expireConfirmation: (() => void) | undefined
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
@@ -3831,12 +4512,12 @@ describe('CodexChatRuntimeService', () => {
         return 1 as unknown as ReturnType<typeof setTimeout>
       },
       clearScheduledTimeout: vi.fn(),
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         input.onSessionCreated?.({
           threadId: 'thread-1',
           turnId: 'turn-1',
           isActive: () => true,
-          steerPrompt,
+          steerMessage,
           injectMessage: vi.fn(),
           interrupt: vi.fn()
         })
@@ -3872,13 +4553,13 @@ describe('CodexChatRuntimeService', () => {
         })
       )
     )
-    expect(steerPrompt).toHaveBeenCalledTimes(1)
+    expect(steerMessage).toHaveBeenCalledTimes(1)
 
     finish.resolve()
     await run
     expect(failClaim).toHaveBeenCalledTimes(1)
     await assertRacePlanEvidence(['B08'], () => {
-      expect(steerPrompt).toHaveBeenCalledTimes(1)
+      expect(steerMessage).toHaveBeenCalledTimes(1)
       expect(failClaim).toHaveBeenCalledTimes(1)
       expect(failClaim).toHaveBeenCalledWith(
         'conversation-1',
@@ -3906,7 +4587,7 @@ describe('CodexChatRuntimeService', () => {
         items: []
       }))
       const commitClaim = vi.fn()
-      let onTurnLifecycle: RuntimeStreamTextInput['onTurnLifecycle']
+      let onTurnLifecycle: RuntimeRunDriverInput['onTurnLifecycle']
       const service = new CodexChatRuntimeService({
         cwd: '/repo',
         launch: {
@@ -3918,13 +4599,13 @@ describe('CodexChatRuntimeService', () => {
           commitClaim,
           failClaim
         } as unknown as ConversationFollowUpQueueService,
-        streamText: async (input: RuntimeStreamTextInput) => {
+        runDriver: async (input: RuntimeRunDriverInput) => {
           onTurnLifecycle = input.onTurnLifecycle
           input.onSessionCreated?.({
             threadId: 'thread-1',
             turnId: 'turn-1',
             isActive: () => true,
-            steerPrompt: vi.fn(async () => ({ turnId: 'turn-1' })),
+            steerMessage: vi.fn(async () => ({ turnId: 'turn-1' })),
             injectMessage: vi.fn(),
             interrupt: vi.fn()
           })
@@ -4007,12 +4688,12 @@ describe('CodexChatRuntimeService', () => {
         commitClaim: vi.fn(),
         failClaim
       } as unknown as ConversationFollowUpQueueService,
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         input.onSessionCreated?.({
           threadId: 'thread-1',
           turnId: 'turn-1',
           isActive: () => true,
-          steerPrompt: vi.fn(async () => {
+          steerMessage: vi.fn(async () => {
             throw new CodexSteerError('app_server_rejected', 'steer rejected')
           }),
           injectMessage: vi.fn(),
@@ -4075,13 +4756,13 @@ describe('CodexChatRuntimeService', () => {
         commitClaim,
         failClaim
       } as unknown as ConversationFollowUpQueueService,
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         onTurnLifecycle = input.onTurnLifecycle
         input.onSessionCreated?.({
           threadId: 'thread-1',
           turnId: 'turn-1',
           isActive: () => true,
-          steerPrompt: vi.fn(async () => ({ turnId: 'turn-1' })),
+          steerMessage: vi.fn(async () => ({ turnId: 'turn-1' })),
           injectMessage: vi.fn(),
           interrupt: vi.fn()
         })
@@ -4158,13 +4839,13 @@ describe('CodexChatRuntimeService', () => {
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
       followUpQueue,
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         onTurnLifecycle = input.onTurnLifecycle
         input.onSessionCreated?.({
           threadId: 'thread-1',
           turnId: 'turn-1',
           isActive: () => true,
-          steerPrompt: vi.fn(async () => ({ turnId: 'turn-1' })),
+          steerMessage: vi.fn(async () => ({ turnId: 'turn-1' })),
           injectMessage: vi.fn(),
           interrupt: vi.fn()
         })
@@ -4217,7 +4898,7 @@ describe('CodexChatRuntimeService', () => {
       items: []
     }))
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    let onTurnLifecycle: RuntimeStreamTextInput['onTurnLifecycle']
+    let onTurnLifecycle: RuntimeRunDriverInput['onTurnLifecycle']
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       launch: {
@@ -4229,13 +4910,13 @@ describe('CodexChatRuntimeService', () => {
         commitClaim,
         failClaim
       } as unknown as ConversationFollowUpQueueService,
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         onTurnLifecycle = input.onTurnLifecycle
         input.onSessionCreated?.({
           threadId: 'thread-1',
           turnId: 'turn-1',
           isActive: () => true,
-          steerPrompt: vi.fn(async () => ({ turnId: 'turn-1' })),
+          steerMessage: vi.fn(async () => ({ turnId: 'turn-1' })),
           injectMessage: vi.fn(),
           interrupt: vi.fn()
         })
@@ -4333,13 +5014,13 @@ describe('CodexChatRuntimeService', () => {
         commitClaim,
         failClaim: vi.fn()
       } as unknown as ConversationFollowUpQueueService,
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         onTurnLifecycle = input.onTurnLifecycle
         input.onSessionCreated?.({
           threadId: 'thread-1',
           turnId: 'turn-1',
           isActive: () => true,
-          steerPrompt: vi.fn(() => steerResult.promise),
+          steerMessage: vi.fn(() => steerResult.promise),
           injectMessage: vi.fn(),
           interrupt: vi.fn()
         })
@@ -4426,13 +5107,13 @@ describe('CodexChatRuntimeService', () => {
         commitClaim,
         failClaim: vi.fn()
       } as unknown as ConversationFollowUpQueueService,
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         onTurnLifecycle = input.onTurnLifecycle
         input.onSessionCreated?.({
           threadId: 'thread-1',
           turnId: 'turn-1',
           isActive: () => true,
-          steerPrompt: vi.fn(async () => ({ turnId: 'turn-1' })),
+          steerMessage: vi.fn(async () => ({ turnId: 'turn-1' })),
           injectMessage: vi.fn(),
           interrupt: vi.fn()
         })
@@ -4540,14 +5221,14 @@ describe('CodexChatRuntimeService', () => {
         commitClaim: vi.fn(),
         failClaim
       } as unknown as ConversationFollowUpQueueService,
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         streamInvocation += 1
         if (streamInvocation === 1) {
           input.onSessionCreated?.({
             threadId: 'thread-1',
             turnId: 'turn-1',
             isActive: () => true,
-            steerPrompt: vi.fn(async () => ({ turnId: 'turn-1' })),
+            steerMessage: vi.fn(async () => ({ turnId: 'turn-1' })),
             injectMessage: vi.fn(),
             interrupt: vi.fn()
           })
@@ -4639,12 +5320,12 @@ describe('CodexChatRuntimeService', () => {
           commitClaim,
           failClaim
         } as unknown as ConversationFollowUpQueueService,
-        streamText: async (input: RuntimeStreamTextInput) => {
+        runDriver: async (input: RuntimeRunDriverInput) => {
           input.onSessionCreated?.({
             threadId: 'thread-1',
             turnId: 'turn-1',
             isActive: () => true,
-            steerPrompt: vi.fn(() => steerResult.promise),
+            steerMessage: vi.fn(() => steerResult.promise),
             injectMessage: vi.fn(),
             interrupt: vi.fn()
           })
@@ -4747,12 +5428,12 @@ describe('CodexChatRuntimeService', () => {
         commitClaim: vi.fn(),
         failClaim
       } as unknown as ConversationFollowUpQueueService,
-      streamText: async (input: RuntimeStreamTextInput) => {
+      runDriver: async (input: RuntimeRunDriverInput) => {
         input.onSessionCreated?.({
           threadId: 'thread-1',
           turnId: 'turn-1',
           isActive: () => true,
-          steerPrompt: vi.fn(() => steerResult.promise),
+          steerMessage: vi.fn(() => steerResult.promise),
           injectMessage: vi.fn(),
           interrupt: vi.fn()
         })
@@ -4859,7 +5540,7 @@ describe('CodexChatRuntimeService', () => {
     const completed = [deferred(), deferred()]
     let invocation = 0
     const streamText = vi.fn(
-      async ({ onSessionCreated, onTurnLifecycle }: RuntimeStreamTextInput) => {
+      async ({ onSessionCreated, onTurnLifecycle }: RuntimeRunDriverInput) => {
         const index = invocation++
         onSessionCreated?.(
           activeSession(`thread-${index}`, `turn-${index}`, async () => {
@@ -4878,7 +5559,7 @@ describe('CodexChatRuntimeService', () => {
           toUIMessageStream: () => waitThenEnd(completed[index].promise)
         }
       }
-    ) as NonNullable<CodexChatRuntimeServiceOptions['streamText']>
+    ) as NonNullable<CodexChatRuntimeServiceOptions['runDriver']>
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       launch: {
@@ -4886,7 +5567,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText
+      runDriver: streamText
     })
     const requests = ['conversation-a', 'conversation-b'].map((conversationId, index) =>
       service.startChatStream(
@@ -4927,7 +5608,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async ({ request, onSessionCreated, onTurnLifecycle }) => {
+      runDriver: async ({ request, onSessionCreated, onTurnLifecycle }) => {
         if (request.body?.conversationId === 'healthy') {
           onSessionCreated?.(
             activeSession('thread-healthy', 'turn-healthy', async () => {
@@ -4997,7 +5678,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async () => {
+      runDriver: async () => {
         throw new Error('boom')
       }
     })
@@ -5027,8 +5708,8 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async (input) => {
-        const requestApproval = input.approvals?.onCommandApproval
+      runDriver: async (input) => {
+        const requestApproval = input.approvals?.command
         if (!requestApproval) throw new Error('Expected the runtime to configure command approvals')
         pendingApproval = Promise.resolve(
           requestApproval({
@@ -5038,7 +5719,7 @@ describe('CodexChatRuntimeService', () => {
             startedAtMs: 0,
             environmentId: null,
             command: 'pwd'
-          } satisfies CodexCommandApprovalRequest)
+          } satisfies Record<string, unknown>)
         )
         void pendingApproval?.catch(() => undefined)
         return {
@@ -5093,7 +5774,7 @@ describe('CodexChatRuntimeService', () => {
     const completed = deferred<void>()
     const onTerminal = vi.fn()
     const interrupt = vi.fn(async () => undefined)
-    let lifecycle: RuntimeStreamTextInput['onTurnLifecycle']
+    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       launch: {
@@ -5101,7 +5782,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async ({ onSessionCreated, onTurnLifecycle }) => {
+      runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
         lifecycle = onTurnLifecycle
         onSessionCreated?.(activeSession('thread-port-close', 'turn-port-close', interrupt))
         await onTurnLifecycle?.({
@@ -5203,7 +5884,7 @@ describe('CodexChatRuntimeService', () => {
     const port = new FakePort()
     const entered = deferred<void>()
     const completed = deferred<void>()
-    let lifecycle: RuntimeStreamTextInput['onTurnLifecycle']
+    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       launch: {
@@ -5211,7 +5892,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async ({ onSessionCreated, onTurnLifecycle }) => {
+      runDriver: async ({ onSessionCreated, onTurnLifecycle }) => {
         lifecycle = onTurnLifecycle
         onSessionCreated?.(
           activeSession('thread-canonical', 'turn-canonical', async () => undefined)
@@ -5296,7 +5977,7 @@ describe('CodexChatRuntimeService', () => {
     const port = new FakePort()
     const entered = deferred<void>()
     const completed = deferred<void>()
-    let lifecycle: RuntimeStreamTextInput['onTurnLifecycle']
+    let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
     const service = new CodexChatRuntimeService({
       cwd: '/repo',
       launch: {
@@ -5304,7 +5985,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async ({ onTurnLifecycle }) => {
+      runDriver: async ({ onTurnLifecycle }) => {
         lifecycle = onTurnLifecycle
         entered.resolve()
         return { toUIMessageStream: () => waitThenEnd(completed.promise) }
@@ -5377,7 +6058,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async () => {
+      runDriver: async () => {
         streamStarted.resolve()
         return { toUIMessageStream: () => waitThenEnd(streamFinished.promise) }
       }
@@ -5414,18 +6095,18 @@ describe('CodexChatRuntimeService', () => {
     expect(rejectedStart).toEqual({ threadId: undefined })
     expect(rejectedPort.messages).toEqual([{ type: 'error', error: 'Codex runtime is stopping' }])
     expect(recoverBlockedConversationRun).toHaveBeenCalledOnce()
-    expect(providerState.shutdown).not.toHaveBeenCalled()
+    expect(nativeDriverState.shutdown).not.toHaveBeenCalled()
 
     preparation.resolve()
     await streamStarted.promise
     await flushAsyncWork()
-    expect(providerState.shutdown).not.toHaveBeenCalled()
+    expect(nativeDriverState.shutdown).not.toHaveBeenCalled()
 
     streamFinished.resolve()
     await Promise.all([admittedStart, stopping])
 
     expect(service.isConversationRunning('chat-admitted-before-stop')).toBe(false)
-    expect(providerState.shutdown).toHaveBeenCalledTimes(1)
+    expect(nativeDriverState.shutdown).toHaveBeenCalledTimes(1)
   })
 
   it('shares one shutdown promise across concurrent stop calls', async () => {
@@ -5440,7 +6121,7 @@ describe('CodexChatRuntimeService', () => {
 
     await Promise.all([service.stop(), service.stop()])
 
-    expect(providerState.shutdown).toHaveBeenCalledTimes(1)
+    expect(nativeDriverState.shutdown).toHaveBeenCalledTimes(1)
   })
 
   it('waits for active stream cleanup before shutting down the provider', async () => {
@@ -5453,7 +6134,7 @@ describe('CodexChatRuntimeService', () => {
         args: ['--listen', 'stdio://'],
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
-      streamText: async () => {
+      runDriver: async () => {
         entered.resolve()
         return { toUIMessageStream: () => waitThenEnd(finished.promise) }
       }
@@ -5476,12 +6157,12 @@ describe('CodexChatRuntimeService', () => {
     })
     await flushAsyncWork()
     expect(stopped).toBe(false)
-    expect(providerState.shutdown).not.toHaveBeenCalled()
+    expect(nativeDriverState.shutdown).not.toHaveBeenCalled()
 
     finished.resolve()
     await Promise.all([running, stopping])
 
-    expect(providerState.shutdown).toHaveBeenCalledTimes(1)
+    expect(nativeDriverState.shutdown).toHaveBeenCalledTimes(1)
   })
 
   it('forces local stream release when shutdown misses its canonical deadline', async () => {
@@ -5502,7 +6183,7 @@ describe('CodexChatRuntimeService', () => {
         return {} as ReturnType<typeof setTimeout>
       },
       clearScheduledTimeout: vi.fn(),
-      streamText: async ({ abortSignal, onSessionCreated, onTurnLifecycle }) => {
+      runDriver: async ({ abortSignal, onSessionCreated, onTurnLifecycle }) => {
         onSessionCreated?.(activeSession('thread-shutdown', 'turn-shutdown', interrupt))
         await onTurnLifecycle?.({
           type: 'turn-started',
@@ -5535,7 +6216,7 @@ describe('CodexChatRuntimeService', () => {
     await running
 
     expect(service.isConversationRunning('chat-shutdown-deadline')).toBe(false)
-    expect(providerState.shutdown).toHaveBeenCalledTimes(1)
+    expect(nativeDriverState.shutdown).toHaveBeenCalledTimes(1)
   })
 
   it('releases follow-up leases and steer confirmation timers when shutdown misses its deadline', async () => {
@@ -5567,7 +6248,7 @@ describe('CodexChatRuntimeService', () => {
         return timer as ReturnType<typeof setTimeout>
       },
       clearScheduledTimeout,
-      streamText: async ({ abortSignal, onSessionCreated, onTurnLifecycle }) => {
+      runDriver: async ({ abortSignal, onSessionCreated, onTurnLifecycle }) => {
         onSessionCreated?.(
           activeSession('thread-shutdown-follow-up', 'turn-shutdown-follow-up', interrupt)
         )
@@ -5646,7 +6327,7 @@ describe('CodexChatRuntimeService', () => {
         displayBinary: '/bin/codex-app-server --listen stdio://'
       },
       onAgentLifecycle,
-      streamText: async (input) => {
+      runDriver: async (input) => {
         observedCallback = input.onAgentLifecycle
         return { toUIMessageStream: () => emptyUiMessageStream() }
       }

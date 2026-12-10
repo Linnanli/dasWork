@@ -35,6 +35,7 @@ import type {
   ComposerContextCatalogResult,
   DesktopProjectsApi
 } from '../../shared/codexIpcApi'
+import { codexMessageProviderMetadata } from '../../shared/codexMessageMetadata'
 import type { ProjectState } from '../../shared/projects/projectTypes'
 import type { ActiveConversationContext } from './lib/ElectronIpcChatTransport'
 import type { ProjectStateController } from './projects/useProjectState'
@@ -185,9 +186,13 @@ const runtimeState = vi.hoisted<{
   serverRequests: CodexApprovalRequest[]
   selectedModelId: string | undefined
   modelSelectionError: string | undefined
+  modelCatalogRefreshing: boolean
+  refreshModelCatalog: ReturnType<typeof vi.fn>
   setSelectedModelId: ReturnType<typeof vi.fn>
+  addLocalModel: ReturnType<typeof vi.fn>
   setActiveProjectSelection: ReturnType<typeof vi.fn>
   startNewConversation: ReturnType<typeof vi.fn>
+  startNewConversationWithDraft: ReturnType<typeof vi.fn>
   prepareNewConversation: ReturnType<typeof vi.fn>
   activateConversation: ReturnType<typeof vi.fn>
   openConversation: ReturnType<typeof vi.fn>
@@ -238,13 +243,17 @@ const runtimeState = vi.hoisted<{
   serverRequests: [],
   selectedModelId: 'gpt-5-codex',
   modelSelectionError: undefined,
+  modelCatalogRefreshing: false,
+  refreshModelCatalog: vi.fn(),
   setSelectedModelId: vi.fn(),
+  addLocalModel: vi.fn(),
   setActiveProjectSelection: vi.fn(),
   startNewConversation: vi.fn(),
+  startNewConversationWithDraft: vi.fn(),
   prepareNewConversation: vi.fn(),
   activateConversation: vi.fn(),
   openConversation: vi.fn(),
-  restoreActiveConversation: vi.fn(async () => false),
+  restoreActiveConversation: vi.fn(async () => ({ status: 'inactive' })),
   restoreSingleActiveConversation: vi.fn(async () => false),
   setActiveDraft: vi.fn(),
   setActiveDraftAttachments: vi.fn(),
@@ -377,12 +386,20 @@ function resetThreadMessageState(): void {
   runtimeState.respondToServerRequest.mockResolvedValue(undefined)
   runtimeState.selectedModelId = 'gpt-5-codex'
   runtimeState.modelSelectionError = undefined
+  runtimeState.modelCatalogRefreshing = false
+  runtimeState.refreshModelCatalog.mockReset()
+  runtimeState.refreshModelCatalog.mockResolvedValue(undefined)
   runtimeState.setSelectedModelId.mockReset()
   runtimeState.setSelectedModelId.mockResolvedValue(undefined)
+  runtimeState.addLocalModel.mockReset()
+  runtimeState.addLocalModel.mockResolvedValue(undefined)
   runtimeState.setActiveProjectSelection.mockReset()
   runtimeState.startNewConversation.mockReset()
+  runtimeState.startNewConversationWithDraft.mockReset()
   runtimeState.prepareNewConversation.mockReset()
   runtimeState.activateConversation.mockReset()
+  runtimeState.restoreActiveConversation.mockReset()
+  runtimeState.restoreActiveConversation.mockResolvedValue({ status: 'inactive' })
   runtimeState.openConversation.mockReset()
   runtimeState.openConversation.mockResolvedValue(undefined)
   runtimeState.activeConversation = undefined
@@ -433,6 +450,11 @@ function installDesktopApp(projects?: Partial<DesktopProjectsApi>): void {
   vi.stubGlobal('desktopApp', {
     environment: { platform: 'darwin' },
     codex: {
+      resolveImageSource: vi.fn(async ({ source }) => ({
+        status: 'available',
+        displaySrc: source
+      })),
+      saveImage: vi.fn(async () => ({ status: 'cancelled' })),
       openExternalHttpUrl: vi.fn(async () => undefined),
       openLocalPath: vi.fn(async () => undefined),
       revealLocalPath: vi.fn(async () => undefined),
@@ -768,14 +790,18 @@ vi.mock('./hooks/useCodexIpcAssistantRuntime', () => {
       ],
       selectedModelId: runtimeState.selectedModelId,
       modelSelectionError: runtimeState.modelSelectionError,
+      modelCatalogRefreshing: runtimeState.modelCatalogRefreshing,
+      refreshModelCatalog: runtimeState.refreshModelCatalog,
       activeConversation: runtimeState.activeConversation,
       startNewConversation: runtimeState.startNewConversation,
+      startNewConversationWithDraft: runtimeState.startNewConversationWithDraft,
       prepareNewConversation: runtimeState.prepareNewConversation,
       activateConversation: runtimeState.activateConversation,
       openConversation: runtimeState.openConversation,
       restoreActiveConversation: runtimeState.restoreActiveConversation,
       restoreSingleActiveConversation: runtimeState.restoreSingleActiveConversation,
       setSelectedModelId: runtimeState.setSelectedModelId,
+      addLocalModel: runtimeState.addLocalModel,
       setActiveProjectSelection: runtimeState.setActiveProjectSelection,
       setActiveDraft: runtimeState.setActiveDraft,
       setActiveDraftAttachments: runtimeState.setActiveDraftAttachments,
@@ -987,7 +1013,7 @@ vi.mock('@assistant-ui/react', () => {
     },
     on: () => vi.fn(),
     composer: () => ({
-      getState: () => ({ runConfig: undefined }),
+      getState: () => ({ ...composerState, runConfig: undefined }),
       addAttachment: vi.fn(async () => undefined),
       reset: vi.fn(async () => {
         composerState.attachments = []
@@ -1019,8 +1045,17 @@ vi.mock('@assistant-ui/react', () => {
 
   const omitPrimitiveOnlyProps = (props: PrimitiveProps): Record<string, unknown> => {
     const elementProps = { ...props } as Record<string, unknown>
-    delete elementProps.children
-    delete elementProps.asChild
+    for (const propName of [
+      'children',
+      'asChild',
+      'autohide',
+      'hideWhenRunning',
+      'scrollToBottomOnInitialize',
+      'scrollToBottomOnThreadSwitch',
+      'turnAnchor'
+    ]) {
+      delete elementProps[propName]
+    }
     return elementProps
   }
 
@@ -1216,20 +1251,22 @@ vi.mock('@assistant-ui/react', () => {
     useAui: () => mockAui,
     useMessageTiming: () => null,
     useAuiState: (selector: (state: Record<string, unknown>) => unknown) => {
-      const attachment = threadMessageState.message.content
+      const attachments = threadMessageState.message.content
         .filter((part): part is Extract<MockMessagePart, { type: 'file' }> => part.type === 'file')
-        .map((part) => ({
+        .map((part, index) => ({
+          id: `attachment-${index}`,
           type: part.mediaType.startsWith('image/') ? 'image' : 'file',
           name: part.name ?? 'file',
           status: { type: 'complete' as const },
           content: part.mediaType.startsWith('image/')
             ? [{ type: 'image' as const, image: part.url ?? part.data ?? '' }]
             : []
-        }))[0]
+        }))
 
       return selector({
         ...currentAssistantState(),
-        attachment,
+        message: { ...currentAssistantState().message, attachments },
+        attachment: attachments[0],
         threadListItem: {
           id: 'main',
           remoteId: undefined,
@@ -1305,6 +1342,12 @@ describe('App composer', () => {
     vi.unstubAllGlobals()
   })
 
+  async function renderApp(): Promise<void> {
+    await act(async () => {
+      root.render(<App />)
+    })
+  }
+
   it('keeps the workspace child mounted when switching between pinned and preview tabs', () => {
     let mounts = 0
     const WorkspaceChild = (): React.JSX.Element => {
@@ -1341,10 +1384,8 @@ describe('App composer', () => {
     expect(container.querySelector('[data-testid="workspace-child"]')).toBe(child)
   })
 
-  it('uses the shared Lexical context input without the legacy slash popover', () => {
-    act(() => {
-      root.render(<App />)
-    })
+  it('uses the shared Lexical context input without the legacy slash popover', async () => {
+    await renderApp()
 
     const lexicalInput = container.querySelector('[data-testid="lexical-composer-input"]')
     expect(lexicalInput).not.toBeNull()
@@ -1368,11 +1409,9 @@ describe('App composer', () => {
     expect(container.querySelector('[data-testid="composer-trigger-popover"]')).toBeNull()
   })
 
-  it('places the approval selector between the add-context control and mode indicator', () => {
+  it('places the approval selector between the add-context control and mode indicator', async () => {
     runtimeState.activeEntry.composerModeKind = 'plan'
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const addContext = container.querySelector<HTMLButtonElement>(
       'button[aria-label="添加文件和更多"]'
@@ -1443,9 +1482,7 @@ describe('App composer', () => {
       ]
     })
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     await act(async () => {
       await Promise.resolve()
       await Promise.resolve()
@@ -1514,9 +1551,7 @@ describe('App composer', () => {
       }
     })
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     await act(async () => {
       await Promise.resolve()
       await Promise.resolve()
@@ -1573,9 +1608,7 @@ describe('App composer', () => {
       new Error('turn already ended')
     )
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     await act(async () => {
       await Promise.resolve()
       await Promise.resolve()
@@ -1590,6 +1623,58 @@ describe('App composer', () => {
 
     expect(window.desktopApp.followUps.enqueue).toHaveBeenCalledOnce()
     expect(window.desktopApp.followUps.steerItem).toHaveBeenCalledOnce()
+    expect(composerState.text).toBe('')
+  })
+
+  it('preserves a new draft when the previous follow-up finishes enqueueing', async () => {
+    runtimeState.activeConversation = {
+      conversationId: 'conversation-draft',
+      threadId: 'thread-draft',
+      cwd: '/repo',
+      projectSelection: { projectKind: 'path', path: '/repo' }
+    }
+    runtimeState.activeEntry.context = runtimeState.activeConversation
+    assistantThreadState.isRunning = true
+    composerState.text = 'First follow-up'
+    composerState.isEmpty = false
+    runtimeState.activeEntry.draft = composerState.text
+    const queue = {
+      version: 2 as const,
+      revision: 0,
+      conversationKey: 'thread-draft',
+      defaultMode: 'queue' as const,
+      archived: false,
+      items: []
+    }
+    const submission = Promise.withResolvers<typeof queue>()
+    const enqueue = vi.mocked(window.desktopApp.followUps.enqueue)
+    vi.mocked(window.desktopApp.followUps.getState).mockResolvedValue(queue)
+    enqueue.mockReturnValueOnce(submission.promise).mockResolvedValue({ ...queue, revision: 2 })
+
+    await renderApp()
+    const submit = container.querySelector<HTMLButtonElement>('button[aria-label="将追问加入队列"]')
+    await act(async () => submit?.click())
+    expect(enqueue).toHaveBeenNthCalledWith(
+      1,
+      'thread-draft',
+      expect.objectContaining({ text: 'First follow-up' }),
+      'queue'
+    )
+
+    await act(async () => {
+      composerState.text = 'Next follow-up'
+      root.render(<App />)
+      submission.resolve({ ...queue, revision: 1 })
+    })
+    expect(composerState.text).toBe('Next follow-up')
+
+    await act(async () => submit?.click())
+    expect(enqueue).toHaveBeenNthCalledWith(
+      2,
+      'thread-draft',
+      expect.objectContaining({ text: 'Next follow-up' }),
+      'queue'
+    )
     expect(composerState.text).toBe('')
   })
 
@@ -1647,9 +1732,7 @@ describe('App composer', () => {
       state: { ...state, revision: 3 }
     }))
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     await act(async () => {
       await Promise.resolve()
       await Promise.resolve()
@@ -1708,9 +1791,7 @@ describe('App composer', () => {
       state: { ...state, revision: 3 }
     }))
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     await act(async () => {
       await Promise.resolve()
       await Promise.resolve()
@@ -1733,9 +1814,7 @@ describe('App composer', () => {
   it('preserves a new draft when the preceding send fails before acceptance', async () => {
     runtimeState.activeEntry.draft = 'failed request'
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     await act(async () => {
       await Promise.resolve()
     })
@@ -1766,12 +1845,28 @@ describe('App composer', () => {
     expect(runtimeState.setActiveDraftAttachments).toHaveBeenLastCalledWith([])
   })
 
+  it('keeps the composer mounted when a new conversation receives its durable thread id', async () => {
+    await renderApp()
+
+    const composer = container.querySelector('[data-testid="lexical-composer-input"]')
+    expect(composer).not.toBeNull()
+
+    runtimeState.activeEntry.context = {
+      ...runtimeState.activeEntry.context,
+      threadId: 'thread-after-send'
+    }
+    await act(async () => {
+      root.render(<App />)
+      await Promise.resolve()
+    })
+
+    expect(container.querySelector('[data-testid="lexical-composer-input"]')).toBe(composer)
+  })
+
   it('loads the unified context catalog for the selected project', async () => {
     const listContext = vi.mocked(window.desktopApp.composerContext.list)
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     await act(async () => {
       await Promise.resolve()
@@ -1889,9 +1984,7 @@ describe('App composer', () => {
     }
     vi.mocked(window.desktopApp.composerContext.list).mockResolvedValue(result)
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     await act(async () => {
       await Promise.resolve()
       await Promise.resolve()
@@ -1975,9 +2068,7 @@ describe('App composer', () => {
     }
     vi.mocked(window.desktopApp.composerContext.list).mockResolvedValue(result)
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     await act(async () => {
       await Promise.resolve()
       await Promise.resolve()
@@ -2001,7 +2092,7 @@ describe('App composer', () => {
     expect(document.body.textContent).not.toContain('Appshot')
   })
 
-  it('blocks remote sends while a local path attachment is still in the composer', () => {
+  it('blocks remote sends while a local path attachment is still in the composer', async () => {
     runtimeState.activeConversation = {
       conversationId: 'remote-with-local-attachment',
       threadId: 'remote-with-local-attachment',
@@ -2026,9 +2117,7 @@ describe('App composer', () => {
     ]
     composerState.isEmpty = false
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.textContent).toContain('移除本地文件附件后才能发送到远程项目')
     expect(
@@ -2039,9 +2128,7 @@ describe('App composer', () => {
   it('shows model selection failures instead of silently swallowing them', async () => {
     runtimeState.modelSelectionError = 'model catalog unavailable'
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     await act(async () => {
       buttonWithText('GPT-5 Codex')?.click()
@@ -2055,10 +2142,63 @@ describe('App composer', () => {
     expect(container.textContent).toContain('model catalog unavailable')
   })
 
-  it('renders split sidebar sections without delete actions', () => {
-    act(() => {
-      root.render(<App />)
+  it('waits for an explicit confirmed model choice without exposing provider credentials', async () => {
+    runtimeState.selectedModelId = undefined
+    await renderApp()
+
+    expect(buttonWithText('Select model')).toBeDefined()
+    expect(
+      container.querySelector<HTMLButtonElement>('button[aria-label="发送消息"]')?.disabled
+    ).toBe(true)
+    await act(async () => {
+      buttonWithText('Select model')?.click()
     })
+    expect(modelSelectorItemWithText('GPT-5 Codex')).toBeDefined()
+    expect(document.querySelector('[data-slot="model-selector-add-model"]')).toBeNull()
+    expect(document.querySelector('#add-model-api-key')).toBeNull()
+
+    await act(async () => {
+      modelSelectorItemWithText('GPT-5.5')?.click()
+    })
+    expect(runtimeState.setSelectedModelId).toHaveBeenCalledWith('gpt-5.5')
+    // The request alone does not select a model; Main still has to confirm it.
+    expect(buttonWithText('Select model')).toBeDefined()
+    expect(runtimeState.addLocalModel).not.toHaveBeenCalled()
+  })
+
+  it('refreshes the catalog from the selector without selecting a model or sending', async () => {
+    runtimeState.selectedModelId = undefined
+    await renderApp()
+    await act(async () => {
+      buttonWithText('Select model')?.click()
+    })
+    const refresh = document.querySelector<HTMLButtonElement>(
+      '[data-slot="model-selector-refresh"]'
+    )!
+    expect(refresh.textContent).toContain('刷新模型目录')
+    await act(async () => refresh.click())
+    expect(runtimeState.refreshModelCatalog).toHaveBeenCalledTimes(1)
+    expect(runtimeState.setSelectedModelId).not.toHaveBeenCalled()
+    expect(runtimeState.activeEntry.controller.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('disables the catalog refresh button during the current read', async () => {
+    runtimeState.modelCatalogRefreshing = true
+    await renderApp()
+    await act(async () => {
+      buttonWithText('GPT-5 Codex')?.click()
+    })
+    const refresh = document.querySelector<HTMLButtonElement>(
+      '[data-slot="model-selector-refresh"]'
+    )!
+    expect(refresh.disabled).toBe(true)
+    expect(refresh.getAttribute('aria-busy')).toBe('true')
+    await act(async () => refresh.click())
+    expect(runtimeState.refreshModelCatalog).not.toHaveBeenCalled()
+  })
+
+  it('renders split sidebar sections without delete actions', async () => {
+    await renderApp()
 
     expect(container.textContent).toContain('Projects')
     expect(container.textContent).toContain('Remote App')
@@ -2069,10 +2209,8 @@ describe('App composer', () => {
     expect(container.textContent).not.toContain('Delete')
   })
 
-  it('starts a new runtime conversation from the sidebar new conversation action', () => {
-    act(() => {
-      root.render(<App />)
-    })
+  it('starts a new runtime conversation from the sidebar new conversation action', async () => {
+    await renderApp()
 
     const newChat = Array.from(container.querySelectorAll('button')).find(
       (button) => button.textContent?.trim() === '新对话'
@@ -2095,9 +2233,7 @@ describe('App composer', () => {
     )
     vi.stubGlobal('cancelIdleCallback', vi.fn())
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.textContent).toContain('新对话')
     expect(pluginCenterResourceState.subscribe).toHaveBeenCalledWith(
@@ -2132,9 +2268,7 @@ describe('App composer', () => {
     )
     vi.stubGlobal('cancelIdleCallback', vi.fn())
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     await act(async () => {
       idleCallback?.({ didTimeout: false, timeRemaining: () => 16 })
       await Promise.resolve()
@@ -2145,9 +2279,7 @@ describe('App composer', () => {
   })
 
   it('opens the plugin center without clearing the active conversation runtime', async () => {
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const plugins = Array.from(container.querySelectorAll('button')).find(
       (button) => button.textContent?.trim() === '插件'
@@ -2163,6 +2295,30 @@ describe('App composer', () => {
     expect(runtimeState.openConversation).not.toHaveBeenCalled()
   })
 
+  it('starts an unsent conversation draft when an app is tried from Plugin Center', async () => {
+    await renderApp()
+    const plugins = Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === '插件'
+    )
+    await act(async () => {
+      plugins?.click()
+      await Promise.resolve()
+    })
+
+    const onTryApp = pluginCenterPagePropsState.lastProps?.onTryApp as
+      | ((input: { mention: { path: string; name: string } }) => void)
+      | undefined
+    expect(onTryApp).toBeTypeOf('function')
+    await act(async () => {
+      onTryApp?.({ mention: { path: 'app://github-app', name: 'github' } })
+    })
+
+    expect(runtimeState.startNewConversationWithDraft).toHaveBeenCalledWith(
+      ':app[github]{name=app%3A%2F%2Fgithub-app}'
+    )
+    expect(runtimeState.activeEntry.controller.sendMessage).not.toHaveBeenCalled()
+  })
+
   it('does not pass a remote conversation cwd to the plugin center', async () => {
     runtimeState.activeConversation = {
       conversationId: 'remote-conversation',
@@ -2172,9 +2328,7 @@ describe('App composer', () => {
     }
     runtimeState.activeEntry.context = runtimeState.activeConversation
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const plugins = Array.from(container.querySelectorAll('button')).find(
       (button) => button.textContent?.trim() === '插件'
@@ -2240,10 +2394,8 @@ describe('App composer', () => {
     expect(container.querySelector('[data-slot="plugin-center-page"]')).toBeNull()
   })
 
-  it('moves the shared sidebar trigger into the conversation header rail when collapsed', () => {
-    act(() => {
-      root.render(<App />)
-    })
+  it('moves the shared sidebar trigger into the conversation header rail when collapsed', async () => {
+    await renderApp()
 
     const sidebar = container.querySelector<HTMLElement>('[data-slot="codex-sidebar"]')
     const headerSlot = container.querySelector<HTMLElement>('[data-slot="sidebar-header-slot"]')
@@ -2271,7 +2423,7 @@ describe('App composer', () => {
     expect(conversationHeader?.style.paddingRight).toBe('80px')
   })
 
-  it('shows active conversation title in the header without workspace path', () => {
+  it('shows active conversation title in the header without workspace path', async () => {
     runtimeState.activeConversation = {
       conversationId: 'conversation-1',
       threadId: 'thread-1',
@@ -2279,9 +2431,7 @@ describe('App composer', () => {
       cwd: '/Users/test/repo'
     }
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const header = container.querySelector('header')
 
@@ -2289,10 +2439,8 @@ describe('App composer', () => {
     expect(header?.innerHTML).not.toContain('/Users/test/repo')
   })
 
-  it('keeps the summary trigger in the adjacent header action slot', () => {
-    act(() => {
-      root.render(<App />)
-    })
+  it('keeps the summary trigger in the adjacent header action slot', async () => {
+    await renderApp()
 
     const header = container.querySelector<HTMLElement>('header')
     const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="切换置顶摘要"]')
@@ -2306,10 +2454,8 @@ describe('App composer', () => {
     expect(header?.style.paddingRight).toBe('80px')
   })
 
-  it('keeps one shared workspace trigger across the conversation and workspace headers', () => {
-    act(() => {
-      root.render(<App />)
-    })
+  it('keeps one shared workspace trigger across the conversation and workspace headers', async () => {
+    await renderApp()
 
     expect(container.querySelector('[aria-label="Right workspace launcher"]')).toBeNull()
     expect(container.querySelector('[aria-label="Right workspace"]')).toBeNull()
@@ -2408,6 +2554,87 @@ describe('App composer', () => {
     expect(workspaceToggle()?.getAttribute('aria-label')).toBe('打开工作区')
   })
 
+  it('opens the history of a turn that settled during reload before the sidebar lists it', async () => {
+    const storageKey = 'daswork.active-conversation.v1'
+    const localId = 'local-terminal-before-reload'
+    const threadId = 'native-terminal-after-reload'
+    window.sessionStorage.setItem(storageKey, localId)
+    vi.mocked(window.desktopApp.conversations.getConversationList).mockResolvedValueOnce({
+      conversations: [],
+      archivedConversationIds: [],
+      loaded: true
+    })
+    runtimeState.restoreActiveConversation.mockResolvedValueOnce({
+      status: 'inactive',
+      history: { threadId, originConversationId: localId }
+    })
+
+    try {
+      await renderApp()
+      expect(runtimeState.restoreActiveConversation).toHaveBeenCalledWith(localId)
+      expect(runtimeState.openConversation).toHaveBeenCalledExactlyOnceWith(
+        { conversationId: threadId },
+        localId
+      )
+    } finally {
+      window.sessionStorage.removeItem(storageKey)
+    }
+  })
+
+  it('keeps the expanded file tree mounted when the current conversation binds to Codex', async () => {
+    const conversationId = 'file-tree-before-binding'
+    const threadId = 'file-tree-bound-thread'
+    window.localStorage.removeItem(`workspace-container:v2:${conversationId}`)
+    window.localStorage.removeItem(`workspace-container:v2:${threadId}`)
+    const preferencesKey = (scope: string): string => `file-workspace-tree:conversation:${scope}`
+    window.localStorage.removeItem(preferencesKey(conversationId))
+    window.localStorage.removeItem(preferencesKey(threadId))
+    runtimeState.activeEntry.localId = conversationId
+    runtimeState.activeEntry.context = { conversationId }
+    const files = window.desktopApp.workspace.files
+    vi.mocked(files.listDirectory).mockImplementation(async ({ rootId, path = '' }) => ({
+      version: 1,
+      rootId,
+      path,
+      entries:
+        path === ''
+          ? [{ name: 'src', path: 'src', kind: 'directory', size: 0, mtimeMs: 0 }]
+          : [{ name: 'fixture.ts', path: 'src/fixture.ts', kind: 'file', size: 1, mtimeMs: 0 }],
+      truncated: false
+    }))
+    await renderApp()
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="打开工作区"]')?.click()
+    })
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="Open Files"]')?.click()
+    })
+    const findRow = (path: string): HTMLButtonElement | null | undefined =>
+      container
+        .querySelector('file-tree-container')
+        ?.shadowRoot?.querySelector(`button[data-item-path="${path}"]`)
+    await vi.waitFor(() => expect(findRow('src/')).toBeTruthy())
+    await act(async () => findRow('src/')?.click())
+    await vi.waitFor(() => expect(findRow('src/fixture.ts')).toBeTruthy())
+    const fileRow = findRow('src/fixture.ts')
+
+    runtimeState.activeEntry.context = { conversationId, threadId }
+    runtimeState.activeConversation = runtimeState.activeEntry.context
+    await renderApp()
+
+    expect(findRow('src/fixture.ts')).toBe(fileRow)
+    expect(files.listDirectory).toHaveBeenCalledTimes(2)
+    expect(files.prepareRoot).toHaveBeenLastCalledWith({
+      workspaceId: `conversation:${conversationId}`,
+      target: { conversationId, threadId }
+    })
+    expect(JSON.parse(window.localStorage.getItem(preferencesKey(threadId)) ?? '{}')).toMatchObject(
+      {
+        expandedPaths: ['src']
+      }
+    )
+  })
+
   it('uses the active conversation project for context and hides its project picker', async () => {
     const listContext = vi.mocked(window.desktopApp.composerContext.list)
     runtimeState.activeConversation = {
@@ -2418,9 +2645,7 @@ describe('App composer', () => {
       cwd: '/srv/app'
     }
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     await act(async () => {
       await Promise.resolve()
     })
@@ -2439,9 +2664,7 @@ describe('App composer', () => {
   })
 
   it('shows the selected project branch control beside the project card before a chat starts', async () => {
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     await act(async () => {
       await Promise.resolve()
       await Promise.resolve()
@@ -2462,9 +2685,7 @@ describe('App composer', () => {
       ...requireProjectHookState(),
       activeProjectSelection: { projectKind: 'projectless' }
     }
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     expect(container.querySelector('[data-slot="local-branch-switcher"]')).toBeNull()
 
     projectHookState.controller.state = {
@@ -2472,12 +2693,36 @@ describe('App composer', () => {
       activeProjectSelection: { projectKind: 'path', path: '/repo' }
     }
     threadMessagesState.messages = [threadMessageState.message]
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.querySelector('[data-slot="composer-project-card-shell"]')).toBeNull()
     expect(container.querySelector('[data-slot="local-branch-switcher"]')).toBeNull()
+  })
+
+  it('records the mounted viewport when performance collection starts after initial render', async () => {
+    const performanceTarget = globalThis as typeof globalThis & {
+      __DASWORK_CONVERSATION_PERF_COUNTS__?: Record<string, number>
+    }
+    globalThis.__DASWORK_CONVERSATION_PERF__ = false
+    delete performanceTarget.__DASWORK_CONVERSATION_PERF_COUNTS__
+
+    await renderApp()
+
+    globalThis.__DASWORK_CONVERSATION_PERF__ = true
+    performanceTarget.__DASWORK_CONVERSATION_PERF_COUNTS__ = {}
+    await renderApp()
+
+    expect(performanceTarget.__DASWORK_CONVERSATION_PERF_COUNTS__).toMatchObject({
+      forwardedRefAttachCount: 1
+    })
+
+    await renderApp()
+    expect(performanceTarget.__DASWORK_CONVERSATION_PERF_COUNTS__).toMatchObject({
+      forwardedRefAttachCount: 1
+    })
+
+    globalThis.__DASWORK_CONVERSATION_PERF__ = false
+    delete performanceTarget.__DASWORK_CONVERSATION_PERF_COUNTS__
   })
 
   it('hides the Git branch control and does not render a duplicate Review action', async () => {
@@ -2489,9 +2734,7 @@ describe('App composer', () => {
       cwd: '/srv/app'
     }
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     await act(async () => {
       await Promise.resolve()
       await Promise.resolve()
@@ -2511,9 +2754,7 @@ describe('App composer', () => {
       cwd: '/tmp/projectless'
     }
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const addContextButton = container.querySelector<HTMLButtonElement>(
       'button[aria-label="添加文件和更多"]'
@@ -2533,9 +2774,7 @@ describe('App composer', () => {
       conversationId: 'conversation-without-project'
     }
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const addContextButton = container.querySelector<HTMLButtonElement>(
       'button[aria-label="添加文件和更多"]'
@@ -2556,9 +2795,7 @@ describe('App composer', () => {
       conversationId: 'conversation-awaiting-project'
     }
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const addContextButton = container.querySelector<HTMLButtonElement>(
       'button[aria-label="添加文件和更多"]'
@@ -2582,9 +2819,7 @@ describe('App composer', () => {
       cwd: '/srv/unassigned'
     }
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     await act(async () => {
       await Promise.resolve()
     })
@@ -2605,28 +2840,24 @@ describe('App composer', () => {
     )
   })
 
-  it('keeps sidebar navigation available while a response is streaming', () => {
+  it('keeps sidebar navigation available while a response is streaming', async () => {
     runtimeState.activeEntry.status = 'streaming'
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const sidebar = container.querySelector('[data-slot="codex-sidebar"]')
     expect(sidebar?.hasAttribute('inert')).toBe(false)
     expect(sidebar?.hasAttribute('aria-disabled')).toBe(false)
   })
 
-  it('keeps the composer disabled until an existing conversation loads successfully', () => {
+  it('keeps the composer disabled until an existing conversation loads successfully', async () => {
     runtimeState.activeEntry.loaded = false
     runtimeState.activeConversation = {
       conversationId: 'thread-loading',
       title: 'Loading thread'
     }
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const sendButton = Array.from(container.querySelectorAll('button')).find(
       (button) => button.getAttribute('aria-label') === '发送消息'
@@ -2636,9 +2867,7 @@ describe('App composer', () => {
   })
 
   it('F01/F03/F06/F07/F18/F20 maps failed history to an accessible error card without stealing focus', async () => {
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const focusAnchor = document.createElement('button')
     focusAnchor.focus = nativeHTMLElementFocus.bind(focusAnchor)
@@ -2651,9 +2880,7 @@ describe('App composer', () => {
     }
     threadMessageState.message.content = [{ type: 'text', text: 'partial answer' }]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const converted = aiSdkRuntimeState.options?.convertMessage?.(
       {
@@ -2696,10 +2923,8 @@ describe('App composer', () => {
     focusAnchor.remove()
   })
 
-  it('F17 maps interrupted history metadata to cancelled without an error payload', () => {
-    act(() => {
-      root.render(<App />)
-    })
+  it('F17 maps interrupted history metadata to cancelled without an error payload', async () => {
+    await renderApp()
 
     const converted = aiSdkRuntimeState.options?.convertMessage?.(
       {
@@ -2725,9 +2950,7 @@ describe('App composer', () => {
       type: 'incomplete',
       reason: 'cancelled'
     }
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     expect(
       container.querySelector('[data-slot="aui_assistant-message-cancelled"]')?.textContent
     ).toBe('已取消')
@@ -2741,9 +2964,7 @@ describe('App composer', () => {
           resolveRegenerate = resolve
         })
     )
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const onReload = aiSdkRuntimeState.options?.onReload
     expect(onReload).toBeDefined()
@@ -2777,9 +2998,7 @@ describe('App composer', () => {
     threadMessageState.message.content = [{ type: 'text', text: 'partial answer' }]
     assistantThreadState.isRunning = true
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(
       container.querySelector<HTMLButtonElement>('[data-slot="aui_assistant-message-retry"]')
@@ -2793,7 +3012,7 @@ describe('App composer', () => {
     })
   })
 
-  it('does not render the new-conversation welcome message while existing history loads', () => {
+  it('does not render the new-conversation welcome message while existing history loads', async () => {
     runtimeState.activeEntry.loaded = false
     runtimeState.activeEntry.newConversation = false
     runtimeState.activeEntry.status = 'loading'
@@ -2802,17 +3021,13 @@ describe('App composer', () => {
       title: 'Loading thread'
     }
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.textContent).not.toContain('How can I help you today?')
   })
 
-  it('shows only the welcome message in a blank new conversation', () => {
-    act(() => {
-      root.render(<App />)
-    })
+  it('shows only the welcome message in a blank new conversation', async () => {
+    await renderApp()
 
     const viewport = container.querySelector<HTMLElement>('[data-slot="aui_thread-viewport"]')
     const footer = container.querySelector<HTMLElement>('.aui-thread-viewport-footer')
@@ -2828,7 +3043,7 @@ describe('App composer', () => {
     expect(container.querySelector('.aui-thread-welcome-suggestions-shell')).toBeNull()
   })
 
-  it('treats empty and explicit projectless selections as the same sendable mode', () => {
+  it('treats empty and explicit projectless selections as the same sendable mode', async () => {
     projectHookState.controller.state = {
       ...requireProjectHookState(),
       activeProjectSelection: undefined,
@@ -2838,9 +3053,7 @@ describe('App composer', () => {
     projectHookState.controller.currentLabel = 'Choose project'
     projectHookState.controller.currentDetail = null
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const card = container.querySelector<HTMLButtonElement>('[data-slot="composer-project-card"]')
     const send = container.querySelector<HTMLButtonElement>('button[aria-label="发送消息"]')
@@ -2852,9 +3065,7 @@ describe('App composer', () => {
       ...requireProjectHookState(),
       activeProjectSelection: { projectKind: 'projectless' }
     }
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(
       container.querySelector<HTMLButtonElement>('[data-slot="composer-project-card"]')?.textContent
@@ -2873,9 +3084,7 @@ describe('App composer', () => {
         })
     )
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
     await act(async () => {
       container.querySelector<HTMLButtonElement>('[data-slot="composer-project-card"]')?.click()
       await Promise.resolve()
@@ -2910,9 +3119,7 @@ describe('App composer', () => {
       title: 'Broken thread'
     }
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const alert = container.querySelector('[data-slot="conversation-load-error"]')
     const retryButton = Array.from(container.querySelectorAll('button')).find(
@@ -2929,10 +3136,8 @@ describe('App composer', () => {
     expect(runtimeState.openConversation).toHaveBeenCalledWith({ conversationId: 'local-test' })
   })
 
-  it('renders the sidebar with translucent glass styling', () => {
-    act(() => {
-      root.render(<App />)
-    })
+  it('renders the sidebar with translucent glass styling', async () => {
+    await renderApp()
 
     const sidebar = container.querySelector('[data-slot="codex-sidebar"]')
     const mainSection = container.querySelector('[data-slot="app-main-section"]')
@@ -2951,12 +3156,10 @@ describe('App composer', () => {
     expect(newChat?.className).toContain('hover:bg-background/40')
   })
 
-  it('keeps the original opaque sidebar colors on Windows', () => {
+  it('keeps the original opaque sidebar colors on Windows', async () => {
     setDesktopPlatform('win32')
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const appShell = container.querySelector('main')
     const sidebar = container.querySelector('[data-slot="codex-sidebar"]')
@@ -2974,10 +3177,8 @@ describe('App composer', () => {
     expect(newChat?.className).not.toContain('hover:bg-background/40')
   })
 
-  it('renders user messages with the assistant-ui base message structure', () => {
-    act(() => {
-      root.render(<App />)
-    })
+  it('renders user messages with the assistant-ui base message structure', async () => {
+    await renderApp()
 
     expect(container.querySelector('[data-primitive="Message.Attachments"]')).not.toBeNull()
     expect(container.querySelector('.aui-user-message-content-wrapper')).not.toBeNull()
@@ -2988,10 +3189,8 @@ describe('App composer', () => {
     expect(container.querySelector('.aui-user-action-bar-root')).not.toBeNull()
   })
 
-  it('projects only the visible request from a complete user prompt', () => {
-    act(() => {
-      root.render(<App />)
-    })
+  it('projects only the visible request from a complete user prompt', async () => {
+    await renderApp()
 
     const converted = aiSdkRuntimeState.options?.convertMessage?.(
       {
@@ -3018,7 +3217,7 @@ describe('App composer', () => {
     expect(converted?.content).toEqual([{ type: 'text', text: '请检查我未提交的更改' }])
   })
 
-  it('renders user image attachments with the assistant-ui attachment component', () => {
+  it('renders user image attachments with the assistant-ui attachment component', async () => {
     threadMessageState.message.content = [
       { type: 'text', text: '按这个图像风格调整组件样式' },
       {
@@ -3029,15 +3228,13 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const preview = container.querySelector<HTMLImageElement>('.aui-attachment-tile-image')
     const tile = container.querySelector<HTMLDivElement>('.aui-attachment-tile')
 
     expect(preview?.getAttribute('src')).toBe('app://fs/@fs/tmp/codex-clipboard.png')
-    expect(preview?.getAttribute('alt')).toBe('Attachment preview')
+    expect(preview?.getAttribute('alt')).toBe('codex-clipboard.png')
     expect(tile?.className).toContain('size-14')
     expect(tile?.className).toContain('rounded-md')
     expect(container.querySelector('.aui-attachment-root')?.className).not.toContain('size-24')
@@ -3047,28 +3244,24 @@ describe('App composer', () => {
     })
 
     expect(container.querySelector('.aui-attachment-tile-image')).toBeNull()
-    expect(container.querySelector('.aui-attachment-tile-fallback-icon')).not.toBeNull()
+    expect(container.querySelector('[data-chat-image-state="unavailable"]')).not.toBeNull()
   })
 
-  it('renders the edit composer when a user message enters editing state', () => {
+  it('renders the edit composer when a user message enters editing state', async () => {
     threadMessageState.message.composer.isEditing = true
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.querySelector('[data-slot="aui_edit-composer-wrapper"]')).not.toBeNull()
     expect(container.querySelector('.aui-edit-composer-root')).not.toBeNull()
     expect(container.querySelector('.aui-user-message-content-wrapper')).toBeNull()
   })
 
-  it('adds shimmer styling to the pending assistant thinking message', () => {
+  it('adds shimmer styling to the pending assistant thinking message', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const assistantContent = container.querySelector('[data-slot="aui_assistant-message-content"]')
 
@@ -3078,14 +3271,12 @@ describe('App composer', () => {
     expect(container.querySelector('[data-slot="aui_assistant-message-footer"]')).toBeNull()
   })
 
-  it('keeps the assistant message footer height stable when actions appear', () => {
+  it('keeps the assistant message footer height stable when actions appear', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'complete' }
     threadMessageState.message.content = [{ type: 'text', text: '完成了' }]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const assistantFooter = container.querySelector('[data-slot="aui_assistant-message-footer"]')
 
@@ -3096,13 +3287,11 @@ describe('App composer', () => {
     expect(assistantFooter?.className).not.toContain('pt-1.5')
   })
 
-  it('renders assistant text with the streamdown markdown renderer', () => {
+  it('renders assistant text with the streamdown markdown renderer', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.content = [{ type: 'text', text: '# 标题\n\n- 条目' }]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.querySelector('[data-testid="streamdown-text"]')).not.toBeNull()
     expect(streamdownPropsState.lastProps).toMatchObject({
@@ -3131,21 +3320,19 @@ describe('App composer', () => {
     expect(streamdownPropsState.lastProps?.children).toBe('# 标题\n\n- 条目')
   })
 
-  it('animates streamed assistant text while the turn is running', () => {
+  it('animates streamed assistant text while the turn is running', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
     threadMessageState.message.content = [{ type: 'text', text: 'Partial response' }]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(streamdownPropsState.lastProps).toMatchObject({
       isAnimating: true
     })
   })
 
-  it('renders semantic exploration labels for single assistant read tool parts', () => {
+  it('renders semantic exploration labels for single assistant read tool parts', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'complete' }
     threadMessageState.message.content = [
@@ -3191,9 +3378,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.textContent).toContain('已探索')
     expect(container.textContent).toContain('1 个文件')
@@ -3201,7 +3386,7 @@ describe('App composer', () => {
     expect(container.textContent).not.toContain('codex_command_execution')
   })
 
-  it('renders semantic exploration cards for assistant search summaries', () => {
+  it('renders semantic exploration cards for assistant search summaries', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'complete' }
     threadMessageState.message.content = [
@@ -3239,16 +3424,14 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.textContent).toContain('已探索')
     expect(container.textContent).toContain('2 次搜索')
     expect(explorationToolGroup()).not.toBeNull()
   })
 
-  it('summarizes grouped assistant exploration tool parts with Codex actions', () => {
+  it('summarizes grouped assistant exploration tool parts with Codex actions', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'complete' }
     threadMessageState.message.content = Array.from({ length: 3 }, (_, index) => ({
@@ -3280,9 +3463,7 @@ describe('App composer', () => {
       }
     }))
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.textContent).toContain('已探索')
     expect(container.textContent).toContain('3 个文件')
@@ -3319,9 +3500,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = toolGroup('command')
     expect(group?.dataset.state).toBe('closed')
@@ -3376,9 +3555,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = toolGroup('command')
     expect(group?.textContent).toContain('正在运行：npm test -- --watch=false')
@@ -3404,7 +3581,7 @@ describe('App composer', () => {
     expect(shell?.textContent).toContain('250ms')
   })
 
-  it('shows fallback item attention statuses in the visible group label', () => {
+  it('shows fallback item attention statuses in the visible group label', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
     threadMessageState.message.content = [
@@ -3417,9 +3594,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(toolGroup('command')?.textContent).toContain('等待审批：npm test -- --inspect')
 
@@ -3441,9 +3616,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(toolGroup('file-change')?.textContent).toContain('已停止创建：src/new.ts')
   })
@@ -3463,9 +3636,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = toolGroup('command')
     expect(container.textContent).toContain('命令出错：npm test')
@@ -3503,9 +3674,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = toolGroup('dynamic')
     expect(group?.dataset.state).toBe('closed')
@@ -3546,9 +3715,7 @@ describe('App composer', () => {
       })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = toolGroup('file-change')
     expect(group).not.toBeNull()
@@ -3596,9 +3763,7 @@ describe('App composer', () => {
       })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = toolGroup('file-change')
     await act(async () => {
@@ -3640,9 +3805,7 @@ describe('App composer', () => {
       })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = toolGroup('file-change')
     await act(async () => {
@@ -3692,9 +3855,7 @@ describe('App composer', () => {
       })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = toolGroup('file-change')
     await act(async () => {
@@ -3759,16 +3920,13 @@ describe('App composer', () => {
       })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const reasoning = container.querySelector<HTMLElement>('[data-slot="reasoning-group"]')
-    expect(reasoning?.dataset.state).toBe('closed')
-
-    await act(async () => {
-      reasoning?.querySelector<HTMLButtonElement>('[data-slot="reasoning-group-trigger"]')?.click()
-    })
+    expect(reasoning?.dataset.state).toBe('open')
+    expect(
+      reasoning?.querySelector<HTMLButtonElement>('[data-slot="reasoning-group-trigger"]')?.disabled
+    ).toBe(true)
 
     const webSearchGroup = toolGroup('web-search')
     const dynamicGroup = toolGroup('dynamic')
@@ -3815,9 +3973,7 @@ describe('App composer', () => {
       })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = container.querySelector<HTMLElement>('[data-slot="subagent-activity-group"]')
     const chips = group?.querySelectorAll<HTMLButtonElement>(
@@ -3857,9 +4013,7 @@ describe('App composer', () => {
       })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = toolGroup('multi-agent')
     expect(group?.textContent).toContain('已启动 1 个子 agent')
@@ -3899,9 +4053,7 @@ describe('App composer', () => {
       })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = toolGroup('dynamic')
     expect(group).not.toBeNull()
@@ -3915,7 +4067,7 @@ describe('App composer', () => {
     expect(group?.textContent).toContain('动态工具缺少完整显示元数据')
   })
 
-  it('renders summary-only dynamic groups without expandable details', () => {
+  it('renders summary-only dynamic groups without expandable details', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'complete' }
     threadMessageState.message.content = [
@@ -3933,9 +4085,7 @@ describe('App composer', () => {
       })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = toolGroup('dynamic')
     const trigger = group?.querySelector<HTMLButtonElement>('[data-slot="tool-group-trigger"]')
@@ -3945,7 +4095,7 @@ describe('App composer', () => {
     expect(group?.querySelector('[data-slot="collapsed-activity-details"]')).toBeNull()
   })
 
-  it('renders rich MCP content blocks and compact web search details', () => {
+  it('renders rich MCP content blocks and compact web search details', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'complete' }
     threadMessageState.message.content = [
@@ -3979,9 +4129,7 @@ describe('App composer', () => {
       })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = toolGroup('composite')
     expect(group).not.toBeNull()
@@ -4015,7 +4163,7 @@ describe('App composer', () => {
     expect(container.querySelector('img[src="https://example.test/favicon.ico"]')).toBeNull()
   })
 
-  it('renders live web search details from tool input before result item exists', () => {
+  it('renders live web search details from tool input before result item exists', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
     threadMessageState.message.content = [
@@ -4029,9 +4177,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     act(() => {
       toolGroup('web-search')
@@ -4044,7 +4190,7 @@ describe('App composer', () => {
     expect(container.textContent).toContain('正在搜索网页')
   })
 
-  it('renders compact web search details without favicons', () => {
+  it('renders compact web search details without favicons', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'complete' }
     threadMessageState.message.content = [
@@ -4065,9 +4211,7 @@ describe('App composer', () => {
       })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     act(() => {
       toolGroup('web-search')
@@ -4138,6 +4282,10 @@ describe('App composer', () => {
     expect(container.querySelector('[data-slot="generated-image-entry-unit"]')).not.toBeNull()
     expect(container.textContent).toContain('已生成 1 张图片')
     expect(container.querySelector('[data-slot="end-resource-cards-unit"]')).not.toBeNull()
+    expect(container.querySelectorAll('[data-slot="end-resource-card-unit"]')).toHaveLength(3)
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('[data-slot="end-resource-expand"]')?.click()
+    })
     expect(container.querySelectorAll('[data-slot="end-resource-card-unit"]')).toHaveLength(4)
     expect(container.textContent).toContain('Report')
     await act(async () => {
@@ -4423,9 +4571,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const card = container.querySelector<HTMLElement>('[data-slot="review-comments-unit"]')
     expect(card).not.toBeNull()
@@ -4496,9 +4642,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const row = container.querySelector<HTMLButtonElement>(
       'button[aria-label="src/remote.ts:9 无法作为本地文件打开"]'
@@ -4520,9 +4664,7 @@ describe('App composer', () => {
       commandToolPart('list-exploration', 'listFiles', { status: { type: 'complete' } })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = explorationToolGroup()
     expect(group?.dataset.state).toBe('closed')
@@ -4542,7 +4684,7 @@ describe('App composer', () => {
     expect(container.textContent).toContain('list-exploration')
   })
 
-  it('renders active plan and diff in the composer while running, then preserves the diff card', () => {
+  it('renders active plan and diff in the composer while running, then preserves the diff card', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
     threadMessageState.message.content = [
@@ -4560,9 +4702,7 @@ describe('App composer', () => {
     ]
     threadMessagesState.messages = [threadMessageState.message]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const statusCard = container.querySelector('[data-slot="composer-turn-status-card"]')
     const viewportFooter = container.querySelector('[data-primitive="Thread.ViewportFooter"]')
@@ -4586,9 +4726,7 @@ describe('App composer', () => {
     expect(container.querySelector('[data-slot="message-thinking-unit"]')).toBeNull()
 
     threadMessageState.message.status = { type: 'complete' }
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.querySelector('[data-slot="composer-turn-status-card"]')).toBeNull()
     expect(container.querySelector('[data-slot="todo-list-entry-unit"]')).toBeNull()
@@ -4616,9 +4754,7 @@ describe('App composer', () => {
     ]
     threadMessagesState.messages = [threadMessageState.message]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const statusCard = container.querySelector<HTMLElement>(
       '[data-slot="composer-turn-status-card"]'
@@ -4683,7 +4819,7 @@ describe('App composer', () => {
     })
   })
 
-  it('renders a compact diff-only card without a plan separator', () => {
+  it('renders a compact diff-only card without a plan separator', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
     threadMessageState.message.content = [
@@ -4694,9 +4830,7 @@ describe('App composer', () => {
     ]
     threadMessagesState.messages = [threadMessageState.message]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const statusCard = container.querySelector('[data-slot="composer-turn-status-card"]')
     expect(statusCard?.getAttribute('role')).toBe('status')
@@ -4744,9 +4878,7 @@ describe('App composer', () => {
     ]
     threadMessagesState.messages = [threadMessageState.message]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const statusCard = container.querySelector<HTMLElement>(
       '[data-slot="composer-turn-status-card"]'
@@ -4764,7 +4896,7 @@ describe('App composer', () => {
     expect(document.body.textContent).toContain('New active')
   })
 
-  it('replaces the composer with the approval card while a server request is blocking', () => {
+  it('replaces the composer with the approval card while a server request is blocking', async () => {
     runtimeState.serverRequests = [fileChangeApprovalRequest('blocking-request')]
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
@@ -4783,9 +4915,7 @@ describe('App composer', () => {
     ]
     threadMessagesState.messages = [threadMessageState.message]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const panel = container.querySelector('[data-slot="server-request-panel"]')
     expect(panel).not.toBeNull()
@@ -4797,7 +4927,7 @@ describe('App composer', () => {
     expect(container.querySelector('[data-slot="turn-diff-entry-unit"]')).toBeNull()
   })
 
-  it('renders generated image file parts as an image gallery card', () => {
+  it('renders generated image file parts as an image gallery card', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'complete' }
     threadMessageState.message.content = [
@@ -4805,25 +4935,21 @@ describe('App composer', () => {
         type: 'file',
         mediaType: 'image/png',
         data: 'iVBORw0KGgo=',
-        providerMetadata: {
-          '@janole/ai-sdk-provider-codex-asp': {
-            revisedPrompt: 'a generated reference image',
-            savedPath: '/tmp/image.png'
-          }
-        }
+        providerMetadata: codexMessageProviderMetadata({
+          revisedPrompt: 'a generated reference image',
+          savedPath: '/tmp/image.png'
+        })
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.querySelector('[data-slot="generated-image-file-unit"]')).not.toBeNull()
     expect(container.textContent).toContain('已生成图片')
     expect(container.textContent).toContain('a generated reference image')
   })
 
-  it('keeps hidden render target metadata for unknown non-image file parts', () => {
+  it('keeps hidden render target metadata for unknown non-image file parts', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'complete' }
     threadMessageState.message.content = [
@@ -4835,9 +4961,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const target = container.querySelector('[data-slot="unknown-render-unit"]')
     expect(target).not.toBeNull()
@@ -4851,9 +4975,7 @@ describe('App composer', () => {
       commandToolPart('scroll-target-command', 'search', { status: { type: 'complete' } })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const target = container.querySelector<HTMLElement>(
       '[data-render-target-ids~="scroll-target-command"]'
@@ -4883,9 +5005,7 @@ describe('App composer', () => {
       })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = toolGroup('web-search')
     expect(group).not.toBeNull()
@@ -4904,7 +5024,7 @@ describe('App composer', () => {
     expect(group?.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'auto' })
   })
 
-  it('summarizes grouped running tool parts from derived assistant-ui part state', () => {
+  it('summarizes grouped running tool parts from derived assistant-ui part state', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
     threadMessageState.message.content = [
@@ -4928,16 +5048,14 @@ describe('App composer', () => {
       }))
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.textContent).toContain('正在探索')
     expect(container.textContent).toContain('2 次搜索')
     expect(container.textContent).not.toContain('已探索')
   })
 
-  it('renders preliminary dynamic-tool outputs as running activity', () => {
+  it('renders preliminary dynamic-tool outputs as running activity', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
     threadMessageState.message.content = []
@@ -4954,15 +5072,13 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.textContent).toContain('正在等待 1 次')
     expect(container.textContent).not.toContain('已等待 1 次')
   })
 
-  it('groups commentary and process activity while hiding internal reasoning summaries', () => {
+  it('groups commentary and process activity while hiding internal reasoning summaries', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
     threadMessageState.message.content = [
@@ -4991,9 +5107,7 @@ describe('App composer', () => {
         ]
       }
     ]
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const reasoning = container.querySelector('[data-slot="reasoning-group"]')
     const reasoningContent = reasoning?.querySelector<HTMLElement>(
@@ -5056,9 +5170,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const streamingAnswerReasoning = container.querySelector('[data-slot="reasoning-group"]')
     const streamingAnswerTrigger = streamingAnswerReasoning?.querySelector<HTMLButtonElement>(
@@ -5073,9 +5185,7 @@ describe('App composer', () => {
     threadMessageState.message.status = { type: 'complete' }
     threadMessageState.message.metadata = undefined
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const completedReasoning = container.querySelector('[data-slot="reasoning-group"]')
     const trigger = container.querySelector<HTMLButtonElement>(
@@ -5097,7 +5207,67 @@ describe('App composer', () => {
     expect(completedReasoning?.textContent).toContain('现已核对实时流与历史记录')
   })
 
-  it('collapses an inferred process when the candidate answer starts', () => {
+  it('keeps image records lazy through both disclosures and preserves the user expansion during final streaming', async () => {
+    threadMessageState.message.role = 'assistant'
+    threadMessageState.message.status = { type: 'running' }
+    threadMessageState.message.content = [
+      { type: 'text', text: '先查看图片。' },
+      genericToolPart('view-a', 'codex_image_view', 'imageView', { path: '/tmp/a.png' }),
+      genericToolPart('view-b', 'codex_image_view', 'imageView', { path: '/tmp/b.png' })
+    ]
+    threadMessageState.externalMessages = [
+      { parts: [{ type: 'text', providerMetadata: messagePhaseMetadata('commentary') }] }
+    ]
+    await renderApp()
+    let process = container.querySelector<HTMLElement>('[data-slot="reasoning-group"]')!
+    expect(process.dataset.state).toBe('open')
+    expect(
+      process.querySelector<HTMLButtonElement>('[data-slot="reasoning-group-trigger"]')!.disabled
+    ).toBe(true)
+    expect(container.textContent).toContain('已查看 2 张图片')
+    expect(window.desktopApp.codex.resolveImageSource).not.toHaveBeenCalled()
+
+    threadMessageState.message.content.push({ type: 'text', text: '图片分析完成。' })
+    threadMessageState.externalMessages[0]!.parts.push({
+      type: 'text',
+      providerMetadata: messagePhaseMetadata('final_answer')
+    })
+    await renderApp()
+    process = container.querySelector<HTMLElement>('[data-slot="reasoning-group"]')!
+    expect(process.dataset.state).toBe('closed')
+    expect(container.textContent).toContain('图片分析完成。')
+    expect(container.querySelector('[data-slot="image-view-activity"]')).toBeNull()
+    act(() =>
+      process.querySelector<HTMLButtonElement>('[data-slot="reasoning-group-trigger"]')!.click()
+    )
+    expect(
+      container.querySelector('[data-slot="image-view-activity"]')?.getAttribute('data-state')
+    ).toBe('closed')
+    expect(window.desktopApp.codex.resolveImageSource).not.toHaveBeenCalled()
+    await act(async () =>
+      container
+        .querySelector<HTMLButtonElement>(
+          '[data-slot="image-view-activity"] [data-slot="tool-group-trigger"]'
+        )!
+        .click()
+    )
+    expect(window.desktopApp.codex.resolveImageSource).toHaveBeenCalledTimes(2)
+    expect(container.querySelector('[data-slot="image-view-images"]')).not.toBeNull()
+    threadMessageState.message.content.push({ type: 'text', text: '补充结论。' })
+    threadMessageState.externalMessages[0]!.parts.push({
+      type: 'text',
+      providerMetadata: messagePhaseMetadata('final_answer')
+    })
+    await renderApp()
+    expect(process.dataset.state).toBe('open')
+    expect(window.desktopApp.codex.resolveImageSource).toHaveBeenCalledTimes(2)
+    act(() =>
+      process.querySelector<HTMLButtonElement>('[data-slot="reasoning-group-trigger"]')!.click()
+    )
+    expect(container.querySelector('[data-slot="image-view-images"]')).toBeNull()
+  })
+
+  it('collapses an inferred process when the candidate answer starts', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
     threadMessageState.message.content = [
@@ -5111,9 +5281,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const runningReasoning = container.querySelector<HTMLElement>('[data-slot="reasoning-group"]')
     const runningReasoningTrigger = runningReasoning?.querySelector<HTMLButtonElement>(
@@ -5136,9 +5304,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const completedReasoning = container.querySelector<HTMLElement>('[data-slot="reasoning-group"]')
     const completedTrigger = completedReasoning?.querySelector<HTMLButtonElement>(
@@ -5151,7 +5317,7 @@ describe('App composer', () => {
     expect(container.textContent).toContain('根因已经确认')
   })
 
-  it('keeps the inferred process chevron mounted when a candidate becomes process', () => {
+  it('keeps the inferred process chevron mounted when a candidate becomes process', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
     threadMessageState.message.content = [
@@ -5165,9 +5331,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const inactiveTrigger = container.querySelector<HTMLButtonElement>(
       '[data-slot="reasoning-group-trigger"]'
@@ -5182,9 +5346,7 @@ describe('App composer', () => {
       commandToolPart('qwen-check-2', 'search', { status: { type: 'complete' } })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const activeTrigger = container.querySelector<HTMLButtonElement>(
       '[data-slot="reasoning-group-trigger"]'
@@ -5194,7 +5356,7 @@ describe('App composer', () => {
     expect(activeTrigger?.querySelector('svg')).toBe(chevron)
   })
 
-  it('shows blocked commentary as waiting for confirmation', () => {
+  it('shows blocked commentary as waiting for confirmation', async () => {
     runtimeState.serverRequests = [fileChangeApprovalRequest('commentary-blocking-request')]
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
@@ -5205,9 +5367,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const trigger = container.querySelector<HTMLElement>('[data-slot="reasoning-group-trigger"]')
 
@@ -5261,9 +5421,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const reasoning = container.querySelector<HTMLElement>('[data-slot="reasoning-group"]')
     const reasoningTrigger = reasoning?.querySelector<HTMLButtonElement>(
@@ -5331,9 +5489,7 @@ describe('App composer', () => {
       })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const group = container.querySelector<HTMLElement>(
       '[data-slot="tool-group-unit"][data-tool-group-kind="generic"]'
@@ -5371,9 +5527,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const toolGroupTrigger = container.querySelector(
       '[data-slot="tool-group-unit"] [data-slot="tool-group-trigger"]'
@@ -5397,9 +5551,7 @@ describe('App composer', () => {
     expect(container.textContent).toContain('已编辑：edit.ts')
 
     threadMessageState.message.status = { type: 'complete' }
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const completedTrigger = container.querySelector(
       '[data-slot="tool-group-unit"] [data-slot="tool-group-trigger"]'
@@ -5410,7 +5562,7 @@ describe('App composer', () => {
     expect(completedTrigger?.querySelector('[data-slot="tool-group-trigger-icon"]')).not.toBeNull()
   })
 
-  it('shows thinking after the latest completed exploration despite earlier unphased text', () => {
+  it('shows thinking after the latest completed exploration despite earlier unphased text', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
     threadMessageState.message.content = [
@@ -5419,9 +5571,7 @@ describe('App composer', () => {
       commandToolPart('search-1', 'search', { status: { type: 'complete' } })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const thinkingExplorationCards = Array.from(
       container.querySelectorAll(
@@ -5441,7 +5591,7 @@ describe('App composer', () => {
     expect(container.textContent).toContain('先查到一部分')
   })
 
-  it('hides thinking when unphased visible text follows the latest completed tool', () => {
+  it('hides thinking when unphased visible text follows the latest completed tool', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
     threadMessageState.message.content = [
@@ -5449,16 +5599,14 @@ describe('App composer', () => {
       { type: 'text', text: '这是最终分析' }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.querySelector('[data-slot="message-thinking-unit"]')).toBeNull()
     expect(container.textContent).not.toContain('正在思考')
     expect(container.textContent).toContain('这是最终分析')
   })
 
-  it('shows active latest tool summary instead of generic thinking', () => {
+  it('shows active latest tool summary instead of generic thinking', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
     threadMessageState.message.content = [
@@ -5466,23 +5614,19 @@ describe('App composer', () => {
       commandToolPart('search-2', 'search', { status: { type: 'running' } })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.textContent).toContain('正在探索')
     expect(container.textContent).toContain('2 次搜索')
     expect(container.textContent).not.toContain('正在思考')
   })
 
-  it('hides the thinking placeholder once assistant text is visible', () => {
+  it('hides the thinking placeholder once assistant text is visible', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'running' }
     threadMessageState.message.content = [{ type: 'text', text: '你好，有什么可以帮你？' }]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const assistantContent = container.querySelector('[data-slot="aui_assistant-message-content"]')
 
@@ -5496,7 +5640,7 @@ describe('App composer', () => {
     ['finished', { type: 'complete' } satisfies MockMessageStatus],
     ['cancelled', { type: 'incomplete', reason: 'cancelled' } satisfies MockMessageStatus],
     ['errored', { type: 'error', error: 'boom' } satisfies MockMessageStatus]
-  ])('does not show thinking for %s assistant messages', (_label, status) => {
+  ])('does not show thinking for %s assistant messages', async (_label, status) => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = status
     threadMessageState.message.content = [
@@ -5504,9 +5648,7 @@ describe('App composer', () => {
       commandToolPart('search-finished', 'search', { status: { type: 'complete' } })
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.textContent).not.toContain('正在思考')
     expect(
@@ -5514,7 +5656,7 @@ describe('App composer', () => {
     ).not.toContain('shimmer')
   })
 
-  it('loads historical commentary as a collapsed group and keeps the final answer outside', () => {
+  it('loads historical commentary as a collapsed group and keeps the final answer outside', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'complete' }
     threadMessageState.message.content = [
@@ -5542,9 +5684,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const reasoning = container.querySelector('[data-slot="reasoning-group"]')
 
@@ -5556,7 +5696,7 @@ describe('App composer', () => {
     expect(container.textContent).not.toContain('Inspecting project selection conditions')
   })
 
-  it('formats completed reasoning duration as seconds, minutes, or hours', () => {
+  it('formats completed reasoning duration as seconds, minutes, or hours', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'complete' }
     threadMessageState.message.content = [
@@ -5564,7 +5704,7 @@ describe('App composer', () => {
       { type: 'text', text: '## 结论\n\n根因已经确认。' }
     ]
 
-    const renderWithDuration = (durationMs: number): string | null | undefined => {
+    const renderWithDuration = async (durationMs: number): Promise<string | null | undefined> => {
       threadMessageState.externalMessages = [
         {
           metadata: { codexTurnDurationMs: durationMs },
@@ -5575,19 +5715,17 @@ describe('App composer', () => {
         }
       ]
 
-      act(() => {
-        root.render(<App />)
-      })
+      await renderApp()
 
       return container.querySelector('[data-slot="reasoning-group-trigger"]')?.textContent
     }
 
-    expect(renderWithDuration(1250)).toBe('已处理 · 耗时 1 秒')
-    expect(renderWithDuration(65_000)).toBe('已处理 · 耗时 1 分 5 秒')
-    expect(renderWithDuration(3_661_000)).toBe('已处理 · 耗时 1 小时 1 分 1 秒')
+    expect(await renderWithDuration(1250)).toBe('已处理 · 耗时 1 秒')
+    expect(await renderWithDuration(65_000)).toBe('已处理 · 耗时 1 分 5 秒')
+    expect(await renderWithDuration(3_661_000)).toBe('已处理 · 耗时 1 小时 1 分 1 秒')
   })
 
-  it('shows a live stopwatch while reasoning and freezes the locally measured duration', () => {
+  it('shows a live stopwatch while reasoning and freezes the locally measured duration', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-07-13T08:00:00.000Z'))
     threadMessageState.message.role = 'assistant'
@@ -5602,9 +5740,7 @@ describe('App composer', () => {
       }
     ]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const runningLabel = (): string | null | undefined =>
       container.querySelector('[data-slot="reasoning-group-trigger"]')?.textContent
@@ -5620,30 +5756,60 @@ describe('App composer', () => {
     threadMessageState.message.status = { type: 'complete' }
     threadMessageState.externalMessages = []
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(runningLabel()).toBe('已处理 · 耗时 2 秒')
   })
 
-  it('does not show thinking for a finished empty assistant message', () => {
+  it('does not show thinking for a finished empty assistant message', async () => {
     threadMessageState.message.role = 'assistant'
     threadMessageState.message.status = { type: 'complete' }
     threadMessageState.message.content = []
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.textContent).not.toContain('正在思考')
     expect(container.querySelector('[data-slot="aui_assistant-message-footer"]')).not.toBeNull()
   })
 
-  it('does not render the server request panel when there is no queued request', () => {
+  it('changes only the waiting copy after a short running delay', async () => {
+    vi.useFakeTimers()
+    const content = [{ type: 'text' as const, text: '正在思考' }]
+    threadMessageState.message.role = 'assistant'
+    threadMessageState.message.status = { type: 'running' }
+    threadMessageState.message.content = content
+    assistantThreadState.isRunning = true
+
+    await renderApp()
+
+    expect(container.textContent).toContain('正在思考')
+    expect(container.textContent).not.toContain('处理时间比平常更长')
+
     act(() => {
-      root.render(<App />)
+      vi.advanceTimersByTime(12_000)
     })
+    threadMessageState.message.content = [...content]
+    await renderApp()
+    act(() => {
+      vi.advanceTimersByTime(12_000)
+    })
+
+    expect(container.textContent).toContain('处理时间比平常更长')
+    expect(container.textContent).not.toContain('已取消')
+    expect(threadMessageState.message.status).toEqual({ type: 'running' })
+
+    threadMessageState.message.status = { type: 'complete' }
+    await renderApp()
+    threadMessageState.message.status = { type: 'running' }
+    threadMessageState.message.content = content
+    await renderApp()
+
+    expect(container.textContent).toContain('正在思考')
+    expect(container.textContent).not.toContain('处理时间比平常更长')
+  })
+
+  it('does not render the server request panel when there is no queued request', async () => {
+    await renderApp()
 
     expect(container.querySelector('[data-slot="server-request-panel"]')).toBeNull()
     expect(container.querySelector('[data-slot="aui_composer-shell"]')).not.toBeNull()
@@ -5653,9 +5819,7 @@ describe('App composer', () => {
     const request = fileChangeApprovalRequest('file-request-1')
     runtimeState.serverRequests = [request]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const approve = buttonWithText('允许一次')
     expect(approve).not.toBeUndefined()
@@ -5669,13 +5833,11 @@ describe('App composer', () => {
     })
   })
 
-  it('does not leak approval project context into the panel', () => {
+  it('does not leak approval project context into the panel', async () => {
     const request = fileChangeApprovalRequest('file-request-context')
     runtimeState.serverRequests = [request]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     expect(container.querySelector('[data-slot="server-request-panel"]')).not.toBeNull()
     expect(container.textContent).toContain('是否允许 ChatGPT 编辑以下文件？')
@@ -5687,9 +5849,7 @@ describe('App composer', () => {
     const request = permissionApprovalRequest('permission-request-1')
     runtimeState.serverRequests = [request]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const approveTurn = elementWithText('允许本轮')
     expect(approveTurn).not.toBeUndefined()
@@ -5707,9 +5867,7 @@ describe('App composer', () => {
     const request = toolUserInputRequest('input-request-1')
     runtimeState.serverRequests = [request]
 
-    act(() => {
-      root.render(<App />)
-    })
+    await renderApp()
 
     const input = container.querySelector<HTMLInputElement>('input[type="text"]')
     expect(input).not.toBeNull()
@@ -5769,12 +5927,10 @@ function messagePhaseMetadata(
   phase: 'commentary' | 'final_answer',
   turnDurationMs?: number
 ): Record<string, unknown> {
-  return {
-    '@janole/ai-sdk-provider-codex-asp': {
-      messagePhase: phase,
-      ...(turnDurationMs === undefined ? {} : { turnDurationMs })
-    }
-  }
+  return codexMessageProviderMetadata({
+    messagePhase: phase,
+    ...(turnDurationMs === undefined ? {} : { turnDurationMs })
+  })
 }
 
 function codeCommentDirective(

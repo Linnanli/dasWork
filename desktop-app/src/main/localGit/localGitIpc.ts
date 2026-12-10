@@ -1,6 +1,8 @@
+import type { IpcMainInvokeEvent } from 'electron'
 import {
   gitResolveRepositoryTargetRequestSchema,
   localCommitRequestSchema,
+  localCommitMessageRequestSchema,
   localGitBranchRequestSchema,
   localGitBranchSearchRequestSchema,
   localGitCheckoutBranchRequestSchema,
@@ -49,6 +51,7 @@ export type LocalGitIpcHandlers = {
   createBranch(_event: unknown, payload: unknown): Promise<unknown>
   checkoutBranch(_event: unknown, payload: unknown): Promise<unknown>
   commitChanges(_event: unknown, payload: unknown): Promise<unknown>
+  cancelCommitMessage(_event: unknown, payload: unknown): Promise<unknown>
   getPublishStatus(_event: unknown, payload: unknown): Promise<unknown>
   pushChanges(_event: unknown, payload: unknown): Promise<unknown>
 }
@@ -59,7 +62,8 @@ export function createLocalGitIpcHandlers({
   branches = new LocalBranchService(localGit),
   commits = new LocalCommitService(localGit),
   pushes = new LocalPushService(localGit),
-  watchBroker
+  watchBroker,
+  generationSignal
 }: {
   localGit: LocalGitService
   targetResolver?: GitRepositoryTargetResolver
@@ -67,6 +71,7 @@ export function createLocalGitIpcHandlers({
   commits?: LocalCommitService
   pushes?: LocalPushService
   watchBroker?: Pick<LocalGitWatchBroker, 'observeTarget'>
+  generationSignal?: AbortSignal
 }): LocalGitIpcHandlers {
   const observeTarget = (target: LocalGitTarget): void => watchBroker?.observeTarget(target)
 
@@ -161,11 +166,39 @@ export function createLocalGitIpcHandlers({
       observeTarget(request.target)
       return branches.checkout(request.target, request.branch)
     },
-    commitChanges: async (_event, payload) => {
+    commitChanges: async (event, payload) => {
       const request = localCommitRequestSchema.parse(payload)
       observeTarget(request.target)
-      return commits.commit(request)
+      const sender = (event as IpcMainInvokeEvent | undefined)?.sender
+      const owner = (event as IpcMainInvokeEvent | undefined)?.senderFrame ?? undefined
+      const controller = new AbortController()
+      const cancel = (): void => controller.abort()
+      const navigate = (details: { isMainFrame: boolean }): void => {
+        if (details.isMainFrame) cancel()
+      }
+      sender?.on('did-start-navigation', navigate)
+      sender?.once('destroyed', cancel)
+      sender?.once('render-process-gone', cancel)
+      if (sender?.isDestroyed()) cancel()
+      try {
+        return await commits.commit(request, {
+          owner,
+          signal: AbortSignal.any([
+            controller.signal,
+            ...(generationSignal ? [generationSignal] : [])
+          ])
+        })
+      } finally {
+        sender?.removeListener('did-start-navigation', navigate)
+        sender?.removeListener('destroyed', cancel)
+        sender?.removeListener('render-process-gone', cancel)
+      }
     },
+    cancelCommitMessage: async (event, payload) =>
+      commits.cancelMessage(
+        localCommitMessageRequestSchema.parse(payload),
+        (event as IpcMainInvokeEvent | undefined)?.senderFrame ?? undefined
+      ),
     getPublishStatus: async (_event, payload) => {
       const request = localGitGetPublishStatusRequestSchema.parse(payload)
       observeTarget(request.target)

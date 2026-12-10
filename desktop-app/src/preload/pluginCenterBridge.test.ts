@@ -27,6 +27,18 @@ const MUTATION_RESULT = {
   changedSections: []
 } as const
 
+const PRIMARY_RUNTIME_RESULT = {
+  version: PLUGIN_CENTER_API_VERSION,
+  runtime: {
+    state: 'missing',
+    message: 'Primary Runtime 尚未安装。',
+    recovery: '可以安装或修复。',
+    canInstallOrRepair: true,
+    canRunUpdate: true,
+    canCancel: false
+  }
+} as const
+
 const INSTALLED_PLUGINS_RESULT = {
   version: PLUGIN_CENTER_API_VERSION,
   generatedAt: '2026-08-24T00:00:00.000Z',
@@ -37,6 +49,51 @@ const PLUGIN_DETAIL_RESULT = {
   version: PLUGIN_CENTER_API_VERSION,
   status: 'missing',
   missingReason: 'not_found'
+} as const
+
+const APP_TOOLS_RESULT = {
+  version: PLUGIN_CENTER_API_VERSION,
+  status: 'ready',
+  app: { id: 'app-a' },
+  tools: [
+    {
+      name: 'create_issue',
+      title: 'Create issue',
+      description: 'Creates an issue',
+      enabled: false,
+      disabledReason: 'disabled_by_admin',
+      readOnly: false,
+      restriction: {
+        source: 'enterprise',
+        kind: 'admin',
+        message: '被管理员禁用',
+        editable: false
+      }
+    }
+  ]
+} as const
+
+const SKILL_CONTENTS_RESULT = {
+  version: PLUGIN_CENTER_API_VERSION,
+  status: 'ready',
+  plugin: { id: 'plugin-a', marketplaceId: 'market-main' },
+  skill: { id: 'plugin:plugin-a:skill-a', name: 'skill-a' },
+  contents: '# Skill A',
+  localPath: '/trusted/skill-a/SKILL.md'
+} as const
+
+const RECOMMENDED_SKILLS_RESULT = {
+  version: PLUGIN_CENTER_API_VERSION,
+  fetchedAt: '2026-08-30T00:00:00.000Z',
+  source: 'cache',
+  skills: [
+    {
+      id: 'writer',
+      name: 'Writer',
+      description: 'Write docs',
+      repoPath: 'skills/.curated/writer'
+    }
+  ]
 } as const
 
 const MARKETPLACE_RESULT = {
@@ -54,9 +111,14 @@ type BridgeMethod =
   | 'getSnapshot'
   | 'getInstalledPlugins'
   | 'getPluginDetail'
+  | 'getAppTools'
+  | 'getSkillContents'
+  | 'getRecommendedSkills'
   | 'addMarketplace'
   | 'installPlugin'
+  | 'installRecommendedSkill'
   | 'uninstallPlugin'
+  | 'uninstallSkill'
   | 'setPluginEnabled'
   | 'setSkillEnabled'
   | 'setAppEnabled'
@@ -71,6 +133,20 @@ type Case = {
   expectedPayload: unknown
   invalidInput: unknown
   result: unknown
+}
+
+function deferred<T>(): {
+  promise: Promise<T>
+  resolve: (value: T) => void
+  reject: (reason?: unknown) => void
+} {
+  let resolve!: (value: T) => void
+  let reject!: (reason?: unknown) => void
+  const promise = new Promise<T>((innerResolve, innerReject) => {
+    resolve = innerResolve
+    reject = innerReject
+  })
+  return { promise, resolve, reject }
 }
 
 const cases: Case[] = [
@@ -99,6 +175,42 @@ const cases: Case[] = [
     result: PLUGIN_DETAIL_RESULT
   },
   {
+    method: 'getAppTools',
+    channel: pluginCenterIpcChannels.getAppTools,
+    input: { ...VALID_CONTEXT, threadId: 'thread-a', app: { id: 'app-a' } },
+    expectedPayload: { ...VALID_CONTEXT, threadId: 'thread-a', app: { id: 'app-a' } },
+    invalidInput: { ...VALID_CONTEXT, app: { id: 'app-a' }, includeTools: true },
+    result: APP_TOOLS_RESULT
+  },
+  {
+    method: 'getSkillContents',
+    channel: pluginCenterIpcChannels.getSkillContents,
+    input: {
+      ...VALID_CONTEXT,
+      plugin: { id: 'plugin-a', marketplaceId: 'market-main' },
+      skill: { id: 'plugin:plugin-a:skill-a', name: 'skill-a' }
+    },
+    expectedPayload: {
+      ...VALID_CONTEXT,
+      plugin: { id: 'plugin-a', marketplaceId: 'market-main' },
+      skill: { id: 'plugin:plugin-a:skill-a', name: 'skill-a' }
+    },
+    invalidInput: {
+      ...VALID_CONTEXT,
+      plugin: { id: 'plugin-a' },
+      skill: { id: 'skill-a', name: 'skill-a', path: '/private/SKILL.md' }
+    },
+    result: SKILL_CONTENTS_RESULT
+  },
+  {
+    method: 'getRecommendedSkills',
+    channel: pluginCenterIpcChannels.getRecommendedSkills,
+    input: { ...VALID_CONTEXT, forceRefresh: true },
+    expectedPayload: { ...VALID_CONTEXT, forceRefresh: true },
+    invalidInput: { ...VALID_CONTEXT, forceRefresh: 'true' },
+    result: RECOMMENDED_SKILLS_RESULT
+  },
+  {
     method: 'addMarketplace',
     channel: pluginCenterIpcChannels.addMarketplace,
     input: {
@@ -125,11 +237,30 @@ const cases: Case[] = [
     result: MUTATION_RESULT
   },
   {
+    method: 'installRecommendedSkill',
+    channel: pluginCenterIpcChannels.installRecommendedSkill,
+    input: { ...VALID_CONTEXT, id: 'writer', repoPath: 'skills/.curated/writer' },
+    expectedPayload: { ...VALID_CONTEXT, id: 'writer', repoPath: 'skills/.curated/writer' },
+    invalidInput: { ...VALID_CONTEXT, id: 'writer', repoPath: '../writer' },
+    result: MUTATION_RESULT
+  },
+  {
     method: 'uninstallPlugin',
     channel: pluginCenterIpcChannels.uninstallPlugin,
     input: { ...VALID_CONTEXT, plugin: { id: 'plugin-a' } },
     expectedPayload: { ...VALID_CONTEXT, plugin: { id: 'plugin-a' } },
     invalidInput: { ...VALID_CONTEXT, plugin: { id: '' } },
+    result: MUTATION_RESULT
+  },
+  {
+    method: 'uninstallSkill',
+    channel: pluginCenterIpcChannels.uninstallSkill,
+    input: { ...VALID_CONTEXT, skill: { id: '/skills/writer/SKILL.md', name: 'writer' } },
+    expectedPayload: {
+      ...VALID_CONTEXT,
+      skill: { id: '/skills/writer/SKILL.md', name: 'writer' }
+    },
+    invalidInput: { ...VALID_CONTEXT, skill: { id: '/skills/writer/SKILL.md' } },
     result: MUTATION_RESULT
   },
   {
@@ -215,18 +346,56 @@ describe('createPluginCenterBridge', () => {
   it('uses the fixed plugin center channel map', () => {
     expect(pluginCenterIpcChannels).toEqual({
       getSnapshot: 'codex:plugin-center:get-snapshot',
+      getPrimaryRuntimeStatus: 'codex:plugin-center:get-primary-runtime-status',
+      installOrRepairPrimaryRuntime: 'codex:plugin-center:install-or-repair-primary-runtime',
+      runPrimaryRuntimeUpdate: 'codex:plugin-center:run-primary-runtime-update',
+      cancelPrimaryRuntime: 'codex:plugin-center:cancel-primary-runtime',
       getInstalledPlugins: 'codex:plugin-center:get-installed-plugins',
       getPluginDetail: 'codex:plugin-center:get-plugin-detail',
+      getAppTools: 'codex:plugin-center:get-app-tools',
+      getSkillContents: 'codex:plugin-center:get-skill-contents',
+      getRecommendedSkills: 'codex:plugin-center:get-recommended-skills',
       addMarketplace: 'codex:plugin-center:add-marketplace',
       installPlugin: 'codex:plugin-center:install-plugin',
+      installRecommendedSkill: 'codex:plugin-center:install-recommended-skill',
       uninstallPlugin: 'codex:plugin-center:uninstall-plugin',
+      uninstallSkill: 'codex:plugin-center:uninstall-skill',
       setPluginEnabled: 'codex:plugin-center:set-plugin-enabled',
       setSkillEnabled: 'codex:plugin-center:set-skill-enabled',
       setAppEnabled: 'codex:plugin-center:set-app-enabled',
       setMcpServerEnabled: 'codex:plugin-center:set-mcp-server-enabled',
       upsertMcpServer: 'codex:plugin-center:upsert-mcp-server',
-      removeMcpServer: 'codex:plugin-center:remove-mcp-server'
+      removeMcpServer: 'codex:plugin-center:remove-mcp-server',
+      cancelRequest: 'codex:plugin-center:cancel-request'
     })
+  })
+
+  it('forwards only fixed Primary Runtime recovery actions', async () => {
+    const invoke = vi.fn(async (...args: [string, unknown]) => {
+      void args
+      return PRIMARY_RUNTIME_RESULT
+    })
+    const bridge = createPluginCenterBridge(invoke)
+    const input = { version: PLUGIN_CENTER_API_VERSION } as const
+
+    await expect(bridge.getPrimaryRuntimeStatus(input)).resolves.toEqual(PRIMARY_RUNTIME_RESULT)
+    await expect(bridge.installOrRepairPrimaryRuntime(input)).resolves.toEqual(
+      PRIMARY_RUNTIME_RESULT
+    )
+    await expect(bridge.runPrimaryRuntimeUpdate(input)).resolves.toEqual(PRIMARY_RUNTIME_RESULT)
+    await expect(bridge.cancelPrimaryRuntime(input)).resolves.toEqual(PRIMARY_RUNTIME_RESULT)
+    expect(invoke.mock.calls.map(([channel]) => channel)).toEqual([
+      pluginCenterIpcChannels.getPrimaryRuntimeStatus,
+      pluginCenterIpcChannels.installOrRepairPrimaryRuntime,
+      pluginCenterIpcChannels.runPrimaryRuntimeUpdate,
+      pluginCenterIpcChannels.cancelPrimaryRuntime
+    ])
+    await expect(
+      bridge.getPrimaryRuntimeStatus({
+        version: PLUGIN_CENTER_API_VERSION,
+        path: '/private'
+      } as never)
+    ).rejects.toThrow()
   })
 
   it.each(cases)(
@@ -237,17 +406,20 @@ describe('createPluginCenterBridge', () => {
 
       await expect(bridge[method](input as never)).resolves.toEqual(result)
       expect(invoke).toHaveBeenCalledTimes(1)
-      expect(invoke).toHaveBeenCalledWith(channel, expectedPayload)
+      expect(invoke).toHaveBeenCalledWith(channel, {
+        requestId: expect.any(String),
+        payload: expectedPayload
+      })
     }
   )
 
   it.each(cases)(
     'rejects an invalid $method request before invoking ipcRenderer',
-    ({ method, invalidInput }) => {
+    async ({ method, invalidInput }) => {
       const invoke = vi.fn(async () => MUTATION_RESULT)
       const bridge = createPluginCenterBridge(invoke)
 
-      expect(() => bridge[method](invalidInput as never)).toThrow()
+      await expect(bridge[method](invalidInput as never)).rejects.toThrow()
       expect(invoke).not.toHaveBeenCalled()
     }
   )
@@ -271,5 +443,86 @@ describe('createPluginCenterBridge', () => {
     const bridge = createPluginCenterBridge(invoke)
 
     await expect(bridge[method](input as never)).rejects.toBe(error)
+  })
+
+  it('sends a single cancel message for an aborted in-flight request', async () => {
+    const pending = deferred<typeof SNAPSHOT_RESULT>()
+    let capturedPayload: unknown
+    const invoke = vi.fn(async (_channel: string, payload: unknown) => {
+      capturedPayload = payload
+      return pending.promise
+    })
+    const send = vi.fn()
+    const bridge = createPluginCenterBridge(invoke, send)
+    const controller = new AbortController()
+
+    const promise = bridge.getSnapshot(VALID_CONTEXT, { signal: controller.signal })
+    await Promise.resolve()
+    const envelope = capturedPayload as { requestId: string }
+
+    controller.abort()
+    controller.abort()
+    pending.resolve(SNAPSHOT_RESULT)
+
+    await expect(promise).resolves.toEqual(SNAPSHOT_RESULT)
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(send).toHaveBeenCalledWith(pluginCenterIpcChannels.cancelRequest, {
+      requestId: envelope.requestId
+    })
+  })
+
+  it('uses the renderer request id and tolerates a context-bridge-cloned signal', async () => {
+    const invoke = vi.fn(async () => SNAPSHOT_RESULT)
+    const send = vi.fn()
+    const bridge = createPluginCenterBridge(invoke, send)
+    const requestId = 'renderer-request-id-1234'
+
+    await expect(
+      bridge.getSnapshot(VALID_CONTEXT, {
+        requestId,
+        signal: {} as AbortSignal
+      })
+    ).resolves.toEqual(SNAPSHOT_RESULT)
+
+    expect(invoke).toHaveBeenCalledWith(pluginCenterIpcChannels.getSnapshot, {
+      requestId,
+      payload: VALID_CONTEXT
+    })
+    bridge.cancelRequest(requestId)
+    expect(send).toHaveBeenCalledWith(pluginCenterIpcChannels.cancelRequest, { requestId })
+  })
+
+  it('does not cancel a mutation after it has been dispatched', async () => {
+    const pending = deferred<typeof MUTATION_RESULT>()
+    const invoke = vi.fn(async () => pending.promise)
+    const send = vi.fn()
+    const bridge = createPluginCenterBridge(invoke, send)
+    const controller = new AbortController()
+
+    const promise = bridge.installPlugin(
+      { ...VALID_CONTEXT, plugin: { id: 'plugin-a', marketplaceId: 'market-main' } },
+      { signal: controller.signal }
+    )
+    await Promise.resolve()
+    controller.abort()
+    pending.resolve(MUTATION_RESULT)
+
+    await expect(promise).resolves.toEqual(MUTATION_RESULT)
+    expect(invoke).toHaveBeenCalledTimes(1)
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('does not invoke ipcRenderer when the signal is already aborted', async () => {
+    const invoke = vi.fn(async () => SNAPSHOT_RESULT)
+    const send = vi.fn()
+    const bridge = createPluginCenterBridge(invoke, send)
+    const controller = new AbortController()
+    controller.abort()
+
+    await expect(bridge.getSnapshot(VALID_CONTEXT, { signal: controller.signal })).rejects.toThrow(
+      'Plugin Center request was cancelled'
+    )
+    expect(invoke).not.toHaveBeenCalled()
+    expect(send).not.toHaveBeenCalled()
   })
 })

@@ -5,8 +5,16 @@ import {
   type IpcMainInvokeEvent,
   shell
 } from 'electron'
+import { randomUUID } from 'node:crypto'
 import { watch, type FSWatcher } from 'node:fs'
 import { basename, sep } from 'node:path'
+
+import {
+  artifactPreviewRegisterAuthorizedLocalSourceRequestSchema,
+  artifactPreviewRegisterWorkspaceSourceRequestSchema,
+  artifactPreviewSourceRequestSchema,
+  artifactPresentationRenderRequestSchema
+} from '../../shared/artifactPreviewApi'
 
 import {
   browserWorkspaceIpcChannels,
@@ -63,14 +71,26 @@ import {
   FileWorkspaceService,
   type FileWorkspacePathSearchProviderLike
 } from './FileWorkspaceService'
+import {
+  ArtifactPreviewSourceService,
+  WorkspaceUnavailableError,
+  type ArtifactPreviewAuthorizedLocalFile
+} from '../artifacts/ArtifactPreviewSourceService'
+import { ArtifactPreviewSourceManifest } from '../artifacts/ArtifactPreviewSourceManifest'
+import { PresentationArtifactPreviewService } from '../artifacts/PresentationArtifactPreviewService'
+import type { WorkspaceDependencyLoadResult } from '../primaryRuntime'
 
-type WorkspaceRoot = { path: string; label: string }
+type WorkspaceRoot = { rootId: string; path: string; label: string }
+type WorkspaceRootBinding = { root?: WorkspaceRoot; prepared: Promise<unknown> }
 
 type WindowWorkspaceServices = {
   window: BrowserWindow
   roots: Map<string, WorkspaceRoot>
+  rootBindings: Map<string, WorkspaceRootBinding>
   rootWatchers: Map<string, FSWatcher>
   files: FileWorkspaceService
+  artifacts: ArtifactPreviewSourceService
+  presentationPreviews: PresentationArtifactPreviewService
   browser: BrowserWorkspaceService
   dispose(): void
 }
@@ -86,13 +106,32 @@ export type RightWorkspaceIpcRegistration = {
 export function registerRightWorkspaceIpc({
   ipcMain,
   projectService,
+  redeemAuthorizedLocalPreview,
+  issueArtifactComposerAttachment,
+  artifactPreviewManifest,
+  loadPrimaryRuntimeDependencies,
   fileSearchProvider,
   terminalBackendFactory,
   terminalCommand,
-  terminalManager = createTerminalSessionManager(projectService, terminalBackendFactory, terminalCommand)
+  terminalManager = createTerminalSessionManager(
+    projectService,
+    terminalBackendFactory,
+    terminalCommand
+  )
 }: {
-  ipcMain: IpcMain
+  ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>
   projectService: ProjectService
+  redeemAuthorizedLocalPreview(
+    token: string
+  ): Promise<ArtifactPreviewAuthorizedLocalFile> | ArtifactPreviewAuthorizedLocalFile
+  issueArtifactComposerAttachment(input: {
+    sourceId: string
+    absolutePath: string
+    identity: import('../../shared/artifactPreviewApi').ArtifactPreviewFileIdentity
+    label: string
+  }): import('../../shared/artifactPreviewApi').ArtifactPreviewComposerAttachment
+  artifactPreviewManifest?: ArtifactPreviewSourceManifest
+  loadPrimaryRuntimeDependencies(): Promise<WorkspaceDependencyLoadResult>
   fileSearchProvider: FileWorkspacePathSearchProviderLike
   terminalBackendFactory?: Pick<TerminalBackendFactory, 'create'>
   terminalCommand?: string
@@ -122,28 +161,52 @@ export function registerRightWorkspaceIpc({
   ipcMain.handle(rightWorkspaceIpcChannels.prepareFileRoot, async (event, payload: unknown) => {
     const request = rightWorkspacePrepareFileRootRequestSchema.parse(payload)
     const services = requireServices(event)
-    const resolved = await projectService.resolveExistingThreadTarget({
-      conversationId: request.target.conversationId,
-      threadId: request.target.threadId,
-      allowActiveProjectFallback: true,
-      allowActiveProjectFallbackForUnboundThread: true
-    })
-    if (!resolved?.cwd || resolved.hostId !== 'local') {
-      throw new Error('This task does not have a local workspace available.')
+    const { target, workspaceId } = request
+    const binding: WorkspaceRootBinding = services.rootBindings.get(workspaceId) ?? {
+      prepared: Promise.resolve()
     }
-    const root = { path: resolved.cwd, label: basename(resolved.cwd) || resolved.cwd }
-    await services.files.stopSearchSessionsForRoot(request.workspaceId)
-    services.roots.set(request.workspaceId, root)
-    watchWorkspaceRoot(services, request.workspaceId, root.path)
-    return { rootId: request.workspaceId, label: root.label }
+    services.rootBindings.set(workspaceId, binding)
+    const preparation = binding.prepared.then(async () => {
+      const resolved = await projectService.resolveExistingThreadTarget({
+        conversationId: target.conversationId,
+        threadId: target.threadId,
+        allowActiveProjectFallback: true,
+        allowActiveProjectFallbackForUnboundThread: true
+      })
+      if (services.rootBindings.get(workspaceId) !== binding) {
+        throw new Error('Workspace is no longer open.')
+      }
+      if (!resolved?.cwd || resolved.hostId !== 'local') {
+        await releaseWorkspaceFileRoot(services, binding)
+        throw new Error('This task does not have a local workspace available.')
+      }
+      if (binding.root?.path === resolved.cwd) {
+        return { rootId: binding.root.rootId, label: binding.root.label }
+      }
+      await releaseWorkspaceFileRoot(services, binding)
+      if (services.rootBindings.get(workspaceId) !== binding) {
+        throw new Error('Workspace is no longer open.')
+      }
+      const root = {
+        rootId: randomUUID(),
+        path: resolved.cwd,
+        label: basename(resolved.cwd) || resolved.cwd
+      }
+      watchWorkspaceRoot(services, workspaceId, root.rootId, root.path)
+      services.roots.set(root.rootId, root)
+      binding.root = root
+      return { rootId: root.rootId, label: root.label }
+    })
+    binding.prepared = preparation.catch(() => undefined)
+    return preparation
   })
   ipcMain.handle(rightWorkspaceIpcChannels.disposeWorkspace, async (event, payload: unknown) => {
     const request = rightWorkspaceDisposeRequestSchema.parse(payload)
     const services = requireServices(event)
     services.browser.disposeWorkspace(request.workspaceId)
-    await services.files.stopSearchSessionsForRoot(request.workspaceId)
-    services.roots.delete(request.workspaceId)
-    closeRootWatcher(services, request.workspaceId)
+    const binding = services.rootBindings.get(request.workspaceId)
+    services.rootBindings.delete(request.workspaceId)
+    if (binding) await releaseWorkspaceFileRoot(services, binding)
   })
   ipcMain.handle(rightWorkspaceIpcChannels.listDirectory, (event, payload: unknown) => {
     const request = fileWorkspaceListDirectoryRequestSchema.parse(payload)
@@ -190,6 +253,56 @@ export function registerRightWorkspaceIpc({
     const error = await shell.openPath(path)
     if (error) throw new Error(`Unable to open workspace file: ${error}`)
   })
+  ipcMain.handle(
+    rightWorkspaceIpcChannels.registerArtifactWorkspaceSource,
+    (event, payload: unknown) => {
+      const request = artifactPreviewRegisterWorkspaceSourceRequestSchema.parse(payload)
+      const services = requireOwnedRoot(event, request.rootId)
+      return services.artifacts.registerWorkspaceSource(request)
+    }
+  )
+  ipcMain.handle(
+    rightWorkspaceIpcChannels.createArtifactComposerAttachment,
+    async (event, payload: unknown) => {
+      const request = artifactPreviewSourceRequestSchema.parse(payload)
+      return requireServices(event).artifacts.createComposerAttachment(request.sourceId)
+    }
+  )
+  ipcMain.handle(
+    rightWorkspaceIpcChannels.registerArtifactLocalSource,
+    (event, payload: unknown) => {
+      const request = artifactPreviewRegisterAuthorizedLocalSourceRequestSchema.parse(payload)
+      return requireServices(event).artifacts.registerAuthorizedLocalSource(request)
+    }
+  )
+  ipcMain.handle(rightWorkspaceIpcChannels.artifactMetadata, (event, payload: unknown) => {
+    const request = artifactPreviewSourceRequestSchema.parse(payload)
+    return requireServices(event).artifacts.metadata(request.sourceId)
+  })
+  ipcMain.handle(rightWorkspaceIpcChannels.readArtifactBinary, (event, payload: unknown) => {
+    const request = artifactPreviewSourceRequestSchema.parse(payload)
+    return requireServices(event).artifacts.readBinary(request.sourceId)
+  })
+  ipcMain.handle(
+    rightWorkspaceIpcChannels.renderArtifactPresentation,
+    async (event, payload: unknown) => {
+      const request = artifactPresentationRenderRequestSchema.parse(payload)
+      return requireServices(event).presentationPreviews.render(request.sourceId)
+    }
+  )
+  ipcMain.handle(rightWorkspaceIpcChannels.releaseArtifactSource, (event, payload: unknown) => {
+    const request = artifactPreviewSourceRequestSchema.parse(payload)
+    requireServices(event).artifacts.release(request.sourceId)
+  })
+  ipcMain.handle(
+    rightWorkspaceIpcChannels.openArtifactWithSystem,
+    async (event, payload: unknown) => {
+      const request = artifactPreviewSourceRequestSchema.parse(payload)
+      const path = await requireServices(event).artifacts.resolveFileForSystemOpen(request.sourceId)
+      const error = await shell.openPath(path)
+      if (error) throw new Error(`Unable to open artifact source: ${error}`)
+    }
+  )
 
   ipcMain.handle(terminalWorkspaceIpcChannels.create, (event, payload: unknown) => {
     const request = terminalWorkspaceCreateRequestSchema.parse(payload)
@@ -295,7 +408,17 @@ export function registerRightWorkspaceIpc({
       const ownerId = window.webContents.id
       const existing = servicesByOwner.get(ownerId)
       existing?.dispose()
-      servicesByOwner.set(ownerId, createWindowServices(window, fileSearchProvider))
+      servicesByOwner.set(
+        ownerId,
+        createWindowServices(
+          window,
+          fileSearchProvider,
+          redeemAuthorizedLocalPreview,
+          issueArtifactComposerAttachment,
+          artifactPreviewManifest,
+          loadPrimaryRuntimeDependencies
+        )
+      )
     },
     detachWindow(webContentsId) {
       const services = servicesByOwner.get(webContentsId)
@@ -344,7 +467,8 @@ function createTerminalSessionManager(
         allowActiveProjectFallback: true,
         allowActiveProjectFallbackForUnboundThread: true
       })
-      if (!resolved?.cwd || !resolved.hostId) throw new Error('This task does not have a workspace available.')
+      if (!resolved?.cwd || !resolved.hostId)
+        throw new Error('This task does not have a workspace available.')
       return {
         hostId: resolved.hostId,
         cwd: resolved.cwd,
@@ -354,7 +478,8 @@ function createTerminalSessionManager(
     ...(appTerminalCommand ? { appTerminalCommand } : {}),
     createBackend: (input) => {
       if (terminalBackendFactory) return terminalBackendFactory.create(input)
-      if (input.target.hostId !== 'local') throw new Error('Remote terminal support is not configured for this host.')
+      if (input.target.hostId !== 'local')
+        throw new Error('Remote terminal support is not configured for this host.')
       const command = input.actionCommand
         ? commandForTerminalAction(input.shell, input.actionCommand)
         : input.shell
@@ -372,13 +497,58 @@ function createTerminalSessionManager(
 
 function createWindowServices(
   window: BrowserWindow,
-  fileSearchProvider: FileWorkspacePathSearchProviderLike
+  fileSearchProvider: FileWorkspacePathSearchProviderLike,
+  redeemAuthorizedLocalPreview: (
+    token: string
+  ) => Promise<ArtifactPreviewAuthorizedLocalFile> | ArtifactPreviewAuthorizedLocalFile,
+  issueArtifactComposerAttachment: (input: {
+    sourceId: string
+    absolutePath: string
+    identity: import('../../shared/artifactPreviewApi').ArtifactPreviewFileIdentity
+    label: string
+  }) => import('../../shared/artifactPreviewApi').ArtifactPreviewComposerAttachment,
+  artifactPreviewManifest: ArtifactPreviewSourceManifest | undefined,
+  loadPrimaryRuntimeDependencies: () => Promise<WorkspaceDependencyLoadResult>
 ): WindowWorkspaceServices {
   const roots = new Map<string, WorkspaceRoot>()
+  const rootBindings = new Map<string, WorkspaceRootBinding>()
   const rootWatchers = new Map<string, FSWatcher>()
   const files = new FileWorkspaceService({
     resolveRoot: async (rootId) => roots.get(rootId)?.path ?? null,
     pathSearch: fileSearchProvider
+  })
+  const artifacts = new ArtifactPreviewSourceService({
+    resolveWorkspaceFile: async ({ rootId, path }) => {
+      try {
+        return await files.resolveFileForArtifact({ version: 1, rootId, path })
+      } catch (error) {
+        if (error instanceof Error && /root is not available/u.test(error.message)) {
+          throw new WorkspaceUnavailableError()
+        }
+        throw error
+      }
+    },
+    redeemAuthorizedLocalPreview,
+    issueComposerAttachment: issueArtifactComposerAttachment,
+    ...(artifactPreviewManifest
+      ? {
+          loadAuthorizedLocalSources: () => artifactPreviewManifest.load(),
+          persistAuthorizedLocalSource: (source) => artifactPreviewManifest.upsert(source),
+          removeAuthorizedLocalSource: (sourceId) => artifactPreviewManifest.remove(sourceId)
+        }
+      : {})
+  })
+  const removeArtifactListener = artifacts.onChange((sourceId) => {
+    if (!window.isDestroyed()) {
+      sendToActiveRenderer(window.webContents, rightWorkspaceIpcChannels.artifactEvent, {
+        version: 1,
+        sourceId
+      })
+    }
+  })
+  const presentationPreviews = new PresentationArtifactPreviewService({
+    artifacts,
+    loadDependencies: loadPrimaryRuntimeDependencies
   })
   const browser = new BrowserWorkspaceService({ host: createBrowserHost(window) })
   const removeBrowserListener = browser.onEvent((event) => {
@@ -390,36 +560,56 @@ function createWindowServices(
   return {
     window,
     roots,
+    rootBindings,
     rootWatchers,
     files,
+    artifacts,
+    presentationPreviews,
     browser,
     dispose() {
       removeBrowserListener()
+      removeArtifactListener()
+      artifacts.dispose()
       browser.dispose()
       void files.dispose()
       for (const watcher of rootWatchers.values()) watcher.close()
       rootWatchers.clear()
       roots.clear()
+      rootBindings.clear()
     }
   }
 }
 
+async function releaseWorkspaceFileRoot(
+  services: WindowWorkspaceServices,
+  binding: WorkspaceRootBinding
+): Promise<void> {
+  const root = binding.root
+  if (!root) return
+  binding.root = undefined
+  services.roots.delete(root.rootId)
+  closeRootWatcher(services, root.rootId)
+  await services.files.stopSearchSessionsForRoot(root.rootId)
+}
+
 function watchWorkspaceRoot(
   services: WindowWorkspaceServices,
+  workspaceId: string,
   rootId: string,
   rootPath: string
 ): void {
-  closeRootWatcher(services, rootId)
   let pendingPaths = new Set<string | undefined>()
   let debounceTimer: NodeJS.Timeout | undefined
   const flush = (): void => {
     debounceTimer = undefined
     const paths = pendingPaths
     pendingPaths = new Set()
+    if (!services.roots.has(rootId)) return
     for (const path of paths) {
       const event = fileWorkspaceEventSchema.parse({
         version: 1,
         type: 'changed',
+        workspaceId,
         rootId,
         ...(path ? { path } : {})
       })
@@ -458,7 +648,6 @@ function toWorkspaceRelativePath(filename: string | Buffer | null): string | und
   const value = filename.toString().split(sep).join('/')
   return fileWorkspaceRelativePathSchema.safeParse(value).success ? value : undefined
 }
-
 
 function createBrowserHost(window: BrowserWindow): BrowserWorkspaceHostAdapter {
   const nativeViews = new WeakMap<BrowserWorkspaceViewAdapter, WebContentsView>()

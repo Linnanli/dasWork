@@ -1,4 +1,4 @@
-import { CodexProcessSessionClient } from '@janole/ai-sdk-provider-codex-asp'
+import { CodexProcessSessionClient } from '@daswork/codex-app-server-client'
 
 import { createCodexClientInfo } from '../codexClientInfo'
 import {
@@ -33,7 +33,7 @@ export class CodexHostConnectionRegistry {
       new CodexProcessSessionClient({
         transport: createSshCodexAppServerTransport(hostId, remoteCodexCommand),
         experimentalApi: true,
-        clientInfo: createCodexClientInfo('dascowork_terminal', 'dasCowork Terminal')
+        clientInfo: createCodexClientInfo('daswork_terminal', 'DasWork Terminal')
       })
     this.processClients.set(hostId, client)
     return client

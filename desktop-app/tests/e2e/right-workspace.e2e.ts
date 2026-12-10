@@ -1,5 +1,5 @@
 import { execFile as execFileCallback } from 'node:child_process'
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -24,7 +24,7 @@ test('RW-E2E-01 opens the four workspace surfaces from a real local conversation
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-right-workspace-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-right-workspace-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('right-workspace-thread', 'right-workspace-message', 'Thread ready')
@@ -43,6 +43,12 @@ test('RW-E2E-01 opens the four workspace surfaces from a real local conversation
     await sendComposerMessage(page, 'Open the right workspace acceptance test.')
     await expect(page.locator('[data-role="assistant"]')).toContainText('Thread ready')
     await openRightWorkspace(page)
+    await expect(
+      page.locator('[data-slot="workspace-header-actions"]').getByRole('button', {
+        name: '账户',
+        exact: true
+      })
+    ).toBeVisible()
 
     await expect(page.getByRole('button', { name: 'Open Files', exact: true })).toBeVisible()
     await captureWorkspaceScreenshot(page, testInfo, 'RW-01-launcher')
@@ -81,7 +87,20 @@ test('RW-E2E-01 opens the four workspace surfaces from a real local conversation
     await page.setViewportSize({ width: 1_100, height: 800 })
     await page.getByRole('tab', { name: 'Files', exact: true }).click()
     await expect(page.getByText('只读预览')).toBeVisible()
+    await openWorkspaceMenuItem(page, 'Browser')
+    await expect(page.getByRole('textbox', { name: 'Browser address' })).toBeVisible()
+    await page.getByRole('button', { name: '账户', exact: true }).click()
+    await expect(page.getByRole('button', { name: '退出登录', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: '账户', exact: true }).click()
+    await page.getByRole('tab', { name: 'Files', exact: true }).click()
     await captureWorkspaceScreenshot(page, testInfo, 'RW-06-narrow-files')
+    await page.getByRole('button', { name: '最大化工作区', exact: true }).click()
+    await openWorkspaceMenuItem(page, 'Browser')
+    await expect(page.getByRole('textbox', { name: 'Browser address' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Review', exact: true }).click()
+    await expect(page.locator('[data-slot="review-workspace"]')).toBeVisible()
+    await captureWorkspaceScreenshot(page, testInfo, 'RW-07-maximized-review')
+    await page.getByRole('button', { name: '恢复工作区宽度', exact: true }).click()
   } finally {
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)
@@ -123,7 +142,7 @@ test('RW-E2E-03 keeps a terminal session alive when its tab moves between panels
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-terminal-panels-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-terminal-panels-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('terminal-panels-thread', 'terminal-panels-message', 'Ready')
@@ -182,7 +201,7 @@ test('RW-E2E-06 restores the same terminal session and tail after renderer reloa
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-terminal-reload-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-terminal-reload-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('terminal-reload-thread', 'terminal-reload-message', 'Ready')
@@ -238,7 +257,7 @@ test('RW-E2E-07 keeps task A terminal output continuous after switching A to B a
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-terminal-task-switch-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-terminal-task-switch-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('terminal-task-a-thread', 'terminal-task-a-message', 'Task A ready'),
@@ -310,7 +329,7 @@ test('RW-E2E-08 isolates output between multiple terminal sessions', async ({
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-terminal-isolation-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-terminal-isolation-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('terminal-isolation-thread', 'terminal-isolation-message', 'Ready')
@@ -366,7 +385,7 @@ test('RW-E2E-04 replaces the empty Files tab, then reuses preview file tabs', as
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-workspace-preview-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-workspace-preview-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse('workspace-preview-thread', 'workspace-preview-message', 'Ready')
@@ -421,12 +440,167 @@ test('RW-E2E-04 replaces the empty Files tab, then reuses preview file tabs', as
   }
 })
 
+test('ARTIFACT-E2E-01 opens a workspace PPTX in its own Artifact tab and adds an opaque context attachment', async ({
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
+  test.setTimeout(180_000)
+
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-artifact-pptx-'))
+  const backend = await startMockBackend({
+    responses: [assistantMessageResponse('artifact-pptx-thread', 'artifact-pptx-message', 'Ready')]
+  })
+  const logs: string[] = []
+  let app: ElectronApplication | undefined
+
+  try {
+    await initializeProject(projectRoot)
+    // Optional real R07 deck covers Chinese text, tables, charts and pictures through public IPC.
+    const htmlPresentationFixture = process.env.DASWORK_HTML_PRESENTATION_FIXTURE?.trim()
+    const expectedSlideCount = htmlPresentationFixture ? 6 : 1
+    if (htmlPresentationFixture)
+      await copyFile(htmlPresentationFixture, join(projectRoot, 'deck.pptx'))
+    else await writePresentationFixture(join(projectRoot, 'deck.pptx'))
+    app = await launchApp(backend, logs)
+    const page = await app.firstWindow()
+    await page.evaluate(() => window.localStorage.clear())
+    collectRendererLogs(page, logs)
+    await createLocalProject(page, `Artifact PPTX ${Date.now().toString(36)}`, projectRoot)
+    await sendComposerMessage(page, 'Open the Artifact PPTX fixture.')
+    await openRightWorkspace(page)
+    await page.getByRole('button', { name: 'Open Files', exact: true }).click()
+
+    const rightPanel = page.locator('[data-slot="right-workspace-shell"]')
+    const previewStartedAt = Date.now()
+    await rightPanel.getByRole('treeitem', { name: 'deck.pptx', exact: true }).click()
+    await expect(
+      rightPanel.locator('[role="tab"][data-workspace-tab-id="artifact:workspace:deck.pptx"]')
+    ).toBeVisible()
+    await expect(rightPanel.locator('[data-slot="artifact-tab-content"]')).toBeVisible()
+    const htmlFrame = rightPanel.locator('iframe.presentation-html-frame')
+    const runtimeUnavailable = rightPanel.getByText('Primary Runtime is not installed.')
+    if (process.env.DASWORK_PRIMARY_RUNTIME_ROOT) {
+      await expect(rightPanel.locator('[data-slot="presentation-panel"]')).toContainText(
+        `1 / ${expectedSlideCount}`,
+        { timeout: 120_000 }
+      )
+      await expect(htmlFrame).toBeVisible()
+      await expect(htmlFrame).toHaveAttribute('sandbox', 'allow-same-origin')
+      const frame = htmlFrame.contentFrame()
+      await expect(frame.locator('body')).toHaveAttribute('data-preview-ready', 'true', {
+        timeout: 60_000
+      })
+      const timingPath = testInfo.outputPath('presentation-html-ready-timing.json')
+      await writeFile(
+        timingPath,
+        JSON.stringify({
+          slideCount: expectedSlideCount,
+          previewReadyMs: Date.now() - previewStartedAt
+        })
+      )
+      await testInfo.attach('presentation-html-ready-timing.json', {
+        path: timingPath,
+        contentType: 'application/json'
+      })
+      await expect(frame.locator('.sidebar > .thumb')).toHaveCount(expectedSlideCount)
+      await expect(frame.locator('.main > .slide-container:visible')).toHaveCount(1)
+      if (htmlPresentationFixture) {
+        await expect(frame.locator('.main')).toContainText(/\p{Script=Han}/u)
+        const expectedTitles = ['封面', '议程', '摘要', '数据表', '数据图', '图片']
+        for (let index = 0; index < expectedSlideCount; index += 1) {
+          await frame.locator('.sidebar > .thumb').nth(index).click()
+          await expect(rightPanel.locator('[data-slot="presentation-panel"]')).toContainText(
+            `${index + 1} / 6`
+          )
+          await expect(frame.locator('.main > .slide-container:visible')).toHaveCount(1)
+          await expect(frame.locator('.main > .slide-container:visible .slide')).toBeVisible()
+          await expect(frame.locator('.main > .slide-container:visible')).toContainText(
+            expectedTitles[index]
+          )
+          if (index === 3 || index === 4) {
+            const screenshotName = `officecli-real-six-page-html-${index === 3 ? 'table' : 'chart'}`
+            const screenshotPath = testInfo.outputPath(`${screenshotName}.png`)
+            await rightPanel.screenshot({ path: screenshotPath })
+            await testInfo.attach(screenshotName, {
+              path: screenshotPath,
+              contentType: 'image/png'
+            })
+          }
+        }
+      }
+    } else {
+      await expect(htmlFrame.or(runtimeUnavailable)).toBeVisible()
+      if (await runtimeUnavailable.isVisible()) {
+        await expect(
+          rightPanel.getByRole('button', { name: '使用系统应用打开' }).last()
+        ).toBeVisible()
+      } else {
+        await expect(rightPanel.locator('[data-slot="presentation-panel"]')).toContainText(
+          `1 / ${expectedSlideCount}`
+        )
+        await expect(htmlFrame.contentFrame().locator('body')).toHaveAttribute(
+          'data-preview-ready',
+          'true'
+        )
+      }
+    }
+
+    await rightPanel.getByRole('button', { name: '添加到会话上下文', exact: true }).click()
+    await expect(page.locator('[data-attachment-name="deck.pptx"]')).toBeVisible()
+    await captureWorkspaceScreenshot(page, testInfo, 'RW-09-artifact-pptx')
+
+    if (htmlPresentationFixture && process.env.DASWORK_PRIMARY_RUNTIME_ROOT) {
+      const artifact = rightPanel.locator('[data-slot="artifact-tab-content"]')
+      const initialGeneration = await artifact.getAttribute('data-artifact-preview-generation')
+      const sourceId = await artifact.getAttribute('data-artifact-source-id')
+      expect(sourceId).toBeTruthy()
+      expect(initialGeneration).toBeTruthy()
+      await writePresentationFixture(join(projectRoot, 'deck.pptx'))
+      await expect(artifact).not.toHaveAttribute(
+        'data-artifact-preview-generation',
+        initialGeneration!,
+        { timeout: 120_000 }
+      )
+      await expect(rightPanel.locator('[data-slot="presentation-panel"]')).toContainText('1 / 1', {
+        timeout: 120_000
+      })
+      await expect(htmlFrame.contentFrame().locator('body')).toHaveAttribute(
+        'data-preview-ready',
+        'true',
+        { timeout: 60_000 }
+      )
+      await expect(htmlFrame.contentFrame().locator('.sidebar > .thumb')).toHaveCount(1)
+      const binary = await page.evaluate(async (artifactSourceId) => {
+        return window.desktopApp.workspace.artifacts.readBinary({
+          version: 1,
+          sourceId: artifactSourceId
+        })
+      }, sourceId!)
+      expect('unavailable' in binary).toBe(false)
+      if ('unavailable' in binary)
+        throw new Error(`Refreshed source unavailable: ${binary.unavailable}`)
+      expect(binary.content.kind).toBe('binary')
+      if (binary.content.kind !== 'binary')
+        throw new Error('Refreshed PPTX was not binary content.')
+      await expect(artifact).toHaveAttribute(
+        'data-artifact-preview-generation',
+        String(binary.content.generation)
+      )
+    }
+  } finally {
+    await attachDiagnostics(testInfo, logs, backend, app)
+    await closeApp(app)
+    await backend.close()
+    await cleanupTempDirs([projectRoot])
+  }
+})
+
 test('RW-E2E-05 asks before closing a running terminal from its tab close control', async ({
   browserName
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const projectRoot = await mkdtemp(join(tmpdir(), 'dascowork-e2e-terminal-close-'))
+  const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-terminal-close-'))
   const backend = await startMockBackend({
     responses: [
       assistantMessageResponse(
@@ -591,6 +765,10 @@ async function initializeProject(projectRoot: string): Promise<void> {
     'export const workspace = false\n',
     'utf8'
   )
+}
+
+async function writePresentationFixture(path: string): Promise<void> {
+  await copyFile(join(__dirname, 'fixtures', 'artifact-presentation.pptx'), path)
 }
 
 async function openRightWorkspace(page: Page): Promise<void> {

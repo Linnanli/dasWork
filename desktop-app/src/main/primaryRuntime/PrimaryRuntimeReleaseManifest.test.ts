@@ -1,0 +1,145 @@
+import { generateKeyPairSync, sign } from 'node:crypto'
+
+import { describe, expect, it, vi } from 'vitest'
+
+import {
+  canonicalPrimaryRuntimeReleaseManifestPayload,
+  fetchPrimaryRuntimeReleaseManifest,
+  parseAndVerifyPrimaryRuntimeReleaseManifest
+} from './PrimaryRuntimeReleaseManifest'
+
+const { privateKey, publicKey } = generateKeyPairSync('ed25519')
+
+describe('Primary Runtime signed release manifest', () => {
+  it('accepts one signed, current, platform-specific release', () => {
+    const manifest = signedManifest()
+
+    expect(
+      parseAndVerifyPrimaryRuntimeReleaseManifest({
+        manifest,
+        publicKeys: { 'release-2026-01': publicKey },
+        allowedOrigins: ['https://releases.example.test'],
+        channel: 'stable',
+        platform: process.platform,
+        arch: process.arch,
+        highestAcceptedSequence: 41
+      })
+    ).toMatchObject({
+      version: '2026.09.07',
+      archiveFormat: 'zip',
+      archiveSizeBytes: 3,
+      sequence: 42,
+      archiveUrl: 'https://releases.example.test/runtime.zip'
+    })
+  })
+
+  it('rejects modified, unknown-key, and replayed manifests', () => {
+    const manifest = signedManifest()
+
+    expect(() =>
+      parseAndVerifyPrimaryRuntimeReleaseManifest({
+        manifest: { ...manifest, channel: 'beta' },
+        publicKeys: { 'release-2026-01': publicKey },
+        allowedOrigins: ['https://releases.example.test'],
+        channel: 'stable',
+        platform: process.platform,
+        arch: process.arch
+      })
+    ).toThrow('channel')
+    expect(() =>
+      parseAndVerifyPrimaryRuntimeReleaseManifest({
+        manifest: {
+          ...manifest,
+          releases: [
+            { ...(manifest.releases as Record<string, unknown>[])[0], version: 'tampered' }
+          ]
+        },
+        publicKeys: { 'release-2026-01': publicKey },
+        allowedOrigins: ['https://releases.example.test'],
+        channel: 'stable',
+        platform: process.platform,
+        arch: process.arch
+      })
+    ).toThrow('signature is invalid')
+    expect(() =>
+      parseAndVerifyPrimaryRuntimeReleaseManifest({
+        manifest: { ...manifest, keyId: 'unknown' },
+        publicKeys: { 'release-2026-01': publicKey },
+        allowedOrigins: ['https://releases.example.test'],
+        channel: 'stable',
+        platform: process.platform,
+        arch: process.arch
+      })
+    ).toThrow('unknown key ID')
+    expect(() =>
+      parseAndVerifyPrimaryRuntimeReleaseManifest({
+        manifest,
+        publicKeys: { 'release-2026-01': publicKey },
+        allowedOrigins: ['https://releases.example.test'],
+        channel: 'stable',
+        platform: process.platform,
+        arch: process.arch,
+        highestAcceptedSequence: 43
+      })
+    ).toThrow('rolled back')
+  })
+
+  it('rejects oversized manifest responses', async () => {
+    await expect(
+      fetchPrimaryRuntimeReleaseManifest({
+        manifestUrl: 'https://releases.example.test/manifest.json',
+        allowedOrigins: ['https://releases.example.test'],
+        fetchImpl: vi.fn(
+          async () => new Response('{}', { headers: { 'content-length': '1048577' } })
+        )
+      })
+    ).rejects.toThrow('permitted size')
+  })
+})
+
+function signedManifest(): Record<string, unknown> {
+  const unsigned = {
+    schemaVersion: 1,
+    sequence: 42,
+    channel: 'stable',
+    keyId: 'release-2026-01',
+    releases: [
+      {
+        platform: process.platform,
+        arch: process.arch,
+        version: '2026.09.07',
+        archiveFormat: 'zip',
+        archiveUrl: 'https://releases.example.test/runtime.zip',
+        archiveSizeBytes: 3,
+        archiveSha256: 'a'.repeat(64),
+        budget: releaseBudget()
+      }
+    ]
+  }
+  return {
+    ...unsigned,
+    signature: sign(
+      null,
+      Buffer.from(canonicalPrimaryRuntimeReleaseManifestPayload(unsigned), 'utf8'),
+      privateKey
+    ).toString('base64')
+  }
+}
+
+function releaseBudget(): {
+  maxArchiveBytes: number
+  maxUnpackedBytes: number
+  minimumFreeDiskBytes: number
+  maxColdInstallMs: number
+  maxMainEventLoopDelayP99Ms: number
+  maxMainEventLoopDelayMaxMs: number
+} {
+  return {
+    maxArchiveBytes: 1_000,
+    maxUnpackedBytes: 2_000,
+    minimumFreeDiskBytes: 5_750,
+    maxColdInstallMs: 1_000,
+    maxMainEventLoopDelayP99Ms: 50,
+    maxMainEventLoopDelayMaxMs: 250
+  }
+}

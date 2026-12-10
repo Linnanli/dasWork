@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 
+import { openDesktopInstaller } from './lib/desktop-installer.mjs'
 import { releaseArtifactName } from './release-artifacts.mjs'
 
 const appRoot = resolve(import.meta.dirname, '..')
@@ -15,11 +16,11 @@ const artifactPath = join(appRoot, 'dist', artifactName)
 
 if (!existsSync(artifactPath)) throw new Error(`Installer artifact not found: ${artifactPath}`)
 
-const temporaryRoot = mkdtempSync(join(tmpdir(), 'dascowork-installer-smoke-'))
+const temporaryRoot = mkdtempSync(join(tmpdir(), 'daswork-installer-smoke-'))
 let cleanupInstaller = () => undefined
 
 try {
-  const installed = installOrExtractArtifact(artifactPath, temporaryRoot, options.kind)
+  const installed = openDesktopInstaller(artifactPath, temporaryRoot, options.kind)
   cleanupInstaller = installed.cleanup
   if (!existsSync(installed.executable)) {
     throw new Error(`Installed application executable not found: ${installed.executable}`)
@@ -38,7 +39,7 @@ try {
       'tests/e2e/packaged-local-media-smoke.e2e.ts',
       '--reporter=line'
     ],
-    { DASCOWORK_PACKAGED_APP_EXECUTABLE: installed.executable }
+    { DASWORK_PACKAGED_APP_EXECUTABLE: installed.executable }
   )
 } finally {
   cleanupInstaller()
@@ -55,63 +56,6 @@ function parseOptions(args) {
   }
   if (!options.kind || !options.arch) throw new Error('Both --kind and --arch are required')
   return options
-}
-
-function installOrExtractArtifact(artifactPath, temporaryRoot, kind) {
-  if (kind === 'dmg') return mountDmg(artifactPath, temporaryRoot)
-  if (kind === 'nsis') return installNsis(artifactPath, temporaryRoot)
-  if (kind === 'appimage') return extractAppImage(artifactPath, temporaryRoot)
-  if (kind === 'deb') return extractDeb(artifactPath, temporaryRoot)
-  if (kind === 'snap') return extractSnap(artifactPath, temporaryRoot)
-  throw new Error(`Installer smoke is not supported for: ${kind}`)
-}
-
-function mountDmg(artifactPath, temporaryRoot) {
-  const mountPoint = join(temporaryRoot, 'mounted-dmg')
-  mkdirSync(mountPoint)
-  run('hdiutil', ['attach', artifactPath, '-nobrowse', '-readonly', '-mountpoint', mountPoint])
-  return {
-    executable: join(mountPoint, 'desktop-app.app', 'Contents', 'MacOS', 'desktop-app'),
-    cleanup: () => run('hdiutil', ['detach', mountPoint])
-  }
-}
-
-function installNsis(artifactPath, temporaryRoot) {
-  const installDirectory = join(temporaryRoot, 'installed')
-  mkdirSync(installDirectory)
-  run(artifactPath, ['/S', `/D=${installDirectory}`])
-  return {
-    executable: join(installDirectory, 'desktop-app.exe'),
-    cleanup: () => undefined
-  }
-}
-
-function extractAppImage(artifactPath, temporaryRoot) {
-  chmodSync(artifactPath, 0o755)
-  run(artifactPath, ['--appimage-extract'], {}, temporaryRoot)
-  return {
-    executable: join(temporaryRoot, 'squashfs-root', 'desktop-app'),
-    cleanup: () => undefined
-  }
-}
-
-function extractDeb(artifactPath, temporaryRoot) {
-  const extractDirectory = join(temporaryRoot, 'deb-root')
-  mkdirSync(extractDirectory)
-  run('dpkg-deb', ['--extract', artifactPath, extractDirectory])
-  return {
-    executable: join(extractDirectory, 'opt', 'desktop-app', 'desktop-app'),
-    cleanup: () => undefined
-  }
-}
-
-function extractSnap(artifactPath, temporaryRoot) {
-  const extractDirectory = join(temporaryRoot, 'snap-root')
-  run('unsquashfs', ['-force', '-dest', extractDirectory, artifactPath])
-  return {
-    executable: join(extractDirectory, 'app', 'desktop-app'),
-    cleanup: () => undefined
-  }
 }
 
 function run(command, args, extraEnv = {}, cwd = appRoot) {

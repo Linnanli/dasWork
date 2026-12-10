@@ -1,0 +1,20 @@
+.enterprise-budgets-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+
+  > .ant-typography { margin: 0; }
+  .ant-card, .ant-select, .ant-form-item { min-width: 0; }
+  .ant-form { max-width: 640px; }
+  .ant-pagination { margin-bottom: 16px; flex-wrap: wrap; }
+  .ant-descriptions-item-content { overflow-wrap: anywhere; }
+  .budget-observation { display: flex; flex-direction: column; gap: 16px; }
+  .budget-native-values { margin-top: 16px; padding: 12px; background: var(--ant-color-fill-quaternary); border-radius: 6px; }
+  .budget-loading { min-height: 100px; }
+  details { margin-top: 12px; overflow-wrap: anywhere; }
+  @media (max-width: 700px) {
+    .ant-card-body { padding: 16px; }
+    .ant-card-head-title { white-space: normal; }
+  }
+}

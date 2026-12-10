@@ -6,13 +6,13 @@ import { expect, test } from '@playwright/test'
 import type { ElectronApplication } from '@playwright/test'
 
 import {
-  appRoot,
   attachDiagnostics,
   cleanupTempDirs,
   closeApp,
   collectRendererLogs,
   launchApp
 } from './support/app'
+import { installAppServerFixture } from './support/appServerFixture'
 import { sendComposerMessage, sendMessage } from './support/chatActions'
 import { expectTerminalScenario } from './support/terminalScenario'
 import { planAssert } from '../../scripts/lib/test-plan-assertions.mjs'
@@ -22,8 +22,6 @@ import {
   providerResponseBodies,
   startMockBackend
 } from './support/mockBackend'
-
-const realCodexCommand = process.env.DASCOWORK_E2E_REAL_CODEX_BIN || 'codex'
 
 const onePixelPng = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
@@ -603,7 +601,7 @@ test('A12 steers text, image, file, folder, and a context directive on one activ
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
   const releaseTurn = deferred()
-  const localContextDir = await mkdtemp(join(tmpdir(), 'dascowork-rich-steer-'))
+  const localContextDir = await mkdtemp(join(tmpdir(), 'daswork-rich-steer-'))
   const imagePath = join(localContextDir, 'diagram.png')
   const filePath = join(localContextDir, 'notes.txt')
   const folderPath = join(localContextDir, 'reference-folder')
@@ -673,7 +671,7 @@ test('A12 steers text, image, file, folder, and a context directive on one activ
     await input.fill(richSteerText)
     await page.getByRole('button', { name: '添加文件和更多', exact: true }).click()
     await page.getByRole('option', { name: 'Files and folders', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Image attachment', exact: true })).toBeVisible()
+    await expect(page.getByRole('img', { name: 'diagram.png', exact: true })).toBeVisible()
     if (process.platform !== 'darwin') {
       await page.getByRole('button', { name: '添加文件和更多', exact: true }).click()
       await page.getByRole('option', { name: 'Files and folders', exact: true }).click()
@@ -719,7 +717,7 @@ test('A12 steers text, image, file, folder, and a context directive on one activ
       .filter({ hasText: 'Please use every selected local resource' })
     await expect(richSteerMessage).toHaveCount(1)
     await expect(
-      richSteerMessage.getByRole('button', { name: 'Image attachment', exact: true })
+      richSteerMessage.getByRole('img', { name: 'diagram.png', exact: true })
     ).toHaveCount(1)
     await expect(
       richSteerMessage.getByRole('button', { name: 'File attachment', exact: true })
@@ -952,7 +950,7 @@ test('M05/E07 @recovery returns an explicitly rejected steer to its original que
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
   const releaseCompletion = deferred()
-  const pidDirectory = await mkdtemp(join(tmpdir(), 'dascowork-e2e-steer-race-'))
+  const pidDirectory = await mkdtemp(join(tmpdir(), 'daswork-e2e-steer-race-'))
   const pidPath = join(pidDirectory, 'app-server.pid')
   const heldSteerRequestPath = join(pidDirectory, 'steer-requested')
   const originalTurnCompletedPath = join(pidDirectory, 'original-turn-completed')
@@ -977,13 +975,11 @@ test('M05/E07 @recovery returns an explicitly rejected steer to its original que
 
   try {
     app = await launchApp(backend, logs, {
-      environment: {
-        CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/app-server-process-wrapper.mjs'),
-        DASCOWORK_E2E_APP_SERVER_PID_PATH: pidPath,
-        DASCOWORK_E2E_REAL_CODEX_BIN: realCodexCommand,
-        DASCOWORK_E2E_HELD_STEER_REQUEST_PATH: heldSteerRequestPath,
-        DASCOWORK_E2E_ORIGINAL_TURN_COMPLETED_PATH: originalTurnCompletedPath
-      }
+      environment: await installAppServerFixture(pidDirectory, {
+        pidPath,
+        heldSteerRequestPath,
+        originalTurnCompletedPath
+      })
     })
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
@@ -1140,7 +1136,7 @@ test('edits a queued message in the composer and closes queueing without clearin
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
   const releaseTurn = deferred()
-  const localContextDir = await mkdtemp(join(tmpdir(), 'dascowork-follow-up-edit-'))
+  const localContextDir = await mkdtemp(join(tmpdir(), 'daswork-follow-up-edit-'))
   const imagePath = join(localContextDir, 'queued-edit.png')
   await writeFile(imagePath, onePixelPng)
   const backend = await startMockBackend({
@@ -1186,7 +1182,7 @@ test('edits a queued message in the composer and closes queueing without clearin
     await input.fill('Edit this queued message.')
     await page.getByRole('button', { name: '添加文件和更多', exact: true }).click()
     await page.getByRole('option', { name: 'Files and folders', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Image attachment', exact: true })).toBeVisible()
+    await expect(page.getByRole('img', { name: 'queued-edit.png', exact: true })).toBeVisible()
     await queueButton.click()
     const editingRow = page
       .locator('[data-slot="queued-follow-up-row"]')
@@ -1202,7 +1198,7 @@ test('edits a queued message in the composer and closes queueing without clearin
     await page.getByRole('menuitem', { name: '编辑消息' }).click()
     await expect(editingRow).toHaveCount(0)
     await expect(input).toHaveText('Edit this queued message.')
-    await expect(page.getByRole('button', { name: 'Image attachment', exact: true })).toBeVisible()
+    await expect(page.getByRole('img', { name: 'queued-edit.png', exact: true })).toBeVisible()
 
     await input.fill('Edited queued message.')
     await page.getByRole('button', { name: '保存编辑后的排队消息' }).click()

@@ -1,15 +1,15 @@
 # Codex 右侧工作区
 
-右侧工作区为每个本地对话提供统一的标签式工具区：Review、Files、Terminal 和 Browser。它只使用 Electron 的 renderer、preload 和 main 层能力；聊天推理仍通过 Codex app server，未改变 `codex/codex-rs/app-server`。
+右侧与底部面板复用[工作区标签容器](workspace-content-container.md)，可打开 Review、Files、Terminal、Browser 及产物预览。聊天推理仍通过 Codex app server。
 
 ## 结构与生命周期
 
-- `desktop-app/src/renderer/src/components/right-workspace/` 提供标签状态、入口页、可调整宽度的壳和四类内容组件。
+- `desktop-app/src/renderer/src/components/workspace-container/` 管理标签状态、面板尺寸和跨面板移动；`right-workspace/` 提供内容组件和兼容入口。
 - `desktop-app/src/shared/*WorkspaceApi.ts` 是跨进程请求、返回值和事件的唯一类型契约。
 - `desktop-app/src/preload/index.ts` 只在 `window.desktopApp.workspace` 暴露白名单 API；renderer 不直接访问 Node 或 Electron。
 - `desktop-app/src/main/rightWorkspace/` 负责文件根、PTY 和原生浏览器 view。
 
-工作区以 `workspaceId + 本地会话目标` 分区。关闭 tab 会销毁对应的 PTY 或 Browser view；对话切换、renderer 导航/崩溃和窗口销毁会调用同一份清理逻辑，停止终端、销毁浏览器 view、关闭文件监听器并移除项目根引用。
+标签布局按会话保存。切换对话、收起面板或移动标签不等于关闭标签。显式关闭终端或浏览器标签时才执行该标签的关闭动作；终端还会在对话删除、归档或窗口关闭等生命周期事件中清理。
 
 ## 文件工作区
 
@@ -22,7 +22,7 @@
 
 ## 终端工作区
 
-每个终端标签在 Main 创建独立 `node-pty` 会话，cwd 是当前本地项目根。Renderer 使用 `@xterm/xterm` 和 Fit addon，经类型化的 `create/write/resize/kill/list` IPC 与 Main 通讯；输出与退出通过订阅事件回传。关闭终端、关闭工作区或窗口都将 kill 进程。
+终端进程由 Main 的 `TerminalSessionManager` 持有。Renderer 按稳定的 session ID 重附着，找不到原会话才创建；本地终端使用 `node-pty`。切换任务或卸载视图只分离视图（`detach`），不会终止进程；显式关闭标签走 `close`。远端会话、回放和清理边界见[终端工作区架构](terminal-workspace-architecture.md#会话与生命周期)。
 
 `node-pty` 已锁定为桌面端依赖，并在 `electron-builder.yml` 的 `asarUnpack` 中显式保留，避免打包后原生模块无法加载。仍需在发布流水线分别验证 macOS、Windows 和 Linux 的 packaged-app PTY smoke test。
 
