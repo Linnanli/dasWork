@@ -13,13 +13,13 @@ import {
 
 const version = '9.8.7'
 
-test('expects the filenames produced by electron-builder for each release target', () => {
+test('expects the filenames produced by the packaging scripts for each release target', () => {
   assert.deepEqual(expectedReleaseAssetNames(version), [
     'daswork-9.8.7-amd64.deb',
     'daswork-9.8.7-amd64.snap',
-    'daswork-9.8.7-arm64.dmg',
+    'daswork-9.8.7-arm64.pkg',
     'daswork-9.8.7-x64-setup.exe',
-    'daswork-9.8.7-x64.dmg',
+    'daswork-9.8.7-x64.pkg',
     'daswork-9.8.7-x86_64.AppImage'
   ])
 })

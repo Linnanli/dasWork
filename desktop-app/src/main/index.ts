@@ -67,6 +67,7 @@ import { AuthService } from './auth/AuthService'
 import { ExecutionIdentity } from './taskExecution/ExecutionIdentity'
 import { SessionStore, type PrivateSession } from './auth/SessionStore'
 import { registerAuthIpc } from './auth/registerAuthIpc'
+import { readInstallerSource } from './auth/installerSource'
 import { TaskService } from './taskExecution/TaskService'
 import { ThreadOwnerStore } from './taskExecution/ThreadOwnerStore'
 import { NativeThreadHost } from './taskExecution/NativeThreadHost'
@@ -1137,6 +1138,8 @@ app.whenReady().then(async () => {
   )
   authService = new AuthService({
     baseUrl: process.env.DASWORK_ENTERPRISE_API_BASE_URL,
+    sitePublicKey: process.env.DASWORK_DESKTOP_SITE_PUBLIC_KEY,
+    installerName: app.isPackaged ? await readInstallerSource(process.execPath) : undefined,
     allowLoopback: !app.isPackaged,
     store: new SessionStore(app.getPath('userData'), safeStorage),
     onSession: (session) => {

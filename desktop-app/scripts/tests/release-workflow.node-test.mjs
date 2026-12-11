@@ -156,11 +156,28 @@ test('internal build workflow smoke-tests built installers without publishing th
     installerSmoke,
     /openDesktopInstaller\(artifactPath, temporaryRoot, options\.kind\)/u
   )
-  for (const kind of ['dmg', 'nsis', 'appimage', 'deb', 'snap']) {
+  for (const kind of ['pkg', 'nsis', 'appimage', 'deb', 'snap']) {
     assert.match(installerMedia, new RegExp(`kind === '${kind}'`, 'u'))
   }
   assert.match(releaseWorkflow, /Upload installer artifact/u)
   assert.doesNotMatch(releaseWorkflow, /Create or update GitHub prerelease/u)
+})
+
+test('publishes the reviewed candidate by artifact ID from the production environment', async () => {
+  const [releaseWorkflow, publishWorkflow] = await Promise.all([
+    readFile(releaseWorkflowPath, 'utf8'),
+    readFile(resolve(repositoryRoot, '.github/workflows/desktop-publish.yml'), 'utf8')
+  ])
+  assert.match(releaseWorkflow, /smoke-kind: pkg/u)
+  assert.match(releaseWorkflow, /needs\.verify\.outputs\.site_key_suffix/u)
+  const [prepare, publish] = publishWorkflow.split(/\n {2}publish:\n/u)
+  assert.match(prepare, /refs\/heads\/main/u)
+  assert.match(prepare, /artifact-ids:.*steps\.source\.outputs\.artifact_ids/u)
+  assert.doesNotMatch(prepare, /DESKTOP_RELEASE_TOKENS/u)
+  assert.match(publish, /needs: prepare/u)
+  assert.match(publish, /environment: desktop-production/u)
+  assert.match(publish, /artifact-ids:.*needs\.prepare\.outputs\.artifact_ids/u)
+  assert.match(publish, /secrets\.DESKTOP_RELEASE_TOKENS/u)
 })
 
 test('Primary Runtime CI retains the final archives once and publishes separate acceptance evidence', async () => {

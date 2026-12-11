@@ -48,6 +48,7 @@ beforeEach(() => {
   workbenchUnmounted.mockReset()
   api = {
     getState: vi.fn().mockResolvedValue(result(signedOut)),
+    connect: vi.fn().mockResolvedValue(result(signedOut)),
     login: vi.fn().mockResolvedValue(result(account)),
     resetLogin: vi.fn().mockResolvedValue(result({ ...account, status: 'password-change' })),
     changePassword: vi.fn().mockResolvedValue(result(account)),
@@ -286,17 +287,30 @@ it('ignores an earlier account refresh after a workbench operation loses authori
   expect(workbenchUnmounted).toHaveBeenCalledOnce()
 })
 
-it('shows a configuration error without login controls or an alternate workbench', async () => {
+it('asks for enterprise connection details before showing login controls', async () => {
   vi.mocked(api.getState).mockResolvedValue({
     ok: false,
     state: { ...signedOut, status: 'unavailable', errorCode: 'NOT_CONFIGURED' },
     error: { code: 'NOT_CONFIGURED', message: 'private server details' }
   })
+  vi.mocked(api.connect).mockResolvedValue(
+    result({ ...signedOut, serverAddress: 'https://10.20.30.40/api' })
+  )
   await mount()
-  expect(container.textContent).toContain('后台服务地址缺失或配置无效')
-  expect(container.querySelector('form')).toBeNull()
+  expect(container.textContent).toContain('请从企业官网下载页复制连接信息')
+  expect(container.querySelector('input[type="password"]')).toBeNull()
   expect(container.textContent).not.toContain('private server details')
   expect(workbenchMounted).not.toHaveBeenCalled()
+
+  await fill('企业连接信息', 'signed-connection-fixture')
+  await click('连接企业服务')
+  expect(api.connect).toHaveBeenCalledWith(
+    { connection: 'signed-connection-fixture' },
+    { requestId: expect.any(String) }
+  )
+  expect(container.textContent).toContain('企业服务 https://10.20.30.40/api')
+  expect(container.querySelector('input[type="password"]')).toBeTruthy()
+  expect(api.login).not.toHaveBeenCalled()
 })
 
 it('removes the workbench at the verified session expiry without waiting for a refresh', async () => {

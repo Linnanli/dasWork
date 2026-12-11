@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 export const enterpriseAuthChannels = {
   getState: 'enterprise-auth:get-state',
+  connect: 'enterprise-auth:connect',
   login: 'enterprise-auth:login',
   resetLogin: 'enterprise-auth:reset-login',
   changePassword: 'enterprise-auth:change-password',
@@ -11,6 +12,9 @@ export const enterpriseAuthChannels = {
 } as const
 
 const secret = z.string().min(1).max(1024)
+export const enterpriseConnectionSchema = z
+  .object({ connection: z.string().trim().min(1).max(255) })
+  .strict()
 export const enterpriseLoginSchema = z
   .object({ login: z.string().trim().min(1).max(64), password: secret })
   .strict()
@@ -39,6 +43,7 @@ export const enterpriseUserSchema = z
 export const enterpriseErrorCodeSchema = z.enum([
   'INVALID_REQUEST',
   'NOT_CONFIGURED',
+  'INVALID_SITE_CONNECTION',
   'SECURE_STORAGE_UNAVAILABLE',
   'SESSION_STORAGE_UNAVAILABLE',
   'SERVICE_UNAVAILABLE',
@@ -80,6 +85,7 @@ export const enterpriseStateSchema = z
     user: enterpriseUserSchema.nullable(),
     expiresAt: z.string().datetime({ offset: true }).nullable(),
     errorCode: enterpriseErrorCodeSchema.nullable(),
+    serverAddress: z.string().url().max(2048).optional(),
     modelCredential: enterpriseModelCredentialStateSchema.optional()
   })
   .strict()
@@ -104,6 +110,10 @@ export type EnterpriseResult = z.infer<typeof enterpriseResultSchema>
 export type EnterpriseRequestOptions = { requestId?: string }
 export type DesktopEnterpriseAuthApi = {
   getState(options?: EnterpriseRequestOptions): Promise<EnterpriseResult>
+  connect(
+    input: z.infer<typeof enterpriseConnectionSchema>,
+    options?: EnterpriseRequestOptions
+  ): Promise<EnterpriseResult>
   login(
     input: z.infer<typeof enterpriseLoginSchema>,
     options?: EnterpriseRequestOptions
@@ -126,7 +136,8 @@ export type DesktopEnterpriseAuthApi = {
 
 export const enterpriseMessages: Record<EnterpriseErrorCode, string> = {
   INVALID_REQUEST: '提交内容格式不正确。',
-  NOT_CONFIGURED: '后台服务地址缺失或配置无效，请联系管理员配置客户端。',
+  NOT_CONFIGURED: '请从企业官网下载页复制连接信息。',
+  INVALID_SITE_CONNECTION: '无法验证连接信息，请从企业官网重新复制。',
   SECURE_STORAGE_UNAVAILABLE: '系统安全存储不可用，请检查系统钥匙串后重试。',
   SESSION_STORAGE_UNAVAILABLE: '企业会话存储无法读取或保存，请检查应用数据目录。',
   SERVICE_UNAVAILABLE: '企业服务暂时无法连接，请重试。',

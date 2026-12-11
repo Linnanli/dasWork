@@ -38,7 +38,7 @@ const VersionInfo: FC<VersionInfoProps> = ({ versionData, loading, unavailableMe
 
   return (
     <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-black/55 dark:text-white/55">
-      {unavailableMessage ?? t('download_page.version_error')}
+      {unavailableMessage ?? t('download_page.version_empty')}
     </p>
   )
 }

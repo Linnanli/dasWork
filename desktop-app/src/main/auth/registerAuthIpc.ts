@@ -2,6 +2,7 @@ import type { IpcMain, IpcMainInvokeEvent, BrowserWindow } from 'electron'
 import { z } from 'zod'
 import {
   enterpriseAuthChannels,
+  enterpriseConnectionSchema,
   enterpriseLoginSchema,
   enterpriseResetLoginSchema,
   enterpriseChangePasswordSchema,
@@ -38,6 +39,7 @@ export function registerAuthIpc(options: {
   }
   const schemas = {
     getState: enterpriseEmptySchema,
+    connect: enterpriseConnectionSchema,
     login: enterpriseLoginSchema,
     resetLogin: enterpriseResetLoginSchema,
     changePassword: enterpriseChangePasswordSchema,

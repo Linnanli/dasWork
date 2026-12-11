@@ -87,6 +87,8 @@ services:
       ENTERPRISE_IMPORT_VALIDATED: ${ENTERPRISE_IMPORT_VALIDATED:-false}
       TZ: Asia/Shanghai
       ENTERPRISE_DESKTOP_SESSION_DURATION_SECONDS: ${ENTERPRISE_DESKTOP_SESSION_DURATION_SECONDS:-86400}
+      ENTERPRISE_DESKTOP_RELEASE_DIRECTORY: /var/lib/daswork/desktop-releases
+      ENTERPRISE_DESKTOP_RELEASE_TOKEN: ${ENTERPRISE_DESKTOP_RELEASE_TOKEN:-}
       ENTERPRISE_NATIVE_ADMIN_ORIGIN: ${ENTERPRISE_NATIVE_ADMIN_ORIGIN:-}
       ENTERPRISE_AI_NATIVE_MANAGEMENT_EXCLUSIVE_ENTERPRISE: 'true'
       ENTERPRISE_NATIVE_ADMIN_CERTIFICATE_SHA256: ${ENTERPRISE_NATIVE_ADMIN_CERTIFICATE_SHA256:-}
@@ -109,6 +111,7 @@ services:
         condition: service_healthy
     restart: ${DASWORK_RESTART_POLICY:-no}
     volumes:
+    - enterprise-desktop-release-data:/var/lib/daswork/desktop-releases
     - type: bind
       source: ${ENTERPRISE_NATIVE_DEPLOYMENT_ROOT:-./.local/tls/backend}
       target: /run/daswork-native
@@ -292,5 +295,6 @@ networks:
     driver: bridge
 volumes:
   enterprise-postgres-data: {}
+  enterprise-desktop-release-data: {}
   enterprise-redis-data: {}
   native-postgres-data: {}

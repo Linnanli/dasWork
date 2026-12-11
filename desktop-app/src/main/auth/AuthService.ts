@@ -18,9 +18,11 @@ import {
   type PrivateSession,
   type PrivateModelCredential
 } from './SessionStore'
+import { normalizeEnterpriseSiteUrl, verifySiteConnection } from './desktopSiteConnection.mjs'
 
 export type AuthAction =
   | 'getState'
+  | 'connect'
   | 'login'
   | 'resetLogin'
   | 'changePassword'
@@ -47,28 +49,15 @@ const signedOut = (): EnterpriseState => ({
 
 export function normalizeBackendBaseUrl(value: string, allowLoopback: boolean): string {
   try {
-    const url = new URL(value)
-    const loopback = ['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname)
-    if (
-      (url.protocol !== 'https:' && !(allowLoopback && loopback && url.protocol === 'http:')) ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash ||
-      /%|\/\/|\\/.test(url.pathname)
-    )
-      throw new Error('invalid origin')
-    return url.toString().replace(/\/+$/, '')
+    return normalizeEnterpriseSiteUrl(value, allowLoopback)
   } catch {
     throw new AuthError('NOT_CONFIGURED')
   }
 }
 
-/** Fixed identity endpoints only. No model client, raw RPC, credentials DTO or arbitrary URL reaches Renderer. */
+/** Fixed identity endpoints only. The login screen displays the address resolved by Main. */
 export class AuthService {
-  readonly configured: boolean
-  private readonly baseUrl?: string
-  private readonly configError?: EnterpriseErrorCode
+  private readonly managedBaseUrl?: string
   private state: EnterpriseState
   private document?: SessionDocument
   private storageFault = false
@@ -82,6 +71,8 @@ export class AuthService {
   constructor(
     private readonly options: {
       baseUrl?: string
+      sitePublicKey?: string
+      installerName?: string
       allowLoopback: boolean
       store: SessionStore
       fetch?: typeof fetch
@@ -92,13 +83,17 @@ export class AuthService {
   ) {
     this.state = signedOut()
     try {
-      this.baseUrl = normalizeBackendBaseUrl(options.baseUrl?.trim() ?? '', options.allowLoopback)
-      this.configured = true
+      this.managedBaseUrl = normalizeBackendBaseUrl(
+        options.baseUrl?.trim() ?? '',
+        options.allowLoopback
+      )
     } catch {
-      this.configured = false
-      this.configError = 'NOT_CONFIGURED'
       this.state = { ...signedOut(), status: 'unavailable', errorCode: 'NOT_CONFIGURED' }
     }
+  }
+
+  private get baseUrl(): string | undefined {
+    return this.managedBaseUrl ?? this.document?.siteBaseUrl
   }
 
   async execute(
@@ -112,11 +107,26 @@ export class AuthService {
     this.requests.set(requestId, controller)
     const run = this.queue.then(async (): Promise<EnterpriseResult> => {
       try {
-        if (this.configError) throw new AuthError(this.configError)
         this.options.store.requireEncryption()
         await this.openSession()
         this.checkCancelled(requestId)
         if (this.storageFault) await this.save(this.document!)
+        if (action === 'connect') {
+          if (this.baseUrl) throw new AuthError('INVALID_REQUEST')
+          const siteBaseUrl = verifySiteConnection(input.connection, this.options.sitePublicKey)
+          if (!siteBaseUrl) throw new AuthError('INVALID_SITE_CONNECTION')
+          const previous = this.document!
+          try {
+            await this.save({ ...previous, siteBaseUrl })
+          } catch (error) {
+            this.document = previous
+            throw error
+          }
+          this.state = signedOut()
+          this.checkCancelled(requestId)
+          return { ok: true, state: this.publicState() }
+        }
+        if (!this.baseUrl) throw new AuthError('NOT_CONFIGURED')
         if (action === 'logout') {
           await this.retireActive()
           await this.reconcileLogout()
@@ -241,7 +251,11 @@ export class AuthService {
     return this.options.now?.() ?? Date.now()
   }
   private publicState(): EnterpriseState {
-    return structuredClone(this.state)
+    const showAddress = this.state.user === null
+    return structuredClone({
+      ...this.state,
+      ...(showAddress && this.baseUrl ? { serverAddress: this.baseUrl } : {})
+    })
   }
   failure(code: EnterpriseErrorCode): EnterpriseResult {
     return {
@@ -255,7 +269,15 @@ export class AuthService {
     if (this.document) return
     const previous = await this.options.store.read()
     const interrupted = previous.runState !== 'CLEAN' ? previous.active : null
+    const siteBaseUrl =
+      previous.siteBaseUrl ??
+      (this.managedBaseUrl
+        ? undefined
+        : (previous.active?.baseUrl ??
+          previous.pendingLogout.at(-1)?.baseUrl ??
+          verifySiteConnection(this.options.installerName, this.options.sitePublicKey)))
     await this.save({
+      siteBaseUrl,
       active: interrupted ? null : previous.active,
       pendingLogout: interrupted
         ? [
@@ -269,7 +291,7 @@ export class AuthService {
   }
   private async save(next: SessionDocument): Promise<void> {
     // Commit the open-run marker before any bearer can be restored, issued or used.
-    this.document = { ...next, runState: 'OPEN' }
+    this.document = { ...this.document, ...next, runState: 'OPEN' }
     try {
       await this.options.store.write(this.document)
       this.storageFault = false

@@ -9,7 +9,7 @@ import type { DetectedArch } from '@/utils/systemDetection'
 import type { Platform } from './PlatformTabs'
 
 interface DownloadItemConfig {
-  name: string
+  analyticsName: string
   url: string
   desc: string
   arch: Architecture
@@ -28,6 +28,7 @@ interface PlatformDownloadsProps {
 
 const formatLabels: Record<PackageFormat, Record<Architecture, string>> = {
   exe: { x64: 'download_page.windows_standard', arm64: 'download_page.windows_standard_arm' },
+  pkg: { x64: 'download_page.macos_intel', arm64: 'download_page.macos_apple' },
   dmg: { x64: 'download_page.macos_intel', arm64: 'download_page.macos_apple' },
   appimage: { x64: 'download_page.linux_appimage', arm64: 'download_page.linux_appimage_arm' },
   deb: { x64: 'download_page.linux_deb', arm64: 'download_page.linux_deb_arm' },
@@ -41,14 +42,21 @@ const getDownloadItems = (
 ): DownloadItemConfig[] =>
   versionData.assets
     .filter((asset) => asset.platform === platform)
-    .map((asset) => ({
-      name: asset.fileName,
-      url: asset.url,
-      desc: t(formatLabels[asset.format][asset.arch]),
-      arch: asset.arch,
-      format: asset.format,
-      sizeBytes: asset.sizeBytes
-    }))
+    .map((asset) => {
+      const marker = asset.fileName.indexOf('--dw1~')
+      const analyticsName =
+        marker < 0
+          ? asset.fileName
+          : asset.fileName.slice(0, marker) + asset.fileName.slice(asset.fileName.lastIndexOf('.'))
+      return {
+        analyticsName,
+        url: asset.url,
+        desc: t(formatLabels[asset.format][asset.arch]),
+        arch: asset.arch,
+        format: asset.format,
+        sizeBytes: asset.sizeBytes
+      }
+    })
 
 function packageDetails(item: DownloadItemConfig, language: string) {
   const size = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(item.sizeBytes / 1024 ** 2)
@@ -103,9 +111,17 @@ export const PlatformDownloadPrimary: FC<PlatformDownloadPrimaryProps> = ({
     }
 
     autoDownloadTriggeredRef.current = true
-    trackDownload({ platform, packageName: recommendedItem.name, trigger: 'auto' })
+    trackDownload({ platform, packageName: recommendedItem.analyticsName, trigger: 'auto' })
     window.location.href = recommendedItem.url
-  }, [detectedArch, autoDownload, autoDownloadReady, loading, recommendedItem?.url, recommendedItem?.name, platform])
+  }, [
+    detectedArch,
+    autoDownload,
+    autoDownloadReady,
+    loading,
+    recommendedItem?.url,
+    recommendedItem?.analyticsName,
+    platform
+  ])
 
   if (loading) {
     return <PrimarySkeleton />
@@ -124,7 +140,7 @@ export const PlatformDownloadPrimary: FC<PlatformDownloadPrimaryProps> = ({
       <Button
         size="lg"
         onClick={() => {
-          trackDownload({ platform, packageName: recommendedItem.name, trigger: 'button' })
+          trackDownload({ platform, packageName: recommendedItem.analyticsName, trigger: 'button' })
           window.location.href = recommendedItem.url
         }}
         className="bg-foreground text-background hover:bg-foreground/85 mx-auto flex h-12 w-auto min-w-64 gap-2 rounded-full px-8 text-sm sm:min-w-72">
@@ -164,7 +180,7 @@ export const PlatformDownloadOptions: FC<PlatformDownloadOptionsProps> = ({
               type="button"
               key={item.url}
               onClick={() => {
-                trackDownload({ platform, packageName: item.name, trigger: 'button' })
+                trackDownload({ platform, packageName: item.analyticsName, trigger: 'button' })
                 window.location.href = item.url
               }}
               className="group hover:bg-secondary/55 flex w-full min-w-0 cursor-pointer items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors">

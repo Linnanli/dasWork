@@ -1,7 +1,8 @@
-import { randomUUID } from 'node:crypto'
+import { generateKeyPairSync, randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import type { EnterpriseResult } from '../../shared/enterpriseAuthApi'
 import { AuthService, normalizeBackendBaseUrl } from './AuthService'
+import { signSiteConnection } from './desktopSiteConnection.mjs'
 import { SessionStore, AuthError, type SessionDocument } from './SessionStore'
 
 const user = {
@@ -396,9 +397,8 @@ describe('Main enterprise authentication lifecycle', () => {
     ).toBe(true)
     await unavailable.service.shutdown()
   })
-  it('rejects missing backend configuration without reading credentials or calling the service', async () => {
+  it('checks for a stored connection and makes no network request when no address is configured', async () => {
     const fixture = setup()
-    const read = vi.spyOn(fixture.store, 'read')
     const service = new AuthService({
       allowLoopback: false,
       store: fixture.store,
@@ -409,7 +409,80 @@ describe('Main enterprise authentication lifecycle', () => {
       state: { status: 'unavailable', errorCode: 'NOT_CONFIGURED' },
       error: { code: 'NOT_CONFIGURED' }
     })
-    expect(read).not.toHaveBeenCalled()
+    expect(fixture.fetcher).not.toHaveBeenCalled()
+  })
+  it('installs from a signed IP filename and retains the first binding through logout and reinstall', async () => {
+    const fixture = setup()
+    const keys = generateKeyPairSync('ed25519')
+    const sitePublicKey = keys.publicKey
+      .export({ type: 'spki', format: 'der' })
+      .toString('base64url')
+    const site = 'https://10.20.30.40/api'
+    const connection = signSiteConnection(site, keys.privateKey)
+    expect(connection).toContain('--dw1~10.20.30.40~')
+    const options = {
+      allowLoopback: false,
+      store: fixture.store,
+      fetch: fixture.fetcher,
+      now: () => now,
+      sitePublicKey
+    }
+    const original = new AuthService({
+      ...options,
+      installerName: 'daswork-1.0.0-x64' + connection + ' (1).pkg'
+    })
+    expect(await original.execute('getState', {}, randomUUID())).toMatchObject({
+      ok: true,
+      state: { status: 'signed-out', serverAddress: site }
+    })
+    expect(
+      await original.execute('login', { login: 'employee', password: 'test' }, randomUUID())
+    ).toMatchObject({ ok: true, state: { status: 'authenticated' } })
+    expect(fixture.requests[0].url).toBe(site + '/desktop/auth/login')
+    expect(await original.execute('logout', {}, randomUUID())).toMatchObject({ ok: true })
+    await original.shutdown()
+
+    const alternate = signSiteConnection('https://10.20.30.41/api', keys.privateKey)
+    const upgraded = new AuthService({
+      ...options,
+      installerName: 'daswork-1.0.1-x64' + alternate + '.pkg'
+    })
+    expect(await upgraded.execute('getState', {}, randomUUID())).toMatchObject({
+      ok: true,
+      state: { serverAddress: site }
+    })
+    expect(
+      await upgraded.execute('connect', { connection: alternate }, randomUUID())
+    ).toMatchObject({ ok: false, error: { code: 'INVALID_REQUEST' } })
+  })
+  it('refuses a changed IP and accepts the authentic connection as a manual fallback', async () => {
+    const fixture = setup()
+    const keys = generateKeyPairSync('ed25519')
+    const sitePublicKey = keys.publicKey
+      .export({ type: 'spki', format: 'der' })
+      .toString('base64url')
+    const connection = signSiteConnection('https://10.20.30.40/api', keys.privateKey)
+    const tampered = connection.replace('10.20.30.40', '10.20.30.41')
+    const service = new AuthService({
+      allowLoopback: false,
+      store: fixture.store,
+      fetch: fixture.fetcher,
+      sitePublicKey,
+      installerName: 'daswork-1.0.0-x64' + tampered + '.pkg'
+    })
+    expect(await service.execute('getState', {}, randomUUID())).toMatchObject({
+      ok: false,
+      error: { code: 'NOT_CONFIGURED' }
+    })
+    expect(await service.execute('connect', { connection: tampered }, randomUUID())).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_SITE_CONNECTION' }
+    })
+    expect(fixture.store.persisted.siteBaseUrl).toBeUndefined()
+    expect(await service.execute('connect', { connection }, randomUUID())).toMatchObject({
+      ok: true,
+      state: { serverAddress: 'https://10.20.30.40/api' }
+    })
     expect(fixture.fetcher).not.toHaveBeenCalled()
   })
   it.each([

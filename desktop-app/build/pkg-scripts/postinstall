@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+package_path="${PACKAGE_PATH:-$1}"
+target="${3:?missing target volume}"
+directory="${target%/}/Library/Application Support/DasWork"
+/bin/mkdir -p -m 0755 "$directory"
+temporary=$(/usr/bin/mktemp "$directory/.enterprise-site-source.XXXXXX")
+trap '/bin/rm -f "$temporary"' EXIT
+printf '%s\n' "${package_path##*/}" > "$temporary"
+/bin/chmod 0644 "$temporary"
+/bin/mv -fh "$temporary" "$directory/enterprise-site-source"
