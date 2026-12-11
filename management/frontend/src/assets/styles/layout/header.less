@@ -11,17 +11,27 @@
   white-space: nowrap;
 }
 
-.ant-pro-layout {
-  &.screen-xs,
-  &.screen-sm {
-    .ant-pro-global-header-right-content {
-      // ProLayout measures the previous action row and sets the width minimum inline.
-      min-inline-size: 0 !important;
-    }
+.layout-desktop-menu {
+  display: contents;
+}
 
-    .layout-account-name {
-      display: none;
-    }
+.layout-desktop-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+// Match ProLayout's mobile breakpoint so desktop navigation yields space on resize.
+@media (max-width: 767px) {
+  .layout-desktop-menu,
+  .layout-desktop-actions,
+  .layout-account-name {
+    display: none;
+  }
+
+  .ant-pro-layout .ant-pro-global-header-right-content {
+    // ProLayout measures the previous action row and sets the width minimum inline.
+    min-inline-size: 0 !important;
   }
 }
 

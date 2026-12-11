@@ -500,6 +500,7 @@ export default function BasicLayout({ adapter }: { adapter?: BasicLayoutAdapter 
         menuProps={{ theme: effectiveNavDark ? 'dark' : 'light', onClick: navigateMenu }}
         fixedHeader={layoutSettings.fixedHeader}
         menuHeaderRender={menuHeaderRender}
+        menuRender={({ isMobile }, menu) => isMobile ? menu : <div className="layout-desktop-menu">{menu}</div>}
         headerTitleRender={headerTitleRender}
         location={{ pathname: adapter?.activeMenuPath?.(location.pathname) ?? location.pathname }}
         route={{ path: '/', routes: adapter ? menuData : [{ path: '/index', name: '首页', icon: routeIcon('dashboard') }, ...menuData] }}
@@ -528,7 +529,9 @@ export default function BasicLayout({ adapter }: { adapter?: BasicLayoutAdapter 
             <Popover key="more" placement="bottomRight" trigger="click" content={<Space wrap>{layoutActions}</Space>}>
               <Button type="text" className="layout-action-button" icon={<EllipsisOutlined />} aria-label="更多操作" />
             </Popover>
-          ] : layoutActions)
+          ] : [
+            <span key="desktop-actions" className="layout-desktop-actions">{layoutActions}</span>
+          ])
         ]}
       >
         {layoutSettings.tagsView && (
