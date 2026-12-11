@@ -1,9 +1,11 @@
 import { access, readFile, realpath, stat } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { isAbsolute, join, relative, resolve } from 'node:path'
+import { isAbsolute, join, posix, relative, resolve } from 'node:path'
 
 import {
+  officeFontConfigFile,
+  officeWorkflowFile,
   pythonPackageMetadataPath,
   runtimeManifestRecovery
 } from '../../../../primary-runtime/bundle-manifest.mjs'
@@ -176,6 +178,11 @@ async function resolvePythonPackages(
       }))
     )
       continue
+    if (entry.name === 'openpyxl') {
+      await resolveRuntimeFile(root, `${entry.path}/${officeWorkflowFile}`, issues, {
+        executable: false
+      })
+    }
     resolved.push({
       name: entry.name,
       ...(entry.version ? { version: entry.version } : {}),
@@ -294,7 +301,10 @@ async function resolveFonts(
   const resolved: Array<{ name: string; path: string }> = []
   for (const entry of fonts) {
     const path = await resolveRuntimeFile(root, entry.path, issues, { executable: false })
-    if (path) resolved.push({ name: entry.name, path })
+    const config = posix.join(posix.dirname(entry.path), officeFontConfigFile)
+    if (path && (await resolveRuntimeFile(root, config, issues, { executable: false }))) {
+      resolved.push({ name: entry.name, path })
+    }
   }
   return resolved
 }

@@ -23,7 +23,11 @@ import { TooltipIconButton } from '@/components/assistant-ui/tooltip-icon-button
 import { ChatImage, useImagePreview, type ChatImageDescriptor } from '@/components/images'
 import { useChatImageConversation } from '@/components/conversation/chatImageConversationContext'
 import { useOptionalRightWorkspace } from '@/components/right-workspace'
-import { isPptxArtifactPath } from '@/components/workspace-container'
+import {
+  artifactPreviewFormat,
+  previewSourceIdFromFileUrl
+} from '../../../../shared/artifactPreviewApi'
+import { chooseArtifactPreviewSource } from '@/components/artifacts/chooseArtifactPreviewSource'
 import {
   artifactSourceAttachmentIdentityFromId,
   artifactSourceIdFromUrl,
@@ -100,7 +104,9 @@ const AttachmentUI: FC = () => {
   const isImage = useAuiState((state) => state.attachment.type === 'image')
   const attachmentArtifactSourceId = useAuiState((state) => {
     const content = state.attachment.content?.find((item) => item.type === 'file')
-    return content ? artifactSourceIdFromUrl(content.data) : undefined
+    return content
+      ? (artifactSourceIdFromUrl(content.data) ?? previewSourceIdFromFileUrl(content.data))
+      : undefined
   })
   const [registeredArtifactSourceId, setRegisteredArtifactSourceId] = useState<string>()
   const [artifactOpenError, setArtifactOpenError] = useState<string>()
@@ -132,36 +138,46 @@ const AttachmentUI: FC = () => {
   const isError = uploadState === 'error'
   const localPathAttachment = localPathAttachmentIdentityFromId(attachmentId)
   const artifactAttachment = artifactSourceAttachmentIdentityFromId(attachmentId)
-  const artifactAttachmentSourceId = artifactAttachment?.sourceId ?? attachmentArtifactSourceId
-  const isPptxAttachment =
-    Boolean(artifactAttachmentSourceId) ||
-    (localPathAttachment?.kind === 'file' &&
-      isPptxArtifactPath(localPathAttachment.path || attachmentName))
+  const artifactAttachmentSourceId =
+    artifactAttachment?.sourceId ??
+    attachmentArtifactSourceId ??
+    previewSourceIdFromFileUrl(localPathAttachment?.fileUrl)
+  const importKind =
+    !isImage && localPathAttachment?.kind !== 'folder'
+      ? artifactPreviewFormat(localPathAttachment?.path || attachmentName)
+      : undefined
+  const previewToken = localPathAttachment?.artifactPreviewToken
 
-  const openPresentation = useCallback(async (): Promise<void> => {
-    if (!isPptxAttachment) return
+  const openPreview = useCallback(async (): Promise<void> => {
+    if (!importKind) return
     if (!workspace) {
       setArtifactOpenError('当前工作区不可用。')
       return
     }
     try {
       setArtifactOpenError(undefined)
-      const sourceId =
-        artifactAttachmentSourceId ??
-        registeredArtifactSourceId ??
-        (
-          await window.desktopApp.workspace.artifacts.registerAuthorizedLocalSource({
-            version: 1,
-            capabilityToken: localPathAttachment?.artifactPreviewToken ?? ''
-          })
-        ).sourceId
+      let sourceId = artifactAttachmentSourceId ?? registeredArtifactSourceId
+      let title = attachmentName || `文件.${importKind}`
+      if (!sourceId) {
+        const picked = previewToken
+          ? await window.desktopApp.workspace.artifacts
+              .registerAuthorizedLocalSource({
+                version: 1,
+                capabilityToken: previewToken
+              })
+              .then((source) => ({ sourceId: source.sourceId, title: source.metadata.name }))
+              .catch(() => chooseArtifactPreviewSource(importKind))
+          : await chooseArtifactPreviewSource(importKind)
+        if (!picked) return
+        sourceId = picked.sourceId
+        title = picked.title
+      }
       setRegisteredArtifactSourceId(sourceId)
       workspace.openArtifact(
         {
-          artifactType: 'slides',
-          importKind: 'pptx',
+          importKind,
           source: { kind: 'authorized-local', sourceId },
-          title: attachmentName || '演示文稿',
+          title,
           openSource: isComposer ? 'composer-attachment' : 'message-attachment',
           attachmentPreview: {
             origin: isComposer ? 'composer' : 'sent-message',
@@ -171,22 +187,22 @@ const AttachmentUI: FC = () => {
         { mode: 'pinned' }
       )
     } catch (error) {
-      setArtifactOpenError(error instanceof Error ? error.message : '无法打开 PPTX 预览。')
+      setArtifactOpenError(error instanceof Error ? error.message : '无法打开文件预览。')
     }
   }, [
     artifactAttachmentSourceId,
     registeredArtifactSourceId,
     attachmentName,
     isComposer,
-    isPptxAttachment,
-    localPathAttachment,
+    importKind,
+    previewToken,
     workspace
   ])
 
-  const onPresentationKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (!isPptxAttachment || (event.key !== 'Enter' && event.key !== ' ')) return
+  const onPreviewKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (!importKind || (event.key !== 'Enter' && event.key !== ' ')) return
     event.preventDefault()
-    void openPresentation()
+    void openPreview()
   }
 
   return (
@@ -202,11 +218,11 @@ const AttachmentUI: FC = () => {
               data-attachment-name={attachmentName}
               role={isImage ? undefined : 'button'}
               tabIndex={isImage ? undefined : 0}
-              aria-label={`${isPptxAttachment ? '打开 PPTX 预览' : typeLabel} attachment${
+              aria-label={`${importKind ? `打开 ${importKind.toUpperCase()} 预览` : typeLabel} attachment${
                 isError ? '，附件不可用' : isUploading ? '，正在检查' : ''
               }`}
-              onClick={isPptxAttachment ? () => void openPresentation() : undefined}
-              onKeyDown={onPresentationKeyDown}
+              onClick={importKind ? () => void openPreview() : undefined}
+              onKeyDown={onPreviewKeyDown}
             >
               <AttachmentThumb />
               {isUploading && (

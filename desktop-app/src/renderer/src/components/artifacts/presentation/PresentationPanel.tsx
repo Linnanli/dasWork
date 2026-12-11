@@ -8,7 +8,7 @@ import {
   PlusIcon,
   MessageSquarePlusIcon
 } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -24,26 +24,22 @@ import type {
 } from './presentationTypes'
 
 import './PresentationPanel.css'
-import { PresentationHtmlView } from './PresentationHtmlView'
+import { usePdfPageWidth } from '../../preview/usePdfPageWidth'
 
 type Props = {
   document: PresentationDocument
-  html?: string
-  onPreviewError?(message: string): void
+  renderPage?(page: number, width: number, thumbnail?: boolean): ReactNode
   navigation?: ArtifactNavigationTarget
   onOpenHyperlink?(url: string): void
-  onSelectElement?(slide: PresentationSlide, element: PresentationElement): void
   annotations?: readonly ArtifactAnnotation[]
   onRequestAnnotation?(target: ArtifactAnnotationTarget): void
 }
 
 export function PresentationPanel({
   document,
-  html,
-  onPreviewError,
+  renderPage,
   navigation,
   onOpenHyperlink,
-  onSelectElement,
   annotations = [],
   onRequestAnnotation
 }: Props): React.JSX.Element {
@@ -56,8 +52,6 @@ export function PresentationPanel({
   const [regionSelection, setRegionSelection] = useState(false)
   const [highlightedObjectId, setHighlightedObjectId] = useState(initialNavigation?.objectId)
   const panelRef = useRef<HTMLDivElement>(null)
-  const toolbarRef = useRef<HTMLDivElement>(null)
-  const [toolbarHeight, setToolbarHeight] = useState(44)
   const [panelWidth, setPanelWidth] = useState(0)
   const selectedSlideIndex = Math.max(
     0,
@@ -77,16 +71,6 @@ export function PresentationPanel({
     observer.observe(panel)
     return () => observer.disconnect()
   }, [])
-  useEffect(() => {
-    const toolbar = toolbarRef.current
-    if (!toolbar || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(([entry]) =>
-      setToolbarHeight(entry?.borderBoxSize?.[0]?.blockSize ?? toolbar.offsetHeight)
-    )
-    observer.observe(toolbar)
-    return () => observer.disconnect()
-  }, [])
-
   const layout = panelWidth <= 688 ? 'stacked' : panelWidth <= 748 ? 'floating' : 'rail'
   const canGoPrevious = selectedSlideIndex > 0
   const canGoNext = selectedSlideIndex < document.slides.length - 1
@@ -100,11 +84,7 @@ export function PresentationPanel({
       ref={panelRef}
       data-slot="presentation-panel"
       data-presentation-layout={layout}
-      className={cn(
-        'presentation-panel',
-        layout === 'stacked' && 'presentation-panel-stacked',
-        html && 'presentation-panel-html'
-      )}
+      className={cn('presentation-panel', layout === 'stacked' && 'presentation-panel-stacked')}
       tabIndex={0}
       onKeyDown={(event) => {
         if (event.key === 'ArrowLeft' && canGoPrevious) {
@@ -117,17 +97,14 @@ export function PresentationPanel({
         }
       }}
     >
-      {!html ? (
-        <div
-          className={cn('presentation-rail-wrap', layout === 'floating' && !railOpen && 'hidden')}
-        >
-          <SlideRail
-            slides={document.slides}
-            selectedIndex={selectedSlideIndex}
-            onSelect={selectSlide}
-          />
-        </div>
-      ) : null}
+      <div className={cn('presentation-rail-wrap', layout === 'floating' && !railOpen && 'hidden')}>
+        <SlideRail
+          slides={document.slides}
+          selectedIndex={selectedSlideIndex}
+          onSelect={selectSlide}
+          renderPage={renderPage}
+        />
+      </div>
       {layout === 'floating' ? (
         <Button
           type="button"
@@ -141,8 +118,8 @@ export function PresentationPanel({
           幻灯片
         </Button>
       ) : null}
-      <main className={html ? 'presentation-html-controls' : 'presentation-main'}>
-        <div ref={toolbarRef} className="presentation-toolbar" aria-label="演示文稿控制">
+      <main className="presentation-main">
+        <div className="presentation-toolbar" aria-label="演示文稿控制">
           <div className="flex items-center gap-1">
             <Button
               type="button"
@@ -234,16 +211,16 @@ export function PresentationPanel({
             ) : null}
           </div>
         </div>
-        {!html && slide ? (
+        {slide ? (
           <div className="presentation-stage-scroll">
             <SlideCanvas
               key={slide.id}
               slide={slide}
               aspectRatio={document.width / document.height}
               zoom={zoom}
+              renderPage={renderPage}
               highlightedObjectId={highlightedObjectId}
               onOpenHyperlink={onOpenHyperlink}
-              onSelectElement={onSelectElement}
               annotations={annotations.filter(
                 (annotation) => annotation.target.slideId === slide.id
               )}
@@ -252,42 +229,10 @@ export function PresentationPanel({
               onRegionSelectionDone={() => setRegionSelection(false)}
             />
           </div>
-        ) : !html ? (
+        ) : (
           <p className="m-auto text-sm text-muted-foreground">演示文稿没有可显示的幻灯片。</p>
-        ) : null}
+        )}
       </main>
-      {html ? (
-        <PresentationHtmlView
-          html={html}
-          slideIndex={selectedSlideIndex}
-          zoom={zoom}
-          layout={layout}
-          railOpen={railOpen}
-          toolbarHeight={toolbarHeight}
-          onSelectSlide={selectSlide}
-          onError={onPreviewError}
-          overlay={
-            slide ? (
-              <SlideCanvas
-                key={slide.id}
-                slide={slide}
-                aspectRatio={document.width / document.height}
-                zoom={100}
-                overlayOnly
-                highlightedObjectId={highlightedObjectId}
-                onOpenHyperlink={onOpenHyperlink}
-                onSelectElement={onSelectElement}
-                annotations={annotations.filter(
-                  (annotation) => annotation.target.slideId === slide.id
-                )}
-                onRequestAnnotation={onRequestAnnotation}
-                regionSelection={regionSelection}
-                onRegionSelectionDone={() => setRegionSelection(false)}
-              />
-            ) : null
-          }
-        />
-      ) : null}
     </div>
   )
 }
@@ -295,11 +240,13 @@ export function PresentationPanel({
 function SlideRail({
   slides,
   selectedIndex,
-  onSelect
+  onSelect,
+  renderPage
 }: {
   slides: readonly PresentationSlide[]
   selectedIndex: number
   onSelect(index: number): void
+  renderPage?: Props['renderPage']
 }): React.JSX.Element {
   return (
     <nav className="presentation-rail" aria-label="幻灯片列表">
@@ -312,6 +259,7 @@ function SlideRail({
           aria-current={index === selectedIndex ? 'page' : undefined}
           onClick={() => onSelect(index)}
         >
+          {Math.abs(index - selectedIndex) <= 2 ? renderPage?.(slide.number, 100, true) : null}
           <span>{slide.number}</span>
         </button>
       ))}
@@ -325,11 +273,10 @@ function SlideCanvas({
   zoom,
   highlightedObjectId,
   onOpenHyperlink,
-  onSelectElement,
   annotations,
   onRequestAnnotation,
   regionSelection,
-  overlayOnly = false,
+  renderPage,
   onRegionSelectionDone
 }: {
   slide: PresentationSlide
@@ -337,151 +284,66 @@ function SlideCanvas({
   zoom: number
   highlightedObjectId?: string
   onOpenHyperlink?(url: string): void
-  onSelectElement?(slide: PresentationSlide, element: PresentationElement): void
   annotations: readonly ArtifactAnnotation[]
   onRequestAnnotation?(target: ArtifactAnnotationTarget): void
   regionSelection: boolean
-  overlayOnly?: boolean
+  renderPage?: Props['renderPage']
   onRegionSelectionDone(): void
 }): React.JSX.Element {
   const stageRef = useRef<HTMLDivElement>(null)
-  const [regionStart, setRegionStart] = useState<{ x: number; y: number }>()
-  const [regionEnd, setRegionEnd] = useState<{ x: number; y: number }>()
-  const activeRegion = useRef<
-    | {
-        pointerId: number
-        start: { x: number; y: number }
-      }
-    | undefined
-  >(undefined)
-  const regionCallbacks = useRef({ onRequestAnnotation, onRegionSelectionDone })
-  useLayoutEffect(() => {
-    regionCallbacks.current = { onRequestAnnotation, onRegionSelectionDone }
-  }, [onRequestAnnotation, onRegionSelectionDone])
+  const width = usePdfPageWidth(stageRef)
+  const start = useRef<{ x: number; y: number }>(undefined)
+  const [selection, setSelection] = useState<PresentationElement['frame']>()
 
-  // Native pointer capture in an iframe can stall Electron's mouse routing.
-  // Track the drag in both documents instead, including release outside the frame.
-  useEffect(() => {
-    const stage = stageRef.current
-    if (!overlayOnly || !stage) return
-    const childDocument = stage.ownerDocument
-    const frameElement = childDocument.defaultView?.frameElement
-    const parentDocument = frameElement?.ownerDocument
-    const point = (event: PointerEvent, inParent: boolean): { x: number; y: number } => {
-      const rect = stage.getBoundingClientRect()
-      const frame = inParent ? frameElement?.getBoundingClientRect() : undefined
-      return {
-        x: Math.max(0, Math.min(1, (event.clientX - (frame?.left ?? 0) - rect.left) / rect.width)),
-        y: Math.max(0, Math.min(1, (event.clientY - (frame?.top ?? 0) - rect.top) / rect.height))
-      }
-    }
-    const clear = (): void => {
-      activeRegion.current = undefined
-      setRegionStart(undefined)
-      setRegionEnd(undefined)
-      regionCallbacks.current.onRegionSelectionDone()
-    }
-    const move = (event: PointerEvent, inParent: boolean): void => {
-      const region = activeRegion.current
-      if (!region || event.pointerId !== region.pointerId) return
-      setRegionEnd(point(event, inParent))
-    }
-    const finish = (event: PointerEvent, inParent: boolean): void => {
-      const region = activeRegion.current
-      if (!region || event.pointerId !== region.pointerId) return
-      const end = point(event, inParent)
-      const x = Math.min(region.start.x, end.x)
-      const y = Math.min(region.start.y, end.y)
-      const width = Math.abs(region.start.x - end.x)
-      const height = Math.abs(region.start.y - end.y)
-      clear()
-      if (width >= 0.02 && height >= 0.02) {
-        regionCallbacks.current.onRequestAnnotation?.({
-          kind: 'region',
-          slideId: slide.id,
-          x,
-          y,
-          width,
-          height
-        })
-      }
-    }
-    const cancel = (): void => {
-      if (activeRegion.current) clear()
-    }
-    const childMove = (event: PointerEvent): void => move(event, false)
-    const childUp = (event: PointerEvent): void => finish(event, false)
-    const parentMove = (event: PointerEvent): void => move(event, true)
-    const parentUp = (event: PointerEvent): void => finish(event, true)
-    childDocument.addEventListener('pointermove', childMove)
-    childDocument.addEventListener('pointerup', childUp)
-    childDocument.addEventListener('pointercancel', cancel)
-    parentDocument?.addEventListener('pointermove', parentMove)
-    parentDocument?.addEventListener('pointerup', parentUp)
-    parentDocument?.addEventListener('pointercancel', cancel)
-    const topWindow = parentDocument?.defaultView ?? childDocument.defaultView
-    const blur = (): void => {
-      // Focusing the iframe can blur the parent window while the app still has focus.
-      if (!topWindow?.document.hasFocus()) cancel()
-    }
-    topWindow?.addEventListener('blur', blur)
-    return () => {
-      childDocument.removeEventListener('pointermove', childMove)
-      childDocument.removeEventListener('pointerup', childUp)
-      childDocument.removeEventListener('pointercancel', cancel)
-      parentDocument?.removeEventListener('pointermove', parentMove)
-      parentDocument?.removeEventListener('pointerup', parentUp)
-      parentDocument?.removeEventListener('pointercancel', cancel)
-      topWindow?.removeEventListener('blur', blur)
-      activeRegion.current = undefined
-    }
-  }, [overlayOnly, slide.id])
-
-  const normalizedPoint = (event: React.PointerEvent<HTMLDivElement>): { x: number; y: number } => {
+  const point = (event: React.PointerEvent<HTMLDivElement>): { x: number; y: number } => {
     const rect = event.currentTarget.getBoundingClientRect()
     return {
       x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
       y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height))
     }
   }
-  const finishRegion = (): void => {
-    if (!regionStart || !regionEnd) return
-    const x = Math.min(regionStart.x, regionEnd.x)
-    const y = Math.min(regionStart.y, regionEnd.y)
-    const width = Math.abs(regionStart.x - regionEnd.x)
-    const height = Math.abs(regionStart.y - regionEnd.y)
-    setRegionStart(undefined)
-    setRegionEnd(undefined)
+  const selectionAt = (
+    event: React.PointerEvent<HTMLDivElement>
+  ): PresentationElement['frame'] | undefined => {
+    if (!start.current) return undefined
+    const end = point(event)
+    return {
+      x: Math.min(start.current.x, end.x),
+      y: Math.min(start.current.y, end.y),
+      width: Math.abs(end.x - start.current.x),
+      height: Math.abs(end.y - start.current.y)
+    }
+  }
+  const clearSelection = (): void => {
+    start.current = undefined
+    setSelection(undefined)
     onRegionSelectionDone()
-    if (width < 0.02 || height < 0.02) return
-    onRequestAnnotation?.({ kind: 'region', slideId: slide.id, x, y, width, height })
   }
   return (
     <div
       ref={stageRef}
-      className={cn(
-        'presentation-stage',
-        overlayOnly && 'presentation-stage-overlay',
-        regionSelection && 'presentation-stage-selecting-region'
-      )}
-      style={overlayOnly ? undefined : { width: `${zoom}%`, aspectRatio }}
+      className={cn('presentation-stage', regionSelection && 'presentation-stage-selecting-region')}
+      style={{ width: `${zoom}%`, aspectRatio: width && renderPage ? 'auto' : aspectRatio }}
       aria-label={`第 ${slide.number} 张幻灯片`}
       onPointerDown={(event) => {
-        if (!regionSelection || event.target !== event.currentTarget) return
-        const point = normalizedPoint(event)
-        if (overlayOnly) {
-          activeRegion.current = { pointerId: event.pointerId, start: point }
-        } else {
-          event.currentTarget.setPointerCapture(event.pointerId)
-        }
-        setRegionStart(point)
-        setRegionEnd(point)
+        if (!regionSelection || event.button !== 0) return
+        start.current = point(event)
+        event.currentTarget.setPointerCapture(event.pointerId)
       }}
       onPointerMove={(event) => {
-        if (!overlayOnly && regionStart) setRegionEnd(normalizedPoint(event))
+        if (start.current) setSelection(selectionAt(event))
       }}
-      onPointerUp={overlayOnly ? undefined : finishRegion}
+      onPointerCancel={clearSelection}
+      onPointerUp={(event) => {
+        const frame = selectionAt(event)
+        if (!frame) return
+        clearSelection()
+        if (frame.width >= 0.02 && frame.height >= 0.02) {
+          onRequestAnnotation?.({ kind: 'region', slideId: slide.id, ...frame })
+        }
+      }}
     >
+      {width > 0 && renderPage?.(slide.number, width)}
       {slide.elements.map((element) => {
         return (
           <button
@@ -489,7 +351,6 @@ function SlideCanvas({
             type="button"
             className={cn(
               'presentation-element',
-              `presentation-element-${element.kind}`,
               highlightedObjectId === element.id && 'highlighted'
             )}
             style={{
@@ -501,8 +362,7 @@ function SlideCanvas({
             aria-label={element.hyperlink ? `${element.name}，打开链接` : element.name}
             onClick={() => {
               if (element.hyperlink) onOpenHyperlink?.(element.hyperlink)
-              onSelectElement?.(slide, element)
-              if (!element.hyperlink) {
+              else {
                 onRequestAnnotation?.({ kind: 'element', slideId: slide.id, objectId: element.id })
               }
             }}
@@ -523,15 +383,15 @@ function SlideCanvas({
           </span>
         ) : null
       })}
-      {regionStart && regionEnd ? (
+      {selection ? (
         <span
           aria-hidden="true"
           className="presentation-region-selection"
           style={{
-            left: `${Math.min(regionStart.x, regionEnd.x) * 100}%`,
-            top: `${Math.min(regionStart.y, regionEnd.y) * 100}%`,
-            width: `${Math.abs(regionStart.x - regionEnd.x) * 100}%`,
-            height: `${Math.abs(regionStart.y - regionEnd.y) * 100}%`
+            left: `${selection.x * 100}%`,
+            top: `${selection.y * 100}%`,
+            width: `${selection.width * 100}%`,
+            height: `${selection.height * 100}%`
           }}
         />
       ) : null}

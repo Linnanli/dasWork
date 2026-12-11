@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative } from 'node:path'
 
+import { bundledSkillPathParts } from '../../../../primary-runtime/bundle-manifest.mjs'
 import type { PrimaryRuntimeManifest } from '../primaryRuntime'
 
 const MANAGED_SKILLS_DIRECTORY = 'daswork-primary-runtime'
@@ -9,8 +10,11 @@ const OWNER_MARKER = '.daswork-primary-runtime.json'
 
 type RuntimeSkillSource = {
   name: string
+  relativePath: string
+  isEntry: boolean
   bytes: Buffer
   sha256: string
+  mode: number
 }
 
 /**
@@ -41,7 +45,8 @@ export class RuntimeOwnedSkillManager {
       throw error
     })
     if (existing) await assertManagedRoot(managedRoot)
-    const skills = await this.resolveSources()
+    const files = await this.resolveSources()
+    const skills = files.filter((file) => file.isEntry)
     if (skills.length === 0 && !existing) return { copiedSkills: [], skillPaths: [] }
 
     const stagingParent = join(codexHome, '.tmp', 'primary-runtime-skills')
@@ -54,10 +59,10 @@ export class RuntimeOwnedSkillManager {
     try {
       if (skills.length > 0) {
         await mkdir(stagingRoot)
-        for (const skill of skills) {
-          const destination = join(stagingRoot, skill.name)
-          await mkdir(destination)
-          await writeFile(join(destination, 'SKILL.md'), skill.bytes, { flag: 'wx' })
+        for (const file of files) {
+          const destination = join(stagingRoot, file.relativePath)
+          await mkdir(dirname(destination), { recursive: true })
+          await writeFile(destination, file.bytes, { flag: 'wx', mode: file.mode })
         }
         await writeFile(
           join(stagingRoot, OWNER_MARKER),
@@ -92,16 +97,19 @@ export class RuntimeOwnedSkillManager {
 
   private async resolveSources(): Promise<RuntimeSkillSource[]> {
     const root = await realpath(this.input.runtimeRoot)
-    const byDirectory = new Set<string>()
     const sources: RuntimeSkillSource[] = []
 
-    for (const skill of this.input.manifest.bundledSkills ?? []) {
-      const requestedPath = pathInside(root, skill.path, 'bundled skill')
+    for (const skill of this.input.manifest.bundledSkills) {
+      const parts = bundledSkillPathParts(skill.path)
+      if (!parts) throw new Error(`Primary Runtime bundled skill path is invalid: ${skill.path}`)
+      const requestedPath = join(root, skill.path)
       const source = await realpath(requestedPath).catch(() => {
         throw new Error(`Primary Runtime bundled skill is missing: ${skill.path}`)
       })
-      if (!isPathInside(root, source) || basename(source) !== 'SKILL.md') {
-        throw new Error(`Primary Runtime bundled skill escapes its Runtime: ${skill.path}`)
+      if (source !== requestedPath) {
+        throw new Error(
+          `Primary Runtime bundled skill resolves through another path: ${skill.path}`
+        )
       }
       const details = await lstat(source)
       if (!details.isFile() || details.isSymbolicLink()) {
@@ -109,17 +117,11 @@ export class RuntimeOwnedSkillManager {
       }
       const bytes = await readFile(source)
       const digest = createHash('sha256').update(bytes).digest('hex')
-      if (digest !== skill.sha256) {
+      if (bytes.length !== skill.sizeBytes || digest !== skill.sha256) {
         throw new Error(`Primary Runtime bundled skill digest does not match: ${skill.path}`)
       }
 
-      const sourceDirectory = dirname(source)
-      const directoryName = basename(sourceDirectory)
-      if (!safeDirectoryName(directoryName) || byDirectory.has(directoryName)) {
-        throw new Error(`Primary Runtime bundled skill directory is ambiguous: ${skill.path}`)
-      }
-      byDirectory.add(directoryName)
-      sources.push({ name: directoryName, bytes, sha256: digest })
+      sources.push({ ...parts, bytes, sha256: digest, mode: details.mode & 0o111 ? 0o755 : 0o644 })
     }
     return sources
   }
@@ -145,22 +147,7 @@ async function assertManagedRoot(path: string): Promise<void> {
   }
 }
 
-function pathInside(root: string, path: string, label: string): string {
-  if (!path || isAbsolute(path)) {
-    throw new Error(`Primary Runtime ${label} path must stay within the Codex skills directory.`)
-  }
-  const candidate = resolve(root, path)
-  if (!isPathInside(root, candidate)) {
-    throw new Error(`Primary Runtime ${label} path must stay within the Codex skills directory.`)
-  }
-  return candidate
-}
-
 function isPathInside(root: string, candidate: string): boolean {
   const distance = relative(root, candidate)
   return distance !== '' && !distance.startsWith('..') && !isAbsolute(distance)
-}
-
-function safeDirectoryName(value: string): boolean {
-  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$/u.test(value)
 }

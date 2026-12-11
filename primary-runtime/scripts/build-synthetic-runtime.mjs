@@ -8,7 +8,11 @@ import { fileURLToPath } from "node:url";
 import {
   assertRuntimeBundleFiles,
   assertRuntimeBundleManifest,
+  officeFontConfigFile,
+  documentSkillNames,
+  officeWorkflowFile,
   pythonPackageMetadataPath,
+  requiredPythonPackages,
   runtimeBundleFormatVersion,
 } from "../bundle-manifest.mjs";
 import { canonicalFileManifest, sha256 } from "./source-lock.mjs";
@@ -124,22 +128,24 @@ export async function buildSyntheticRuntime(options) {
 
 function syntheticRuntimeEntries({ target, version }) {
   const [platform, arch] = target.split("-");
-  const skillPath = "skills/officecli/SKILL.md";
-  const skill = `---
-name: officecli
-description: Synthetic OfficeCLI marker.
+  const skills = documentSkillNames.map((name) => ({
+    path: `skills/${name}/SKILL.md`,
+    data: `---
+name: ${name}
+description: Synthetic Office skill marker.
 ---
 
 Engineering fixture ${version}.
-`;
+`,
+  }));
   const sourcePath = "provenance/synthetic-source-lock.json";
   const source = textEntry(sourcePath, syntheticSourceLock());
-  const pythonPackages = ["python-pptx", "Pillow", "XlsxWriter"].map((name) => ({
+  const pythonPackages = requiredPythonPackages.map((name) => ({
     name,
     version: "0.0.0",
     path: "dependencies/python/packages",
   }));
-  const binaries = ["officecli", "pdfinfo", "pdftoppm", "soffice"].map((name) => ({
+  const binaries = ["pdfinfo", "pdftoppm", "soffice"].map((name) => ({
     name,
     path: `dependencies/bin/${name}${platform === "win32" ? ".exe" : ""}`,
     required: true,
@@ -171,7 +177,7 @@ Engineering fixture ${version}.
     },
     binaries,
     fonts: [{ name: "noto-sans-cjk-sc", path: "fonts/synthetic.otf" }],
-    bundledSkills: [{ path: skillPath, sha256: sha256(skill), sizeBytes: Buffer.byteLength(skill) }],
+    bundledSkills: skills.map(({ path, data }) => ({ path, sha256: sha256(data), sizeBytes: Buffer.byteLength(data) })),
     sourceDigests: [{ path: sourcePath, sha256: sha256(source.data) }],
     bundledPlugins: [
       {
@@ -240,8 +246,10 @@ Engineering fixture ${version}.
   const entries = [
     textEntry("runtime.json", runtimeManifest),
     source,
-    { path: skillPath, data: skill },
+    ...skills,
+    { path: `dependencies/python/packages/${officeWorkflowFile}`, data: "raise SystemExit(90)\n" },
     { path: "fonts/synthetic.otf", data: "Synthetic font fixture\n" },
+    { path: `fonts/${officeFontConfigFile}`, data: "<fontconfig/>\n" },
     ...[runtimeManifest.python.path, ...binaries.map((binary) => binary.path)].map((path) => ({
       path,
       mode: 0o100755,

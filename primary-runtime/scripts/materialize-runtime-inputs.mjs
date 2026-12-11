@@ -20,7 +20,6 @@ import { fileURLToPath } from "node:url";
 
 import {
   assertApprovedSources,
-  assertRepositoryPatchMatchesLock,
   readRuntimeSourcesLock,
   sha256,
 } from "./source-lock.mjs";
@@ -38,6 +37,7 @@ import {
   parseRuntimeTargetOption,
 } from "./runtime-target.mjs";
 import { readStoredZipArchive } from "./zip-writer.mjs";
+import { officeFontConfigFile, officeWorkflowFile } from "../bundle-manifest.mjs";
 
 const defaultCommandTimeoutMs = positiveIntegerEnv(
   "DASWORK_PRIMARY_RUNTIME_MATERIALIZE_COMMAND_TIMEOUT_MS",
@@ -178,10 +178,6 @@ const builderTools = await inspectRequiredBuilderToolchain({
 
 for (const artifact of artifacts)
   await assertCachedArtifact(options.sourceCache, artifact);
-await assertRepositoryPatchMatchesLock({
-  lockPath: options.sourceLock,
-  repositoryRoot: resolve(options.sourceLock, ".."),
-});
 
 await rm(options.outputRoot, { recursive: true, force: true });
 await mkdir(options.outputRoot, { recursive: true });
@@ -253,14 +249,6 @@ try {
     workRoot,
     allowSourceBuild: options.allowSourceBuild,
   });
-  await materializeOfficeCli({
-    target,
-    targetToolchain,
-    artifactsByName,
-    cacheRoot: options.sourceCache,
-    outputRoot: options.outputRoot,
-  });
-
   const { manifestPath } = await writeRuntimeInputsManifest({
     inputRoot: options.outputRoot,
     target,
@@ -426,39 +414,15 @@ async function materializePythonPackages({
       },
     },
   );
+  await copyFile(
+    new URL(`../workflows/${officeWorkflowFile}`, import.meta.url),
+    join(outputRoot, "dependencies/python/packages", officeWorkflowFile),
+  );
 }
 
 async function writeJson(path, value) {
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
-}
-
-async function materializeOfficeCli({
-  target,
-  targetToolchain,
-  artifactsByName,
-  cacheRoot,
-  outputRoot,
-}) {
-  const recipe = targetToolchain.nativeRecipes.find(
-    (candidate) => candidate.name === "officecli",
-  );
-  if (!recipe || recipe.materialization !== "prebuilt-binary") {
-    throw new Error("AT-RT-INPUT-01 blocked: OfficeCLI native binary recipe is missing.");
-  }
-  const artifact = artifactsByName.get(recipe.sourceComponent);
-  if (!artifact || artifact.archiveFormat !== "binary") {
-    throw new Error("AT-RT-INPUT-01 blocked: OfficeCLI recipe is not bound to a locked binary.");
-  }
-  const output = recipe.outputs[0];
-  if (!output || output.kind !== "file") {
-    throw new Error("AT-RT-INPUT-01 blocked: OfficeCLI recipe must produce one executable file.");
-  }
-  const destination = await safeChild(outputRoot, output.destination);
-  await mkdir(dirname(destination), { recursive: true });
-  await copyFile(contentAddressedCachePath(cacheRoot, artifact), destination);
-  await chmod(destination, target.startsWith("win32") ? 0o644 : 0o755);
-  await assertRecipeClosure({ recipe, outputRoot });
 }
 
 async function materializeFonts({
@@ -484,6 +448,10 @@ async function materializeFonts({
       force: false,
       errorOnExist: true,
     });
+    await copyFile(
+      new URL(`../workflows/${officeFontConfigFile}`, import.meta.url),
+      join(destination, dirname(component.defaultFace.path), officeFontConfigFile),
+    );
   }
 }
 
@@ -507,7 +475,6 @@ async function materializeNativeRecipes({
   );
   const completedRecipeNames = new Set();
   for (const recipe of targetToolchain.nativeRecipes) {
-    if (recipe.materialization === "prebuilt-binary") continue;
     if (!artifactsByName.has(recipe.sourceComponent)) continue;
     const component = componentsByName.get(recipe.sourceComponent);
     const artifact = artifactsByName.get(recipe.sourceComponent);

@@ -118,7 +118,7 @@ function safeDestination(root, archivePath) {
 }
 
 function isExecutable(path) {
-  return /^(?:dependencies\/(?:node|python|native)\/bin\/)/u.test(path) || /^dependencies\/native\/officecli\/officecli(?:\.exe)?$/u.test(path);
+  return /^dependencies\/(?:node|python|native)\/bin\//u.test(path);
 }
 
 function parseArgs(argv) {

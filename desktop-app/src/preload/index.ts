@@ -36,8 +36,7 @@ import type {
 import {
   artifactPreviewSourceRequestSchema,
   artifactPreviewComposerAttachmentResultSchema,
-  artifactPresentationRenderResultSchema,
-  artifactPresentationRenderRequestSchema,
+  artifactOfficePdfResultSchema,
   artifactPreviewRegisterAuthorizedLocalSourceRequestSchema,
   artifactPreviewRegisterWorkspaceSourceRequestSchema,
   artifactPreviewSourceChangeEventSchema
@@ -629,13 +628,13 @@ const desktopRightWorkspace: DesktopRightWorkspaceApi = {
         rightWorkspaceIpcChannels.readArtifactBinary,
         parseWorkspacePayload(artifactPreviewSourceRequestSchema, input)
       ),
-    renderPresentation: (input) =>
+    renderOfficePdf: (input) =>
       ipcRenderer
         .invoke(
-          rightWorkspaceIpcChannels.renderArtifactPresentation,
-          parseWorkspacePayload(artifactPresentationRenderRequestSchema, input)
+          rightWorkspaceIpcChannels.renderArtifactOfficePdf,
+          parseWorkspacePayload(artifactPreviewSourceRequestSchema, input)
         )
-        .then((result) => artifactPresentationRenderResultSchema.parse(result, { jitless: true })),
+        .then((result) => artifactOfficePdfResultSchema.parse(result, { jitless: true })),
     release: (input) =>
       ipcRenderer.invoke(
         rightWorkspaceIpcChannels.releaseArtifactSource,

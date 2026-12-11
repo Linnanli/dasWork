@@ -2,9 +2,9 @@ import { XMLParser, XMLValidator } from 'fast-xml-parser'
 import JSZip from 'jszip'
 
 import type {
+  PresentationDocument,
   PresentationElement,
   PresentationFrame,
-  PresentationParseResult,
   PresentationSlide
 } from './presentationTypes'
 
@@ -19,7 +19,6 @@ type XmlNode = {
   name: string
   attributes: Record<string, string>
   children: XmlNode[]
-  text: string
 }
 
 export class PresentationParseError extends Error {}
@@ -29,7 +28,7 @@ export class PresentationParseError extends Error {}
  * central directory is inspected before JSZip inflates data. XML parsing stays
  * inside the Worker and has no DOM or external-resource dependency.
  */
-export async function parsePresentationBytes(bytes: ArrayBuffer): Promise<PresentationParseResult> {
+export async function parsePresentationBytes(bytes: ArrayBuffer): Promise<PresentationDocument> {
   validateZipDirectory(bytes)
   const zip = await JSZip.loadAsync(bytes, { createFolders: false })
   const presentation = parseXml(await requiredText(zip, 'ppt/presentation.xml'), '演示文稿结构')
@@ -48,16 +47,15 @@ export async function parsePresentationBytes(bytes: ArrayBuffer): Promise<Presen
     )
   if (!slideRefs.length) throw new PresentationParseError('该 PPTX 不包含可显示的幻灯片。')
 
-  const warnings: string[] = []
   const slides: PresentationSlide[] = []
   for (const [index, slideRef] of slideRefs.entries()) {
     const slidePath = relationshipMap.get(slideRef.relationshipId)
     if (!slidePath || !slidePath.startsWith('ppt/slides/')) {
       throw new PresentationParseError('PPTX 幻灯片关系无效。')
     }
-    slides.push(await parseSlide(zip, slidePath, slideRef.id, index + 1, size, warnings))
+    slides.push(await parseSlide(zip, slidePath, slideRef.id, index + 1, size))
   }
-  return { document: { ...size, slides }, warnings }
+  return { ...size, slides }
 }
 
 function validateZipDirectory(bytes: ArrayBuffer): void {
@@ -120,8 +118,7 @@ async function parseSlide(
   path: string,
   id: string,
   number: number,
-  size: { width: number; height: number },
-  warnings: string[]
+  size: { width: number; height: number }
 ): Promise<PresentationSlide> {
   const slide = parseXml(await requiredText(zip, path), `第 ${number} 张幻灯片`)
   const relationshipsPath = path.replace(/([^/]+)$/u, '_rels/$1.rels')
@@ -129,88 +126,42 @@ async function parseSlide(
     ? relationshipTargets(await requiredText(zip, relationshipsPath), path)
     : new Map<string, string>()
   const tree = descendants(slide, 'spTree')[0]
-  const elements = tree
-    ? await parseShapeChildren(zip, tree, id, size, relationships, warnings)
-    : []
+  const elements = tree ? parseShapeChildren(tree, id, size, relationships) : []
   return { id, number, name: `第 ${number} 张`, elements }
 }
 
-async function parseShapeChildren(
-  zip: JSZip,
+function parseShapeChildren(
   parent: XmlNode,
   slideId: string,
   size: { width: number; height: number },
-  relationships: ReadonlyMap<string, string>,
-  warnings: string[]
-): Promise<PresentationElement[]> {
+  relationships: ReadonlyMap<string, string>
+): PresentationElement[] {
   const output: PresentationElement[] = []
   for (const node of parent.children) {
     if (is(node, 'sp') || is(node, 'pic') || is(node, 'graphicFrame')) {
-      const element = await parseElement(zip, node, slideId, size, relationships, warnings)
+      const element = parseElement(node, slideId, size, relationships)
       if (element) output.push(element)
     } else if (is(node, 'grpSp')) {
-      output.push(...(await parseShapeChildren(zip, node, slideId, size, relationships, warnings)))
+      output.push(...parseShapeChildren(node, slideId, size, relationships))
     }
   }
   return output
 }
 
-async function parseElement(
-  zip: JSZip,
+function parseElement(
   node: XmlNode,
   slideId: string,
   size: { width: number; height: number },
-  relationships: ReadonlyMap<string, string>,
-  warnings: string[]
-): Promise<PresentationElement | undefined> {
+  relationships: ReadonlyMap<string, string>
+): PresentationElement | undefined {
   const nonVisual = descendants(node, 'cNvPr')[0]
   const sourceId = attribute(nonVisual, 'id')
   if (!sourceId) return undefined
-  const name = attribute(nonVisual, 'name') || `对象 ${sourceId}`
-  const frame = frameFor(node, size)
-  const id = `${slideId}:${sourceId}`
-  const hyperlink = hyperlinkFor(nonVisual, relationships)
-
-  if (is(node, 'pic')) {
-    const embedId = attribute(descendants(node, 'blip')[0], 'r:embed')
-    const imagePath = embedId ? relationships.get(embedId) : undefined
-    const image = imagePath ? zip.file(imagePath) : null
-    if (!image) {
-      warnings.push(`无法读取图片“${name}”。`)
-      return { id, kind: 'image', name, frame, hyperlink }
-    }
-    return {
-      id,
-      kind: 'image',
-      name,
-      frame,
-      imageDataUrl: `data:${mediaTypeFor(imagePath!)};base64,${await image.async('base64')}`,
-      hyperlink
-    }
-  }
-  if (is(node, 'graphicFrame')) {
-    const table = descendants(node, 'tbl')[0]
-    return table
-      ? { id, kind: 'table', name, frame, text: textContent(table), hyperlink }
-      : {
-          id,
-          kind: 'chart',
-          name,
-          frame,
-          text: descendants(node, 'chart').length ? '图表' : '嵌入对象',
-          hyperlink
-        }
-  }
-  const text = textContent(node)
   return {
-    id,
-    kind: text ? 'text' : 'shape',
-    name,
-    frame,
-    text: text || undefined,
-    fill: colorFor(descendants(node, 'solidFill')[0]),
-    color: colorFor(descendants(node, 'rPr')[0]),
-    hyperlink
+    id: `${slideId}:${sourceId}`,
+    name: attribute(nonVisual, 'name') || `对象 ${sourceId}`,
+    frame: frameFor(node, size),
+    hyperlink: hyperlinkFor(nonVisual, relationships)
   }
 }
 
@@ -272,33 +223,6 @@ function hyperlinkFor(
   return target && /^https?:\/\//iu.test(target) ? target : undefined
 }
 
-function textContent(node: XmlNode): string {
-  return descendants(node, 't')
-    .map((value) => value.text.trim())
-    .filter(Boolean)
-    .join('\n')
-}
-
-function colorFor(node: XmlNode | undefined): string | undefined {
-  const rgb = attribute(descendants(node, 'srgbClr')[0], 'val')
-  return rgb && /^[A-Fa-f0-9]{6}$/u.test(rgb) ? `#${rgb}` : undefined
-}
-
-function mediaTypeFor(path: string): string {
-  switch (path.split('.').at(-1)?.toLocaleLowerCase()) {
-    case 'png':
-      return 'image/png'
-    case 'gif':
-      return 'image/gif'
-    case 'svg':
-      return 'image/svg+xml'
-    case 'webp':
-      return 'image/webp'
-    default:
-      return 'image/jpeg'
-  }
-}
-
 function parseXml(xml: string, subject: string): XmlNode {
   const validation = XMLValidator.validate(xml, { allowBooleanAttributes: false, unpairedTags: [] })
   if (validation !== true) throw new PresentationParseError(`${subject} XML 损坏。`)
@@ -318,18 +242,15 @@ function parseXml(xml: string, subject: string): XmlNode {
 function nodeFromValue(name: string, value: unknown): XmlNode {
   const attributes: Record<string, string> = {}
   const children: XmlNode[] = []
-  let text = ''
-  if (typeof value === 'string' || typeof value === 'number') text = String(value)
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
       if (key.startsWith('@_')) attributes[key.slice(2)] = String(nested)
-      else if (key === '#text') text += String(nested)
-      else
+      else if (key !== '#text')
         for (const item of Array.isArray(nested) ? nested : [nested])
           children.push(nodeFromValue(key, item))
     }
   }
-  return { name, attributes, children, text }
+  return { name, attributes, children }
 }
 
 function descendants(node: XmlNode | undefined, name: string): XmlNode[] {

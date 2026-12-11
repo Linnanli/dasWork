@@ -6,6 +6,7 @@ import {
   createVitestPlanAssertionRecorder,
   planAssertionsForScenarios
 } from '../../../scripts/lib/test-plan-assertions.mjs'
+import { fileUrlWithPreviewSource } from '../../shared/artifactPreviewApi'
 
 import { LocalPathCapabilityStore } from '../localPathCapabilityStore'
 import { validateQueuedLocalAttachments } from './validateQueuedLocalAttachments'
@@ -91,5 +92,22 @@ describe('validateQueuedLocalAttachments', () => {
         { capabilities: new LocalPathCapabilityStore(), stat }
       )
     ).resolves.toBeUndefined()
+  })
+
+  it('preserves the authorized PDF preview reference through queue persistence', async () => {
+    const capabilities = new LocalPathCapabilityStore(() => 1_000)
+    const path = '/tmp/picked.pdf'
+    const fileUrl = fileUrlWithPreviewSource(pathToFileURL(path).href, 'source-for-picked-pdf')
+    const attachment = {
+      kind: 'file' as const,
+      path,
+      label: 'picked.pdf',
+      fileUrl,
+      capabilityToken: capabilities.issue(path, 'file', identity)
+    }
+
+    await validateQueuedLocalAttachments([attachment], { capabilities, stat })
+
+    expect(attachment).toEqual({ kind: 'file', path, label: 'picked.pdf', fileUrl })
   })
 })

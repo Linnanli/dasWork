@@ -36,11 +36,8 @@ describe('PresentationPanel', () => {
           elements: [
             {
               id: 'shape-1',
-              kind: 'shape',
               name: '可批注区域',
-              frame: { x: 0.1, y: 0.2, width: 0.4, height: 0.3 },
-              fill: '#22ccee',
-              text: '解析器不完整的文字'
+              frame: { x: 0.1, y: 0.2, width: 0.4, height: 0.3 }
             }
           ]
         },
@@ -52,7 +49,6 @@ describe('PresentationPanel', () => {
     expect(container.querySelector('[aria-label="第 1 页"]')?.getAttribute('aria-current')).toBe(
       'page'
     )
-    expect(container.textContent).not.toContain('解析器不完整的文字')
     expect(container.querySelector('.presentation-element')?.textContent).toBe('')
 
     await act(async () => {

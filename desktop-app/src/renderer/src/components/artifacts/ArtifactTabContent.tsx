@@ -5,18 +5,12 @@ import {
   PlusIcon,
   RefreshCwIcon
 } from 'lucide-react'
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import type { GitConversationTarget } from '../../../../shared/localGitApi'
 import type { WorkspaceTabRuntime } from '../workspace-container/workspaceTypes'
 import type { ArtifactTabDescriptor } from './artifactTabDescriptor'
-import { parsePresentationInWorker } from './presentation/PresentationRendererAdapter'
-import { PresentationPanel } from './presentation/PresentationPanel'
-import type {
-  PresentationDocument,
-  PresentationParseResult
-} from './presentation/presentationTypes'
 import { useArtifactSource, type ArtifactRuntime } from './useArtifactSource'
 import { ArtifactAnnotationEditor } from './annotations/ArtifactAnnotationEditor'
 import {
@@ -26,18 +20,25 @@ import {
 import { annotationId, type ArtifactAnnotationTarget } from './annotations/artifactAnnotationTypes'
 import { useArtifactConversationBridge } from './ArtifactConversationBridge'
 
+import { chooseArtifactPreviewSource } from './chooseArtifactPreviewSource'
+
+const OfficePdfPreview = lazy(() => import('./OfficePdfPreview'))
+const ExcelPreview = lazy(() => import('./excel/ExcelPreview'))
+
 export function ArtifactTabContent({
   artifact,
   workspaceId,
   target,
   runtime,
-  onRuntimeChange
+  onRuntimeChange,
+  onReselect
 }: {
   artifact: ArtifactTabDescriptor
   workspaceId: string
   target?: GitConversationTarget
   runtime?: WorkspaceTabRuntime
   onRuntimeChange(runtime: ArtifactRuntime): void
+  onReselect?(sourceId: string, title: string): void
 }): React.JSX.Element {
   const source = useArtifactSource({
     artifact,
@@ -47,49 +48,27 @@ export function ArtifactTabContent({
     onRuntimeChange
   })
   const conversation = useArtifactConversationBridge()
-  const [parseState, setParseState] = useState<{
-    key: string
-    parsed?: PresentationParseResult
-    error?: string
-  }>()
-  const [renderState, setRenderState] = useState<{
-    key: string
-    html?: string
-    slideCount?: number
-    error?: string
-  }>()
   const [annotationState, dispatchAnnotation] = useReducer(
     artifactAnnotationReducer,
     initialArtifactAnnotationState
   )
   const [actionError, setActionError] = useState<string>()
+  const { sourceId, metadata, content } = source
+  const generation = metadata?.generation
   const annotationSource = useMemo(
-    () =>
-      source.binary
-        ? { sourceId: source.binary.sourceId, generation: source.binary.generation }
-        : undefined,
-    [source.binary]
+    () => (sourceId && generation !== undefined ? { sourceId, generation } : undefined),
+    [sourceId, generation]
   )
   const previousAnnotationSource = useRef<typeof annotationSource>(undefined)
-  const presentationKey = source.binary
-    ? `${source.binary.sourceId}:${source.binary.generation}:${source.binary.checksum}`
-    : undefined
-  const activeParseState = parseState?.key === presentationKey ? parseState : undefined
-  const parsed = activeParseState?.parsed
-  const activeRenderState = renderState?.key === presentationKey ? renderState : undefined
-  const renderedHtml = activeRenderState?.html
-  const hasPreview = Boolean(renderedHtml)
-  const renderError = activeRenderState?.error
-  const document = hasPreview
-    ? presentationDocumentForRender(parsed?.document, activeRenderState?.slideCount ?? 0)
-    : undefined
+  const fileKey = `${sourceId}:${generation}:${source.revision}`
+  const isPresentation = artifact.importKind === 'pptx'
 
   useEffect(() => {
+    if (!annotationSource) return
     const previous = previousAnnotationSource.current
     if (
       previous &&
-      (!annotationSource ||
-        previous.sourceId !== annotationSource.sourceId ||
+      (previous.sourceId !== annotationSource.sourceId ||
         previous.generation !== annotationSource.generation)
     ) {
       dispatchAnnotation({
@@ -101,70 +80,32 @@ export function ArtifactTabContent({
     previousAnnotationSource.current = annotationSource
   }, [annotationSource])
 
-  useEffect(() => {
-    const binary = source.binary
-    if (!binary || !presentationKey) return
-    const controller = new AbortController()
-    void parsePresentationInWorker(
-      base64ToArrayBuffer(binary.base64),
-      presentationKey,
-      controller.signal
-    )
-      .then((result) => {
-        if (!controller.signal.aborted) setParseState({ key: presentationKey, parsed: result })
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted)
-          setParseState({
-            key: presentationKey,
-            error: error instanceof Error ? error.message : '无法解析 PPTX。'
-          })
-      })
-    return () => controller.abort()
-  }, [presentationKey, source.binary])
-
-  useEffect(() => {
-    const binary = source.binary
-    if (!binary || !presentationKey) return
-    let active = true
-    void window.desktopApp.workspace.artifacts
-      .renderPresentation({ version: 1, sourceId: binary.sourceId })
-      .then((result) => {
-        if (!active) return
-        if (result.generation !== binary.generation) {
-          setRenderState({ key: presentationKey, error: '文件已更新，请刷新演示文稿预览。' })
-          return
-        }
-        setRenderState({ key: presentationKey, html: result.html, slideCount: result.slideCount })
-      })
-      .catch((error: unknown) => {
-        if (active)
-          setRenderState({
-            key: presentationKey,
-            error: error instanceof Error ? error.message : '无法生成演示文稿预览。'
-          })
-      })
-    return () => {
-      active = false
-    }
-  }, [presentationKey, source.binary])
-
   const openWithSystem = (): void => {
-    if (source.sourceId)
-      void window.desktopApp.workspace.artifacts.openWithSystem({
-        version: 1,
-        sourceId: source.sourceId
+    if (!sourceId) return
+    void window.desktopApp.workspace.artifacts
+      .openWithSystem({ version: 1, sourceId })
+      .catch((error: unknown) => {
+        setActionError(error instanceof Error ? error.message : '无法用系统应用打开文件。')
       })
+  }
+  const reselect = async (): Promise<void> => {
+    try {
+      setActionError(undefined)
+      const chosen = await chooseArtifactPreviewSource(artifact.importKind)
+      if (chosen) onReselect?.(chosen.sourceId, chosen.title)
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : '无法选取预览文件。')
+    }
   }
   const reference = source.sourceId
     ? {
         sourceId: source.sourceId,
-        generation: source.metadata?.generation ?? source.binary?.generation ?? 0,
+        generation: generation ?? 0,
         title: artifact.title
       }
     : undefined
   const annotationsEnabled = Boolean(
-    reference && !artifact.attachmentPreview && conversation.available
+    isPresentation && reference && !artifact.attachmentPreview && conversation.available
   )
   const startAnnotation = (target: ArtifactAnnotationTarget): void => {
     if (!annotationsEnabled) return
@@ -200,15 +141,15 @@ export function ArtifactTabContent({
   return (
     <section
       data-slot="artifact-tab-content"
-      data-artifact-source-id={source.binary?.sourceId}
-      data-artifact-preview-generation={hasPreview ? source.binary?.generation : undefined}
+      data-artifact-source-id={sourceId}
+      data-artifact-preview-generation={content ? generation : undefined}
       className="flex h-full min-h-0 flex-col"
     >
       <header className="flex min-h-13 shrink-0 items-center justify-between gap-3 border-b border-border/70 px-4">
         <div className="min-w-0">
           <h2 className="truncate text-sm font-medium">{artifact.title}</h2>
           <p className="text-xs text-muted-foreground">
-            PPTX · 只读预览
+            {artifact.importKind.toUpperCase()} · 只读预览
             {source.metadata ? ` · ${(source.metadata.size / 1024 / 1024).toFixed(1)} MiB` : ''}
           </p>
         </div>
@@ -230,7 +171,7 @@ export function ArtifactTabContent({
             type="button"
             size="icon-sm"
             variant="ghost"
-            aria-label="刷新演示文稿"
+            aria-label="刷新预览"
             onClick={source.refresh}
           >
             <RefreshCwIcon className="size-4" />
@@ -304,69 +245,65 @@ export function ArtifactTabContent({
           </ul>
         </section>
       ) : null}
-      {source.loading ? (
-        <StateView
-          icon={<LoaderCircleIcon className="size-5 animate-spin" />}
-          message="正在安全读取演示文稿…"
-        />
-      ) : null}
+      {source.loading ? <LoadingPreview /> : null}
       {source.tooLarge ? (
         <StateView
           icon={<AlertTriangleIcon className="size-5" />}
-          message="此 PPTX 超过 40 MiB 预览上限。"
-          action={openWithSystem}
+          message="文件超过 40 MiB 预览上限。"
         />
       ) : null}
       {source.error ? (
         <StateView
           icon={<AlertTriangleIcon className="size-5" />}
           message={source.error}
-          action={openWithSystem}
+          action={source.canReselect && onReselect ? () => void reselect() : undefined}
+          actionLabel={source.canReselect && onReselect ? '重新选择文件' : undefined}
         />
       ) : null}
-      {!source.loading && !source.tooLarge && !source.error && !hasPreview && !renderError ? (
-        <StateView
-          icon={<LoaderCircleIcon className="size-5 animate-spin" />}
-          message="正在生成演示文稿预览…"
-        />
-      ) : null}
-      {renderError ? (
-        <StateView
-          icon={<AlertTriangleIcon className="size-5" />}
-          message={renderError}
-          action={openWithSystem}
-        />
-      ) : null}
-      {document && hasPreview && !renderError ? (
-        <div className="min-h-0 flex-1">
-          <PresentationPanel
-            key={`${presentationKey ?? 'presentation'}:${artifact.navigation?.requestId ?? ''}`}
-            document={document}
-            html={renderedHtml}
-            onPreviewError={(error) => setRenderState({ key: presentationKey!, error })}
-            navigation={artifact.navigation}
-            annotations={annotationState.annotations.filter(
-              (annotation) =>
-                reference?.sourceId === annotation.sourceId &&
-                reference.generation === annotation.generation
+      {content ? (
+        <div className="min-h-0 min-w-0 flex-1">
+          <Suspense fallback={<LoadingPreview />}>
+            {content.kind === 'binary' ? (
+              <ExcelPreview key={fileKey} base64={content.base64} />
+            ) : (
+              <OfficePdfPreview
+                key={fileKey}
+                content={content}
+                fileKey={fileKey}
+                navigation={artifact.navigation}
+                annotations={annotationState.annotations.filter(
+                  (annotation) =>
+                    sourceId === annotation.sourceId && generation === annotation.generation
+                )}
+                onRequestAnnotation={annotationsEnabled ? startAnnotation : undefined}
+              />
             )}
-            onRequestAnnotation={annotationsEnabled ? startAnnotation : undefined}
-            onOpenHyperlink={(url) => void window.desktopApp.codex.openExternalHttpUrl(url)}
-          />
+          </Suspense>
         </div>
       ) : null}
     </section>
   )
 }
 
+function LoadingPreview(): React.JSX.Element {
+  return (
+    <StateView
+      icon={<LoaderCircleIcon className="size-5 animate-spin" />}
+      message="正在准备文件预览…"
+    />
+  )
+}
+
 function StateView({
   icon,
   message,
-  action
+  action,
+  actionLabel = '使用系统应用打开'
 }: {
   icon: React.ReactNode
   message: string
   action?: () => void
+  actionLabel?: string
 }): React.JSX.Element {
   return (
     <div className="m-auto flex max-w-md flex-col items-center gap-3 px-6 text-center text-sm text-muted-foreground">
@@ -374,7 +311,7 @@ function StateView({
       <p>{message}</p>
       {action ? (
         <Button type="button" variant="outline" size="sm" onClick={action}>
-          使用系统应用打开
+          {actionLabel}
         </Button>
       ) : null}
     </div>
@@ -389,28 +326,4 @@ function artifactRuntime(runtime: WorkspaceTabRuntime | undefined): ArtifactRunt
           typeof runtime.artifactSourceKey === 'string' ? runtime.artifactSourceKey : undefined
       }
     : undefined
-}
-
-function base64ToArrayBuffer(base64: string): ArrayBuffer {
-  const decoded = atob(base64)
-  const bytes = new Uint8Array(decoded.length)
-  for (let index = 0; index < decoded.length; index += 1) bytes[index] = decoded.charCodeAt(index)
-  return bytes.buffer
-}
-
-function presentationDocumentForRender(
-  parsed: PresentationDocument | undefined,
-  slideCount: number
-): PresentationDocument {
-  if (parsed?.slides.length === slideCount) return parsed
-  return {
-    width: parsed?.width ?? 16,
-    height: parsed?.height ?? 9,
-    slides: Array.from({ length: slideCount }, (_, index) => ({
-      id: `slide-${index + 1}`,
-      number: index + 1,
-      name: `幻灯片 ${index + 1}`,
-      elements: []
-    }))
-  }
 }

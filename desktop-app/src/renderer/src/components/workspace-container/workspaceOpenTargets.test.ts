@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { createWorkspaceDescriptor, isPptxArtifactPath } from './workspaceOpenTargets'
+import { officeArtifactFormat } from '../../../../shared/artifactPreviewApi'
+import { createWorkspaceDescriptor } from './workspaceOpenTargets'
 
 describe('createWorkspaceDescriptor', () => {
   it('creates a stable file identity and a preview by default', () => {
@@ -58,20 +59,19 @@ describe('createWorkspaceDescriptor', () => {
     expect(createWorkspaceDescriptor({ type: 'browser', id: 'browser:1' }).isPreview).toBe(false)
   })
 
-  it('classifies only modern PPTX files as presentation artifacts', () => {
-    expect(isPptxArtifactPath('slides/季度汇报.PPTX')).toBe(true)
-    expect(isPptxArtifactPath('slides/quarterly.pptx')).toBe(true)
-    expect(isPptxArtifactPath('slides/legacy.ppt')).toBe(false)
-    expect(isPptxArtifactPath('slides/macro.pptm')).toBe(false)
-    expect(isPptxArtifactPath('slides/show.ppsx')).toBe(false)
-    expect(isPptxArtifactPath('slides/presentation.pptx.exe')).toBe(false)
+  it('recognizes only the three supported Office file extensions', () => {
+    expect(officeArtifactFormat('slides/季度汇报.PPTX')).toBe('pptx')
+    expect(officeArtifactFormat('workbook.XlSx')).toBe('xlsx')
+    expect(officeArtifactFormat('报告.docx')).toBe('docx')
+    expect(officeArtifactFormat('slides/legacy.ppt')).toBeUndefined()
+    expect(officeArtifactFormat('slides/macro.pptm')).toBeUndefined()
+    expect(officeArtifactFormat('slides/presentation.pptx.exe')).toBeUndefined()
   })
 
   it('creates a stable artifact tab and retains one sanitized navigation command', () => {
     expect(
       createWorkspaceDescriptor({
         type: 'artifact',
-        artifactType: 'slides',
         importKind: 'pptx',
         source: { kind: 'workspace-file', relativePath: './slides\\roadmap.PPTX' },
         title: '  路线图  ',
@@ -90,8 +90,6 @@ describe('createWorkspaceDescriptor', () => {
       title: '路线图',
       isPreview: true,
       props: {
-        artifactType: 'slides',
-        importKind: 'pptx',
         source: { kind: 'workspace-file', relativePath: 'slides/roadmap.PPTX' },
         navigation: {
           requestId: 'request-1',
@@ -108,7 +106,6 @@ describe('createWorkspaceDescriptor', () => {
     expect(
       createWorkspaceDescriptor({
         type: 'artifact',
-        artifactType: 'slides',
         importKind: 'pptx',
         source: { kind: 'authorized-local', sourceId },
         title: '附件.pptx',
@@ -120,7 +117,6 @@ describe('createWorkspaceDescriptor', () => {
     expect(() =>
       createWorkspaceDescriptor({
         type: 'artifact',
-        artifactType: 'slides',
         importKind: 'pptx',
         source: { kind: 'authorized-local', sourceId: '../../not-a-capability' },
         title: '附件.pptx',

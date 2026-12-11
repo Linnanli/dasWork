@@ -2,6 +2,9 @@
 # Keep Git's platform-specific text conversion from changing that evidence.
 primary-runtime/patches/*.patch -text whitespace=-blank-at-eol
 
+# Preserve the vendored Anthropic Skill files' line endings across platforms.
+primary-runtime/skills/** -text whitespace=-trailing-space
+
 # Calibration evidence hashes these files byte-for-byte across native runners.
 primary-runtime/runtime-hard-limits.json text eol=lf
 primary-runtime/runtime-sources.lock.json text eol=lf

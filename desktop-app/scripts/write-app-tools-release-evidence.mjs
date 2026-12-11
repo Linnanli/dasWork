@@ -53,7 +53,6 @@ export async function writeAppToolsReleaseEvidence(options) {
     sha256File(join(input.targetRoot, 'performance-report.json')),
     readJson(join(input.feedRoot, input.channel, 'LATEST.json'))
   ])
-  const sourceLock = JSON.parse(sourceLockBytes.toString('utf8'))
   const sourceLockSha256 = createHash('sha256').update(sourceLockBytes).digest('hex')
   const toolchainsLockSha256 = createHash('sha256').update(toolchainsLockBytes).digest('hex')
   const hardLimitsSha256 = createHash('sha256').update(hardLimitsBytes).digest('hex')
@@ -62,7 +61,6 @@ export async function writeAppToolsReleaseEvidence(options) {
     provenance,
     runtimeManifest,
     runtimeBudgets,
-    sourceLock,
     sourceLockSha256,
     toolchainsLockSha256,
     hardLimitsSha256,
@@ -94,7 +92,7 @@ export async function writeAppToolsReleaseEvidence(options) {
       bundleSha256: provenance.archiveSha256,
       manifest,
       target: input.target,
-      officecli: officecliSourceBinding(sourceLock, sourceLockSha256, input.target),
+      sourceLockSha256,
       budget: {
         fileSha256: budgetSha256,
         performanceReportSha256
@@ -241,11 +239,11 @@ async function assertLiveTrace(value, visualArtifactDirectoryOption) {
   if (!isRecord(value.skill)) invalid('skill')
   if (
     typeof value.skill.localPath !== 'string' ||
-    !value.skill.localPath.endsWith('/skills/daswork-primary-runtime/officecli/SKILL.md')
+    !value.skill.localPath.endsWith('/skills/daswork-primary-runtime/pptx/SKILL.md')
   )
     invalid('skill.localPath')
   if (typeof value.skill.id !== 'string' || value.skill.id.length === 0) invalid('skill.id')
-  if (value.skill.name !== 'officecli') invalid('skill.name')
+  if (value.skill.name !== 'pptx') invalid('skill.name')
   if (!isSha256(value.skill.instructionsSha256)) invalid('skill.instructionsSha256')
   const visualArtifactDirectory =
     visualArtifactDirectoryOption ??
@@ -382,7 +380,6 @@ function assertRuntimeInputs({
   provenance,
   runtimeManifest,
   runtimeBudgets,
-  sourceLock,
   sourceLockSha256,
   toolchainsLockSha256,
   hardLimitsSha256,
@@ -399,7 +396,6 @@ function assertRuntimeInputs({
     ? manifest.releases.find((release) => release?.platform === platform && release?.arch === arch)
     : undefined
   const selectedBudget = runtimeBudgets?.targets?.[target]
-  const selectedOfficeCliAsset = selectOfficeCliNativeAsset(sourceLock, target)
   if (
     !isRecord(provenance) ||
     provenance.schemaVersion !== 'daswork-primary-runtime-provenance.v1' ||
@@ -411,7 +407,6 @@ function assertRuntimeInputs({
     provenance.sourceLockSha256 !== sourceLockSha256 ||
     provenance.toolchainsLockSha256 !== toolchainsLockSha256 ||
     provenance.hardLimitsSha256 !== hardLimitsSha256 ||
-    provenance.patchSha256 !== sourceLock?.candidate?.patch?.sha256 ||
     !isRecord(runtimeManifest) ||
     runtimeManifest.bundleVersion !== liveTrace.activation.activeVersion ||
     !isRecord(runtimeBudgets) ||
@@ -429,63 +424,15 @@ function assertRuntimeInputs({
     !isRecord(selectedBudget) ||
     !isRecord(selectedRelease.budget) ||
     canonicalJson(selectedRelease.budget) !== canonicalJson(selectedBudget) ||
-    !isOfficeCliSourceLock(sourceLock) ||
-    !isRecord(selectedOfficeCliAsset)
+    !Array.isArray(runtimeManifest.bundledSkills) ||
+    !runtimeManifest.bundledSkills.some(
+      (skill) =>
+        skill?.path === 'skills/pptx/SKILL.md' &&
+        skill.sha256 === liveTrace.skill.instructionsSha256
+    )
   ) {
     throw new Error('Runtime target evidence does not bind to the R07 live trace.')
   }
-}
-
-function officecliSourceBinding(sourceLock, sourceLockSha256, target) {
-  const asset = selectOfficeCliNativeAsset(sourceLock, target)
-  if (!isOfficeCliSourceLock(sourceLock) || !asset) {
-    throw new Error('Runtime target evidence does not bind to the R07 live trace.')
-  }
-  return {
-    candidateName: sourceLock.candidate.name,
-    tag: sourceLock.candidate.tag,
-    commit: sourceLock.candidate.commit,
-    sourceLockSha256,
-    nativeAssetName: asset.name,
-    nativeAssetSha256: asset.sha256
-  }
-}
-
-function isOfficeCliSourceLock(value) {
-  return (
-    isRecord(value) &&
-    value.schemaVersion === 'daswork-primary-runtime-sources.v2' &&
-    isRecord(value.candidate) &&
-    value.candidate.name === 'iOfficeAI/OfficeCLI' &&
-    value.candidate.repository === 'https://github.com/iOfficeAI/OfficeCLI' &&
-    /^v\d+\.\d+\.\d+$/u.test(value.candidate.tag) &&
-    /^[a-f0-9]{7,40}$/u.test(value.candidate.commit) &&
-    isRecord(value.candidate.runtimeScope) &&
-    Array.isArray(value.candidate.runtimeScope.entryPoints) &&
-    value.candidate.runtimeScope.entryPoints.includes('officecli')
-  )
-}
-
-function selectOfficeCliNativeAsset(sourceLock, target) {
-  const assets = sourceLock?.components?.native
-  if (!Array.isArray(assets)) return undefined
-  const expectedVersion =
-    typeof sourceLock?.candidate?.tag === 'string' && sourceLock.candidate.tag.startsWith('v')
-      ? sourceLock.candidate.tag.slice(1)
-      : undefined
-  const matchingAssets = assets.filter(
-    (asset) =>
-      isRecord(asset) &&
-      asset.name === `officecli-${target}` &&
-      asset.capability === 'officecli' &&
-      asset.version === expectedVersion &&
-      Array.isArray(asset.platforms) &&
-      asset.platforms.includes(target) &&
-      isSha256(asset.sha256) &&
-      typeof asset.name === 'string' &&
-      asset.name.length > 0
-  )
-  return matchingAssets.length === 1 ? matchingAssets[0] : undefined
 }
 
 function signedMetadataBinding(metadata, label) {

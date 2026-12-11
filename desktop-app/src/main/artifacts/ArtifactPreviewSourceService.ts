@@ -81,6 +81,11 @@ type ResolvedSource = {
   expectedIdentity?: ArtifactPreviewFileIdentity
 }
 
+type ArtifactSnapshot =
+  | { unavailable: ArtifactPreviewUnavailableReason }
+  | { metadata: ArtifactPreviewMetadata; tooLarge: number }
+  | { metadata: ArtifactPreviewMetadata; bytes: Buffer }
+
 /**
  * Main-process-only capability registry for Artifact bytes.  It deliberately
  * exposes no absolute paths to the renderer and reads a bounded `limit + 1`
@@ -171,8 +176,31 @@ export class ArtifactPreviewSourceService {
   }
 
   async readBinary(sourceId: string): Promise<ArtifactPreviewReadBinaryResult> {
+    const snapshot = await this.readSnapshot(sourceId)
+    const result = { version: ARTIFACT_PREVIEW_API_VERSION, sourceId }
+    if ('unavailable' in snapshot) return { ...result, unavailable: snapshot.unavailable }
+    const { metadata } = snapshot
+    const content =
+      'tooLarge' in snapshot
+        ? {
+            kind: 'too-large',
+            size: snapshot.tooLarge,
+            limit: ARTIFACT_PREVIEW_MAX_BYTES,
+            generation: metadata.generation
+          }
+        : {
+            kind: 'binary',
+            encoding: 'base64',
+            base64: snapshot.bytes.toString('base64'),
+            checksum: createHash('sha256').update(snapshot.bytes).digest('hex'),
+            generation: metadata.generation
+          }
+    return artifactPreviewReadBinaryResultSchema.parse({ ...result, metadata, content })
+  }
+
+  async readSnapshot(sourceId: string): Promise<ArtifactSnapshot> {
     const resolved = await this.resolve(sourceId)
-    if ('unavailable' in resolved) return unavailableBinary(sourceId, resolved.unavailable)
+    if ('unavailable' in resolved) return resolved
 
     let handle: FileHandle | undefined
     try {
@@ -181,36 +209,16 @@ export class ArtifactPreviewSourceService {
         resolved.expectedIdentity &&
         !sameIdentity(resolved.expectedIdentity, identityFromStat(await handle.stat()))
       ) {
-        return unavailableBinary(sourceId, 'identity-changed')
+        return { unavailable: 'identity-changed' }
       }
       const bytes = Buffer.allocUnsafe(ARTIFACT_PREVIEW_MAX_BYTES + 1)
       const { bytesRead } = await handle.read(bytes, 0, bytes.length, 0)
       if (bytesRead > ARTIFACT_PREVIEW_MAX_BYTES) {
-        return artifactPreviewReadBinaryResultSchema.parse({
-          version: ARTIFACT_PREVIEW_API_VERSION,
-          sourceId,
-          content: {
-            kind: 'too-large',
-            size: bytesRead,
-            limit: ARTIFACT_PREVIEW_MAX_BYTES,
-            generation: resolved.metadata.generation
-          }
-        })
+        return { metadata: resolved.metadata, tooLarge: bytesRead }
       }
-      const content = bytes.subarray(0, bytesRead)
-      return artifactPreviewReadBinaryResultSchema.parse({
-        version: ARTIFACT_PREVIEW_API_VERSION,
-        sourceId,
-        content: {
-          kind: 'binary',
-          encoding: 'base64',
-          base64: content.toString('base64'),
-          checksum: createHash('sha256').update(content).digest('hex'),
-          generation: resolved.metadata.generation
-        }
-      })
+      return { metadata: resolved.metadata, bytes: bytes.subarray(0, bytesRead) }
     } catch (error) {
-      if (isMissingPathError(error)) return unavailableBinary(sourceId, 'not-found')
+      if (isMissingPathError(error)) return { unavailable: 'not-found' }
       throw error
     } finally {
       await handle?.close()
@@ -362,7 +370,7 @@ function metadataFor(
   generation: number
 ): ArtifactPreviewMetadata {
   return {
-    name: basename(path) || 'presentation.pptx',
+    name: basename(path),
     size: identity.size,
     mtimeMs: identity.mtimeMs,
     generation
@@ -395,17 +403,6 @@ function unavailableMetadata(
   unavailable: ArtifactPreviewUnavailableReason
 ): ArtifactPreviewMetadataResult {
   return artifactPreviewMetadataResultSchema.parse({
-    version: ARTIFACT_PREVIEW_API_VERSION,
-    sourceId,
-    unavailable
-  })
-}
-
-function unavailableBinary(
-  sourceId: string,
-  unavailable: ArtifactPreviewUnavailableReason
-): ArtifactPreviewReadBinaryResult {
-  return artifactPreviewReadBinaryResultSchema.parse({
     version: ARTIFACT_PREVIEW_API_VERSION,
     sourceId,
     unavailable
