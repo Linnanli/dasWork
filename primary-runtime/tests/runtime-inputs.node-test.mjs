@@ -407,8 +407,7 @@ test("native dependency closure validates executable entrypoints without accepti
 
   assert.match(source, /dependency\.startsWith\("\/lib\/"\) \|\|\s+dependency\.startsWith\("\/lib64\/"\)/u);
   assert.match(source, /if \(header\.length < 4\) return false;/u);
-  assert.match(source, /const nativeClosureEntrypoints = \[/u);
-  assert.match(source, /entrypoints: nativeClosureEntrypoints/u);
+  assert.match(source, /entrypoints: popplerNames\.map\(/u);
   assert.match(source, /basename\(dependency\) === basename\(object\)/u);
 });
 
@@ -459,44 +458,7 @@ test("macOS DMG extraction is temporary and produces only the locked application
   assert.match(source, /\["detach", mountpoint, "-force"\]/u);
 });
 
-test("P1 Office smoke uses only Runtime-owned OfficeCLI without browser screenshots", async () => {
-  const [materializerSource, verifierSource] = await Promise.all([
-    readFile(materializeScript, "utf8"),
-    readFile(verifyInputsScript, "utf8"),
-  ]);
 
-  assert.match(materializerSource, /async function materializeOfficeCli/u);
-  assert.match(materializerSource, /prebuilt-binary/u);
-  assert.match(verifierSource, /officecli-version/u);
-  assert.match(verifierSource, /createOfficeCliIsolationContext/u);
-  assert.match(verifierSource, /probeOfficeCliIsolation/u);
-  assert.match(verifierSource, /runOfficeCliIsolated/u);
-  assert.match(verifierSource, /officeCliIsolationReceipt/u);
-  assert.match(verifierSource, /officecli-create-\$\{kind\}-original/u);
-  assert.match(verifierSource, /officeCliFixtureRoot/u);
-  assert.match(verifierSource, /complex-existing\.docx/u);
-  assert.match(verifierSource, /complex-existing\.xlsx/u);
-  assert.match(verifierSource, /officecli-read-complex-docx-original/u);
-  assert.match(verifierSource, /officecli-read-complex-xlsx-original/u);
-  assert.match(verifierSource, /officecli-add-docx-paragraph-copy/u);
-  assert.match(verifierSource, /officecli-add-xlsx-cell-copy/u);
-  assert.match(verifierSource, /officecli-reread-xlsx-formula-copy/u);
-  assert.match(verifierSource, /officecli-reread-xlsx-chart-copy/u);
-  assert.match(verifierSource, /officecli-validate-pptx-copy/u);
-  assert.match(verifierSource, /officecli-view-pptx-svg-copy/u);
-  assert.match(verifierSource, /assertComplexDocxFixture/u);
-  assert.match(verifierSource, /assertComplexXlsxFixture/u);
-  assert.match(verifierSource, /readZipEntries/u);
-  assert.match(verifierSource, /resolveInvocation/u);
-  assert.match(verifierSource, /jsonSuccess: parsed\.success/u);
-  assert.match(verifierSource, /warningCount: warnings\.length/u);
-  assert.match(verifierSource, /expectedTextIncludes/u);
-  assert.match(verifierSource, /OfficeCLI smoke modified original/u);
-  assert.match(verifierSource, /OFFICECLI_SKIP_UPDATE: "1"/u);
-  assert.match(verifierSource, /OFFICECLI_NO_AUTO_RESIDENT: "1"/u);
-  assert.match(verifierSource, /PYTHONDONTWRITEBYTECODE: "1"/u);
-  assert.doesNotMatch(verifierSource, /screenshot|presentation-plugin|build_deck_pptxgenjs/u);
-});
 
 test("P1 complex Office fixtures are checked in for copy-edit preservation smoke", async () => {
   const fixturesRoot = resolve(import.meta.dirname, "../fixtures/officecli");
@@ -625,18 +587,18 @@ test("hash-bound Runtime metadata keeps LF bytes on Windows checkouts", async ()
   }
 });
 
-test("the locked OfficeCLI release asset materializes as an unstripped binary", async () => {
+test("every target locks the Excel and Word runtime wheels", async () => {
   const [sourceLock, toolchainsLock] = await Promise.all([
     readRuntimeSourcesLock(sourceLockPath),
     readRuntimeToolchainsLock(toolchainsLockPath),
   ]);
-  const source = artifactsForTarget({
-    sourceLock,
-    toolchainsLock,
-    target: currentRuntimeTarget(),
-  }).find((artifact) => artifact.kind === "component:native" && artifact.capability === "officecli");
-  assert.equal(source?.archiveFormat, "binary");
-  assert.equal(source?.stripComponents, undefined);
+  for (const target of Object.keys(toolchainsLock.targets)) {
+    const wheels = artifactsForTarget({ sourceLock, toolchainsLock, target })
+      .filter((artifact) => artifact.kind === "toolchain:python-wheel");
+    for (const name of ["python-docx", "openpyxl", "pandas", "numpy"]) {
+      assert.equal(wheels.find((wheel) => wheel.name === name)?.archiveFormat, "zip");
+    }
+  }
 });
 
 test("ZIP Runtime inputs without a strip rule extract without GNU tar", async () => {
@@ -813,7 +775,6 @@ test("P1 scripts resolve default lock paths through file URLs safely on Windows"
     verifyPlatformScript,
     resolve(import.meta.dirname, "../scripts/build-runtime.mjs"),
     resolve(import.meta.dirname, "../scripts/verify-runtime.mjs"),
-    resolve(import.meta.dirname, "../scripts/source-lock.mjs"),
   ];
   for (const scriptFile of scriptFiles) {
     const source = await readFile(scriptFile, "utf8");
@@ -834,7 +795,9 @@ test("Runtime resolves locked language and Office tool paths for all release tar
     assert.ok(paths.node.startsWith("dependencies/node/"));
     assert.ok(paths.python.startsWith("dependencies/python/"));
     assert.match(paths.binaries.soffice, /soffice(?:\.com)?$/u);
-    assert.match(paths.binaries.officecli, /officecli(?:\.exe)?$/u);
+    assert.deepEqual(Object.keys(paths.binaries).sort(), [
+      "pandoc", "pdfimages", "pdfinfo", "pdftoppm", "pdftotext", "soffice",
+    ]);
   }
 });
 
@@ -849,17 +812,6 @@ test("materialization keeps source-build intermediates outside the immutable inp
     source,
     /join\(options\.outputRoot, "\.materialize-work"\)/u,
   );
-});
-
-test("Runtime manifest exposes OfficeCLI as a native binary without bundling presentation-skill", async () => {
-  const [materializer, verifier] = await Promise.all([
-    readFile(materializeScript, "utf8"),
-    readFile(resolve(import.meta.dirname, "../scripts/verify-runtime.mjs"), "utf8"),
-  ]);
-
-  assert.match(materializer, /materializeOfficeCli/u);
-  assert.match(verifier, /assertRuntimeBundleFiles\(manifest, entryMap\)/u);
-  assert.doesNotMatch(materializer, /writeRuntimePluginMarketplace/u);
 });
 
 async function createInputFixture() {
@@ -878,12 +830,10 @@ async function createInputFixture() {
     toolchainsLockPath,
   };
   await mkdir(join(inputRoot, "dependencies/node/bin"), { recursive: true });
-  await mkdir(join(inputRoot, "dependencies/native/officecli"), { recursive: true });
   await writeFile(
     join(inputRoot, "dependencies/node/bin/node"),
     "fixture runtime\n",
   );
-  await writeFile(join(inputRoot, "dependencies/native/officecli/officecli"), "fixture officecli\n");
   await createFixtureManifest(fixture);
   return fixture;
 }

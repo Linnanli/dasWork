@@ -61,7 +61,7 @@ const recipeKeys = new Set([
 const recipeOutputKeys = new Set(["kind", "source", "destination", "mode"]);
 const recipeClosureKeys = new Set(["mode", "entrypoints"]);
 const allowedArchiveFormats = new Set(["tar.gz", "tar.xz", "zip", "dmg", "msi", "binary"]);
-const nativeMaterializations = new Set(["source-build", "prebuilt", "prebuilt-binary", "libreoffice-source-build"]);
+const nativeMaterializations = new Set(["source-build", "prebuilt", "libreoffice-source-build"]);
 const executableModes = new Set(["0755", "100755"]);
 
 /**
@@ -301,7 +301,7 @@ export async function assertRuntimeInputsManifest({
     ) ||
     !Array.isArray(manifest.artifacts) ||
     manifest.artifacts.length === 0 ||
-    !Array.isArray(manifest.patches) ||
+    !Array.isArray(manifest.patches) || manifest.patches.length !== 0 ||
     !Array.isArray(manifest.files) ||
     manifest.files.length === 0
   ) {
@@ -336,8 +336,7 @@ export async function assertRuntimeInputsManifest({
     (expectedObservedBuilderImage !== undefined &&
       manifest.builder.observedImage !== expectedObservedBuilderImage) ||
     JSON.stringify(manifest.builder.tools.map((tool) => tool.command)) !==
-      JSON.stringify(toolchainsLock.targets[target].builder.tools) ||
-    JSON.stringify(manifest.patches) !== JSON.stringify(expectedPatches(sourceLock))
+      JSON.stringify(toolchainsLock.targets[target].builder.tools)
   ) {
     throw new Error(
       "AT-RT-INPUT-01 blocked: Runtime input manifest source binding is invalid.",
@@ -425,21 +424,9 @@ export function archiveFormatForUrl(url) {
   if (url.endsWith(".zip")) return "zip";
   if (url.endsWith(".dmg")) return "dmg";
   if (url.endsWith(".msi")) return "msi";
-  if (/\/officecli-(?:mac|linux|win)[A-Za-z0-9._-]*$/u.test(new URL(url).pathname)) return "binary";
   throw new Error(
     `Primary Runtime source has an unsupported archive format: ${url}`,
   );
-}
-
-function expectedPatches(sourceLock) {
-  return sourceLock.candidate.patch
-    ? [
-        {
-          path: sourceLock.candidate.patch.path,
-          sha256: sourceLock.candidate.patch.sha256,
-        },
-      ]
-    : [];
 }
 
 function isTargetToolchain(value) {
@@ -729,11 +716,12 @@ export function runtimePayloadPaths(target, toolchain) {
     if (!closure) throw new Error(`Primary Runtime toolchain lacks the ${recipe} recipe for ${target}.`);
     return closure.entrypoints;
   };
-  const [pdfinfo, pdftoppm] = binaryPaths("poppler");
+  const poppler = Object.fromEntries(binaryPaths("poppler").map((path) => [basename(path, ".exe"), path]));
+  const pandoc = `dependencies/python/packages/pypandoc/files/pandoc${windows ? ".exe" : ""}`;
   return {
     node: windows ? "dependencies/node/node.exe" : "dependencies/node/bin/node",
     python: windows ? "dependencies/python/python.exe" : "dependencies/python/bin/python",
     pythonPackages: "dependencies/python/packages",
-    binaries: { pdfinfo, pdftoppm, officecli: binaryPaths("officecli")[0], soffice: binaryPaths("libreoffice")[0] },
+    binaries: { ...poppler, pandoc, soffice: binaryPaths("libreoffice")[0] },
   };
 }

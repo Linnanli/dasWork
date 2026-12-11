@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { officeSkillNames, requiredPythonPackages } from '../../../../primary-runtime/bundle-manifest.mjs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -531,15 +532,17 @@ async function writeRuntimeManifest(
       python: {
         path: 'bin/python',
         version: '3.13.0',
-        packages: ['python-pptx', 'Pillow', 'XlsxWriter'].map((name) => ({
+        packages: requiredPythonPackages.map((name) => ({
           name, version: '1.0.0', path: 'python-packages'
         }))
       },
-      binaries: ['officecli', 'soffice', 'pdfinfo', 'pdftoppm'].map((name) => ({
+      binaries: ['soffice', 'pdfinfo', 'pdftoppm'].map((name) => ({
         name, path: 'bin/' + name, required: true
       })),
       fonts: [{ name: 'noto-sans-cjk-sc', path: 'fonts/font.otf' }],
-      bundledSkills: [{ path: 'skills/officecli/SKILL.md', sha256: 'a'.repeat(64), sizeBytes: 1 }],
+      bundledSkills: officeSkillNames.map((name) => ({
+        path: `skills/${name}/SKILL.md`, sha256: 'a'.repeat(64), sizeBytes: 1
+      })),
       sourceDigests: [{ path: 'sources.json', sha256: 'b'.repeat(64) }],
       bundledPlugins: input.bundledPlugins
     })

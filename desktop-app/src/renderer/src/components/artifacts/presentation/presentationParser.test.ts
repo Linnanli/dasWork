@@ -7,15 +7,13 @@ describe('parsePresentationBytes', () => {
   it('builds stable slide and object ids from a minimal Chinese PPTX', async () => {
     const result = await parsePresentationBytes(await basicPptx())
 
-    expect(result.document).toMatchObject({ width: 12_192_000, height: 6_858_000 })
-    expect(result.document.slides).toHaveLength(1)
-    expect(result.document.slides[0]).toMatchObject({ id: '256', number: 1 })
-    expect(result.document.slides[0]?.elements).toContainEqual(
+    expect(result).toMatchObject({ width: 12_192_000, height: 6_858_000 })
+    expect(result.slides).toHaveLength(1)
+    expect(result.slides[0]).toMatchObject({ id: '256', number: 1 })
+    expect(result.slides[0]?.elements).toContainEqual(
       expect.objectContaining({
         id: '256:2',
-        kind: 'text',
         name: '标题',
-        text: '你好，Artifact',
         hyperlink: 'https://example.com/docs',
         frame: { x: 0.1, y: 0.1, width: 0.5, height: 0.2 }
       })

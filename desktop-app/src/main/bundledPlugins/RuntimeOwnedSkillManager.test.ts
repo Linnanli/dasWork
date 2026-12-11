@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -24,29 +24,37 @@ describe('RuntimeOwnedSkillManager', () => {
     await fixture.manager().reconcile()
     expect(await readFile(join(legacy, 'SKILL.md'), 'utf8')).toBe('# User skill')
   })
-  it('replaces only its own Skill with the exact checked-in bytes', async () => {
+  it('replaces an old managed Skill with a new entry and its support files', async () => {
     const fixture = await createFixture()
     const initial = await fixture.manager().reconcile()
-    const replacement = await createSkill(fixture.runtimeRoot, {
-      directory: 'officecli',
-      content: '# Updated Skill\n'
-    })
-    const updated = await fixture.manager({ bundledSkills: [replacement] }).reconcile()
-    expect(updated).toEqual({ copiedSkills: ['officecli'], skillPaths: initial.skillPaths })
-    await expect(readFile(updated.skillPaths[0], 'utf8')).resolves.toBe('# Updated Skill\n')
+    const entry = await createSkillFile(fixture.runtimeRoot, 'pdf/SKILL.md', '# PDF Skill\n')
+    const script = await createSkillFile(
+      fixture.runtimeRoot,
+      'pdf/scripts/ocr.py',
+      'print("OCR")\n'
+    )
+    const updated = await fixture.manager({ bundledSkills: [entry, script] }).reconcile()
+    const directory = join(fixture.codexHome, 'skills', 'daswork-primary-runtime', 'pdf')
+    expect(updated).toEqual({ copiedSkills: ['pdf'], skillPaths: [join(directory, 'SKILL.md')] })
+    await expect(readFile(join(directory, 'scripts', 'ocr.py'), 'utf8')).resolves.toBe(
+      'print("OCR")\n'
+    )
+    await expect(readFile(initial.skillPaths[0])).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
   it('keeps the previous directory when the new Skill fails verification', async () => {
     const fixture = await createFixture()
     const initial = await fixture.manager().reconcile()
-    const replacement = await createSkill(fixture.runtimeRoot, {
-      directory: 'officecli',
-      content: '# Updated Skill\n'
-    })
+    const replacement = await createSkillFile(fixture.runtimeRoot, 'pdf/SKILL.md', '# PDF Skill\n')
+    const script = await createSkillFile(
+      fixture.runtimeRoot,
+      'pdf/scripts/ocr.py',
+      'print("OCR")\n'
+    )
     await expect(
       fixture
         .manager({
-          bundledSkills: [{ ...replacement, sha256: 'a'.repeat(64) }]
+          bundledSkills: [replacement, { ...script, sha256: 'a'.repeat(64) }]
         })
         .reconcile()
     ).rejects.toThrow('digest does not match')
@@ -97,16 +105,13 @@ async function createFixture(): Promise<{
     bundledSkills?: Array<{ path: string; sha256: string; sizeBytes: number }>
   }): RuntimeOwnedSkillManager
 }> {
-  const root = await mkdtemp(join(tmpdir(), 'daswork-runtime-owned-skills-'))
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'daswork-runtime-owned-skills-')))
   directories.push(root)
   const codexHome = join(root, 'codex-home')
   const runtimeRoot = join(root, 'runtime')
-  const skill = '# Runtime-owned OfficeCLI\n'
+  const skill = '# Runtime-owned Office Skill\n'
   await mkdir(join(codexHome, 'skills'), { recursive: true })
-  const bundledSkill = await createSkill(runtimeRoot, {
-    directory: 'officecli',
-    content: skill
-  })
+  const bundledSkill = await createSkillFile(runtimeRoot, 'office/SKILL.md', skill)
   return {
     codexHome,
     runtimeRoot,
@@ -123,17 +128,18 @@ async function createFixture(): Promise<{
   }
 }
 
-async function createSkill(
+async function createSkillFile(
   runtimeRoot: string,
-  input: { directory: string; content: string }
+  relativeFile: string,
+  content: string
 ): Promise<{ path: string; sha256: string; sizeBytes: number }> {
-  const relativeSkillPath = `skills/${input.directory}/SKILL.md`
+  const relativeSkillPath = `skills/${relativeFile}`
   const skillPath = join(runtimeRoot, relativeSkillPath)
   await mkdir(join(skillPath, '..'), { recursive: true })
-  await writeFile(skillPath, input.content)
+  await writeFile(skillPath, content)
   return {
     path: relativeSkillPath,
-    sizeBytes: Buffer.byteLength(input.content),
-    sha256: createHash('sha256').update(input.content).digest('hex')
+    sizeBytes: Buffer.byteLength(content),
+    sha256: createHash('sha256').update(content).digest('hex')
   }
 }

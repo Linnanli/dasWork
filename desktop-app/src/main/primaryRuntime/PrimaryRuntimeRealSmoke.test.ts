@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readdir, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative } from 'node:path'
 import { pipeline } from 'node:stream/promises'
@@ -8,10 +8,16 @@ import { pipeline } from 'node:stream/promises'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { DesktopHostCapabilityRuntime } from '../appTools/DesktopHostCapabilityRuntime'
-import { readPrimaryRuntimeBundledPluginDescriptors } from '../bundledPlugins'
+import {
+  readPrimaryRuntimeBundledPluginDescriptors,
+  RuntimeOwnedSkillManager
+} from '../bundledPlugins'
 import { PrimaryRuntimeLocator } from './PrimaryRuntimeLocator'
 import { PrimaryRuntimeService } from './PrimaryRuntimeService'
-import { runtimeBundleFormatVersion } from '../../../../primary-runtime/bundle-manifest.mjs'
+import {
+  documentSkillNames,
+  runtimeBundleFormatVersion
+} from '../../../../primary-runtime/bundle-manifest.mjs'
 
 const candidateArchive = process.env.DASWORK_PRIMARY_RUNTIME_CANDIDATE_ARCHIVE?.trim()
 const candidateVersion = process.env.DASWORK_PRIMARY_RUNTIME_CANDIDATE_VERSION?.trim()
@@ -29,7 +35,7 @@ afterEach(async () => {
 
 describe.skipIf(!realRuntimeSmokeEnabled)('Primary Runtime real integration', () => {
   it(
-    'installs the current Runtime with the OfficeCLI skill',
+    'installs the Claude Skill scripts and publishes the managed tool paths',
     async () => {
       expect(candidateArchive, 'real Runtime gate requires a P1a candidate archive').toBeTruthy()
       expect(candidateVersion, 'real Runtime gate requires a P1a candidate version').toBeTruthy()
@@ -90,8 +96,26 @@ describe.skipIf(!realRuntimeSmokeEnabled)('Primary Runtime real integration', ()
       expect(beforeSkillSync.presentationsEligible).toBe(true)
       expect(beforeSkillSync.workspaceInstructionsEnabled).toBe(false)
       expect(beforeSkillSync.availableToolNames).toContain('load_workspace_dependencies')
-      // P3a validates the archive and loader contract; the signed Feed E2E
-      // exercises the actual app-server skill and plugin synchronization.
+
+      const codexHome = join(cacheRoot, 'codex-home')
+      await mkdir(codexHome)
+      const installedSkills = await new RuntimeOwnedSkillManager({
+        codexHome,
+        runtimeRoot: install.activeRoot,
+        bundleVersion: install.version,
+        manifest: install.diagnostic.manifest
+      }).reconcile()
+      expect(installedSkills.copiedSkills.sort()).toEqual([...documentSkillNames].sort())
+      const installedSkillsRoot = dirname(dirname(installedSkills.skillPaths[0]))
+      for (const { path, sha256 } of install.diagnostic.manifest.bundledSkills) {
+        const destination = join(installedSkillsRoot, path.slice('skills/'.length))
+        expect(await sha256File(destination)).toBe(sha256)
+        if (process.platform !== 'win32') {
+          const source = await stat(join(install.activeRoot, path))
+          expect((await stat(destination)).mode & 0o100).toBe(source.mode & 0o100)
+        }
+      }
+
       capabilities.updatePrimaryRuntimeState({ diagnostic, runtimePluginsSynchronized: true })
       const snapshot = await capabilities.snapshot()
       expect(snapshot.presentationsEligible).toBe(true)
@@ -112,7 +136,10 @@ describe.skipIf(!realRuntimeSmokeEnabled)('Primary Runtime real integration', ()
       const dependencies = await service.loadDependencies()
       expect(text).toBe(dependencies.text)
       expect(dependencies.bundleVersion).toBe(diagnostic.manifest?.bundleVersion)
-      expect(dependencies.binaries.officecli).toBeTruthy()
+      expect(dependencies.binaries.soffice).toBeTruthy()
+      expect(text).toContain('Office workflow:')
+      expect(text).toContain('set DASWORK_SOFFICE to the listed soffice path')
+      expect(text).toContain('Set PYTHONPATH to the listed package directories')
       expect(dependencies).not.toHaveProperty('root')
       expect(dependencies).not.toHaveProperty('nodePackages')
       if (dependencies.node) expectRuntimePath(install.activeRoot, dependencies.node)
@@ -130,11 +157,6 @@ describe.skipIf(!realRuntimeSmokeEnabled)('Primary Runtime real integration', ()
 
       const descriptors = await readPrimaryRuntimeBundledPluginDescriptors(diagnostic)
       expect(descriptors).toEqual([])
-      expect(diagnostic.manifest?.bundledSkills).toEqual([
-        expect.objectContaining({ path: 'skills/officecli/SKILL.md' })
-      ])
-      const skill = await readFile(join(install.activeRoot, 'skills/officecli/SKILL.md'), 'utf8')
-      expect(skill).toContain('load_workspace_dependencies')
     },
     realRuntimeSmokeTimeoutMs
   )

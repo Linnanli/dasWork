@@ -50,7 +50,7 @@ import {
   type LocalGitReviewLastTurn
 } from '@/components/local-git-review/LocalGitReviewProvider'
 import { useOptionalRightWorkspace } from '@/components/right-workspace'
-import { isPptxArtifactPath } from '@/components/workspace-container'
+import { artifactPreviewFormat } from '@/components/workspace-container'
 import { toolGroupIconMap } from '@/components/assistant-ui/tool-group'
 import type { AssistantRenderUnit, McpSourceMetadata } from '@/lib/assistantRenderUnits'
 import type { CodeComment } from '@/lib/codeCommentDirectives'
@@ -1246,13 +1246,13 @@ function ResourceCard({
 
   const executeAction = (nextAction: InlineReferenceAction): void => {
     switch (nextAction.type) {
-      case 'workspace-file':
+      case 'workspace-file': {
         if (!workspace) return
-        if (isPptxArtifactPath(nextAction.relativePath)) {
+        const importKind = artifactPreviewFormat(nextAction.relativePath)
+        if (importKind) {
           workspace.openArtifact(
             {
-              artifactType: 'slides',
-              importKind: 'pptx',
+              importKind,
               source: { kind: 'workspace-file', relativePath: nextAction.relativePath },
               title: resource.label,
               openSource: 'generated-resource'
@@ -1270,6 +1270,7 @@ function ResourceCard({
           mode: nextAction.mode
         })
         return
+      }
       case 'workspace-folder':
         if (!workspace) return
         workspace.openFile('', 'Files', { mode: 'pinned', revealPath: nextAction.relativePath })

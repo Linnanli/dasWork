@@ -1,9 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-
-export const sourceLockSchema = "daswork-primary-runtime-sources.v2";
+export const sourceLockSchema = "daswork-primary-runtime-sources.v3";
 export const supportedRuntimeTargets = Object.freeze([
   "darwin-x64",
   "darwin-arm64",
@@ -12,36 +9,18 @@ export const supportedRuntimeTargets = Object.freeze([
 ]);
 
 const supportedTargets = new Set(supportedRuntimeTargets);
-const expectedCandidateName = "iOfficeAI/OfficeCLI";
 const sourceLockKeys = new Set([
   "schemaVersion",
   "builderVersion",
   "candidate",
-  "rejectedCandidates",
   "components",
 ]);
 const candidateKeys = new Set([
   "name",
-  "repository",
-  "publisher",
-  "tag",
-  "commit",
+  "version",
+  "source",
+  "sha256",
   "license",
-  "runtimeScope",
-]);
-const publisherKeys = new Set(["githubAccount", "releaseActor"]);
-const licenseKeys = new Set(["spdx", "path"]);
-const runtimeScopeKeys = new Set([
-  "entryPoints",
-  "capabilities",
-  "excludedCapabilities",
-]);
-const rejectedCandidateKeys = new Set([
-  "tag",
-  "commit",
-  "sourceArchiveSha256",
-  "status",
-  "reason",
 ]);
 const componentKeys = new Set([
   "name",
@@ -62,7 +41,6 @@ const floatingVersion = /(?:[~^*<>=|]|\bx\b|\bX\b|\s)/u;
 export async function readRuntimeSourcesLock(path) {
   return validateRuntimeSourcesLock(JSON.parse(await readFile(path, "utf8")));
 }
-
 export function validateRuntimeSourcesLock(value) {
   if (
     !isPlainObject(value) ||
@@ -70,8 +48,6 @@ export function validateRuntimeSourcesLock(value) {
     value.schemaVersion !== sourceLockSchema ||
     !isResolvedValue(value.builderVersion) ||
     !isValidCandidate(value.candidate) ||
-    !Array.isArray(value.rejectedCandidates) ||
-    value.rejectedCandidates.some((entry) => !isRejectedCandidate(entry)) ||
     !isPlainObject(value.components) ||
     hasUnexpectedKeys(value.components, componentGroupKeys)
   ) {
@@ -124,32 +100,6 @@ export function assertApprovedSources(lock) {
   return validated;
 }
 
-export async function assertRepositoryPatchMatchesLock({
-  lockPath = fileURLToPath(
-    new URL("../runtime-sources.lock.json", import.meta.url),
-  ),
-  repositoryRoot = fileURLToPath(new URL("..", import.meta.url)),
-} = {}) {
-  const lock = await readRuntimeSourcesLock(lockPath);
-  if (!lock.candidate.patch) {
-    return {
-      candidate: lock.candidate.name,
-      tag: lock.candidate.tag,
-      patchPath: undefined,
-      patchSha256: undefined,
-    };
-  }
-  const patchPath = resolve(repositoryRoot, lock.candidate.patch.path);
-  const patch = await readFile(patchPath, "utf8");
-  const patchDigest = sha256(patch);
-  if (patchDigest !== lock.candidate.patch.sha256) {
-    throw new Error(
-      `AT-RT-PROVENANCE-01 blocked: patch digest mismatch for ${lock.candidate.patch.path}.`,
-    );
-  }
-  return { patchPath, patchSha256: patchDigest };
-}
-
 export function canonicalFileManifest(files) {
   return `${[...files]
     .sort((left, right) => left.path.localeCompare(right.path))
@@ -169,38 +119,11 @@ function isValidCandidate(candidate) {
   return (
     isPlainObject(candidate) &&
     !hasUnexpectedKeys(candidate, candidateKeys) &&
-    candidate.name === expectedCandidateName &&
-    isHttpsUrl(candidate.repository) &&
-    isPlainObject(candidate.publisher) &&
-    !hasUnexpectedKeys(candidate.publisher, publisherKeys) &&
-    isMeaningfulString(candidate.publisher.githubAccount) &&
-    isMeaningfulString(candidate.publisher.releaseActor) &&
-    isExactTag(candidate.tag) &&
-    isCommit(candidate.commit) &&
-    isLicense(candidate.license) &&
-    isRuntimeScope(candidate.runtimeScope)
-  );
-}
-
-function isRejectedCandidate(candidate) {
-  return (
-    isPlainObject(candidate) &&
-    !hasUnexpectedKeys(candidate, rejectedCandidateKeys) &&
-    isExactTag(candidate.tag) &&
-    isCommit(candidate.commit) &&
-    isSha256(candidate.sourceArchiveSha256) &&
-    candidate.status === "candidate_rejected" &&
-    isResolvedValue(candidate.reason)
-  );
-}
-
-function isRuntimeScope(scope) {
-  return (
-    isPlainObject(scope) &&
-    !hasUnexpectedKeys(scope, runtimeScopeKeys) &&
-    isNonEmptyStringArray(scope.entryPoints) &&
-    isNonEmptyStringArray(scope.capabilities) &&
-    isNonEmptyStringArray(scope.excludedCapabilities)
+    candidate.name === "anthropics/skills" &&
+    /^[a-f0-9]{40}$/u.test(candidate.version) &&
+    candidate.source === `https://codeload.github.com/anthropics/skills/tar.gz/${candidate.version}` &&
+    isSha256(candidate.sha256) &&
+    candidate.license === "Apache-2.0"
   );
 }
 
@@ -237,15 +160,6 @@ function isFontDefaultFace(value) {
   );
 }
 
-function isLicense(value) {
-  return (
-    isPlainObject(value) &&
-    !hasUnexpectedKeys(value, licenseKeys) &&
-    isResolvedValue(value.spdx) &&
-    isRelativePath(value.path)
-  );
-}
-
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -262,20 +176,12 @@ function isResolvedValue(value) {
   return isMeaningfulString(value) && !unresolvedValue.test(value.trim());
 }
 
-function isExactTag(value) {
-  return typeof value === "string" && /^v\d+\.\d+\.\d+$/u.test(value);
-}
-
 function isExactVersion(value) {
   return isResolvedValue(value) && !floatingVersion.test(value);
 }
 
 function isSha256(value) {
   return typeof value === "string" && /^[a-f0-9]{64}$/u.test(value);
-}
-
-function isCommit(value) {
-  return typeof value === "string" && /^[a-f0-9]{7,40}$/u.test(value);
 }
 
 function isRelativePath(value) {
@@ -309,8 +215,4 @@ function isHttpsUrl(value) {
   } catch {
     return false;
   }
-}
-
-function isNonEmptyStringArray(value) {
-  return Array.isArray(value) && value.length > 0 && value.every(isResolvedValue);
 }

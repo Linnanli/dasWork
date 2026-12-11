@@ -1,27 +1,27 @@
 import type {
-  PresentationParseResult,
+  PresentationDocument,
   PresentationWorkerRequest,
   PresentationWorkerResponse
 } from './presentationTypes'
 
-const cache = new Map<string, PresentationParseResult>()
+const cache = new Map<string, PresentationDocument>()
 const MAX_CACHE_ENTRIES = 8
 
 export function parsePresentationInWorker(
   bytes: ArrayBuffer,
   cacheKey: string,
   signal?: AbortSignal
-): Promise<PresentationParseResult> {
+): Promise<PresentationDocument> {
   const cached = cache.get(cacheKey)
   if (cached) return Promise.resolve(cached)
   if (signal?.aborted) return Promise.reject(abortError())
 
-  return new Promise<PresentationParseResult>((resolve, reject) => {
+  return new Promise<PresentationDocument>((resolve, reject) => {
     const worker = new Worker(new URL('./presentation.worker.ts', import.meta.url), {
       type: 'module'
     })
     const requestId = crypto.randomUUID()
-    const settle = (result: PresentationParseResult | Error): void => {
+    const settle = (result: PresentationDocument | Error): void => {
       cleanup()
       if (result instanceof Error) reject(result)
       else {
@@ -50,11 +50,6 @@ export function parsePresentationInWorker(
     const request: PresentationWorkerRequest = { type: 'parse', requestId, bytes }
     worker.postMessage(request, [bytes])
   })
-}
-
-export function clearPresentationCache(cacheKey?: string): void {
-  if (cacheKey) cache.delete(cacheKey)
-  else cache.clear()
 }
 
 function abortError(): DOMException {

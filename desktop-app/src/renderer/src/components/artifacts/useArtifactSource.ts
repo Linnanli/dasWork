@@ -3,28 +3,33 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react
 import {
   ARTIFACT_PREVIEW_API_VERSION,
   isArtifactPreviewUnavailableResult,
-  type ArtifactPreviewMetadata
+  artifactPreviewFormat,
+  type ArtifactOfficePdfResult,
+  type ArtifactPreviewMetadata,
+  type ArtifactPreviewReadBinaryResult,
+  type ArtifactPreviewUnavailableReason
 } from '../../../../shared/artifactPreviewApi'
 import type { GitConversationTarget } from '../../../../shared/localGitApi'
 import type { ArtifactTabDescriptor } from './artifactTabDescriptor'
 import type { ArtifactPreviewSource } from '../workspace-container/workspaceOpenTargets'
 
 export type ArtifactRuntime = { artifactSourceId?: string; artifactSourceKey?: string }
-
-export type ArtifactBinary = {
-  sourceId: string
-  generation: number
-  checksum: string
-  base64: string
-}
+type SuccessfulRead = Extract<
+  ArtifactOfficePdfResult | ArtifactPreviewReadBinaryResult,
+  { content: unknown }
+>
+export type ArtifactPreviewContent =
+  | Exclude<SuccessfulRead['content'], { kind: 'too-large' }>
+  | { kind: 'pdf'; base64: string }
 
 type SourceState = {
   sourceId?: string
   metadata?: ArtifactPreviewMetadata
-  binary?: ArtifactBinary
+  content?: ArtifactPreviewContent
   loading: boolean
   error?: string
   tooLarge?: boolean
+  canReselect?: boolean
 }
 
 export function useArtifactSource({
@@ -39,13 +44,11 @@ export function useArtifactSource({
   target?: GitConversationTarget
   runtime?: ArtifactRuntime
   onRuntimeChange(runtime: ArtifactRuntime): void
-}): SourceState & { refresh(): void } {
+}): SourceState & { refresh(): void; revision: number } {
   const relativePath =
     artifact.source.kind === 'workspace-file' ? artifact.source.relativePath : undefined
   const authorizedSourceId =
     artifact.source.kind === 'authorized-local' ? artifact.source.sourceId : undefined
-  // Workspace focus rebuilds descriptors and callbacks. Only a changed source
-  // or conversation should restart the load and discard the current preview.
   const previewSource = useMemo<ArtifactPreviewSource>(
     () =>
       relativePath !== undefined
@@ -59,122 +62,137 @@ export function useArtifactSource({
     () => (conversationId ? { conversationId, threadId } : undefined),
     [conversationId, threadId]
   )
-  const reportRuntime = useEffectEvent(onRuntimeChange)
   const sourceKey =
     previewSource.kind === 'workspace-file'
       ? `workspace:${JSON.stringify([workspaceId, previewSource.relativePath, conversationId ?? null, threadId ?? null])}`
       : `local:${previewSource.sourceId}`
-  const [refreshKey, setRefreshKey] = useState(0)
-  const [state, setState] = useState<SourceState>({ loading: true })
-  const cachedSourceId =
-    previewSource.kind === 'authorized-local'
-      ? previewSource.sourceId
-      : runtime?.artifactSourceKey === sourceKey
-        ? runtime.artifactSourceId
-        : undefined
-  // Registration updates the tab's cache. Read it when a source or refresh starts a load.
-  const readCachedSourceId = useEffectEvent(() => cachedSourceId)
+  const importKind = artifact.importKind
+  const getActiveRuntime = useEffectEvent(() => runtime)
+  const reportRuntime = useEffectEvent(onRuntimeChange)
+  const [revision, setRevision] = useState(0)
+  const requestKey = `${sourceKey}:${importKind}:${revision}`
+  const [loaded, setLoaded] = useState<{ key: string; value: SourceState }>()
+  const state = loaded?.key === requestKey ? loaded.value : { loading: true }
+  const refresh = useCallback(() => setRevision((current) => current + 1), [])
+  const watchedSourceId =
+    authorizedSourceId ??
+    (runtime?.artifactSourceKey === sourceKey ? runtime.artifactSourceId : undefined)
 
-  const refresh = useCallback(() => setRefreshKey((current) => current + 1), [])
   useEffect(() => {
     let active = true
+    const api = window.desktopApp.workspace.artifacts
+    const read = (
+      sourceId: string
+    ): Promise<ArtifactOfficePdfResult | ArtifactPreviewReadBinaryResult> => {
+      const request = { version: ARTIFACT_PREVIEW_API_VERSION, sourceId }
+      return importKind === 'xlsx' || importKind === 'pdf'
+        ? api.readBinary(request)
+        : api.renderOfficePdf(request)
+    }
+    const publish = (result: SourceState): void => {
+      if (active) setLoaded({ key: requestKey, value: result })
+    }
     const load = async (): Promise<void> => {
-      const sourceId = readCachedSourceId()
-      setState({ sourceId, loading: true })
+      const previous = getActiveRuntime()
+      const cachedId =
+        previous?.artifactSourceKey === sourceKey ? previous.artifactSourceId : undefined
+      let sourceId = authorizedSourceId ?? cachedId
       try {
-        const resolvedSourceId = await ensureSourceId(
-          previewSource,
-          workspaceId,
-          sourceTarget,
-          sourceId
-        )
-        if (!active) return
-        if (previewSource.kind === 'workspace-file' && resolvedSourceId !== sourceId) {
-          reportRuntime({ artifactSourceId: resolvedSourceId, artifactSourceKey: sourceKey })
+        if (!sourceId) {
+          sourceId = await registerWorkspaceSource(previewSource, workspaceId, sourceTarget)
         }
-        const metadataResult = await window.desktopApp.workspace.artifacts.metadata({
-          version: ARTIFACT_PREVIEW_API_VERSION,
-          sourceId: resolvedSourceId
-        })
         if (!active) return
-        if (isArtifactPreviewUnavailableResult(metadataResult)) {
-          setState({
-            sourceId: resolvedSourceId,
+        if (!authorizedSourceId && sourceId !== cachedId) {
+          reportRuntime({ artifactSourceId: sourceId, artifactSourceKey: sourceKey })
+        }
+        let result = await read(sourceId)
+        if (!active) return
+        if (
+          !authorizedSourceId &&
+          cachedId &&
+          'unavailable' in result &&
+          result.unavailable === 'expired'
+        ) {
+          sourceId = await registerWorkspaceSource(previewSource, workspaceId, sourceTarget)
+          if (!active) return
+          reportRuntime({ artifactSourceId: sourceId, artifactSourceKey: sourceKey })
+          result = await read(sourceId)
+        }
+        if (isArtifactPreviewUnavailableResult(result)) {
+          const canReselect = Boolean(
+            authorizedSourceId && result.unavailable !== 'workspace-unavailable'
+          )
+          publish({ loading: false, error: unavailableMessage(result.unavailable), canReselect })
+          return
+        }
+        if (artifactPreviewFormat(result.metadata.name) !== importKind) {
+          publish({
             loading: false,
-            error: unavailableMessage(metadataResult.unavailable)
+            error: '所选文件格式与预览类型不一致。',
+            canReselect: Boolean(authorizedSourceId)
           })
           return
         }
-        const binaryResult = await window.desktopApp.workspace.artifacts.readBinary({
-          version: ARTIFACT_PREVIEW_API_VERSION,
-          sourceId: resolvedSourceId
-        })
-        if (!active) return
-        if (isArtifactPreviewUnavailableResult(binaryResult)) {
-          setState({
-            sourceId: resolvedSourceId,
-            loading: false,
-            error: unavailableMessage(binaryResult.unavailable)
-          })
-          return
-        }
-        if (binaryResult.content.kind === 'too-large') {
-          setState({
-            sourceId: resolvedSourceId,
-            metadata: metadataResult.metadata,
-            loading: false,
-            tooLarge: true
-          })
-          return
-        }
-        setState({
-          sourceId: resolvedSourceId,
-          metadata: metadataResult.metadata,
+        publish({
+          sourceId,
+          metadata: result.metadata,
           loading: false,
-          binary: { sourceId: resolvedSourceId, ...binaryResult.content }
+          ...(result.content.kind === 'too-large'
+            ? { tooLarge: true }
+            : {
+                content:
+                  importKind === 'pdf' && result.content.kind === 'binary'
+                    ? { kind: 'pdf', base64: result.content.base64 }
+                    : result.content
+              })
         })
       } catch (error) {
-        if (active)
-          setState({
-            sourceId,
-            loading: false,
-            error: error instanceof Error ? error.message : '无法读取演示文稿。'
-          })
+        publish({
+          sourceId,
+          loading: false,
+          error: error instanceof Error ? error.message : '无法读取预览文件。'
+        })
       }
     }
     void load()
     return () => {
       active = false
     }
-  }, [previewSource, refreshKey, sourceKey, sourceTarget, workspaceId])
+  }, [
+    authorizedSourceId,
+    importKind,
+    previewSource,
+    requestKey,
+    sourceKey,
+    sourceTarget,
+    workspaceId
+  ])
 
   useEffect(() => {
     if (!relativePath) return
     return window.desktopApp.workspace.files.onEvent((event) => {
-      if (event.workspaceId === workspaceId && (!event.path || event.path === relativePath))
-        refresh()
+      if (event.workspaceId === workspaceId && (!event.path || event.path === relativePath)) refresh()
     })
   }, [relativePath, refresh, workspaceId])
 
   useEffect(() => {
-    if (!cachedSourceId) return
+    if (!watchedSourceId) return
     return window.desktopApp.workspace.artifacts.onEvent((event) => {
-      if (event.sourceId === cachedSourceId) refresh()
+      if (event.sourceId === watchedSourceId) refresh()
     })
-  }, [refresh, cachedSourceId])
+  }, [refresh, watchedSourceId])
 
-  return { ...state, refresh }
+  return { ...state, refresh, revision }
 }
 
-async function ensureSourceId(
+async function registerWorkspaceSource(
   source: ArtifactPreviewSource,
   workspaceId: string,
-  target: GitConversationTarget | undefined,
-  sourceId: string | undefined
+  target: GitConversationTarget | undefined
 ): Promise<string> {
-  if (sourceId) return sourceId
-  if (source.kind === 'authorized-local') return source.sourceId
-  if (!target) throw new Error('当前会话没有可用的本地工作区。')
+  if (source.kind !== 'workspace-file' || !target) {
+    throw new Error('当前会话没有可用的本地工作区。')
+  }
   const root = await window.desktopApp.workspace.files.prepareRoot({ workspaceId, target })
   const result = await window.desktopApp.workspace.artifacts.registerWorkspaceSource({
     version: ARTIFACT_PREVIEW_API_VERSION,
@@ -184,14 +202,14 @@ async function ensureSourceId(
   return result.sourceId
 }
 
-function unavailableMessage(reason: string): string {
+function unavailableMessage(reason: ArtifactPreviewUnavailableReason): string {
   switch (reason) {
     case 'identity-changed':
-      return '文件已被替换，出于安全原因不能继续预览。'
+      return '文件已被替换，请重新选择文件。'
     case 'workspace-unavailable':
       return '当前会话的本地工作区不可用。'
     case 'expired':
-      return '文件预览授权已失效，请重新打开该文件。'
+      return '文件预览授权已失效，请重新选择文件。'
     default:
       return '文件来源已不可用。'
   }

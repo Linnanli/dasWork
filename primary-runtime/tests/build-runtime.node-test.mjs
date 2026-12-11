@@ -1,4 +1,4 @@
-import { pythonPackageMetadataPath, runtimeBundleFormatVersion } from "../bundle-manifest.mjs";
+import { officeFontConfigFile, documentSkillNames, officeWorkflowFile, pythonPackageMetadataPath, runtimeBundleFormatVersion } from "../bundle-manifest.mjs";
 import { runtimePayloadPaths } from "../scripts/runtime-inputs.mjs";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
@@ -11,7 +11,6 @@ import test from "node:test";
 
 import {
   assertApprovedSources,
-  assertRepositoryPatchMatchesLock,
   canonicalFileManifest,
   sha256,
   validateRuntimeSourcesLock,
@@ -179,20 +178,20 @@ test("requires every audited capability to cover every release target", () => {
           native: [{ ...lock.components.native[0], platforms: ["darwin-x64"] }],
         },
       }),
-    /native capability officecli does not cover every release target/u,
+    /native capability libreoffice does not cover every release target/u,
   );
 });
 
 test("accepts platform-specific immutable binaries when their capability coverage is complete", () => {
   const lock = validApprovedLock();
-  const officecli = lock.components.native.find(
-    (component) => component.name === "officecli",
+  const libreoffice = lock.components.native.find(
+    (component) => component.name === "libreoffice",
   );
-  assert.ok(officecli);
-  officecli.platforms = ["darwin-x64", "darwin-arm64", "linux-x64"];
+  assert.ok(libreoffice);
+  libreoffice.platforms = ["darwin-x64", "darwin-arm64", "linux-x64"];
   lock.components.native.push({
-    ...officecli,
-    name: "officecli-windows-x64",
+    ...libreoffice,
+    name: "libreoffice-win32-x64",
     platforms: ["win32-x64"],
   });
   assert.doesNotThrow(() => assertApprovedSources(lock));
@@ -217,7 +216,7 @@ test("provenance binds the exact approved source-lock bytes", async () => {
       provenance.sourceLockSha256,
       createHash("sha256").update(source).digest("hex"),
     );
-    assert.equal(provenance.builderVersion, "1.3.0");
+    assert.equal(provenance.builderVersion, "1.4.0");
     assert.deepEqual(provenance.candidate, lock.candidate);
     assert.deepEqual(provenance.components, lock.components);
   } finally {
@@ -225,31 +224,7 @@ test("provenance binds the exact approved source-lock bytes", async () => {
   }
 });
 
-test("OfficeCLI source locks do not require a repository patch", async () => {
-  const directory = await mkdtemp(
-    join(tmpdir(), "primary-runtime-no-patch-lock-"),
-  );
-  const sourceLockPath = join(directory, "runtime-sources.lock.json");
-  try {
-    await writeFile(
-      sourceLockPath,
-      `${JSON.stringify(validApprovedLock(), null, 2)}\n`,
-    );
-    assert.deepEqual(
-      await assertRepositoryPatchMatchesLock({
-        lockPath: sourceLockPath,
-      }),
-      {
-        candidate: "iOfficeAI/OfficeCLI",
-        tag: "v1.0.152",
-        patchPath: undefined,
-        patchSha256: undefined,
-      },
-    );
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
-});
+
 
 test("canonical file manifests are deterministic and content-bound", () => {
   const manifest = canonicalFileManifest([
@@ -467,16 +442,15 @@ test("builds and verifies a complete Runtime archive from offline inputs", async
         path: "fonts/noto-sans-cjk-sc/NotoSansCJKsc-Regular.otf",
       },
     ]);
-    assert.ok(
-      runtimeManifest.binaries.some((binary) => binary.name === "officecli"),
-    );
     assert.equal(runtimeManifest.bundleFormatVersion, runtimeBundleFormatVersion);
     assert.equal(runtimeManifest.syntheticTestOnly, undefined);
-    const officeCliSkill = runtimeManifest.bundledSkills.find(
-      (skill) => skill.path === "skills/officecli/SKILL.md",
+    assert.deepEqual(
+      runtimeManifest.bundledSkills.map((skill) => skill.path).filter((path) => path.endsWith("/SKILL.md")).sort(),
+      documentSkillNames.map((name) => `skills/${name}/SKILL.md`).sort(),
     );
-    assert.ok(officeCliSkill);
-    assert.match(officeCliSkill.sha256, /^[a-f0-9]{64}$/u);
+    assert.ok(runtimeManifest.bundledSkills.some(({ path }) => path === "skills/pdf/scripts/fill_fillable_fields.py"));
+    assert.ok(runtimeManifest.bundledSkills.some(({ path }) => path === "skills/pdf/scripts/ocr_pdf.py"));
+    assert.ok(runtimeManifest.bundledSkills.every((skill) => /^[a-f0-9]{64}$/u.test(skill.sha256)));
     assert.ok(runtimeManifest.binaries.some((binary) => binary.name === "soffice"));
     assert.ok(runtimeManifest.node.path);
     assert.ok(runtimeManifest.python.packages.some(({ name }) => name === "Pillow"));
@@ -646,26 +620,19 @@ test("final Runtime build rejects reviewed budget evidence from stale checkout f
 
 function validApprovedLock() {
   return {
-    schemaVersion: "daswork-primary-runtime-sources.v2",
-    builderVersion: "1.3.0",
+    schemaVersion: "daswork-primary-runtime-sources.v3",
+    builderVersion: "1.4.0",
     candidate: {
-      name: "iOfficeAI/OfficeCLI",
-      repository: "https://github.com/iOfficeAI/OfficeCLI",
-      publisher: { githubAccount: "iOfficeAI", releaseActor: "github-actions" },
-      tag: "v1.0.152",
-      commit: "ffa8a0a",
-      license: { spdx: "Apache-2.0", path: "LICENSE" },
-      runtimeScope: {
-        entryPoints: ["officecli"],
-        capabilities: ["docx-read-write", "xlsx-read-write", "pptx-read-write"],
-        excludedCapabilities: ["browser-backed-screenshot-preview", "auto-update"],
-      },
+      name: "anthropics/skills",
+      version: "1".repeat(40),
+      source: `https://codeload.github.com/anthropics/skills/tar.gz/${"1".repeat(40)}`,
+      sha256: "1".repeat(64),
+      license: "Apache-2.0",
     },
-    rejectedCandidates: [],
     components: {
       node: [],
       python: [],
-      native: [{ ...component("officecli", "1.0.152"), capability: "officecli" }],
+      native: [{ ...component("libreoffice", "1.0.152"), capability: "libreoffice" }],
       fonts: [fontComponent("noto-sans-cjk-sc", "2.004")],
     },
   };
@@ -752,7 +719,9 @@ async function createOfflineRuntimeInputs({ inputRoot, target }) {
       join(inputRoot, "fonts/noto-sans-cjk-sc/NotoSansCJKsc-Regular.otf"),
       "OTTOfixture regular\n",
     ),
+    writeFileEnsured(join(inputRoot, "fonts/noto-sans-cjk-sc", officeFontConfigFile), "<fontconfig/>\n"),
   ]);
+  await writeFileEnsured(join(inputRoot, paths.pythonPackages, officeWorkflowFile), "# fixture\n");
   const observedImage = `${targetToolchain.builder.identity}:20260920.314.1`;
   await writeRuntimeInputsManifest({
     inputRoot,

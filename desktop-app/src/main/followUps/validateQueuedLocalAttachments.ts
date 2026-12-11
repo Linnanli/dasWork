@@ -2,6 +2,11 @@ import { stat as nodeStat } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 
 import {
+  artifactPreviewFormat,
+  fileUrlWithPreviewSource,
+  previewSourceIdFromFileUrl
+} from '../../shared/artifactPreviewApi'
+import {
   COMPOSER_CONTEXT_CATALOG_VERSION,
   type FollowUpLocalAttachment,
   type FollowUpLocalAttachmentInput,
@@ -75,7 +80,14 @@ export async function validateQueuedLocalAttachments(
 
   for (const attachment of localPathAttachments) {
     if (!('capabilityToken' in attachment)) continue
-    attachment.fileUrl = pathToFileURL(attachment.path).href
+    const fileUrl = pathToFileURL(attachment.path).href
+    const previewSourceId =
+      attachment.kind === 'file' && artifactPreviewFormat(attachment.path) === 'pdf'
+        ? previewSourceIdFromFileUrl(attachment.fileUrl)
+        : undefined
+    attachment.fileUrl = previewSourceId
+      ? fileUrlWithPreviewSource(fileUrl, previewSourceId)
+      : fileUrl
     delete attachment.capabilityToken
   }
 }
