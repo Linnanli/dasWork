@@ -66,17 +66,20 @@ export function useArtifactSource({
       : `local:${previewSource.sourceId}`
   const [refreshKey, setRefreshKey] = useState(0)
   const [state, setState] = useState<SourceState>({ loading: true })
-  const sourceId =
+  const cachedSourceId =
     previewSource.kind === 'authorized-local'
       ? previewSource.sourceId
       : runtime?.artifactSourceKey === sourceKey
         ? runtime.artifactSourceId
         : undefined
+  // Registration updates the tab's cache. Read it when a source or refresh starts a load.
+  const readCachedSourceId = useEffectEvent(() => cachedSourceId)
 
   const refresh = useCallback(() => setRefreshKey((current) => current + 1), [])
   useEffect(() => {
     let active = true
     const load = async (): Promise<void> => {
+      const sourceId = readCachedSourceId()
       setState({ sourceId, loading: true })
       try {
         const resolvedSourceId = await ensureSourceId(
@@ -143,7 +146,7 @@ export function useArtifactSource({
     return () => {
       active = false
     }
-  }, [previewSource, refreshKey, sourceId, sourceKey, sourceTarget, workspaceId])
+  }, [previewSource, refreshKey, sourceKey, sourceTarget, workspaceId])
 
   useEffect(() => {
     if (!relativePath) return
@@ -154,11 +157,11 @@ export function useArtifactSource({
   }, [relativePath, refresh, workspaceId])
 
   useEffect(() => {
-    if (!sourceId) return
+    if (!cachedSourceId) return
     return window.desktopApp.workspace.artifacts.onEvent((event) => {
-      if (event.sourceId === sourceId) refresh()
+      if (event.sourceId === cachedSourceId) refresh()
     })
-  }, [refresh, sourceId])
+  }, [refresh, cachedSourceId])
 
   return { ...state, refresh }
 }

@@ -3,6 +3,7 @@ import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
+import { listPackage } from '@electron/asar'
 import { expect, test, type Page } from '@playwright/test'
 import type { ElectronApplication } from '@playwright/test'
 
@@ -309,8 +310,7 @@ async function expectNoBundledAppServerResources(resourcesPath: string): Promise
     'packaged app must not include a bundled codex-app-server resource'
   ).rejects.toThrow()
   const appAsarPath = join(resourcesPath, 'app.asar')
-  const { stdout } = await execFile('npx', ['asar', 'list', appAsarPath])
-  const archiveEntries = stdout.split(/\r?\n/u)
+  const archiveEntries = listPackage(appAsarPath).map((entry) => entry.replaceAll('\\', '/'))
   const bundledAppServerExecutables = archiveEntries.filter((entry) =>
     /(?:^|\/)(?:codex|codex-app-server)(?:\.exe)?(?:\/|$)/u.test(entry)
   )

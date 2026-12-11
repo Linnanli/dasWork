@@ -509,6 +509,7 @@ test('saves original local, data and HTTP bytes and reports download cancellatio
     await expect(dialog.getByRole('button', { name: '保存图片', exact: true })).toBeEnabled()
     imagesServer.resumeImageRequests()
     await dialog.getByRole('button', { name: '保存图片', exact: true }).click()
+    await expect(dialog.getByRole('status')).toHaveText('图片已保存')
     await expectSavedBytes(savedPaths[2], largePng)
     expect(page.url()).toBe(originalUrl)
     const downloadEvidence = await app.evaluate(({ BrowserWindow }) =>

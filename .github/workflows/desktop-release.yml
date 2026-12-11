@@ -4,6 +4,20 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/desktop-release.yml"
+      - "desktop-app/build/**"
+      - "desktop-app/electron-builder.yml"
+      - "desktop-app/package.json"
+      - "desktop-app/package-lock.json"
+      - "desktop-app/scripts/lib/desktop-installer.mjs"
+      - "desktop-app/scripts/lib/primary-runtime-local-tls.mjs"
+      - "desktop-app/scripts/release-artifacts.mjs"
+      - "desktop-app/scripts/run-installer-local-media-smoke.mjs"
+      - "desktop-app/tests/e2e/packaged-local-media-smoke.e2e.ts"
 
 permissions:
   contents: read
@@ -149,7 +163,7 @@ jobs:
             artifact: desktop-macos-x64
             pattern: desktop-app/dist/*.dmg
           - name: macOS arm64 DMG
-            os: macos-14
+            os: macos-15
             command: build:mac
             arch: arm64
             smoke-kind: dmg
@@ -237,6 +251,12 @@ jobs:
               --kind "$kind" --arch "${{ matrix.arch }}"
           done
         working-directory: desktop-app
+
+      - name: Select OpenSSL 3 for the macOS installer smoke test
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          printf 'DASWORK_TEST_OPENSSL_BIN=%s/bin/openssl\n' "$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
 
       - name: Smoke-test macOS or Windows installer
         if: runner.os != 'Linux'
