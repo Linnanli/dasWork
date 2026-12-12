@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- the workspace context and hook form one state boundary. */
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 
+import { BrowserReferenceContext, type BrowserAttachment } from './browser/browserReferenceContext'
 import type { LocalGitReviewSource } from '../../../../shared/localGitApi'
 import {
   createWorkspaceDescriptor,
@@ -46,10 +47,12 @@ type RightWorkspaceContextValue = {
 const RightWorkspaceContext = createContext<RightWorkspaceContextValue | null>(null)
 
 export function RightWorkspaceProvider({
+  browserAttachment,
   children,
   fallbackProjectScopes,
   projectScope
 }: {
+  browserAttachment?: BrowserAttachment
   children: ReactNode
   fallbackProjectScopes?: readonly string[]
   projectScope: string
@@ -59,7 +62,9 @@ export function RightWorkspaceProvider({
       projectScope={projectScope}
       fallbackProjectScopes={fallbackProjectScopes}
     >
-      <RightWorkspaceBridge>{children}</RightWorkspaceBridge>
+      <BrowserReferenceContext.Provider value={browserAttachment}>
+        <RightWorkspaceBridge>{children}</RightWorkspaceBridge>
+      </BrowserReferenceContext.Provider>
     </WorkspaceContainerProvider>
   )
 }

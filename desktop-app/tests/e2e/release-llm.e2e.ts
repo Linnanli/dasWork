@@ -19,6 +19,7 @@ import {
   collectRendererLogs,
   launchApp
 } from './support/app'
+import { openBrowserPair } from './support/browserFixture'
 import { createLocalProject, sendComposerMessage } from './support/chatActions'
 
 const realModelRuntime = resolveRealModelRuntime()
@@ -54,6 +55,55 @@ test.describe('real-model smoke gate', () => {
     isReleaseRuntime && !packagedExecutable,
     'Run through npm run test:e2e:release-llm to verify the packaged app'
   )
+
+  test('BROWSER-LIVE-P1 edits only the attached in-app tab and hands control back', async ({
+    browserName
+  }, testInfo) => {
+    test.skip(
+      browserName !== 'chromium' ||
+        isReleaseRuntime ||
+        process.env.DASWORK_DEV_BROWSER_SMOKE !== '1',
+      'Development browser trial requires separate explicit opt-in'
+    )
+    await withReleaseApp(testInfo, async ({ page, app, runtime }) => {
+      const pair = await openBrowserPair(app, page)
+      try {
+        await sendReleaseMessage(
+          page,
+          '只用内置浏览器操作我引用的标签页。先在聊天中逐字读出页面上的独有标记，再点击一次“核对”，在草稿末尾追加一次“已核对”。' +
+            '最后用 append 操作，在 waitFor 看到“允许第二步”后才追加“第二步”，timeoutMs 设为 25000。'
+        )
+        await pair.tabs.nth(0).click()
+        await expect(
+          page
+            .locator('[data-slot="assistant-render-text"]')
+            .filter({ hasText: pair.marker })
+            .first()
+        ).toBeVisible({ timeout: realModelAssertionTimeoutMs })
+        const expectedA = { id: 'A', value: '原稿A', clicks: '0', inputs: '0', busy: false }
+        await expect
+          .poll(pair.inspect, { timeout: realModelAssertionTimeoutMs })
+          .toMatchObject([
+            expectedA,
+            { id: 'B', value: '原稿B已核对', clicks: '1', inputs: '1', busy: true }
+          ])
+        await page.getByRole('button', { name: '停止生成', exact: true }).click()
+        await expect.poll(pair.inspect).toMatchObject([expectedA, { busy: false }])
+        await pair.editAndRelease()
+        await expectReleaseTerminal(page, 'aborted')
+        await expectReleaseRuntime(page, runtime)
+        await expect
+          .poll(pair.inspect)
+          .toMatchObject([
+            expectedA,
+            { id: 'B', value: '原稿B已核对人工', clicks: '1', inputs: '2', busy: false }
+          ])
+        expect(pair.loads()).toBe(2)
+      } finally {
+        pair.close()
+      }
+    })
+  })
 
   test('R01 normal text reaches the real model through the desktop chain', async ({
     browserName

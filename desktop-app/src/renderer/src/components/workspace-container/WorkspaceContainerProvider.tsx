@@ -89,9 +89,13 @@ export function WorkspaceContainerProvider({
     dispatchScoped({
       type: 'switch-scope',
       projectScope,
-      workspace: loadWorkspaceContainerState(browserStorage(), projectScope, fallbackProjectScopes)
+      // Draft → thread is a rename of the same workspace. Persisted state
+      // intentionally omits live native view handles, so keep the in-memory tabs.
+      workspace: fallbackProjectScopes.includes(scopedState.projectScope)
+        ? scopedState.workspace
+        : loadWorkspaceContainerState(browserStorage(), projectScope, fallbackProjectScopes)
     })
-  }, [fallbackProjectScopes, projectScope, scopedState.projectScope])
+  }, [fallbackProjectScopes, projectScope, scopedState])
 
   useEffect(() => {
     persistWorkspaceContainerState(browserStorage(), scopedState.projectScope, state)

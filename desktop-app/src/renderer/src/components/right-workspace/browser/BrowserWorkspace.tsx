@@ -2,10 +2,11 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CircleStopIcon,
+  MessageSquarePlusIcon,
   Globe2Icon,
   RefreshCwIcon
 } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,6 +17,7 @@ import {
   type BrowserWorkspaceViewSnapshot
 } from '../../../../../shared/browserWorkspaceApi'
 import type { RightWorkspaceTab } from '../workspaceState'
+import { BrowserReferenceContext } from './browserReferenceContext'
 import { browserWorkspaceBounds } from './browserWorkspaceMove'
 import { normalizeBrowserUrl } from './browserWorkspaceUrl'
 
@@ -26,8 +28,11 @@ type Props = {
 }
 
 export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): React.JSX.Element {
+  const attachment = useContext(BrowserReferenceContext)
   const [view, setView] = useState<BrowserWorkspaceViewSnapshot>()
-  const [draftUrl, setDraftUrl] = useState(tab.initialUrl ?? '')
+  const [draftUrl, setDraftUrl] = useState<string>()
+  const currentUrl = view?.url ?? tab.initialUrl ?? ''
+  const address = draftUrl ?? (currentUrl === 'about:blank' ? '' : currentUrl)
   const [error, setError] = useState<string>()
   const surfaceRef = useRef<HTMLDivElement>(null)
   const openedInitialUrl = useRef<string | undefined>(undefined)
@@ -49,10 +54,12 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
   useEffect(() => {
     const unsubscribe = window.desktopApp.workspace.browser.onEvent((event) => {
       if (!belongsToTab(event, tab.browserViewId)) return
-      if (event.type === 'destroyed') return
+      if (event.type === 'destroyed') {
+        setView(undefined)
+        return
+      }
       setView(event.view)
       if (event.view.title) onRuntimeChange({ title: event.view.title })
-      if (event.view.url !== 'about:blank') setDraftUrl(event.view.url)
     })
     return unsubscribe
   }, [onRuntimeChange, tab.browserViewId])
@@ -118,12 +125,11 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
     const url = normalizeBrowserUrl(tab.initialUrl ?? '')
     if (!url || tab.browserViewId || openedInitialUrl.current === url) return
     openedInitialUrl.current = url
-    setDraftUrl(url)
     createBrowserView(url)
   }, [createBrowserView, tab.browserViewId, tab.initialUrl])
 
   const navigate = (): void => {
-    const url = normalizeBrowserUrl(draftUrl)
+    const url = normalizeBrowserUrl(address)
     if (!url) {
       setError('请输入有效的 HTTP 或 HTTPS 地址。')
       return
@@ -131,6 +137,7 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
     setError(undefined)
     const bounds = browserWorkspaceBounds(surfaceRef.current)
     if (!bounds) return
+    setDraftUrl(undefined)
     if (!tab.browserViewId) {
       createBrowserView(url)
       return
@@ -143,6 +150,7 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
 
   const invokeViewAction = (action: 'goBack' | 'goForward' | 'reload' | 'stop'): void => {
     if (!tab.browserViewId) return
+    setDraftUrl(undefined)
     void window.desktopApp.workspace.browser[action]({
       version: BROWSER_WORKSPACE_API_VERSION,
       viewId: tab.browserViewId
@@ -209,7 +217,7 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
               <Globe2Icon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             )}
             <Input
-              value={draftUrl}
+              value={address}
               onChange={(event) => setDraftUrl(event.target.value)}
               className="h-8 border-transparent bg-muted/70 pl-8 text-sm focus-visible:bg-background"
               placeholder="输入 HTTP 或 HTTPS 地址"
@@ -218,6 +226,33 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
             />
           </div>
         </form>
+        {attachment ? (
+          <Button
+            type="button"
+            size="icon-xs"
+            className="size-8"
+            variant={
+              attachment.selected?.documentId && attachment.selected.documentId === view?.documentId
+                ? 'secondary'
+                : 'ghost'
+            }
+            aria-label="引用此标签页"
+            title="引用此标签页，允许 AI 在下一条消息中读取和操作原页"
+            disabled={
+              attachment.disabled ||
+              !view?.documentId ||
+              view.viewId !== tab.browserViewId ||
+              view.url === 'about:blank'
+            }
+            onClick={() => {
+              if (!view?.documentId) return
+              const { viewId, documentId, url, title } = view
+              attachment.select({ viewId, documentId, url, title })
+            }}
+          >
+            <MessageSquarePlusIcon className="size-4" />
+          </Button>
+        ) : null}
       </div>
       <div
         ref={surfaceRef}

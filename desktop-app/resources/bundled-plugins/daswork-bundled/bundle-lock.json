@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "daswork-app-tools",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "installWhenMissing": true,
       "internal": true,
       "provenance": {
@@ -19,7 +19,7 @@
       "files": [
         {
           "path": ".codex-plugin/plugin.json",
-          "sha256": "9b30d9f735133b039d26a3876c0b390777eb3d1a92e5907e501cd201af612c9a"
+          "sha256": "d3ba8adbc69e203b779a0926982982a7c210ce1afe4e1de8599d29be4676a2fd"
         },
         {
           "path": ".mcp.json",
@@ -32,6 +32,10 @@
         {
           "path": "server.mjs",
           "sha256": "b47f086740de0e70a90259e358d5c88a4b0feb1a0eca036867857409720c483d"
+        },
+        {
+          "path": "skills/browser-use/SKILL.md",
+          "sha256": "a8626b4999053918cf86fcc0e48d6b0d5b786dc413f973f90a105afd4b41574e"
         },
         {
           "path": "scripts/launch_daswork_app_tools_mcp",

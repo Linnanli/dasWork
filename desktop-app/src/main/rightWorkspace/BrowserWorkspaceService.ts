@@ -1,4 +1,7 @@
+import { randomUUID } from 'node:crypto'
+import type { WebContents } from 'electron'
 import {
+  type BrowserReference,
   BROWSER_WORKSPACE_BLANK_URL,
   BROWSER_WORKSPACE_API_VERSION,
   browserWorkspaceCreateRequestSchema,
@@ -31,7 +34,10 @@ export type BrowserWorkspaceViewAdapter = {
   isDestroyed(): boolean
   canGoBack?(): boolean
   canGoForward?(): boolean
+  readonly contents?: WebContents
   getTitle?(): string
+  getURL?(): string
+  onPageMetadataChanged?(listener: () => void): void
   onDidStartLoading?(listener: () => void): void
   onDidFinishLoad?(listener: () => void): void
   onDidFailLoad?(listener: (error?: string) => void): void
@@ -53,6 +59,7 @@ export type BrowserWorkspaceServiceDependencies = {
 }
 
 type BrowserRecord = {
+  documentId?: string
   viewId: string
   workspaceId: string
   url: string
@@ -103,6 +110,15 @@ export class BrowserWorkspaceService {
       view
     }
 
+    view.onPageMetadataChanged?.(() => {
+      if (record.state !== 'ready') return
+      this.refreshLiveMetadata(record)
+      this.emit({
+        version: BROWSER_WORKSPACE_API_VERSION,
+        type: 'updated',
+        view: this.snapshot(record)
+      })
+    })
     view.onDidStartLoading?.(() => this.updateState(viewId, 'loading'))
     view.onDidFinishLoad?.(() => this.updateState(viewId, 'ready'))
     view.onDidFailLoad?.((error) => this.updateState(viewId, 'failed', error))
@@ -124,6 +140,7 @@ export class BrowserWorkspaceService {
     const record = this.getLiveView(request.viewId)
     record.url = request.url
     record.state = 'loading'
+    record.documentId = undefined
     record.updatedAt = this.nowIso()
     record.error = undefined
     this.loadUrl(record, request.url)
@@ -166,6 +183,7 @@ export class BrowserWorkspaceService {
     const request = browserWorkspaceViewRequestSchema.parse(input)
     const record = this.getLiveView(request.viewId)
     record.state = 'loading'
+    record.documentId = undefined
     record.error = undefined
     record.view.reload?.()
     record.updatedAt = this.nowIso()
@@ -244,6 +262,41 @@ export class BrowserWorkspaceService {
     })
   }
 
+  bindConversation(draftId: string, threadId: string): void {
+    for (const record of this.views.values()) {
+      if (record.workspaceId === `conversation:${draftId}`) {
+        record.workspaceId = `conversation:${threadId}`
+      }
+    }
+  }
+
+  // The containing service belongs to the sending window. Only this closure may
+  // reach the native document, even if focus or the draft's thread id changes.
+  resolveReference(conversationId: string, reference: BrowserReference): () => WebContents {
+    const record = this.views.get(reference.viewId)
+    if (record) this.refreshLiveMetadata(record)
+    if (
+      !record ||
+      record.workspaceId !== `conversation:${conversationId}` ||
+      record.url !== reference.url ||
+      record.title !== reference.title ||
+      record.documentId !== reference.documentId ||
+      record.state !== 'ready'
+    ) {
+      throw new Error('浏览器标签页引用已失效，请在原对话重新引用页面。')
+    }
+    return () => {
+      if (
+        record.state !== 'ready' ||
+        record.documentId !== reference.documentId ||
+        record.view.isDestroyed() ||
+        !record.view.contents
+      )
+        throw new Error('浏览器文档已更改或不可用，请重新引用页面。')
+      return record.view.contents
+    }
+  }
+
   disposeWorkspace(workspaceId: string): void {
     for (const view of this.views.values()) {
       if (view.workspaceId === workspaceId && view.state !== 'destroyed') {
@@ -287,6 +340,7 @@ export class BrowserWorkspaceService {
     const record = this.views.get(viewId)
     if (!record || record.state === 'destroyed') return
     record.state = state
+    record.documentId = state === 'ready' ? randomUUID() : undefined
     record.error = state === 'failed' ? (error ?? 'The page could not be loaded.') : undefined
     record.updatedAt = this.nowIso()
     this.refreshLiveMetadata(record)
@@ -326,6 +380,7 @@ export class BrowserWorkspaceService {
   private snapshot(record: BrowserRecord): BrowserWorkspaceViewSnapshot {
     return browserWorkspaceViewSnapshotSchema.parse({
       viewId: record.viewId,
+      documentId: record.state === 'ready' ? record.documentId : undefined,
       workspaceId: record.workspaceId,
       url: record.url,
       title: record.title,
@@ -344,7 +399,12 @@ export class BrowserWorkspaceService {
 
   private refreshLiveMetadata(record: BrowserRecord): void {
     if (this.reconcileNativeLifecycle(record)) return
-    record.title = record.view.getTitle?.() || undefined
+    if (record.state === 'ready' && record.view.getURL) {
+      const url = record.view.getURL()
+      if (url.length <= 32_768 && this.isAllowedAppUrl(url)) record.url = url
+      else record.documentId = undefined
+    }
+    record.title = record.view.getTitle?.().slice(0, 4096) || undefined
     record.canGoBack = record.view.canGoBack?.() ?? false
     record.canGoForward = record.view.canGoForward?.() ?? false
   }

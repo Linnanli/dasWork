@@ -9,7 +9,7 @@ const httpUrlSchema = z
   .string()
   .url()
   .max(32_768)
-  .refine((value) => isBrowserWorkspaceUrl(value), {
+  .refine((value) => value !== BROWSER_WORKSPACE_BLANK_URL && isBrowserWorkspaceUrl(value), {
     message: 'browser workspace URL must use HTTP or HTTPS'
   })
 const browserWorkspaceUrlSchema = z.union([z.literal(BROWSER_WORKSPACE_BLANK_URL), httpUrlSchema])
@@ -100,10 +100,21 @@ export const browserWorkspaceListRequestSchema = z
   .strict()
 export type BrowserWorkspaceListRequest = z.infer<typeof browserWorkspaceListRequestSchema>
 
+export const browserReferenceSchema = z
+  .object({
+    viewId: browserViewIdSchema,
+    documentId: z.string().uuid(),
+    url: httpUrlSchema,
+    title: z.string().max(4096).optional()
+  })
+  .strict()
+export type BrowserReference = z.infer<typeof browserReferenceSchema>
+
 export const browserWorkspaceViewSnapshotSchema = z
   .object({
     viewId: browserViewIdSchema,
     workspaceId: workspaceIdSchema,
+    documentId: z.string().uuid().optional(),
     url: browserWorkspaceUrlSchema,
     title: z.string().max(4096).optional(),
     faviconUrl: httpsUrlSchema.optional(),

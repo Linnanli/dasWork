@@ -8,6 +8,7 @@ import type {
   DesktopCodexChatApi,
   ThreadGoalSummary
 } from '../../../shared/codexIpcApi'
+import type { BrowserReference } from '../../../shared/browserWorkspaceApi'
 import type { ProjectSelection } from '../../../shared/projects/projectTypes'
 
 export type { CodexChatStreamError } from '../../../shared/codexIpcApi'
@@ -22,6 +23,7 @@ export type ActiveConversationContext = {
 
 export type ElectronIpcChatTransportOptions = {
   chatBridge: DesktopCodexChatApi
+  takeBrowserReference?: () => BrowserReference | undefined
   getActiveConversation?: () => ActiveConversationContext | undefined
   getProjectSelection?: () => ProjectSelection | undefined
   getComposerModeKind?: () => ComposerModeKind
@@ -64,6 +66,7 @@ const DEFAULT_APPROVAL_MODE_KIND = 'request-approval'
 export class ElectronIpcChatTransport implements ChatTransport<UIMessage> {
   private readonly chatBridge: DesktopCodexChatApi
   private readonly getActiveConversation: () => ActiveConversationContext | undefined
+  private readonly takeBrowserReference: ElectronIpcChatTransportOptions['takeBrowserReference']
   private readonly getProjectSelection: () => ProjectSelection | undefined
   private readonly getComposerModeKind: () => ComposerModeKind
   private readonly getApprovalModeKind: () => ApprovalModeKind | string | undefined
@@ -89,6 +92,7 @@ export class ElectronIpcChatTransport implements ChatTransport<UIMessage> {
 
   constructor(options: ElectronIpcChatTransportOptions) {
     this.chatBridge = options.chatBridge
+    this.takeBrowserReference = options.takeBrowserReference
     this.getActiveConversation = options.getActiveConversation ?? (() => undefined)
     this.getProjectSelection = options.getProjectSelection ?? (() => undefined)
     this.getComposerModeKind = options.getComposerModeKind ?? (() => 'default')
@@ -344,6 +348,15 @@ export class ElectronIpcChatTransport implements ChatTransport<UIMessage> {
         if (objective) trustedBody.threadGoalDraft = { objective }
       }
     }
+    if (
+      trigger === 'submit-message' &&
+      !this.getGoalEditorActive() &&
+      !trustedBody.followUpRequest &&
+      !trustedBody.retryTerminalTurn
+    ) {
+      const reference = this.takeBrowserReference?.()
+      if (reference) trustedBody.browserReference = reference
+    }
     if (projectSelection) trustedBody.projectSelection = projectSelection
     if (activeConversation) {
       trustedBody.conversationId = activeConversation.conversationId
@@ -393,6 +406,7 @@ function isRecoveryFailure(error: unknown): error is Exclude<CodexChatStreamErro
 function stripRendererExecutionHints(body: unknown): Record<string, unknown> {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return {}
   const {
+    browserReference: _browserReference,
     approvalMode: _approvalMode,
     approvalModeKind: _approvalModeKind,
     approvalPolicy: _approvalPolicy,
@@ -410,6 +424,7 @@ function stripRendererExecutionHints(body: unknown): Record<string, unknown> {
     collaborationMode: _collaborationMode,
     ...trustedBody
   } = body as Record<string, unknown>
+  void _browserReference
   void _approvalMode
   void _approvalModeKind
   void _approvalPolicy

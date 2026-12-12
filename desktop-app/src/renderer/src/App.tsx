@@ -1,3 +1,4 @@
+import { BrowserReferenceContext } from './components/right-workspace/browser/browserReferenceContext'
 import { readMigratedStorageValue } from './runtime/storageMigration'
 import { useAccountSession } from './auth/AccountSessionContext'
 import {
@@ -114,6 +115,8 @@ import {
   CopyIcon,
   FileIcon,
   FolderIcon,
+  Globe2Icon,
+  XIcon,
   LightbulbIcon,
   MessageSquareIcon,
   Maximize2Icon,
@@ -556,6 +559,7 @@ function App(): React.JSX.Element {
     setActiveProjectSelection,
     setActiveDraft,
     setActiveDraftAttachments,
+    setActiveBrowserReference,
     setActiveComposerModeKind,
     setActiveApprovalModeKind,
     setActiveGoalEditorActive,
@@ -852,6 +856,14 @@ function App(): React.JSX.Element {
         </section>
       ) : (
         <RightWorkspaceProvider
+          browserAttachment={{
+            selected: activeEntry.browserReference,
+            select: setActiveBrowserReference,
+            disabled:
+              activeEntry.status === 'streaming' ||
+              activeEntry.status === 'submitted' ||
+              activeEntry.goalEditorActive
+          }}
           projectScope={workspaceProjectScope}
           fallbackProjectScopes={fallbackWorkspaceProjectScopes}
         >
@@ -3200,6 +3212,7 @@ function ComposerBody({
   reservedEditingItemId
 }: ComposerComponentProps): React.JSX.Element {
   const aui = useAui()
+  const browserAttachment = useContext(BrowserReferenceContext)
   const { controller: suggestionController, state: suggestionState } = useComposerSuggestion()
   const globalProjectSelection = projectState.state?.activeProjectSelection
   const conversationProjectSelection = activeConversation?.projectSelection
@@ -3871,6 +3884,29 @@ function ComposerBody({
                 }}
               >
                 取消编辑
+              </Button>
+            </div>
+          ) : null}
+          {browserAttachment?.selected ? (
+            <div
+              data-slot="browser-reference"
+              className="flex max-w-full items-center gap-2 self-start rounded-lg bg-muted px-2 py-1 text-xs"
+              title={browserAttachment.selected.url}
+            >
+              <Globe2Icon className="size-3.5 shrink-0" />
+              <span className="truncate">
+                {browserAttachment.selected.title ||
+                  new URL(browserAttachment.selected.url).hostname}
+              </span>
+              <span className="shrink-0 text-muted-foreground">本轮可读写</span>
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label="移除标签页引用"
+                onClick={() => browserAttachment.select()}
+              >
+                <XIcon className="size-3.5" />
               </Button>
             </div>
           ) : null}

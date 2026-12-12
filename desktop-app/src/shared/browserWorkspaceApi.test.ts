@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   BROWSER_WORKSPACE_BLANK_URL,
   BROWSER_WORKSPACE_API_VERSION,
+  browserReferenceSchema,
   browserWorkspaceCreateRequestSchema,
   browserWorkspaceEventSchema,
   browserWorkspaceNavigateRequestSchema,
@@ -19,6 +20,16 @@ describe('browser workspace API schemas', () => {
     expect(isBrowserWorkspaceUrl('https://example.com')).toBe(true)
     expect(isBrowserWorkspaceUrl('file:///etc/passwd')).toBe(false)
     expect(isBrowserWorkspaceUrl('javascript:alert(1)')).toBe(false)
+  })
+
+  it('allows a blank workspace but never a blank tab grant', () => {
+    const ref = { viewId: 'browser-1', documentId: '7bde529a-7e99-461c-9b41-ef96361d94be' }
+    expect(browserReferenceSchema.safeParse({ ...ref, url: 'https://example.com' }).success).toBe(
+      true
+    )
+    expect(
+      browserReferenceSchema.safeParse({ ...ref, url: BROWSER_WORKSPACE_BLANK_URL }).success
+    ).toBe(false)
   })
 
   it('accepts bounded browser view requests', () => {

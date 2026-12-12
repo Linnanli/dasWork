@@ -291,7 +291,7 @@ describe('NativeCodexRunDriver dynamic tool publication', () => {
     await drained
   })
 
-  it('does not reapply current desktop MCP configuration when resuming an existing thread', async () => {
+  it('does not publish browser tools or reapply desktop MCP configuration when resuming an old thread', async () => {
     let threadResumeParams: Record<string, unknown> | undefined
     const client = new FakeAppServerClient(async (method, params) => {
       if (method === 'thread/resume') {
@@ -306,6 +306,21 @@ describe('NativeCodexRunDriver dynamic tool publication', () => {
       modelId: 'test-model',
       resumeThreadId: 'thread-1',
       developerInstructions: 'Current desktop tools are available.',
+      dynamicTools: [
+        {
+          type: 'namespace',
+          name: 'daswork_app',
+          description: 'Desktop tools',
+          tools: [
+            {
+              type: 'function',
+              name: 'browser_use',
+              description: 'Read the referenced tab',
+              inputSchema: { type: 'object' }
+            }
+          ]
+        }
+      ],
       threadConfig: {
         mcp_servers: {
           daswork_app: {
@@ -319,6 +334,7 @@ describe('NativeCodexRunDriver dynamic tool publication', () => {
     const drained = drain(run.events).catch(() => undefined)
     await run.session
 
+    expect(threadResumeParams).not.toHaveProperty('dynamicTools')
     expect(threadResumeParams?.config).toBeUndefined()
     expect(threadResumeParams?.developerInstructions).toBeUndefined()
     client.terminate(new Error('test complete'))

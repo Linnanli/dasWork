@@ -1,10 +1,11 @@
 {
   "name": "daswork-app-tools",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Repository-owned MCP bridge for DasWork desktop tools.",
   "author": {
     "name": "DasWork contributors"
   },
   "license": "Proprietary",
+  "skills": "./skills/",
   "mcpServers": "./.mcp.json"
 }

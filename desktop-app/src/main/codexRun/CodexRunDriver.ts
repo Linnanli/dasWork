@@ -14,7 +14,7 @@ import type {
   ThreadGoalSummary
 } from '../../shared/codexIpcApi'
 import { CodexUiMessageAdapter } from './CodexUiMessageAdapter'
-import { NativeCodexRunDriver } from './NativeCodexRunDriver'
+import { NativeCodexRunDriver, type NativeCodexRunDriverInput } from './NativeCodexRunDriver'
 import { HostCodexConnection } from './HostCodexConnection'
 import type { NativeDynamicToolSpec } from '../appTools/DynamicAppToolRegistry'
 import type { DesktopThreadConfig } from '../appTools/DesktopThreadConfigSource'
@@ -37,6 +37,7 @@ export type CodexRunApprovalSettings = {
 
 export type CodexRunDriverInput = {
   request: CodexChatRequest
+  additionalContext?: NativeCodexRunDriverInput['additionalContext']
   modelId: string
   abortSignal: AbortSignal
   clientModel?: LocalClientModel
@@ -128,6 +129,7 @@ export function createNativeCodexRunDriver(
       const nativeRun = native.start({
         context,
         messages: input.request.messages,
+        additionalContext: input.additionalContext,
         modelId: context?.settings.modelId ?? input.modelId,
         clientUserMessageId:
           input.request.messageId ??

@@ -1,0 +1,6 @@
+{
+  "name": "@daswork/browser-use",
+  "private": true,
+  "main": "./index.ts",
+  "license": "MIT"
+}

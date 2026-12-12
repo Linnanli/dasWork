@@ -92,6 +92,7 @@ type WindowWorkspaceServices = {
 }
 
 export type RightWorkspaceIpcRegistration = {
+  browserForOwner(webContentsId: number): BrowserWorkspaceService | undefined
   attachWindow(window: BrowserWindow): void
   detachWindow(webContentsId: number): void
   disposeWindow(webContentsId: number): void
@@ -422,6 +423,7 @@ export function registerRightWorkspaceIpc({
         ipcMain.removeHandler(channel)
       }
     },
+    browserForOwner: (webContentsId) => servicesByOwner.get(webContentsId)?.browser,
     terminalManager
   }
 }
@@ -643,8 +645,16 @@ function createBrowserHost(window: BrowserWindow): BrowserWorkspaceHostAdapter {
       webContents.session.setPermissionCheckHandler(() => false)
       const adapter: BrowserWorkspaceViewAdapter = {
         loadURL: (url: string) => webContents.loadURL(url),
-        setBounds: (nextBounds: { x: number; y: number; width: number; height: number }) =>
-          nativeView.setBounds(nextBounds),
+        setBounds: (nextBounds) => {
+          // A zero-height layout hides the surface. Resizing Chromium to zero
+          // also collapses the document and can yield a 1 × 1 capture on macOS.
+          if (!nextBounds.height) {
+            nativeView.setVisible(false)
+            return
+          }
+          nativeView.setBounds(nextBounds)
+          nativeView.setVisible(true)
+        },
         goBack: () => webContents.navigationHistory.goBack(),
         goForward: () => webContents.navigationHistory.goForward(),
         reload: () => webContents.reload(),
@@ -655,12 +665,26 @@ function createBrowserHost(window: BrowserWindow): BrowserWorkspaceHostAdapter {
         isDestroyed: () => webContents.isDestroyed(),
         canGoBack: () => webContents.navigationHistory.canGoBack(),
         canGoForward: () => webContents.navigationHistory.canGoForward(),
+        contents: webContents,
+        getURL: () => webContents.getURL(),
         getTitle: () => webContents.getTitle(),
-        onDidStartLoading: (listener: () => void) => webContents.on('did-start-loading', listener),
+        onPageMetadataChanged: (listener) => {
+          webContents.on('page-title-updated', listener)
+          webContents.on('did-navigate-in-page', (_event, _url, mainFrame) => {
+            if (mainFrame) listener()
+          })
+        },
+        onDidStartLoading: (listener) =>
+          webContents.on('did-start-navigation', (event) => {
+            if (event.isMainFrame && !event.isSameDocument) listener()
+          }),
         onDidFinishLoad: (listener: () => void) => webContents.on('did-finish-load', listener),
         onDidFailLoad: (listener: (error?: string) => void) =>
-          webContents.on('did-fail-load', (_event, errorCode, errorDescription) =>
-            listener(`${errorDescription} (${errorCode})`)
+          webContents.on(
+            'did-fail-load',
+            (_event, errorCode, errorDescription, _url, mainFrame) => {
+              if (mainFrame && errorCode !== -3) listener(`${errorDescription} (${errorCode})`)
+            }
           ),
         onFaviconUpdated: (listener: (faviconUrls: string[]) => void) =>
           webContents.on('page-favicon-updated', (_event, faviconUrls) => listener(faviconUrls))

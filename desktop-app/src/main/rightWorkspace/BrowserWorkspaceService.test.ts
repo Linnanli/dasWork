@@ -1,7 +1,9 @@
+import type { WebContents } from 'electron'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
   BROWSER_WORKSPACE_API_VERSION,
+  type BrowserReference,
   type BrowserWorkspaceBounds
 } from '../../shared/browserWorkspaceApi'
 import {
@@ -11,6 +13,7 @@ import {
 } from './BrowserWorkspaceService'
 
 class FakeBrowserView implements BrowserWorkspaceViewAdapter {
+  readonly contents = {} as WebContents
   readonly loadURL = vi.fn()
   readonly setBounds = vi.fn()
   readonly goBack = vi.fn()
@@ -81,6 +84,69 @@ function createHost(view: FakeBrowserView): BrowserWorkspaceHostAdapter {
 const bounds: BrowserWorkspaceBounds = { x: 0, y: 0, width: 640, height: 480 }
 
 describe('BrowserWorkspaceService', () => {
+  function openDraft(): {
+    workspace: BrowserWorkspaceService
+    view: FakeBrowserView
+    reference: BrowserReference
+  } {
+    const view = new FakeBrowserView()
+    const workspace = new BrowserWorkspaceService({ host: createHost(view) })
+    const url = 'https://example.com/draft'
+    const { viewId } = workspace.create({
+      version: 1,
+      workspaceId: 'conversation:draft',
+      url,
+      bounds
+    })
+    view.emitFinishLoad()
+    const { documentId, title } = workspace.list({ version: 1 }).views[0]
+    return { workspace, view, reference: { viewId, documentId: documentId!, title, url } }
+  }
+
+  it('keeps native access on draft binding, rejects another window, chat, title or URL', () => {
+    const { workspace, view, reference } = openDraft()
+    const other = openDraft()
+    expect(other.reference.viewId).toBe(reference.viewId)
+    expect(() => other.workspace.resolveReference('draft', reference)).toThrow(/引用已失效/)
+    expect(() => workspace.resolveReference('wrong', reference)).toThrow(/引用已失效/)
+    expect(() => workspace.resolveReference('draft', { ...reference, title: 'wrong' })).toThrow(
+      /引用已失效/
+    )
+    expect(() =>
+      workspace.resolveReference('draft', { ...reference, url: 'https://example.org' })
+    ).toThrow(/引用已失效/)
+    const current = workspace.resolveReference('draft', reference)
+    workspace.bindConversation('draft', 'thread')
+    workspace.disposeWorkspace('conversation:draft')
+    expect(current()).toBe(view.contents)
+    expect(workspace.resolveReference('thread', reference)()).toBe(view.contents)
+    expect(() => workspace.resolveReference('draft', reference)).toThrow(/引用已失效/)
+  })
+
+  it('does not authorize an unexpected native URL under the last accepted address', () => {
+    const { workspace, view, reference } = openDraft()
+    const current = workspace.resolveReference('draft', reference)
+    Object.assign(view, { getURL: () => 'data:text/plain,unexpected' })
+    expect(() => workspace.resolveReference('draft', reference)).toThrow(/引用已失效/)
+    expect(() => current()).toThrow(/文档已更改/)
+  })
+
+  it.each(['close', 'reload', 'navigate'] as const)(
+    'refuses old references after %s, even at the same URL',
+    (action) => {
+      const { workspace, view, reference } = openDraft()
+      const current = workspace.resolveReference('draft', reference)
+      const request = { version: BROWSER_WORKSPACE_API_VERSION, viewId: reference.viewId }
+      if (action === 'close') workspace.destroy(request)
+      if (action === 'reload') workspace.reload(request)
+      if (action === 'navigate') workspace.navigate({ ...request, url: reference.url })
+      expect(() => current()).toThrow(/文档已更改/)
+      view.emitFinishLoad()
+      expect(() => current()).toThrow(/文档已更改/)
+      expect(() => workspace.resolveReference('draft', reference)).toThrow(/引用已失效/)
+    }
+  )
+
   it('tracks view bounds and loading state through an injected host adapter', () => {
     const view = new FakeBrowserView()
     const host = createHost(view)

@@ -423,6 +423,10 @@ const KNOWN_DYNAMIC_TOOL_METADATA: Record<
     standaloneInConversation?: boolean
   }
 > = {
+  browser_use: {
+    activeLabel: '正在操作内置浏览器',
+    completedLabel: '已操作内置浏览器'
+  },
   load_workspace_dependencies: {
     activeLabel: '正在加载工作区依赖',
     completedLabel: '已加载工作区依赖',
