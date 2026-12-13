@@ -30,6 +30,7 @@ import {
   ConversationTranscriptRecoveryStore,
   latestAssistantTurnFailedOrInterrupted
 } from './ConversationTranscriptRecoveryStore'
+import type { BrowserTarget, BrowserReference } from '../../../shared/browserWorkspaceApi'
 import { classifyConversationRecoveryError } from './classifyConversationRecoveryError'
 
 export type ConversationScrollSnapshot = {
@@ -42,6 +43,8 @@ export type ConversationRecoveryPhase = 'attached' | 'needs_resume' | 'resuming'
 export type GoalCapabilityStatus = 'unknown' | 'available' | 'unsupported' | 'error'
 
 export type ConversationChatEntry = {
+  browserReference?: BrowserTarget
+  browserAnnotations?: Map<string, BrowserReference>
   readonly localId: string
   readonly newConversation: boolean
   readonly controller: ConversationTranscriptController
@@ -394,6 +397,14 @@ export class ConversationChatRegistry {
     this.emit()
   }
 
+  setBrowserReference(
+    entry: ConversationChatEntry,
+    reference?: ConversationChatEntry['browserReference']
+  ): void {
+    entry.browserReference = reference
+    this.emit()
+  }
+
   setComposerModeKind(
     entryOrIdentity: ConversationChatEntry | string,
     composerModeKind: ConversationComposerModeKind
@@ -610,6 +621,18 @@ export class ConversationChatRegistry {
     const transport = new ElectronIpcChatTransport({
       chatBridge: this.chatBridge,
       getActiveConversation: () => entry.context,
+      takeBrowserReference: () => {
+        const reference = entry.browserReference
+        if (reference && 'viewId' in reference && reference.annotation) {
+          const message = entry.messages.findLast((item) => item.role === 'user')
+          if (message) {
+            entry.browserAnnotations ??= new Map()
+            entry.browserAnnotations.set(message.renderId, reference)
+          }
+        }
+        if (reference) this.setBrowserReference(entry)
+        return reference
+      },
       getProjectSelection: () => entry.context.projectSelection,
       getComposerModeKind: () => entry.composerModeKind,
       getApprovalModeKind: () => entry.approvalModeKind,

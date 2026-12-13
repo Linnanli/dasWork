@@ -11,6 +11,8 @@ import {
   type CollaborationMode
 } from '@daswork/codex-app-server-client'
 
+import { withBrowserTurn, type BrowserTurn } from './browserUse/browserTool'
+import type { BrowserWorkspaceService } from './rightWorkspace/BrowserWorkspaceService'
 import { CodexApprovalBroker, type CodexApprovalRequestInput } from './codexApprovalBroker'
 import {
   resolveCodexAppServerLaunchOptions,
@@ -106,6 +108,7 @@ export type CodexPortLike = {
 type RunDriverLike = (input: any) => Promise<CodexRunDriverResult> | CodexRunDriverResult
 
 type ActiveConversationRun = {
+  browser?: BrowserTurn
   runId: string
   conversationId: string
   baseMessages: readonly UIMessage[]
@@ -237,6 +240,7 @@ export type StartedConversationThread = {
 }
 
 export type StartChatStreamCallbacks = {
+  browserWorkspace?: BrowserWorkspaceService
   onThreadIdAvailable?: (
     threadId: string,
     thread?: StartedConversationThread
@@ -584,6 +588,24 @@ export class CodexChatRuntimeService {
     port.start()
 
     try {
+      const reference = effectiveRequest.body?.browserReference
+      if (reference) {
+        const workspace = callbacks?.browserWorkspace
+        if (
+          !workspace ||
+          effectiveRequest.trigger !== 'submit-message' ||
+          !effectiveRequest.messages.some((message) => message.role === 'user') ||
+          claimedFollowUp ||
+          effectiveRequest.body?.retryTerminalTurn ||
+          activeRun.runKind !== 'single-turn'
+        ) {
+          throw new Error('请在普通聊天消息中重新引用浏览器标签页。')
+        }
+        activeRun.browser = workspace.beginTurn(
+          activeRun.threadId ?? activeRun.conversationId,
+          reference
+        )
+      }
       if (this.status.state === 'stopped') {
         this.status = {
           state: 'starting',
@@ -692,6 +714,11 @@ export class CodexChatRuntimeService {
               )
               if (startsFreshTerminalRetry) persistOrNormalizeProjectAssignment(thread.threadId)
               else await persistStartedProjectAssignment(thread.threadId)
+              if (!startsFreshTerminalRetry)
+                callbacks?.browserWorkspace?.bindConversation(
+                  activeRun.conversationId,
+                  thread.threadId
+                )
               await this.onThreadBound?.(activeRun.conversationId, thread.threadId)
               await callbacks?.onThreadIdAvailable?.(thread.threadId, startedThread)
               this.migrateActiveFollowUpClaims(activeRun, thread.threadId)
@@ -726,6 +753,10 @@ export class CodexChatRuntimeService {
             }
           : {}),
         messages: restoreLocalMediaFileUrlsForModel(messagesWithResolvedArtifactAttachments)
+      }
+      if (reference) {
+        modelInputRequest.body = { ...modelInputRequest.body }
+        delete modelInputRequest.body.browserReference
       }
       const onTurnLifecycle = (event: CodexTurnLifecycleEvent): Promise<void> => {
         if (activeRun.terminalDelivered) return Promise.resolve()
@@ -789,6 +820,20 @@ export class CodexChatRuntimeService {
       ): CodexRunDriverResult | Promise<CodexRunDriverResult> =>
         this.runDriver({
           request: modelInputRequest,
+          // app-server merges identical context entries across turns. Scope the
+          // hint to this submission and keep the native tab identity in Main.
+          additionalContext: reference
+            ? {
+                [`daswork_browser_${activeRun.runId.slice(0, 8)}`]: {
+                  kind: 'application',
+                  value:
+                    ('background' in reference
+                      ? '仅本轮用户指定了后台查询地址。首次 snapshot 在后台加载指定页面，允许同源 navigate。临时页在本轮结束时回收，用户要求保留时用 retain 标记 deliverable 或 handoff。'
+                      : '仅本轮用户引用了 DasWork 内置浏览器标签页。只操作此页。') +
+                    '用 daswork_app.browser_use 先获取 snapshot。要求展示时用 show，登录用 handoff 等用户交还。工具不可用时请说明，切勿另开页面或改用其他工具。'
+                }
+              }
+            : undefined,
           modelId: streamModelId,
           abortSignal: activeRun.abortController.signal,
           clientModel,
@@ -818,13 +863,32 @@ export class CodexChatRuntimeService {
           },
           dynamicTools: capabilitySnapshot.dynamicTools,
           threadConfig: capabilitySnapshot.threadConfig,
-          onDynamicToolCall: (params, signal) =>
-            this.hostCapabilities.dispatch(
-              withDynamicToolCallThread(params, activeRun.threadId),
-              signal
-                ? AbortSignal.any([signal, activeRun.abortController.signal])
-                : activeRun.abortController.signal
-            ),
+          onDynamicToolCall: async (params: unknown, signal?: AbortSignal) => {
+            const call = withDynamicToolCallThread(params, activeRun.threadId)
+            const grant =
+              call.tool === 'browser_use' &&
+              activeRun.threadId &&
+              activeRun.turnId &&
+              call.turnId === activeRun.turnId &&
+              asRecord(params)?.threadId === activeRun.threadId &&
+              !activeRun.interruptReason &&
+              !activeRun.turnOutcome
+                ? activeRun.browser
+                : undefined
+            const result = await withBrowserTurn(grant, () =>
+              this.hostCapabilities.dispatch(
+                call,
+                signal
+                  ? AbortSignal.any([signal, activeRun.abortController.signal])
+                  : activeRun.abortController.signal
+              )
+            )
+            // Release the page immediately on Stop, but let turn/interrupt reach
+            // app-server before a cancelled tool result can start another inference.
+            if (call.tool === 'browser_use' && activeRun.interruptReason)
+              await activeRun.interruptPromise
+            return result
+          },
           approvals: this.createRunApprovalHandlers(activeRun),
           onSessionCreated: async (session) => {
             if (activeRun.terminalDelivered) return
@@ -954,6 +1018,8 @@ export class CodexChatRuntimeService {
         error: errorMessage(error)
       })
     } finally {
+      activeRun.browser?.stop.abort()
+      activeRun.browser = undefined
       this.clearTurnInactivityWatchdog(activeRun)
       this.clearCanonicalOutcomeTimer(activeRun)
       if (terminalEvent?.type !== 'finish') {
@@ -1161,6 +1227,7 @@ export class CodexChatRuntimeService {
     }
     if (!run.interruptReason) {
       run.interruptReason = reason
+      run.browser?.stop.abort()
       this.clearTurnInactivityWatchdog(run)
       if (reason === 'user-stop') {
         run.stopRequested = true
@@ -1295,6 +1362,7 @@ export class CodexChatRuntimeService {
   ): void {
     if (run.turnOutcome) return
     this.clearTurnInactivityWatchdog(run)
+    run.browser?.stop.abort()
     run.turnOutcome = outcome
     run.canonicalOutcomeSource = source
     this.clearCanonicalOutcomeTimer(run)

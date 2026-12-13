@@ -1,7 +1,9 @@
+import type { WebContents } from 'electron'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
   BROWSER_WORKSPACE_API_VERSION,
+  type BrowserReference,
   type BrowserWorkspaceBounds
 } from '../../shared/browserWorkspaceApi'
 import {
@@ -11,6 +13,8 @@ import {
 } from './BrowserWorkspaceService'
 
 class FakeBrowserView implements BrowserWorkspaceViewAdapter {
+  readonly contents = {} as WebContents
+  readonly mountForCapture = vi.fn<() => (() => void) | undefined>()
   readonly loadURL = vi.fn()
   readonly setBounds = vi.fn()
   readonly goBack = vi.fn()
@@ -81,6 +85,266 @@ function createHost(view: FakeBrowserView): BrowserWorkspaceHostAdapter {
 const bounds: BrowserWorkspaceBounds = { x: 0, y: 0, width: 640, height: 480 }
 
 describe('BrowserWorkspaceService', () => {
+  function openDraft(): {
+    workspace: BrowserWorkspaceService
+    view: FakeBrowserView
+    reference: BrowserReference
+  } {
+    const view = new FakeBrowserView()
+    const workspace = new BrowserWorkspaceService({ host: createHost(view) })
+    const url = 'https://example.com/draft'
+    const { viewId } = workspace.create({
+      version: 1,
+      workspaceId: 'conversation:draft',
+      url,
+      bounds
+    })
+    view.emitFinishLoad()
+    const { documentId, title } = workspace.list({ version: 1 }).views[0]
+    return { workspace, view, reference: { viewId, documentId: documentId!, title, url } }
+  }
+
+  it('keeps native access on draft binding, rejects another window, chat, title or URL', async () => {
+    const { workspace, reference } = openDraft()
+    const other = openDraft()
+    expect(other.reference.viewId).toBe(reference.viewId)
+    expect(() => other.workspace.beginTurn('draft', reference)).toThrow(/引用已失效/)
+    expect(() => workspace.beginTurn('wrong', reference)).toThrow(/引用已失效/)
+    expect(() => workspace.beginTurn('draft', { ...reference, title: 'wrong' })).toThrow(
+      /引用已失效/
+    )
+    expect(() =>
+      workspace.beginTurn('draft', { ...reference, url: 'https://example.org' })
+    ).toThrow(/引用已失效/)
+    const current = workspace.beginTurn('draft', reference)
+    workspace.bindConversation('draft', 'thread')
+    workspace.disposeWorkspace('conversation:draft')
+    await expect(
+      current.execute({ action: 'show' }, current.stop.signal, 'show')
+    ).resolves.toContain('original')
+    expect(() => workspace.beginTurn('thread', reference)).toThrow(/另一轮/)
+    current.stop.abort()
+    expect(workspace.beginTurn('thread', reference).stop.signal.aborted).toBe(false)
+    expect(() => workspace.beginTurn('draft', reference)).toThrow(/引用已失效/)
+  })
+
+  it('does not authorize an unexpected native URL under the last accepted address', async () => {
+    const { workspace, view, reference } = openDraft()
+    const current = workspace.beginTurn('draft', reference)
+    Object.assign(view, { getURL: () => 'data:text/plain,unexpected' })
+    expect(() => workspace.beginTurn('draft', reference)).toThrow(/引用已失效/)
+    await expect(
+      current.execute({ action: 'show' }, current.stop.signal, 'stale')
+    ).rejects.toThrow()
+  })
+
+  it.each(['close', 'reload', 'navigate'] as const)(
+    'refuses old references after %s, even at the same URL',
+    async (action) => {
+      const { workspace, view, reference } = openDraft()
+      const current = workspace.beginTurn('draft', reference)
+      const request = { version: BROWSER_WORKSPACE_API_VERSION, viewId: reference.viewId }
+      if (action === 'close') workspace.destroy(request)
+      if (action === 'reload') workspace.reload(request)
+      if (action === 'navigate') workspace.navigate({ ...request, url: reference.url })
+      await expect(
+        current.execute({ action: 'show' }, current.stop.signal, 'stale')
+      ).rejects.toThrow()
+      view.emitFinishLoad()
+      await expect(
+        current.execute({ action: 'show' }, current.stop.signal, 'stale')
+      ).rejects.toThrow()
+      expect(() => workspace.beginTurn('draft', reference)).toThrow(/引用已失效/)
+    }
+  )
+
+  it('releases only the ending task and invalidates the parent on archive', async () => {
+    const parent = new FakeBrowserView()
+    const child = new FakeBrowserView()
+    const host = createHost(child)
+    vi.mocked(host.createView).mockReturnValueOnce(parent)
+    const service = new BrowserWorkspaceService({ host })
+    const url = 'https://example.com'
+    const first = service.create({ version: 1, workspaceId: 'conversation:parent', bounds, url })
+    parent.emitFinishLoad()
+    const reference = {
+      viewId: first.viewId,
+      documentId: service.list({ version: 1 }).views[0].documentId!,
+      title: 'Example',
+      url
+    }
+    const owner = service.beginTurn('parent', reference)
+    const task = service.beginTurn('child', { background: true, url })
+    task.stop.abort()
+    expect(child.destroy).toHaveBeenCalledOnce()
+    await expect(owner.execute({ action: 'show' }, owner.stop.signal, 'show')).resolves.toContain(
+      'original'
+    )
+    owner.stop.abort()
+    expect(parent.isDestroyed()).toBe(false)
+    await expect(
+      owner.execute({ action: 'show' }, owner.stop.signal, 'after-idle')
+    ).rejects.toThrow()
+    const next = service.beginTurn('parent', reference)
+    service.disposeWorkspace('conversation:parent')
+    expect(next.stop.signal.aborted).toBe(true)
+    expect(() => service.beginTurn('parent', reference)).toThrow(/引用已失效/)
+  })
+
+  it.each(['deliverable', 'handoff', 'temporary'] as const)(
+    'takes only the final %s mark without opening the panel',
+    async (status) => {
+      const view = new FakeBrowserView()
+      view.loadURL.mockImplementation(() => view.emitFinishLoad())
+      const host = createHost(view)
+      const service = new BrowserWorkspaceService({ host })
+      const types: string[] = []
+      service.onEvent((event) => types.push(event.type))
+      const target = { background: true as const, url: 'https://example.com/draft' }
+      const task = service.beginTurn('draft', target)
+      expect(view.loadURL).not.toHaveBeenCalled()
+      await task.execute(
+        { action: 'retain', status: status === 'temporary' ? 'deliverable' : 'temporary' },
+        task.stop.signal,
+        'first'
+      )
+      await expect(
+        task.execute(
+          { action: 'navigate', url: 'https://another.example/' },
+          task.stop.signal,
+          'wrong'
+        )
+      ).rejects.toThrow('navigation_denied')
+      await task.execute({ action: 'retain', status }, task.stop.signal, 'final')
+      task.stop.abort()
+      expect(host.attachView).not.toHaveBeenCalled()
+      expect(types).not.toContain('present')
+      expect(types.at(-1)).toBe(status === 'temporary' ? 'destroyed' : 'updated')
+      expect(types.includes('retained')).toBe(status !== 'temporary')
+      expect(view.loadURL).toHaveBeenCalledOnce()
+      expect(view.isDestroyed()).toBe(status === 'temporary')
+      if (status !== 'temporary') {
+        const snapshot = service.list({ version: 1 }).views[0]
+        expect(snapshot).toMatchObject({ visible: false, controlled: false })
+        expect(
+          service.create({
+            version: 1,
+            workspaceId: 'conversation:draft',
+            tabId: snapshot.tabId,
+            bounds
+          }).viewId
+        ).toBe(snapshot.viewId)
+        service.show({ version: 1, viewId: snapshot.viewId }, bounds)
+        expect(host.attachView).toHaveBeenCalledExactlyOnceWith(view)
+        expect(view.loadURL).toHaveBeenCalledOnce()
+      }
+    }
+  )
+
+  it('mounts only for a hidden capture and releases the surface even if the debugger is busy', async () => {
+    const view = new FakeBrowserView()
+    const unmount = vi.fn()
+    view.loadURL.mockImplementation(() => view.emitFinishLoad())
+    view.mountForCapture.mockReturnValue(unmount)
+    Object.assign(view.contents, { debugger: { isAttached: () => true } })
+    const workspace = new BrowserWorkspaceService({ host: createHost(view) })
+    const turn = workspace.beginTurn('draft', { background: true, url: 'https://example.com' })
+    await expect(turn.execute({ action: 'snapshot' }, turn.stop.signal, 'read')).rejects.toThrow(
+      'browser_unavailable'
+    )
+    expect(view.mountForCapture).not.toHaveBeenCalled()
+    await expect(turn.execute({ action: 'screenshot' }, turn.stop.signal, 'shot')).rejects.toThrow(
+      'browser_unavailable'
+    )
+    expect(view.mountForCapture).toHaveBeenCalledOnce()
+    expect(unmount).toHaveBeenCalledOnce()
+    expect(workspace.list({ version: 1 }).views[0].visible).toBe(false)
+    turn.stop.abort()
+  })
+
+  it('restricts background redirects and preserves an explicit temporary mark on show', async () => {
+    const view = new FakeBrowserView()
+    view.loadURL.mockImplementation(() => view.emitFinishLoad())
+    const host = createHost(view)
+    const workspace = new BrowserWorkspaceService({ host })
+    const turn = workspace.beginTurn('draft', { background: true, url: 'https://example.com' })
+    const { canNavigate } = vi.mocked(host.createView).mock.calls[0][0]
+    expect(canNavigate('https://elsewhere.test')).toBe(false)
+    expect(canNavigate('https://example.com/page')).toBe(true)
+    await turn.execute({ action: 'retain', status: 'temporary' }, turn.stop.signal, 'temp')
+    await turn.execute({ action: 'show' }, turn.stop.signal, 'show')
+    turn.stop.abort()
+    expect(view.destroy).toHaveBeenCalledOnce()
+    expect(workspace.list({ version: 1 }).views).toHaveLength(0)
+  })
+
+  it('blocks actions during handoff, refuses a cross-site return and expires waiting on release', async () => {
+    const { workspace, view, reference } = openDraft()
+    const turn = workspace.beginTurn('draft', reference)
+    const paused = turn.execute({ action: 'handoff' }, turn.stop.signal, 'login')
+    const id = workspace.list({ version: 1 }).views[0].handoffId!
+    await expect(turn.execute({ action: 'snapshot' }, turn.stop.signal, 'blocked')).rejects.toThrow(
+      'busy'
+    )
+    Object.assign(view, { getURL: () => 'https://other.example/' })
+    view.emitFinishLoad()
+    const current = workspace.list({ version: 1 }).views[0]
+    const input = { version: 1 as const, viewId: reference.viewId, documentId: current.documentId! }
+    await expect(
+      workspace.control({ ...input, command: { action: 'resume', id } })
+    ).rejects.toThrow('原站点')
+    await workspace.control({ ...input, command: { action: 'release' } })
+    await expect(paused).rejects.toThrow()
+    await expect(
+      workspace.control({ ...input, command: { action: 'resume', id } })
+    ).rejects.toThrow('结束')
+    expect(view.isDestroyed()).toBe(false)
+  })
+
+  it('rejects stale prompts, clears grants on navigation and denies unanswered prompts', async () => {
+    const { workspace, view, reference } = openDraft()
+    const origin = new URL(reference.url).origin
+    const done = vi.fn()
+    const request = (): boolean =>
+      workspace.requestPermission(view.contents, origin, 'notifications', done)
+    const respond = (id: string): ReturnType<BrowserWorkspaceService['control']> =>
+      workspace.control({
+        version: 1,
+        viewId: reference.viewId,
+        documentId: reference.documentId,
+        command: { action: 'permission', id, allow: true }
+      })
+    expect(
+      workspace.requestPermission(view.contents, 'https://wrong.example', 'notifications', done)
+    ).toBe(false)
+    expect(request()).toBe(true)
+    const id = workspace.list({ version: 1 }).views[0].prompt!.id
+    await respond(id)
+    expect(workspace.checkPermission(view.contents, origin, 'notifications')).toBe(true)
+    expect(workspace.checkPermission(view.contents, 'https://wrong.example', 'notifications')).toBe(
+      false
+    )
+    view.emitFinishLoad()
+    expect(workspace.checkPermission(view.contents, origin, 'notifications')).toBe(false)
+    expect(request()).toBe(true)
+    await expect(respond(id)).rejects.toThrow('失效')
+    workspace.hide({ version: 1, viewId: reference.viewId })
+    expect(request()).toBe(false)
+    expect(done.mock.calls).toEqual([[true], [false]])
+    vi.useFakeTimers()
+    try {
+      workspace.show({ version: 1, viewId: reference.viewId })
+      expect(request()).toBe(true)
+      vi.advanceTimersByTime(30_000)
+      expect(done.mock.calls).toEqual([[true], [false], [false]])
+      expect(request()).toBe(true)
+      workspace.dismissPrompts()
+      expect(done.mock.calls).toEqual([[true], [false], [false], [false]])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('tracks view bounds and loading state through an injected host adapter', () => {
     const view = new FakeBrowserView()
     const host = createHost(view)
@@ -153,7 +417,9 @@ describe('BrowserWorkspaceService', () => {
     expect(host.openExternal).toHaveBeenCalledWith('https://example.com/popup')
     expect(service.handleWindowOpen('http://example.com/popup')).toEqual({ action: 'deny' })
     expect(service.handleWindowOpen('file:///etc/passwd')).toEqual({ action: 'deny' })
-    expect(service.handlePermissionRequest()).toBe(false)
+    expect(
+      service.requestPermission(view.contents, 'https://example.com', 'notifications', vi.fn())
+    ).toBe(false)
   })
 
   it('allows HTTP navigation by default while keeping non-web schemes blocked', () => {

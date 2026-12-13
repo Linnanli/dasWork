@@ -10,6 +10,7 @@ const REQUIRED_FILES = [
   '.mcp.json',
   'LICENSE',
   'server.mjs',
+  'skills/browser-use/SKILL.md',
   'scripts/launch_daswork_app_tools_mcp',
   'scripts/launch_daswork_app_tools_mcp.cmd'
 ]

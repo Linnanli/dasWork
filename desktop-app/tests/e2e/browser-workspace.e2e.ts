@@ -1,0 +1,387 @@
+import { execFile } from 'node:child_process'
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
+import { cleanupTempDirs, closeApp, launchApp } from './support/app'
+import { browserCall, browserLaunchOptions, openBrowserPair } from './support/browserFixture'
+import { ensureLocalProjectSelected, sendComposerMessage } from './support/chatActions'
+import {
+  assistantMessageResponse,
+  functionCallOutputText,
+  providerResponseBodies,
+  startMockBackend
+} from './support/mockBackend'
+
+test.use({ trace: 'off', screenshot: 'off' })
+const settings = (page: Page): Locator =>
+  page.getByRole('button', { name: '浏览器设置、历史和下载' })
+const button = (page: Page, name: string): Locator =>
+  page.getByRole('button', { name, exact: true })
+type Pair = Awaited<ReturnType<typeof openBrowserPair>>
+
+test('BROWSER-P3-LOGIN suspends access, resumes only after return, shares site data on new tabs and restart', async () => {
+  const userDataDir = await mkdtemp(join(tmpdir(), 'dw-browser-user-'))
+  const codexHomeDir = await mkdtemp(join(tmpdir(), 'dw-browser-home-'))
+  const options = {
+    userDataDir,
+    codexHomeDir,
+    preserveDataDirectories: true,
+    ...browserLaunchOptions
+  }
+  const backend = await startMockBackend({
+    responses: [
+      browserCall('login', { action: 'handoff' }),
+      browserCall('returned', { action: 'snapshot' }),
+      assistantMessageResponse('resp-login', 'msg-login', '已继续原任务')
+    ]
+  })
+  let app: ElectronApplication | undefined
+  let pair: Pair | undefined
+  try {
+    app = await launchApp(backend, [], options)
+    let page = await app.firstWindow()
+    await ensureLocalProjectSelected(page)
+    pair = await openBrowserPair(app, page)
+    await sendComposerMessage(page, '交给我登录，再继续读取原页。')
+    await expect(button(page, '交还给 AI')).toBeEnabled()
+    await pair.evaluateB(`document.body.append(Object.assign(document.createElement('input'),{type:'password',value:'fixture-only'}));
+      document.cookie='fixture=active; Max-Age=600; SameSite=Strict; Path=/'`)
+    expect(providerResponseBodies(backend)).toHaveLength(1)
+    expect((await pair.inspect())[1].busy).toBe(false)
+    await button(page, 'Refresh').click()
+    await expect.poll(pair.loads).toBe(3)
+    await expect(button(page, '交还给 AI')).toBeEnabled()
+    expect(providerResponseBodies(backend)).toHaveLength(1)
+    await button(page, '交还给 AI').click()
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('已继续原任务')
+    const bodies = providerResponseBodies(backend)
+    expect(functionCallOutputText(bodies[2], 'browser-returned')).toContain('已登录')
+    expect(JSON.stringify(bodies)).not.toContain('fixture-only')
+    const url = pair.url
+    const verifyNewTab = async (): Promise<void> => {
+      if (await button(page, '打开工作区').isVisible()) {
+        await button(page, '打开工作区').click()
+        await page.getByRole('button', { name: /^浏览器/ }).click()
+      } else {
+        await button(page, 'Open workspace tab').click()
+        await page.getByRole('menuitem', { name: /^Browser/ }).click()
+      }
+      const input = page.getByRole('textbox', { name: 'Browser address' })
+      await input.fill(url)
+      await input.press('Enter')
+      await expect(button(page, '引用此标签页')).toBeEnabled()
+      const loggedIn = await app!.evaluate(async ({ webContents }, url) => {
+        const target = webContents
+          .getAllWebContents()
+          .filter((w) => w.getURL() === url)
+          .sort((a, b) => b.id - a.id)[0]
+        if (!target) return false
+        await target.session.cookies.flushStore()
+        return target.executeJavaScript('document.cookie.includes("fixture=active")')
+      }, url)
+      expect(loggedIn).toBe(true)
+    }
+    await verifyNewTab()
+    await closeApp(app)
+    app = undefined
+    app = await launchApp(backend, [], options)
+    page = await app.firstWindow()
+    await ensureLocalProjectSelected(page)
+    await verifyNewTab()
+  } finally {
+    pair?.close()
+    await closeApp(app)
+    await backend.close()
+    await cleanupTempDirs([userDataDir, codexHomeDir])
+  }
+})
+
+test('BROWSER-P3-CLIENT enforces site permissions, history settings and file transfer choices', async () => {
+  const backend = await startMockBackend({ responses: [] })
+  const folder = await mkdtemp(join(tmpdir(), 'dw-browser-transfer-'))
+  let app: ElectronApplication | undefined
+  let pair: Pair | undefined
+  try {
+    app = await launchApp(backend, [], browserLaunchOptions)
+    const page = await app.firstWindow()
+    await ensureLocalProjectSelected(page)
+    pair = await openBrowserPair(app, page)
+    await button(page, '移除标签页引用').click()
+    const ask = (): Promise<unknown> =>
+      pair!.evaluateB(
+        'void Notification.requestPermission().then(v=>document.body.dataset.permission=v)'
+      )
+    await ask()
+    await button(page, '拒绝').click()
+    await expect.poll(() => pair!.evaluateB('document.body.dataset.permission')).toBe('denied')
+    await ask()
+    await button(page, '允许此页').click()
+    await expect.poll(() => pair!.evaluateB('document.body.dataset.permission')).toBe('granted')
+    await settings(page).click()
+    await button(page, '撤销通知').click()
+    await expect(button(page, '撤销通知')).toHaveCount(0)
+    await ask()
+    await button(page, '拒绝').click()
+    await expect.poll(() => pair!.evaluateB('document.body.dataset.permission')).toBe('denied')
+    await page.getByRole('checkbox', { name: /记录浏览历史/ }).uncheck()
+    await button(page, '历史').click()
+    await page.getByRole('textbox', { name: '搜索历史' }).fill('草稿')
+    await page.getByRole('button', { name: /同名草稿 http/ }).click()
+    await expect.poll(pair.loads).toBe(3)
+    await settings(page).click()
+    await expect(page.getByRole('checkbox', { name: /记录浏览历史/ })).not.toBeChecked()
+    await button(page, '历史').click()
+    await button(page, '清除历史').click()
+    await expect(page.getByText('没有匹配的历史记录')).toBeVisible()
+    await settings(page).click()
+    await ask()
+    await expect(button(page, '允许此页')).toBeVisible()
+    await button(page, 'Refresh').click()
+    await expect(button(page, '允许此页')).toHaveCount(0)
+    await expect(button(page, '引用此标签页')).toBeEnabled()
+    const selected = join(folder, 'selected.txt')
+    const saved = join(folder, 'saved.txt')
+    await writeFile(selected, 'only this one')
+    await writeFile(join(folder, 'other.txt'), 'do not upload')
+    const uploaded = await app.evaluate(
+      async ({ webContents }, { url, selected, saved }) => {
+        const wc = webContents
+          .getAllWebContents()
+          .filter((w) => w.getURL() === url)
+          .sort((a, b) => b.id - a.id)[0]
+        await wc.executeJavaScript(`const upload = Object.assign(document.createElement('input'),{type:'file'});
+        upload.onchange=()=>{if(upload.files.length) void fetch('/upload',{method:'POST',body:upload.files[0]})};
+        document.body.append(upload)`)
+        // Substitute only the OS choices in automation. Real Chromium owns the FileList and DownloadItem.
+        wc.debugger.attach('1.3')
+        try {
+          const { root } = await wc.debugger.sendCommand('DOM.getDocument')
+          const { nodeId } = await wc.debugger.sendCommand('DOM.querySelector', {
+            nodeId: root.nodeId,
+            selector: 'input[type=file]'
+          })
+          await wc.debugger.sendCommand('DOM.setFileInputFiles', { nodeId, files: [] })
+          await wc.debugger.sendCommand('DOM.setFileInputFiles', { nodeId, files: [selected] })
+        } finally {
+          wc.debugger.detach()
+        }
+        wc.session.once('will-download', (_event, item) => item.setSavePath(saved))
+        await wc.executeJavaScript(
+          `Object.assign(document.createElement('a'), {href:'/file',download:'result.txt'}).click()`,
+          true
+        )
+        return wc.executeJavaScript(
+          'Promise.all(Array.from(document.querySelector("input").files,f=>f.text()))'
+        )
+      },
+      { url: pair.url, selected, saved }
+    )
+    expect(uploaded).toEqual(['only this one'])
+    await expect.poll(() => pair!.uploads).toEqual(['only this one'])
+    await expect.poll(() => readFile(saved, 'utf8').catch(() => undefined)).toBe('browser-download')
+    await settings(page).click()
+    await button(page, '下载').click()
+    await expect(page.getByText('result.txt')).toBeVisible()
+    await expect(page.getByText(/已完成 · 16 \/ 16/)).toBeVisible()
+    for (const path of ['slow', 'broken']) {
+      await app.evaluate(
+        ({ webContents }, { url, path, dest }) => {
+          const wc = webContents
+            .getAllWebContents()
+            .filter((w) => w.getURL() === url)
+            .sort((a, b) => b.id - a.id)[0]
+          wc.session.once('will-download', (_event, item) => item.setSavePath(dest))
+          wc.downloadURL(new URL('/' + path, url).href)
+        },
+        { url: pair.url, path, dest: join(folder, path + '.txt') }
+      )
+      await expect
+        .poll(async () => {
+          await button(page, '刷新下载列表').click()
+          return page.getByText(path + '.txt').isVisible()
+        })
+        .toBe(true)
+      if (path === 'slow') await button(page, '取消下载').click()
+      await expect
+        .poll(async () => {
+          await button(page, '刷新下载列表').click()
+          return page
+            .getByText(path + '.txt')
+            .locator('..')
+            .innerText()
+        })
+        .toMatch(path === 'slow' ? /已取消 ·/ : /传输中断/)
+    }
+    expect(providerResponseBodies(backend)).toHaveLength(0)
+  } finally {
+    pair?.close()
+    await closeApp(app)
+    await backend.close()
+    await cleanupTempDirs([folder])
+  }
+})
+
+test('BROWSER-P3-NOTE sends a page selection, rejects stale annotations and degrades when tools are busy', async () => {
+  const backend = await startMockBackend({
+    responses: [
+      browserCall('note', { action: 'snapshot' }),
+      assistantMessageResponse('resp-note', 'msg-note', '已收到页面批注'),
+      browserCall('busy', { action: 'snapshot' }),
+      assistantMessageResponse('resp-busy', 'msg-busy', '浏览器暂不可用'),
+      assistantMessageResponse('resp-plain', 'msg-plain', '普通对话正常')
+    ]
+  })
+  let app: ElectronApplication | undefined
+  let pair: Pair | undefined
+  try {
+    app = await launchApp(backend, [], browserLaunchOptions)
+    const page = await app.firstWindow()
+    await ensureLocalProjectSelected(page)
+    pair = await openBrowserPair(app, page)
+    const pick = async (drag: boolean): Promise<void> => {
+      await settings(page).click()
+      await button(page, '批注网页').click()
+      await expect
+        .poll(() => pair!.evaluateB('document.documentElement.lastElementChild.style.cursor'))
+        .toBe('crosshair')
+      await app.evaluate(
+        async ({ webContents }, { url, drag }) => {
+          const wc = webContents
+            .getAllWebContents()
+            .filter((w) => w.getURL() === url)
+            .sort((a, b) => b.id - a.id)[0]
+          const point = await wc.executeJavaScript(
+            '(()=>{const r=document.querySelector("button").getBoundingClientRect();return {x:Math.round(r.left)+5,y:Math.round(r.top)+5}})()'
+          )
+          wc.focus()
+          wc.sendInputEvent({ type: 'mouseDown', button: 'left', clickCount: 1, ...point })
+          if (drag) {
+            point.x += 48
+            point.y += 38
+            wc.sendInputEvent({ type: 'mouseMove', modifiers: ['leftButtonDown'], ...point })
+          }
+          wc.sendInputEvent({ type: 'mouseUp', button: 'left', clickCount: 1, ...point })
+        },
+        { url: pair!.url, drag }
+      )
+    }
+    await pick(true)
+    await expect(page.getByText(/^区域 \(.*48, 38\)$/)).toBeVisible()
+    await button(page, '取消').click()
+    await pick(false)
+    const note = page.getByRole('textbox', { name: '网页批注' })
+    await note.fill('草稿')
+    await note.fill('核对按钮文案')
+    await button(page, '添加到聊天').click()
+    expect((await pair.inspect())[1].clicks).toBe('0')
+    await sendComposerMessage(page, '请检查批注。')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('已收到页面批注')
+    const result = functionCallOutputText(providerResponseBodies(backend)[1], 'browser-note')
+    expect(result).toContain('核对按钮文案')
+    expect(result).toContain('button (')
+    const reopen = button(page, '网页批注 · 核对按钮文案')
+    await pair.tabs.nth(0).click()
+    await reopen.click()
+    await expect(pair.tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+    await button(page, 'Refresh').click()
+    await expect.poll(pair.loads).toBe(3)
+    await reopen.click()
+    await expect(page.getByText(/原页面或选区已失效/)).toBeVisible()
+    await button(page, '引用此标签页').click()
+    await app.evaluate(({ webContents }, url) => {
+      const wc = webContents
+        .getAllWebContents()
+        .filter((w) => w.getURL() === url)
+        .sort((a, b) => b.id - a.id)[0]
+      wc.debugger.attach('1.3')
+    }, pair.url)
+    await sendComposerMessage(page, '检查此页')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('浏览器暂不可用')
+    expect(
+      functionCallOutputText(providerResponseBodies(backend).at(-1), 'browser-busy')
+    ).toContain('browser_unavailable')
+    await sendComposerMessage(page, '普通聊天')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('普通对话正常')
+  } finally {
+    pair?.close()
+    await closeApp(app)
+    await backend.close()
+  }
+})
+
+// Opt-in desktop check. Neither the chooser nor the save path is intercepted.
+test('BROWSER-DIALOG opens the native chooser and save panel for user files', async () => {
+  const mode = process.env.DASWORK_BROWSER_NATIVE_DIALOG
+  const automate = process.platform === 'win32' && mode === 'windows'
+  test.skip(!automate && mode !== '1', 'Requires an interactive desktop')
+  test.setTimeout(300_000)
+  const folder = await mkdtemp(join(tmpdir(), 'dw-dialog-'))
+  const backend = await startMockBackend({ responses: [] })
+  let app: ElectronApplication | undefined
+  let pair: Pair | undefined
+  try {
+    await writeFile(join(folder, 'selected.txt'), 'browser-only-fixture')
+    app = await launchApp(backend, [], browserLaunchOptions)
+    const page = await app.firstWindow()
+    await ensureLocalProjectSelected(page)
+    pair = await openBrowserPair(app, page)
+    await button(page, '移除标签页引用').click()
+    const confirmFile = async (name: string): Promise<void> => {
+      if (!automate) return
+      await promisify(execFile)(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-File',
+          join(__dirname, 'support', 'browser-file-dialog.ps1'),
+          String(app!.process().pid),
+          join(folder, name)
+        ],
+        { timeout: 45_000, windowsHide: true }
+      )
+    }
+    console.log('在系统对话框中选取 selected.txt，随后将 result.txt 保存到同一目录', folder)
+    await app.evaluate(async ({ webContents }, url) => {
+      const wc = webContents
+        .getAllWebContents()
+        .filter((w) => w.getURL() === url)
+        .sort((a, b) => b.id - a.id)[0]
+      wc.focus()
+      await wc.executeJavaScript(
+        `const picker = Object.assign(document.createElement('input'), {type:'file'})
+        picker.onchange=async()=>{
+          const file = picker.files[0]
+          if (file?.name==='selected.txt' && file.size===20 && await file.text()==='browser-only-fixture') {
+            await fetch('/upload',{method:'POST',body:file})
+          }
+        }
+        document.body.append(picker)
+        picker.click()`,
+        true
+      )
+    }, pair.url)
+    await confirmFile('selected.txt')
+    await expect.poll(() => pair!.uploads, { timeout: 135_000 }).toEqual(['browser-only-fixture'])
+    await pair.evaluateB(
+      `Object.assign(document.createElement('a'),{href:'/file',download:'result.txt'}).click()`
+    )
+    await confirmFile('result.txt')
+    await expect
+      .poll(() => readFile(join(folder, 'result.txt'), 'utf8').catch(() => undefined), {
+        timeout: 135_000
+      })
+      .toBe('browser-download')
+    await settings(page).click()
+    await button(page, '下载').click()
+    await expect(page.getByText(/已完成 · 16 \/ 16/)).toBeVisible()
+    expect(providerResponseBodies(backend)).toHaveLength(0)
+  } finally {
+    pair?.close()
+    await closeApp(app)
+    await backend.close()
+    await cleanupTempDirs([folder])
+  }
+})

@@ -30,6 +30,7 @@ import {
   migrateAppData
 } from './appDataMigration'
 import { CodexChatRuntimeService } from './codexChatRuntimeService'
+import { browserTool } from './browserUse/browserTool'
 import { DesktopHostCapabilityRuntime } from './appTools/DesktopHostCapabilityRuntime'
 import { DesktopThreadConfigSource } from './appTools/DesktopThreadConfigSource'
 import { DasWorkAppToolsNativePipeServer } from './appTools/nativePipeServer'
@@ -320,6 +321,7 @@ async function createCodexRuntime(
     readThreadTerminal: (threadId) =>
       rightWorkspaceIpc?.terminalManager.readThreadTerminal(threadId) ?? { terminalAttached: false }
   })
+  hostCapabilities.registry.register(browserTool)
   const desktopToolBridge = await startDesktopToolBridge(hostCapabilities)
   const launch = await workbenchMetadataLaunch(accountRoot, process.env)
   const codexHome = resolveCodexHome(launch.env)
@@ -1209,6 +1211,7 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     generationSignal: scope.signal
   })
   rightWorkspaceIpc = registerRightWorkspaceIpc({
+    accountRoot,
     ipcMain: accountIpc,
     projectService: requireProjectService(),
     redeemAuthorizedLocalPreview: (token) => artifactPreviewCapabilities.redeem(token),
@@ -1532,6 +1535,7 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
   accountIpc.handle('codex:conversations:archive', async (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
     const state = await requireConversationApi().archiveConversation(request)
+    rightWorkspaceIpc?.archiveConversation(request.conversationId)
     await requireFollowUpQueue().setArchived(request.conversationId, true)
     await broadcastConversationState()
     return state
@@ -1581,6 +1585,7 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
         request,
         port,
         {
+          browserWorkspace: rightWorkspaceIpc?.browserForOwner(event.sender.id),
           onThreadIdAvailable: async (threadId, thread) => {
             if (thread?.originConversationId) {
               await requireFollowUpQueue().migrateConversationKey(

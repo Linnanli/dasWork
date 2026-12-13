@@ -141,6 +141,7 @@ describe('BrowserWorkspace', () => {
     expect(normalizeBrowserUrl('https://example.test/docs')).toBe('https://example.test/docs')
     expect(normalizeBrowserUrl('javascript:alert(1)')).toBeUndefined()
     expect(normalizeBrowserUrl('file:///etc/passwd')).toBeUndefined()
+    expect(normalizeBrowserUrl('https://user:pass@example.test/')).toBeUndefined()
   })
 
   it('repositions and reveals the same native view after a cross-panel move', async () => {

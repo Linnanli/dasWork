@@ -13,12 +13,56 @@ on:
       - ".github/workflows/primary-runtime-build.yml"
       - ".github/workflows/primary-runtime-calibration-review.yml"
   workflow_dispatch:
+    inputs:
+      windows_browser:
+        description: Run only the Windows in-app browser checks
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+  windows-browser:
+    if: github.event_name == 'workflow_dispatch' && inputs.windows_browser
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop-app
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-app/package-lock.json
+      - run: npm ci
+      - run: node scripts/verify-pinned-codex-cli.mjs
+      - run: npm run build
+      - name: Package the local Electron build
+        run: npx --no-install electron-builder --dir --win -c.electronDist=node_modules/electron/dist
+      - name: Test development and packaged browsers
+        shell: pwsh
+        env:
+          DASWORK_BROWSER_NATIVE_DIALOG: windows
+        run: |
+          Write-Host "Windows $([Environment]::OSVersion.Version), interactive $([Environment]::UserInteractive), session $((Get-Process -Id $PID).SessionId)"
+          $failed = $false
+          foreach ($edition in 'development', 'packaged') {
+            if ($edition -eq 'packaged') {
+              $env:DASWORK_PACKAGED_APP_EXECUTABLE = (Resolve-Path dist/win-unpacked/daswork.exe).Path
+            }
+            Write-Host "Testing $edition"
+            npx --no-install playwright test tests/e2e/app-tools-host.e2e.ts tests/e2e/browser-workspace.e2e.ts --grep 'BROWSER-P|BROWSER-DIALOG' --reporter=line
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+          }
+          if ($failed) { exit 1 }
+
   desktop-test-plan:
+    if: github.event_name != 'workflow_dispatch' || !inputs.windows_browser
     runs-on: ubuntu-latest
     timeout-minutes: 90
 

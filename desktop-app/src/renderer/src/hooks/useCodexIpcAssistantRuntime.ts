@@ -58,6 +58,7 @@ export type CodexIpcAssistantRuntimeState = {
   setActiveProjectSelection: (selection: ProjectSelection | undefined) => void
   setActiveDraft: (draft: string) => void
   setActiveDraftAttachments: (attachments: readonly ConversationDraftAttachment[]) => void
+  setActiveBrowserReference: (reference?: ConversationChatEntry['browserReference']) => void
   setActiveComposerModeKind: (composerModeKind: ConversationComposerModeKind) => void
   setActiveApprovalModeKind: (approvalModeKind: ConversationApprovalModeKind) => void
   setActiveGoalEditorActive: (goalEditorActive: boolean) => void
@@ -344,6 +345,11 @@ export function useCodexIpcAssistantRuntime(
       registry.setDraftAttachments(activeEntry, attachments),
     [activeEntry, registry]
   )
+  const setActiveBrowserReference = useCallback(
+    (reference?: ConversationChatEntry['browserReference']) =>
+      registry.setBrowserReference(activeEntry, reference),
+    [activeEntry, registry]
+  )
   const setActiveComposerModeKind = useCallback(
     (composerModeKind: ConversationComposerModeKind) =>
       registry.setComposerModeKind(activeEntry, composerModeKind),
@@ -456,6 +462,7 @@ export function useCodexIpcAssistantRuntime(
     setActiveProjectSelection,
     setActiveDraft,
     setActiveDraftAttachments,
+    setActiveBrowserReference,
     setActiveComposerModeKind,
     setActiveApprovalModeKind,
     setActiveGoalEditorActive,

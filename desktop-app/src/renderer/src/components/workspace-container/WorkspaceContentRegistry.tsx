@@ -206,13 +206,20 @@ export function createWorkspaceContentRegistry(): WorkspaceContentRegistry {
     })
     .register({
       kind: 'browser',
-      render: (tab, context) => (
-        <BrowserWorkspace
-          tab={asBrowserTab(tab, context.runtime)}
-          workspaceId={context.workspaceId}
-          onRuntimeChange={(runtime) => context.setRuntime(tab.id, runtime)}
-        />
-      ),
+      // Detach the layout observer before the closing animation reduces the
+      // native viewport to a sliver. Unmount hides the view without closing it.
+      render: (tab, context) =>
+        context.panel.isOpen ? (
+          <BrowserWorkspace
+            key={tab.id}
+            tab={asBrowserTab(tab, context.runtime)}
+            workspaceId={context.workspaceId}
+            onRuntimeChange={({ browserViewId, title }) => {
+              if (browserViewId) context.setRuntime(tab.id, { browserViewId })
+              if (title) context.setTabTitle(tab.id, title)
+            }}
+          />
+        ) : null,
       onActivate: (_tab, context) => showBrowserView(context.runtime?.browserViewId),
       onDeactivate: (_tab, context) => hideBrowserView(context.runtime?.browserViewId),
       onClose: (_tab, context) => {

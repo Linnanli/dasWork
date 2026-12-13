@@ -16,16 +16,336 @@ import {
   launchApp,
   repoRoot
 } from './support/app'
-import { sendComposerMessage, sendMessage } from './support/chatActions'
+import {
+  browserCall,
+  browserLaunchOptions,
+  openBrowserPair,
+  reattachBrowserChat
+} from './support/browserFixture'
+import { ensureLocalProjectSelected, sendComposerMessage, sendMessage } from './support/chatActions'
 import { outboundCodexRequestParams } from './support/codexPackets'
 import {
   assistantMessageResponse,
   dynamicFunctionCallResponse,
+  deferred,
   functionCallOutputCount,
   functionCallOutputText,
   providerResponseBodies,
   startMockBackend
 } from './support/mockBackend'
+
+test('BROWSER-P1 references the original B, stops a pending edit and never replays on attach', async ({
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
+  const start = deferred()
+  let snapshot = ''
+  let field = ''
+  const backend = await startMockBackend({
+    responses: [
+      { ...browserCall('read', { action: 'snapshot' }), beforeResponse: () => start.promise },
+      (request) => {
+        snapshot = functionCallOutputText(JSON.parse(request.body), 'browser-read') ?? ''
+        const button = snapshot.match(/@(e\d+) \[button\]/)?.[1]
+        field = snapshot.match(/@(e\d+) \[textbox\]/)?.[1] ?? ''
+        return browserCall('click', { action: 'click', ref: button })
+      },
+      () => browserCall('edit', { action: 'append', ref: field, text: '已核对' }),
+      () =>
+        browserCall('held', {
+          action: 'append',
+          ref: field,
+          text: '迟到',
+          waitFor: '允许第二步',
+          timeoutMs: 25000
+        }),
+      assistantMessageResponse('resp-browser-final', 'msg-browser-final', 'unexpected completion')
+    ]
+  })
+  const logs: string[] = []
+  let app: ElectronApplication | undefined
+  let pair: Awaited<ReturnType<typeof openBrowserPair>> | undefined
+  try {
+    app = await launchApp(backend, logs, browserLaunchOptions)
+    const page = await app.firstWindow()
+    collectRendererLogs(page, logs)
+    await ensureLocalProjectSelected(page)
+    pair = await openBrowserPair(app, page)
+    const prompt = '读出标记，点核对，在草稿末尾加已核对，然后等第二步。'
+    await sendComposerMessage(page, prompt)
+    await pair.tabs.nth(0).click()
+    await expect(page.getByRole('textbox', { name: 'Browser address' })).toHaveValue(pair.url)
+    start.resolve()
+    await expect.poll(() => snapshot).not.toBe('')
+    expect(snapshot).toContain(pair.marker)
+    expect(snapshot).not.toContain('A-private')
+    expect(snapshot).toContain('原稿B')
+    await expect(page.locator('[data-slot="browser-reference"]')).toHaveCount(0)
+    await expect.poll(() => providerResponseBodies(backend).length).toBe(4)
+    const expectedA = { id: 'A', value: '原稿A', clicks: '0', inputs: '0', busy: false }
+    await expect
+      .poll(pair.inspect)
+      .toMatchObject([
+        expectedA,
+        { id: 'B', value: '原稿B已核对', clicks: '1', inputs: '1', busy: true }
+      ])
+    const run = await page.evaluate(async () => (await window.desktopApp.chat.getActiveRuns!())[0])
+    const turnId = await reattachBrowserChat(page, run.conversationId)
+    expect(turnId).toBeTruthy()
+    await page.getByRole('button', { name: '停止生成', exact: true }).click()
+    await expect.poll(pair.inspect).toMatchObject([expectedA, { busy: false }])
+    await expect
+      .poll(() =>
+        page.evaluate(
+          async (id) => (await window.desktopApp.chat.getActiveRun!(id))?.state,
+          run.conversationId
+        )
+      )
+      .toBe('terminal')
+    expect(await reattachBrowserChat(page, run.conversationId, true)).toBe('interrupted:' + turnId)
+    await pair.editAndRelease()
+    await expect
+      .poll(pair.inspect)
+      .toMatchObject([
+        expectedA,
+        { id: 'B', value: '原稿B已核对人工', clicks: '1', inputs: '2', busy: false }
+      ])
+    expect(pair.loads()).toBe(2)
+    expect(outboundCodexRequestParams(logs, 'turn/interrupt')).toHaveLength(1)
+    const turns = outboundCodexRequestParams(logs, 'turn/start')
+    expect(turns).toHaveLength(1)
+    const initial = providerResponseBodies(backend)[0]
+    expect(initial).toMatchObject({
+      input: expect.arrayContaining([
+        expect.objectContaining({
+          role: 'user',
+          content: [{ type: 'input_text', text: prompt }]
+        }),
+        expect.objectContaining({
+          role: 'developer',
+          content: [
+            {
+              type: 'input_text',
+              text: expect.stringContaining('仅本轮用户引用了 DasWork 内置浏览器标签页')
+            }
+          ]
+        })
+      ])
+    })
+    expect(JSON.stringify(initial)).not.toContain(pair.url)
+    expect(providerResponseBodies(backend)).toHaveLength(4)
+    expect(dynamicToolNames(outboundCodexRequestParams(logs, 'thread/start').at(-1))).toContain(
+      'browser_use'
+    )
+  } finally {
+    start.resolve()
+    pair?.close()
+    await attachDiagnostics(testInfo, logs, backend, app)
+    await closeApp(app)
+    await backend.close()
+  }
+})
+
+test('BROWSER-P2-REFS waits for a form, rejects a rebuilt control and expires access after this turn', async ({
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
+  const rebuilt = deferred()
+  let button = ''
+  let field = ''
+  const backend = await startMockBackend({
+    responses: [
+      browserCall('form', { action: 'snapshot', waitFor: '表单已就绪' }),
+      (request) => {
+        const form = functionCallOutputText(JSON.parse(request.body), 'browser-form') ?? ''
+        field = form.match(/@(e\d+) \[textbox\]/)?.[1] ?? ''
+        button = form.match(/@(e\d+) \[button\]/)?.[1] ?? ''
+        return browserCall('scroll', { action: 'scroll', ref: field })
+      },
+      () => browserCall('verify', { action: 'click', ref: button }),
+      () => browserCall('append', { action: 'append', ref: field, text: '已核对' }),
+      () => ({
+        ...browserCall('stale', { action: 'fill', ref: field, text: '不能写入' }),
+        beforeResponse: () => rebuilt.promise
+      }),
+      browserCall('capture', { action: 'screenshot' }),
+      assistantMessageResponse('resp-rebuilt', 'msg-rebuilt', '请手动接管'),
+      browserCall('unattached', { action: 'snapshot' }),
+      assistantMessageResponse('resp-done', 'msg-done', '普通聊天可继续')
+    ]
+  })
+  const logs: string[] = []
+  let app: ElectronApplication | undefined
+  let pair: Awaited<ReturnType<typeof openBrowserPair>> | undefined
+  try {
+    app = await launchApp(backend, logs, browserLaunchOptions)
+    const page = await app.firstWindow()
+    await ensureLocalProjectSelected(page)
+    pair = await openBrowserPair(app, page)
+    await pair.evaluateB('document.querySelector("label").hidden = true')
+    await sendComposerMessage(page, '等表单加载后，滚动到草稿并核对。')
+    await expect.poll(async () => (await pair!.inspect())[1].busy).toBe(true)
+    await pair.evaluateB(
+      'document.querySelector("label").hidden = false;' +
+        'document.body.style.paddingTop = "300vh"; document.querySelector("output").textContent = "表单已就绪"'
+    )
+    await expect.poll(() => providerResponseBodies(backend).length).toBe(5)
+    expect(await pair.evaluateB('scrollY')).toBeGreaterThan(0)
+    await pair.evaluateB(
+      'const field = document.querySelector("textarea"); field.replaceWith(field.cloneNode(true));' +
+        'document.body.append(Object.assign(document.createElement("input"), { type: "password" }));'
+    )
+    rebuilt.resolve()
+    await expect(page.locator('[data-role="assistant"]')).toContainText('请手动接管')
+    const bodies = providerResponseBodies(backend)
+    expect(functionCallOutputText(bodies[5], 'browser-stale')).toContain('stale_ref')
+    expect(functionCallOutputText(bodies[6], 'browser-capture')).toContain('user_required')
+    expect(JSON.stringify(bodies[6])).not.toContain('data:image/jpeg;base64')
+    await sendComposerMessage(page, '下一轮普通对话')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('普通聊天可继续')
+    const denied = functionCallOutputText(
+      providerResponseBodies(backend).at(-1),
+      'browser-unattached'
+    )
+    expect(denied).toContain('No browser tab attached')
+    const turns = outboundCodexRequestParams(logs, 'turn/start')
+    expect(turns).toHaveLength(2)
+    expect(turns[1]).not.toHaveProperty('additionalContext')
+    expect(await pair.inspect()).toMatchObject([
+      { id: 'A', value: '原稿A', clicks: '0', inputs: '0', busy: false },
+      { id: 'B', value: '原稿B已核对', clicks: '1', inputs: '1', busy: false }
+    ])
+    expect(pair.loads()).toBe(2)
+  } finally {
+    rebuilt.resolve()
+    pair?.close()
+    await attachDiagnostics(testInfo, logs, backend, app)
+    await closeApp(app)
+    await backend.close()
+  }
+})
+
+test('BROWSER-P2 returns the latest frame of B in a different tab, collapsed panel and hidden window', async ({
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
+  const versions = ['red', 'lime', 'blue']
+  // The Linux test-plan runner uses xvfb-run without a window manager.
+  // Keep all three hidden-surface checks there and require minimize on desktops.
+  if (process.platform === 'linux' && process.env.XAUTHORITY?.includes('/xvfb-run.')) {
+    testInfo.annotations.push({ type: '未验证', description: 'Xvfb 无桌面窗口最小化证据' })
+  } else {
+    versions.push('red')
+  }
+  const gates = versions.map(() => deferred())
+  const backend = await startMockBackend({
+    responses: [
+      ...gates.map((gate, index) => ({
+        ...dynamicFunctionCallResponse(
+          'resp-shot-' + index,
+          'shot-' + index,
+          'browser_use',
+          { action: 'screenshot' },
+          { namespace: 'daswork_app' }
+        ),
+        beforeResponse: () => gate.promise
+      })),
+      assistantMessageResponse('resp-shot-last', 'msg-shot-last', '检查完毕')
+    ]
+  })
+  const logs: string[] = []
+  let app: ElectronApplication | undefined
+  let pair: Awaited<ReturnType<typeof openBrowserPair>> | undefined
+  try {
+    app = await launchApp(backend, logs, browserLaunchOptions)
+    const page = await app.firstWindow()
+    collectRendererLogs(page, logs)
+    await ensureLocalProjectSelected(page)
+    // Start the desktop cases in a normal window. AppKit can restore a window
+    // while leaving fullscreen and Openbox ignores minimize while fullscreen.
+    if (versions.length === 4) {
+      await app.evaluate(async ({ BrowserWindow }) => {
+        const window = BrowserWindow.getAllWindows()[0]
+        if (window.isFullScreen()) {
+          await new Promise<void>((resolve) => {
+            window.once('leave-full-screen', () => resolve())
+            window.setFullScreen(false)
+          })
+        }
+      })
+    }
+    pair = await openBrowserPair(app, page)
+    await sendComposerMessage(page, '按顺序检查引用页面的每个版本。')
+    for (const [index, color] of versions.entries()) {
+      if (index === 0) await pair.tabs.nth(0).click()
+      if (index === 1) {
+        await pair.tabs.nth(1).click()
+        await page.getByRole('button', { name: '关闭工作区', exact: true }).click()
+        await expect(page.getByRole('button', { name: '打开工作区', exact: true })).toBeVisible()
+      }
+      if (index === 2)
+        await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].hide())
+      if (index === 3) {
+        await app.evaluate(({ BrowserWindow }) => {
+          const window = BrowserWindow.getAllWindows()[0]
+          window.show()
+          window.minimize()
+        })
+        await expect
+          .poll(() =>
+            app!.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isMinimized())
+          )
+          .toBe(true)
+      }
+      await pair.evaluateB(
+        'document.documentElement.style.backgroundColor=' + JSON.stringify(color)
+      )
+      gates[index].resolve()
+      await expect.poll(() => providerResponseBodies(backend).length).toBeGreaterThan(index + 1)
+      const body = providerResponseBodies(backend)[index + 1]
+      const image = JSON.stringify(body)
+        .match(/data:image\/jpeg;base64,[a-zA-Z0-9+/=]+/g)
+        ?.at(-1)
+      expect(
+        Boolean(image),
+        functionCallOutputText(body, 'shot-' + index) ?? 'Missing image at ' + color
+      ).toBe(true)
+      // Chromium may color-manage the bitmap. The dominant RGB channel is
+      // unambiguous, and a blank/previous/different page never passes.
+      const { width, height, channels } = await app.evaluate(({ nativeImage }, data) => {
+        const frame = nativeImage.createFromDataURL(data)
+        const bitmap = frame.toBitmap()
+        return { ...frame.getSize(), channels: [bitmap[2], bitmap[1], bitmap[0]] }
+      }, image!)
+      expect(width, color + ' frame width').toBeGreaterThan(150)
+      expect(height, color + ' frame height').toBeGreaterThan(150)
+      expect(channels[index % 3]).toBeGreaterThan(190)
+      expect(Math.max(...channels.filter((_, i) => i !== index % 3))).toBeLessThan(160)
+      if (index === 0) await expect(pair.tabs.nth(0)).toHaveAttribute('aria-selected', 'true')
+      if (index === 1)
+        await expect(page.getByRole('button', { name: '打开工作区', exact: true })).toBeVisible()
+      if (index === 3)
+        expect(
+          await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isMinimized())
+        ).toBe(true)
+      if (index === 2)
+        expect(
+          await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible())
+        ).toBe(false)
+    }
+    expect(pair.loads()).toBe(2)
+    expect(await pair.inspect()).toMatchObject([
+      { id: 'A', value: '原稿A', inputs: '0' },
+      { id: 'B', value: '原稿B', inputs: '0' }
+    ])
+  } finally {
+    gates.forEach((gate) => gate.resolve())
+    pair?.close()
+    await attachDiagnostics(testInfo, logs, backend, app)
+    await closeApp(app)
+    await backend.close()
+  }
+})
 
 test('APP-TOOLS-PROTOCOL routes a real app-server dynamic tool call through the desktop registry', async ({
   browserName
@@ -198,8 +518,9 @@ test('APP-TOOLS-PROTOCOL keeps a resumed thread on its original capability snaps
     expect(resumeParams).not.toHaveProperty('dynamicTools')
     // Enterprise resume restores Main-owned instructions and reconnects its
     // bridge. Native tool publication remains the original thread snapshot.
-    const continuedRequests = providerResponseBodies(backend)
+    const continuedRequests = providerResponseBodies(backend) as Array<{ tools?: unknown[] }>
     expect(continuedRequests).toHaveLength(2)
+    expect(continuedRequests[0].tools).toBeDefined()
     expect(continuedRequests[1].tools).toEqual(continuedRequests[0].tools)
 
     await page
@@ -331,3 +652,192 @@ declare module '@playwright/test' {
     toBeInsideRuntime(root: string): T extends string ? R : R
   }
 }
+
+test('BROWSER-P2-BACKGROUND loads privately, reveals the same view and reclaims only temporary work', async ({
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
+  let address = ''
+  let field = ''
+  const start = deferred()
+  const show = deferred()
+  const backend = await startMockBackend({
+    responses: [
+      { ...browserCall('bg-open', { action: 'snapshot' }), beforeResponse: () => start.promise },
+      () => browserCall('bg-next', { action: 'navigate', url: address + '/next' }),
+      browserCall('bg-result', { action: 'snapshot' }),
+      (request) => {
+        const result = functionCallOutputText(JSON.parse(request.body), 'browser-bg-result') ?? ''
+        field = result.match(/@(e\d+) \[textbox\]/)?.[1] ?? ''
+        return browserCall('bg-scroll', { action: 'scroll', ref: field })
+      },
+      () => browserCall('bg-write', { action: 'append', ref: field, text: '已查' }),
+      { ...browserCall('bg-show', { action: 'show' }), beforeResponse: () => show.promise },
+      assistantMessageResponse('resp-kept', 'msg-kept', '已展示原页'),
+      browserCall('bg-2', { action: 'snapshot' }),
+      browserCall('bg-keep', { action: 'retain', status: 'handoff' }),
+      browserCall('bg-discard', { action: 'retain', status: 'temporary' }),
+      assistantMessageResponse('resp-discard', 'msg-discard', '已结束查询'),
+      browserCall('bg-hidden', { action: 'screenshot' }),
+      browserCall('bg-retain', { action: 'retain', status: 'deliverable' }),
+      assistantMessageResponse('resp-hidden', 'msg-hidden', '已保留后台页')
+    ]
+  })
+  const logs: string[] = []
+  let app: ElectronApplication | undefined
+  let pair: Awaited<ReturnType<typeof openBrowserPair>> | undefined
+  try {
+    app = await launchApp(backend, logs, browserLaunchOptions)
+    const page = await app.firstWindow()
+    collectRendererLogs(page, logs)
+    await ensureLocalProjectSelected(page)
+    pair = await openBrowserPair(app, page)
+    address = new URL(pair.url).origin
+    const search = async (): Promise<void> => {
+      await page.getByRole('textbox', { name: 'Browser address' }).fill(address + '/search')
+      await page.getByRole('button', { name: '浏览器设置、历史和下载' }).click()
+      await page.getByRole('button', { name: '后台查询此地址' }).click()
+      await expect(page.locator('[data-slot="browser-reference"]')).toContainText('后台查询')
+    }
+    // macOS reports isFocused() as false for every tab when the OS has
+    // deactivated the app. Electron's focus/blur events track changes of
+    // first responder inside the window, including a transient loss of focus.
+    const watchFocus = async (from: number, to: number): Promise<() => Promise<void>> => {
+      const events = await app!.evaluateHandle(
+        ({ webContents }, { from, to }) => {
+          webContents.fromId(from)!.focus()
+          const owner = webContents.fromId(to)!
+          const changes: string[] = []
+          owner.once('focus', () => changes.push('focus'))
+          owner.once('blur', () => changes.push('blur'))
+          owner.focus()
+          return changes
+        },
+        { from, to }
+      )
+      await expect.poll(() => events.jsonValue()).toEqual(['focus'])
+      return async () => {
+        expect(await events.jsonValue()).toEqual(['focus'])
+        await events.dispose()
+      }
+    }
+    await search()
+    await sendComposerMessage(page, '后台查询后展示原页')
+    await expect.poll(() => providerResponseBodies(backend).length).toBe(1)
+    const activeId = await app.evaluate(async ({ webContents }, url) => {
+      for (const contents of webContents.getAllWebContents()) {
+        if (contents.getURL() !== url) continue
+        if ((await contents.executeJavaScript('document.body.dataset.id')) !== 'B') continue
+        return contents.id
+      }
+      throw new Error('Missing active browser tab')
+    }, pair.url)
+    const mainId = await app.evaluate(
+      ({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.id
+    )
+    const checkTabFocus = await watchFocus(mainId, activeId)
+    start.resolve()
+    await expect.poll(() => providerResponseBodies(backend).length).toBe(6)
+    const bodies = providerResponseBodies(backend)
+    expect(JSON.stringify(bodies[0])).not.toContain(address)
+    expect(functionCallOutputText(bodies[1], 'browser-bg-open')).toContain('搜索')
+    expect(functionCallOutputText(bodies[2], 'browser-bg-next')).toContain('navigated')
+    expect(functionCallOutputText(bodies[5], 'browser-bg-write')).toBe('edited')
+    await expect(pair.tabs).toHaveCount(2)
+    await expect(pair.tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+    const inspect = (): Promise<{ id: number; y: number; text: string }> =>
+      app!.evaluate(async ({ webContents }, url) => {
+        const contents = webContents.getAllWebContents().find((wc) => wc.getURL() === url)!
+        return {
+          id: contents.id,
+          ...(await contents.executeJavaScript(
+            '({y:scrollY,text:document.querySelector("textarea").value})'
+          ))
+        }
+      }, address + '/next')
+    const before = await inspect()
+    await checkTabFocus()
+    expect(before.y).toBeGreaterThan(500)
+    expect(before.text).toBe('后台原稿已查')
+    show.resolve()
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('已展示原页')
+    await expect(pair.tabs).toHaveCount(3)
+    await expect(page.getByRole('textbox', { name: 'Browser address' })).toHaveValue(
+      address + '/next'
+    )
+    // The detached layout must give way to the user's actual workspace width.
+    const width = await page
+      .locator('[data-workspace-browser-surface]')
+      .evaluate((el) => el.clientWidth)
+    await expect
+      .poll(() =>
+        app!.evaluate(
+          ({ webContents }, id) => webContents.fromId(id)!.executeJavaScript('innerWidth'),
+          before.id
+        )
+      )
+      .toBeCloseTo(width, -1)
+    expect(await inspect()).toEqual(before)
+    await search()
+    await sendComposerMessage(page, '再查一次，最后不保留')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('已结束查询')
+    expect(
+      functionCallOutputText(providerResponseBodies(backend).at(-1), 'browser-bg-discard')
+    ).toContain('temporary')
+    await expect
+      .poll(() =>
+        app!.evaluate(
+          ({ webContents }, url) =>
+            webContents.getAllWebContents().some((wc) => wc.getURL() === url),
+          address + '/search'
+        )
+      )
+      .toBe(false)
+    expect(await inspect()).toEqual(before)
+    expect(pair.loads()).toBe(2)
+    await search()
+    const checkChatFocus = await watchFocus(before.id, mainId)
+    await sendComposerMessage(page, '在后台核对画面，保留标签但不要切换')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('已保留后台页')
+    await expect(pair.tabs).toHaveCount(4)
+    await expect(pair.tabs.nth(2)).toHaveAttribute('aria-selected', 'true')
+    await checkChatFocus()
+    const hidden = providerResponseBodies(backend).at(-2)
+    const shot = JSON.stringify(hidden)
+      .match(/data:image\/jpeg;base64,[a-zA-Z0-9+/=]+/g)
+      ?.at(-1)
+    expect(shot, functionCallOutputText(hidden, 'browser-bg-hidden')).toBeTruthy()
+    expect(
+      await app.evaluate(({ nativeImage }, data) => {
+        const frame = nativeImage.createFromDataURL(data)
+        const [blue, green, red] = frame.toBitmap()
+        return frame.getSize().height > 150 && green > 190 && red < 160 && blue < 160
+      }, shot!)
+    ).toBe(true)
+    await page.evaluate(async (url) => {
+      const { workspace, conversations } = window.desktopApp
+      const { views } = await workspace.browser.list({ version: 1 })
+      const result = views.find((item) => item.url === url && item.state === 'ready')
+      if (!result?.workspaceId.startsWith('conversation:')) throw new Error('Missing result tab')
+      await conversations.archiveConversation({
+        conversationId: result.workspaceId.slice('conversation:'.length)
+      })
+    }, address + '/next')
+    await expect.poll(() => pair!.inspect()).toEqual([])
+    await expect
+      .poll(() =>
+        app!.evaluate(
+          ({ webContents }, id) => webContents.getAllWebContents().some((wc) => wc.id === id),
+          before.id
+        )
+      )
+      .toBe(false)
+  } finally {
+    start.resolve()
+    show.resolve()
+    pair?.close()
+    await attachDiagnostics(testInfo, logs, backend, app)
+    await closeApp(app)
+    await backend.close()
+  }
+})
