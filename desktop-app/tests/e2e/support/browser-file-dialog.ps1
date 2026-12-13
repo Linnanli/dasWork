@@ -39,7 +39,8 @@ public static class TestDialog {
                 int id = GetDlgCtrlID(child);
                 if (cls.ToString() == "Edit") {
                     controls += " Edit:" + id;
-                    if (id == 1148 /* File name */) field = child;
+                    // The common dialog uses different file name controls for Open and Save As.
+                    if (id == 1148 || id == 1001) field = child;
                 }
                 if (cls.ToString() == "Button") {
                     controls += " Button:" + id;
