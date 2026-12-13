@@ -216,55 +216,26 @@ test('BROWSER-P2-REFS waits for a form, rejects a rebuilt control and expires ac
       { id: 'B', value: '原稿B已核对', clicks: '1', inputs: '1', busy: false }
     ])
     expect(pair.loads()).toBe(2)
+    for (const method of ['thread/start', 'thread/resume']) {
+      const params = outboundCodexRequestParams(logs, method).at(-1)
+      expect(params).toMatchObject({ sandbox: 'workspace-write', approvalPolicy: 'on-request' })
+      if (process.platform === 'win32')
+        expect(params?.config).toMatchObject({ windows: { sandbox: 'unelevated' } })
+    }
+  } catch (error) {
+    // Restrict CI diagnostics to known steps, never paths, prompts or packet contents.
+    for (const line of logs) {
+      const stage = line.match(/(?:checkpoint|category): '([a-zA-Z_]{1,64})'/)
+      const frame = line.match(/\bat ([a-zA-Z_.]{1,64}) \(/)
+      if (stage || frame) console.log('Native stage', stage?.[1] ?? frame?.[1])
+    }
+    for (const method of ['thread/start', 'thread/resume', 'thread/read', 'turn/start']) {
+      console.log('Native requests', method, outboundCodexRequestParams(logs, method).length)
+    }
+    throw error
   } finally {
     rebuilt.resolve()
     pair?.close()
-    if (testInfo.status === 'failed') {
-      // Report only checkpoints and comparisons, never packet bodies or paths.
-      const requests = new Map()
-      for (const line of logs) {
-        const stage = line.match(/(?:checkpoint|category): '([a-zA-Z_]{1,64})'/)
-        const frame = line.match(/\bat ([a-zA-Z_.]{1,64}) \(/)
-        if (stage || frame) console.log('Native stage', stage?.[1] ?? frame?.[1])
-        const raw = line.split('[codex packet] ')[1]
-        if (!raw?.endsWith('}')) continue
-        const packet = JSON.parse(raw)
-        const { id, method, params, result, error } = packet.message
-        if (packet.direction === 'outbound' && /^(thread|turn)\//.test(method)) {
-          requests.set(id, { method, params })
-          console.log('Native request', method)
-        }
-        if (packet.direction !== 'inbound' || !requests.has(id)) continue
-        const request = requests.get(id)
-        if (error) console.log('Native RPC failed', request.method, Number(error.code))
-        if (!result?.thread) continue
-        const { cwd, model, modelProvider, approvalPolicy } = request.params
-        const policy = result.sandbox
-        console.log(
-          'Native response',
-          request.method,
-          JSON.stringify({
-            cwd: cwd === result.cwd,
-            model: model === result.model,
-            provider: modelProvider === result.modelProvider,
-            approval: approvalPolicy === result.approvalPolicy,
-            sandbox: policy?.type,
-            network: policy?.networkAccess,
-            excludeTmpdirEnvVar: policy?.excludeTmpdirEnvVar,
-            excludeSlashTmp: policy?.excludeSlashTmp,
-            roots: policy?.writableRoots?.map((root: string) =>
-              root === cwd ? 'cwd' : root.startsWith('\\\\?') ? 'extended' : 'other'
-            ),
-            environment: result.thread.environments?.map(
-              (e: { cwd: string; runtimeWorkspaceRoots: string[] }) => [
-                e.cwd === result.thread.cwd,
-                e.runtimeWorkspaceRoots?.map((root) => root === e.cwd)
-              ]
-            )
-          })
-        )
-      }
-    }
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)
     await backend.close()
