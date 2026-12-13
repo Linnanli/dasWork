@@ -16,6 +16,8 @@ import {
   workspaceContainerReducer
 } from './workspaceReducer'
 import { loadWorkspaceContainerState, persistWorkspaceContainerState } from './workspacePersistence'
+import type { BrowserWorkspaceViewSnapshot } from '../../../../shared/browserWorkspaceApi'
+import { createWorkspaceDescriptor } from './workspaceOpenTargets'
 import { WorkspaceTabDragProvider } from './WorkspaceTabDragProvider'
 import type {
   WorkspaceContainerAction,
@@ -100,6 +102,39 @@ export function WorkspaceContainerProvider({
   useEffect(() => {
     persistWorkspaceContainerState(browserStorage(), scopedState.projectScope, state)
   }, [scopedState.projectScope, state])
+
+  useEffect(() => {
+    const browser = window.desktopApp?.workspace?.browser
+    if (!browser) return
+    const workspaceId = 'conversation:' + scopedState.projectScope
+    const bind = (view: BrowserWorkspaceViewSnapshot, background: boolean): void => {
+      if (!view.tabId || view.state === 'destroyed' || view.workspaceId !== workspaceId) return
+      const tab = createWorkspaceDescriptor({ type: 'browser', id: view.tabId, title: view.title })
+      dispatch({ type: 'open-tab', panelId: 'right', tab, background })
+      dispatch({ type: 'set-tab-runtime', tabId: tab.id, runtime: { browserViewId: view.viewId } })
+    }
+    let active = true
+    const unsubscribe = browser.onEvent?.(({ type, view }) => {
+      if (!view.tabId || view.workspaceId !== workspaceId) return
+      if (type === 'present' || type === 'retained') bind(view, type === 'retained')
+      if (type === 'destroyed') {
+        for (const panelId of ['right', 'bottom'] as const)
+          dispatch({ type: 'close-tab', panelId, tabId: view.tabId })
+      }
+    })
+    // The renderer drops native handles when switching conversations. Reuse
+    // only the owning window's live records, without reopening the panel.
+    void browser
+      .list?.({ version: 1, workspaceId })
+      .then(({ views }) => {
+        if (active) for (const view of views) bind(view, true)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+      unsubscribe?.()
+    }
+  }, [dispatch, scopedState.projectScope])
 
   const value = useMemo<WorkspaceContainerContextValue>(
     () => ({

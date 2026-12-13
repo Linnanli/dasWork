@@ -1,12 +1,14 @@
 import {
   BrowserWindow,
   WebContentsView,
+  session,
+  type Session,
   type IpcMain,
   type IpcMainInvokeEvent,
   shell
 } from 'electron'
 import { watch, type FSWatcher } from 'node:fs'
-import { basename, sep } from 'node:path'
+import { basename, sep, join } from 'node:path'
 
 import {
   artifactPreviewRegisterAuthorizedLocalSourceRequestSchema,
@@ -16,11 +18,8 @@ import {
 
 import {
   browserWorkspaceIpcChannels,
-  browserWorkspaceCreateRequestSchema,
-  browserWorkspaceListRequestSchema,
-  browserWorkspaceNavigateRequestSchema,
-  browserWorkspaceSetBoundsRequestSchema,
-  browserWorkspaceViewRequestSchema,
+  browserControlSchema,
+  browserManageSchema,
   isBrowserWorkspaceUrl
 } from '../../shared/browserWorkspaceApi'
 import {
@@ -92,6 +91,7 @@ type WindowWorkspaceServices = {
 }
 
 export type RightWorkspaceIpcRegistration = {
+  archiveConversation(conversationId: string): void
   browserForOwner(webContentsId: number): BrowserWorkspaceService | undefined
   attachWindow(window: BrowserWindow): void
   detachWindow(webContentsId: number): void
@@ -101,6 +101,7 @@ export type RightWorkspaceIpcRegistration = {
 }
 
 export function registerRightWorkspaceIpc({
+  accountRoot,
   ipcMain,
   projectService,
   redeemAuthorizedLocalPreview,
@@ -116,6 +117,7 @@ export function registerRightWorkspaceIpc({
     terminalCommand
   )
 }: {
+  accountRoot: string
   ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>
   projectService: ProjectService
   redeemAuthorizedLocalPreview(
@@ -135,6 +137,43 @@ export function registerRightWorkspaceIpc({
   terminalManager?: TerminalSessionManager
 }): RightWorkspaceIpcRegistration {
   const servicesByOwner = new Map<number, WindowWorkspaceServices>()
+  // A single persistent Chromium partition per workbench account. Register
+  // session hooks once, not once per view. Non-workspace contents fail closed.
+  const browserSession = session.fromPath(join(accountRoot, 'browser'))
+  const visibleOwners = (): WindowWorkspaceServices[] =>
+    [...servicesByOwner.values()].filter(
+      ({ window }) => !window.isDestroyed() && window.isVisible() && !window.isMinimized()
+    )
+  browserSession.setPermissionCheckHandler(
+    (contents, permission, origin, details) =>
+      !!contents &&
+      details.isMainFrame &&
+      (permission === 'notifications' || permission === 'geolocation') &&
+      visibleOwners().some(({ browser }) => browser.checkPermission(contents, origin, permission))
+  )
+  browserSession.setPermissionRequestHandler((contents, permission, callback, details) => {
+    const origin = URL.parse(details.requestingUrl)?.origin
+    if (
+      details.isMainFrame &&
+      origin &&
+      origin !== 'null' &&
+      (permission === 'notifications' || permission === 'geolocation') &&
+      visibleOwners().some(({ browser }) =>
+        browser.requestPermission(contents, origin, permission, callback)
+      )
+    )
+      return
+    callback(false)
+  })
+  const download = (
+    event: Electron.Event,
+    item: Electron.DownloadItem,
+    contents: Electron.WebContents
+  ): void => {
+    if (!visibleOwners().some(({ browser }) => browser.download(contents, item)))
+      event.preventDefault()
+  }
+  browserSession.on('will-download', download)
   const removeTerminalListener = terminalManager.onEvent((event) => {
     const sessionId = event.type === 'data' ? event.sessionId : event.session.sessionId
     const services = servicesByOwner.get(terminalManager.ownerForSession(sessionId) ?? -1)
@@ -337,46 +376,36 @@ export function registerRightWorkspaceIpc({
     return terminalManager.listShells()
   })
 
-  ipcMain.handle(browserWorkspaceIpcChannels.create, (event, payload: unknown) => {
-    const request = browserWorkspaceCreateRequestSchema.parse(payload)
-    return requireServices(event).browser.create(request)
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.navigate, (event, payload: unknown) => {
-    const request = browserWorkspaceNavigateRequestSchema.parse(payload)
-    return requireServices(event).browser.navigate(request)
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.setBounds, (event, payload: unknown) => {
-    const request = browserWorkspaceSetBoundsRequestSchema.parse(payload)
-    return requireServices(event).browser.setBounds(request)
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.goBack, (event, payload: unknown) => {
-    return requireServices(event).browser.goBack(browserWorkspaceViewRequestSchema.parse(payload))
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.goForward, (event, payload: unknown) => {
-    return requireServices(event).browser.goForward(
-      browserWorkspaceViewRequestSchema.parse(payload)
+  // The service validates each external request. No second parse in IPC.
+  for (const action of [
+    'create',
+    'navigate',
+    'setBounds',
+    'goBack',
+    'goForward',
+    'reload',
+    'stop',
+    'show',
+    'hide',
+    'destroy',
+    'list'
+  ] as const) {
+    ipcMain.handle(browserWorkspaceIpcChannels[action], (event, payload) =>
+      requireServices(event).browser[action](payload)
     )
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.reload, (event, payload: unknown) => {
-    return requireServices(event).browser.reload(browserWorkspaceViewRequestSchema.parse(payload))
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.stop, (event, payload: unknown) => {
-    return requireServices(event).browser.stop(browserWorkspaceViewRequestSchema.parse(payload))
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.show, (event, payload: unknown) => {
-    return requireServices(event).browser.show(browserWorkspaceViewRequestSchema.parse(payload))
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.hide, (event, payload: unknown) => {
-    return requireServices(event).browser.hide(browserWorkspaceViewRequestSchema.parse(payload))
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.destroy, (event, payload: unknown) => {
-    return requireServices(event).browser.destroy(browserWorkspaceViewRequestSchema.parse(payload))
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.list, (event, payload: unknown) => {
-    return requireServices(event).browser.list(browserWorkspaceListRequestSchema.parse(payload))
-  })
+  }
+  ipcMain.handle(browserWorkspaceIpcChannels.control, (event, payload: unknown) =>
+    requireServices(event).browser.control(browserControlSchema.parse(payload))
+  )
+  ipcMain.handle(browserWorkspaceIpcChannels.manage, (event, payload: unknown) =>
+    requireServices(event).browser.activity.manage(browserManageSchema.parse(payload))
+  )
 
   return {
+    archiveConversation(conversationId) {
+      for (const { browser } of servicesByOwner.values())
+        browser.disposeWorkspace('conversation:' + conversationId)
+    },
     attachWindow(window) {
       const ownerId = window.webContents.id
       const existing = servicesByOwner.get(ownerId)
@@ -385,6 +414,7 @@ export function registerRightWorkspaceIpc({
         ownerId,
         createWindowServices(
           window,
+          browserSession,
           fileSearchProvider,
           redeemAuthorizedLocalPreview,
           issueArtifactComposerAttachment,
@@ -409,17 +439,22 @@ export function registerRightWorkspaceIpc({
       void terminalManager.closeOwner(webContentsId)
     },
     dispose() {
+      browserSession.off('will-download', download)
+      browserSession.setPermissionCheckHandler(() => false)
+      browserSession.setPermissionRequestHandler((_contents, _permission, callback) =>
+        callback(false)
+      )
       removeTerminalListener()
       for (const [ownerId, services] of servicesByOwner) {
         services.dispose()
         servicesByOwner.delete(ownerId)
       }
       void terminalManager.dispose()
-      for (const channel of Object.values({
-        ...rightWorkspaceIpcChannels,
-        ...terminalWorkspaceIpcChannels,
-        ...browserWorkspaceIpcChannels
-      })) {
+      for (const channel of [
+        ...Object.values(rightWorkspaceIpcChannels),
+        ...Object.values(terminalWorkspaceIpcChannels),
+        ...Object.values(browserWorkspaceIpcChannels)
+      ]) {
         ipcMain.removeHandler(channel)
       }
     },
@@ -471,6 +506,7 @@ function createTerminalSessionManager(
 
 function createWindowServices(
   window: BrowserWindow,
+  browserSession: Session,
   fileSearchProvider: FileWorkspacePathSearchProviderLike,
   redeemAuthorizedLocalPreview: (
     token: string
@@ -523,7 +559,10 @@ function createWindowServices(
     artifacts,
     loadDependencies: loadPrimaryRuntimeDependencies
   })
-  const browser = new BrowserWorkspaceService({ host: createBrowserHost(window) })
+  const browser = new BrowserWorkspaceService({ host: createBrowserHost(window, browserSession) })
+  const dismissPrompts = (): void => browser.dismissPrompts()
+  window.on('hide', dismissPrompts)
+  window.on('minimize', dismissPrompts)
   const removeBrowserListener = browser.onEvent((event) => {
     if (!window.isDestroyed()) {
       sendToActiveRenderer(window.webContents, browserWorkspaceIpcChannels.event, event)
@@ -539,6 +578,8 @@ function createWindowServices(
     officePreviews,
     browser,
     dispose() {
+      window.off('hide', dismissPrompts)
+      window.off('minimize', dismissPrompts)
       removeBrowserListener()
       removeArtifactListener()
       artifacts.dispose()
@@ -606,15 +647,13 @@ function toWorkspaceRelativePath(filename: string | Buffer | null): string | und
   return fileWorkspaceRelativePathSchema.safeParse(value).success ? value : undefined
 }
 
-function createBrowserHost(window: BrowserWindow): BrowserWorkspaceHostAdapter {
+function createBrowserHost(
+  window: BrowserWindow,
+  browserSession: Session
+): BrowserWorkspaceHostAdapter {
   const nativeViews = new WeakMap<BrowserWorkspaceViewAdapter, WebContentsView>()
   return {
-    createView: ({
-      bounds
-    }: {
-      viewId: string
-      bounds: { x: number; y: number; width: number; height: number }
-    }) => {
+    createView: ({ bounds, canNavigate }) => {
       const nativeView = new WebContentsView({
         webPreferences: {
           contextIsolation: true,
@@ -622,29 +661,37 @@ function createBrowserHost(window: BrowserWindow): BrowserWorkspaceHostAdapter {
           sandbox: true,
           webSecurity: true,
           webviewTag: false,
-          partition: `right-workspace-${window.webContents.id}-${crypto.randomUUID()}`
+          session: browserSession
         }
       })
       const webContents = nativeView.webContents
       nativeView.setBounds(bounds)
       webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-      webContents.on('will-navigate', (event, url) => {
-        if (!isBrowserWorkspaceUrl(url)) event.preventDefault()
+      webContents.on('will-navigate', (event) => {
+        if (!canNavigate(event.url)) event.preventDefault()
       })
-      webContents.on('will-redirect', (event, url) => {
-        if (!isBrowserWorkspaceUrl(url)) event.preventDefault()
+      webContents.on('will-redirect', (event) => {
+        if (!(event.isMainFrame ? canNavigate(event.url) : isBrowserWorkspaceUrl(event.url)))
+          event.preventDefault()
       })
-      webContents.session.on('will-download', (event) => event.preventDefault())
       webContents.on('certificate-error', (event, _url, _error, _certificate, callback) => {
         event.preventDefault()
         callback(false)
       })
-      webContents.session.setPermissionRequestHandler((_contents, _permission, callback) =>
-        callback(false)
-      )
-      webContents.session.setPermissionCheckHandler(() => false)
       const adapter: BrowserWorkspaceViewAdapter = {
         loadURL: (url: string) => webContents.loadURL(url),
+        mountForCapture: () => {
+          // Windows and Linux won't paint a detached view. Mount after navigation so a
+          // first background capture doesn't take focus from the current tab.
+          if (process.platform === 'darwin' || window.contentView.children.includes(nativeView))
+            return
+          nativeView.setVisible(false)
+          window.contentView.addChildView(nativeView)
+          return () => {
+            if (!window.isDestroyed() && !webContents.isDestroyed() && !nativeView.getVisible())
+              window.contentView.removeChildView(nativeView)
+          }
+        },
         setBounds: (nextBounds) => {
           // A zero-height layout hides the surface. Resizing Chromium to zero
           // also collapses the document and can yield a 1 × 1 capture on macOS.

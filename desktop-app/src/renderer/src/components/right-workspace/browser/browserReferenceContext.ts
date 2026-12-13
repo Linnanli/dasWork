@@ -1,10 +1,20 @@
 import { createContext } from 'react'
-import type { BrowserReference } from '../../../../../shared/browserWorkspaceApi'
+import type {
+  BrowserTarget,
+  BrowserReference,
+  BrowserPermission
+} from '../../../../../shared/browserWorkspaceApi'
+
+export const permissionNames: Record<BrowserPermission, string> = {
+  notifications: '通知',
+  geolocation: '位置'
+}
 
 export type BrowserAttachment = {
-  selected?: BrowserReference
+  selected?: BrowserTarget
+  annotations?: ReadonlyMap<string, BrowserReference>
   disabled: boolean
-  select(reference?: BrowserReference): void
+  select(reference?: BrowserTarget): void
 }
 
 export const BrowserReferenceContext = createContext<BrowserAttachment | undefined>(undefined)

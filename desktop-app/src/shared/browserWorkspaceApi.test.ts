@@ -4,6 +4,7 @@ import {
   BROWSER_WORKSPACE_BLANK_URL,
   BROWSER_WORKSPACE_API_VERSION,
   browserReferenceSchema,
+  browserTargetSchema,
   browserWorkspaceCreateRequestSchema,
   browserWorkspaceEventSchema,
   browserWorkspaceNavigateRequestSchema,
@@ -14,6 +15,15 @@ import {
 const bounds = { x: 0, y: 0, width: 640, height: 480 }
 
 describe('browser workspace API schemas', () => {
+  it('accepts only an explicit address without credentials or a borrowed tab handle', () => {
+    const query = { background: true, url: 'https://example.test/search' }
+    expect(browserTargetSchema.parse(query)).toEqual(query)
+    expect(browserTargetSchema.safeParse({ ...query, viewId: 'browser-1' }).success).toBe(false)
+    for (const url of ['file:///tmp/test', 'about:blank', 'https://user:pass@example.test/']) {
+      expect(browserTargetSchema.safeParse({ ...query, url }).success).toBe(false)
+    }
+  })
+
   it('uses the same HTTP/HTTPS policy for browser-initiated navigation', () => {
     expect(isBrowserWorkspaceUrl(BROWSER_WORKSPACE_BLANK_URL)).toBe(true)
     expect(isBrowserWorkspaceUrl('http://example.com')).toBe(true)

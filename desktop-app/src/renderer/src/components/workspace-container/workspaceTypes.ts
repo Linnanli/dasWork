@@ -61,6 +61,7 @@ export type WorkspaceOpenTabAction = {
   tab: WorkspaceTabRecord
   insertAfterTabId?: string
   insertAtStart?: boolean
+  background?: boolean
 }
 
 export type WorkspaceContainerAction =

@@ -1,0 +1,210 @@
+import { useEffect, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import type {
+  BrowserManage,
+  BrowserPermission,
+  BrowserSettings,
+  BrowserWorkspaceViewSnapshot
+} from '../../../../../shared/browserWorkspaceApi'
+
+import { permissionNames } from './browserReferenceContext'
+
+type Props = {
+  view?: BrowserWorkspaceViewSnapshot
+  canAttach: boolean
+  onBackground(): void
+  onAnnotate(): void
+  onNavigate(url: string): void
+  onRevoke(permission: BrowserPermission): void
+}
+
+export function BrowserSettingsPanel({
+  view,
+  canAttach,
+  onBackground,
+  onAnnotate,
+  onNavigate,
+  onRevoke
+}: Props): React.JSX.Element {
+  const [section, setSection] = useState<'设置' | '历史' | '下载'>('设置')
+  const [settings, setSettings] = useState<BrowserSettings>()
+  const [query, setQuery] = useState('')
+  const [error, setError] = useState(false)
+  const latestRequest = useRef(0)
+  const manage = (command: BrowserManage['command']): void => {
+    const request = ++latestRequest.current
+    void window.desktopApp.workspace.browser.manage({ version: 1, command }).then(
+      (result) => {
+        if (request !== latestRequest.current) return
+        setError(false)
+        setSettings(result)
+      },
+      () => {
+        if (request !== latestRequest.current) return
+        setError(true)
+        if (command.action === 'history') {
+          setSettings((previous) => previous && { ...previous, historyEnabled: !command.enabled })
+        }
+      }
+    )
+  }
+  useEffect(() => {
+    manage({ action: 'list' })
+  }, [section])
+  const history = settings?.history.filter((item) =>
+    (item.title + ' ' + item.url).toLowerCase().includes(query.trim().toLowerCase())
+  )
+  return (
+    <section
+      aria-label="浏览器管理"
+      className="max-h-[55%] shrink-0 space-y-2 overflow-auto border-b bg-background p-3 text-xs"
+    >
+      <div className="flex gap-1">
+        {(['设置', '历史', '下载'] as const).map((label) => (
+          <Button
+            type="button"
+            key={label}
+            size="sm"
+            variant={label === section ? 'secondary' : 'ghost'}
+            aria-pressed={section === label}
+            onClick={() => setSection(label)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+      {error && <p role="alert">浏览器记录暂不可用。</p>}
+      {section === '设置' && (
+        <>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!canAttach}
+              onClick={onBackground}
+            >
+              后台查询此地址
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={
+                !canAttach || !view?.documentId || view.controlled || view.url === 'about:blank'
+              }
+              onClick={onAnnotate}
+            >
+              批注网页
+            </Button>
+          </div>
+          <p className="text-muted-foreground">
+            同一账号的标签共享站点登录。历史和下载列表仅在当前窗口保留，AI 无法查看列表。
+          </p>
+          {settings && (
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={settings.historyEnabled}
+                onChange={(e) => {
+                  const enabled = e.target.checked
+                  setSettings({ ...settings, historyEnabled: enabled })
+                  manage({ action: 'history', enabled })
+                }}
+              />
+              记录浏览历史（最近 100 条）
+            </label>
+          )}
+          <div className="flex flex-wrap items-center gap-1">
+            <span>当前页面权限</span>
+            {!view?.permissions?.length && <span className="text-muted-foreground">未授权</span>}
+            {view?.permissions?.map((permission) => (
+              <Button
+                type="button"
+                key={permission}
+                size="sm"
+                variant="outline"
+                onClick={() => onRevoke(permission)}
+              >
+                撤销{permissionNames[permission]}
+              </Button>
+            ))}
+          </div>
+        </>
+      )}
+      {section === '历史' && (
+        <>
+          <div className="flex items-center gap-2">
+            <Input
+              className="h-8"
+              placeholder="搜索历史"
+              aria-label="搜索历史"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => manage({ action: 'clearHistory' })}
+            >
+              清除历史
+            </Button>
+          </div>
+          {!history?.length && <p className="text-muted-foreground">没有匹配的历史记录</p>}
+          {history?.map((item) => (
+            <button
+              type="button"
+              key={item.url}
+              className="block w-full rounded p-1 text-left hover:bg-muted"
+              onClick={() => onNavigate(item.url)}
+            >
+              <span className="block truncate">{item.title}</span>
+              <span className="block truncate text-muted-foreground">{item.url}</span>
+            </button>
+          ))}
+        </>
+      )}
+      {section === '下载' && (
+        <>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => manage({ action: 'list' })}
+          >
+            刷新下载列表
+          </Button>
+          {!settings?.downloads.length && <p className="text-muted-foreground">暂无下载</p>}
+          {settings?.downloads.map((item) => (
+            <div key={item.id} className="space-y-1">
+              <p className="truncate">{item.name}</p>
+              <span>
+                {
+                  {
+                    completed: '已完成',
+                    cancelled: '已取消',
+                    interrupted: '失败',
+                    progressing: '下载中'
+                  }[item.state]
+                }{' '}
+                · {item.received} / {item.total > 0 ? item.total : '未知'} 字节 {item.reason}
+              </span>
+              {item.state === 'progressing' && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => manage({ action: 'cancelDownload', id: item.id })}
+                >
+                  取消下载
+                </Button>
+              )}
+            </div>
+          ))}
+        </>
+      )}
+    </section>
+  )
+}

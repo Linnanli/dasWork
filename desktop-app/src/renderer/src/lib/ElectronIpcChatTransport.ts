@@ -8,7 +8,7 @@ import type {
   DesktopCodexChatApi,
   ThreadGoalSummary
 } from '../../../shared/codexIpcApi'
-import type { BrowserReference } from '../../../shared/browserWorkspaceApi'
+import type { BrowserTarget } from '../../../shared/browserWorkspaceApi'
 import type { ProjectSelection } from '../../../shared/projects/projectTypes'
 
 export type { CodexChatStreamError } from '../../../shared/codexIpcApi'
@@ -23,7 +23,7 @@ export type ActiveConversationContext = {
 
 export type ElectronIpcChatTransportOptions = {
   chatBridge: DesktopCodexChatApi
-  takeBrowserReference?: () => BrowserReference | undefined
+  takeBrowserReference?: () => BrowserTarget | undefined
   getActiveConversation?: () => ActiveConversationContext | undefined
   getProjectSelection?: () => ProjectSelection | undefined
   getComposerModeKind?: () => ComposerModeKind

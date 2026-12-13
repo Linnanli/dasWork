@@ -2,13 +2,13 @@ import type { WebContents } from 'electron'
 import { describe, expect, it, vi, type Mock } from 'vitest'
 import { BrowserPage } from '../../../vendors/browser-use'
 import { DynamicAppToolRegistry } from '../appTools/DynamicAppToolRegistry'
-import { browserTool, withBrowserTurn } from './browserTool'
+import { browserTool, withBrowserTurn, type BrowserTurn } from './browserTool'
 
 type Dispatch = (args: unknown, callId?: string) => ReturnType<DynamicAppToolRegistry['dispatch']>
 
 function setup(): {
   registry: DynamicAppToolRegistry
-  grant: { page: BrowserPage; stop: AbortController }
+  grant: BrowserTurn
   contents: WebContents
   current: Mock<() => WebContents>
   sendCommand: Mock<(method: string) => Promise<unknown>>
@@ -47,7 +47,8 @@ function setup(): {
     isDestroyed: () => false
   } as unknown as WebContents
   const current = vi.fn(() => contents)
-  const grant = { page: new BrowserPage(current), stop: new AbortController() }
+  const page = new BrowserPage(current)
+  const grant = { execute: page.execute.bind(page), stop: new AbortController() }
   const dispatch: Dispatch = (args, callId = 'tool-1') =>
     registry.dispatch({
       tool: 'browser_use',

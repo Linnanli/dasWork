@@ -13,6 +13,10 @@ import type {
 } from './artifactPreviewApi'
 
 import type {
+  BrowserControl,
+  BrowserManage,
+  BrowserSelection,
+  BrowserSettings,
   BrowserWorkspaceCreateRequest,
   BrowserWorkspaceEvent,
   BrowserWorkspaceListRequest,
@@ -160,6 +164,8 @@ export type DesktopRightWorkspaceApi = {
     onEvent(callback: (event: TerminalWorkspaceEvent) => void): () => void
   }
   browser: {
+    control(input: BrowserControl): Promise<BrowserSelection | undefined>
+    manage(input: BrowserManage): Promise<BrowserSettings>
     create(input: BrowserWorkspaceCreateRequest): Promise<BrowserWorkspaceViewSnapshot>
     navigate(input: BrowserWorkspaceNavigateRequest): Promise<BrowserWorkspaceViewSnapshot>
     setBounds(input: BrowserWorkspaceSetBoundsRequest): Promise<BrowserWorkspaceViewSnapshot>

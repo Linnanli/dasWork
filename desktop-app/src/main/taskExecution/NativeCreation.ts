@@ -149,6 +149,10 @@ function workbenchConfig(
     // Native thread/start otherwise persists project trust into the private provider config.
     // Use the same native setting in memory, scoped to Main's resolved working directory.
     result.projects = { [context.cwd]: { trust_level: 'trusted' } }
+    // The private Codex home has no Windows sandbox setup. Without an
+    // implementation Codex resolves workspace-write to read-only on resume.
+    if (process.platform === 'win32' && context.approvalSettings.sandbox === 'workspace-write')
+      result.windows = { sandbox: 'unelevated' }
   }
   return Object.keys(result).length ? result : undefined
 }

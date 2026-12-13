@@ -28,13 +28,15 @@
 
 ## 浏览器工作区
 
-Browser tab 在 Main 使用隔离的 `WebContentsView` 和非默认 session。远程页面始终启用 `sandbox`、`contextIsolation`、`webSecurity`，关闭 Node integration，且不注入产品 preload。
+Main 的 `BrowserWorkspaceService` 按窗口持有 `WebContentsView`。同一工作台账号使用独立的 Chromium 持久会话，标签间共享站点登录，持久 Cookie 的有效期由站点决定。远程页面启用 `sandbox`、`contextIsolation`、`webSecurity`，关闭 Node integration，不注入产品 preload。
 
-- 只接受 `http:` 和 `https:`，拒绝 `file:`、`javascript:`、`data:` 等危险协议。
-- 权限默认拒绝；导航、重定向、弹窗、下载和证书异常均在 Main 拦截。
-- Renderer 维护地址草稿、历史按钮、reload/stop、加载、标题、favicon 和错误状态；Main 在标签非活动、面板收起或菜单覆盖层出现时将原生 view 隐藏，恢复后使用 renderer 上报的精确 bounds。
+- 网页地址只接受不含用户名和密码的 HTTP 或 HTTPS。空白标签无法授权。Main 拦截非网页导航、弹窗和证书异常。仅可见主页面可申请通知或位置权限。用户逐页授权，可撤销，换文档后清除。隐藏、关闭、导航或等待超时会拒绝挂起请求。
+- 浏览器工具沿用 `@daswork/browser-use`，只操作用户在本轮引用的文档或为用户指定地址新建的后台页。后台导航限同源。交还控制权需要用户显式操作。停止、空闲超时或本轮结束即撤销控制，归档会话关闭关联页面。
+- 为保留键盘焦点，新后台页先在窗口外加载，首次操作复用浏览器工具的调试连接设置视口。Windows 和 Linux 需要把视图挂到窗口才能绘制，Main 在截图时临时挂载已加载的隐藏视图，结束或失败时移除仍隐藏的临时视图。展示时沿用同一页，按工作区实际宽度排版。
+- 上传由 Chromium 文件选择器交给用户。仅用户操作的可见页面可发起下载，沿用系统保存对话框。当前窗口的下载列表最多 50 条，不返回本机路径。历史开关和最多 100 个最近地址仅存于该窗口内存，去掉查询串和片段，跳过隐藏页和登录交接期间的访问。浏览器工具没有列表接口。
+- Renderer 管理地址草稿和工具栏。Main 在标签非活动、面板收起或有覆盖层时隐藏原生视图，保留上一次有效尺寸。批注只关联当前文档的最近选区，用户加入消息后才可随本轮网页快照交给模型。重开需原文档和选区仍有效。
 
-首期不提供 Chrome 数据导入或持久 Cookie 管理。
+详见[操作入口](<需求文档/DasWork 内置浏览器/DasWork 内置浏览器执行计划.md>)及[平台验收记录](<需求文档/DasWork 内置浏览器/DasWork 内置浏览器验收清单.md>)。当前不提供 Chrome 数据导入或单独的 Cookie 管理界面。
 
 ## Review 与可访问性
 

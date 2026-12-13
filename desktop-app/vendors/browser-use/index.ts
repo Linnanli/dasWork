@@ -149,7 +149,10 @@ export class BrowserPage {
   private busy = false
   private readonly writes = new Set<string>()
 
-  constructor(private readonly current: () => WebContents) {}
+  constructor(
+    private readonly current: () => WebContents,
+    private initialViewport?: Electron.Size
+  ) {}
 
   async execute(op: Operation, signal: AbortSignal, callId: string): Promise<string | PageImage> {
     signal.throwIfAborted()
@@ -174,6 +177,19 @@ export class BrowserPage {
     try {
       cdp.attach('1.3')
       attached = true
+      // Detached WebContentsView starts at 0 × 0 on macOS. Let Chromium lay
+      // out this document before targeting elements or checking sensitive fields.
+      if (this.initialViewport) {
+        checkpoint = 'viewport'
+        const { width, height } = this.initialViewport
+        await send('Emulation.setDeviceMetricsOverride', {
+          width,
+          height,
+          deviceScaleFactor: 0,
+          mobile: false
+        })
+        this.initialViewport = undefined
+      }
       checkpoint = 'snapshot'
       const tree = () => send<{ nodes: AXNode[] }>('Accessibility.getFullAXTree')
       if (op.waitFor) {

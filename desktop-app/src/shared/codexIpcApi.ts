@@ -1,4 +1,4 @@
-import { browserReferenceSchema, type BrowserReference } from './browserWorkspaceApi'
+import { browserTargetSchema, type BrowserTarget } from './browserWorkspaceApi'
 import type { UIMessage, UIMessageChunk } from 'ai'
 import { z } from 'zod'
 
@@ -291,7 +291,7 @@ export const sidebarConversationGoalSetPayloadSchema = z.object({
 }) satisfies z.ZodType<SidebarConversationGoalSetPayload>
 
 export type CodexChatRequestBody = {
-  browserReference?: BrowserReference
+  browserReference?: BrowserTarget
   system?: string
   projectSelection?: ProjectSelection
   conversationId?: string
@@ -306,7 +306,7 @@ export type CodexChatRequestBody = {
 
 export const codexChatRequestBodySchema = z
   .object({
-    browserReference: browserReferenceSchema.optional(),
+    browserReference: browserTargetSchema.optional(),
     system: z.string().optional(),
     projectSelection: projectSelectionSchema.optional(),
     conversationId: z.string().min(1).optional(),

@@ -11,7 +11,6 @@ import {
   type CollaborationMode
 } from '@daswork/codex-app-server-client'
 
-import { BrowserPage } from '../../vendors/browser-use'
 import { withBrowserTurn, type BrowserTurn } from './browserUse/browserTool'
 import type { BrowserWorkspaceService } from './rightWorkspace/BrowserWorkspaceService'
 import { CodexApprovalBroker, type CodexApprovalRequestInput } from './codexApprovalBroker'
@@ -602,11 +601,10 @@ export class CodexChatRuntimeService {
         ) {
           throw new Error('请在普通聊天消息中重新引用浏览器标签页。')
         }
-        const current = workspace.resolveReference(
+        activeRun.browser = workspace.beginTurn(
           activeRun.threadId ?? activeRun.conversationId,
           reference
         )
-        activeRun.browser = { page: new BrowserPage(current), stop: new AbortController() }
       }
       if (this.status.state === 'stopped') {
         this.status = {
@@ -829,7 +827,10 @@ export class CodexChatRuntimeService {
                 [`daswork_browser_${activeRun.runId.slice(0, 8)}`]: {
                   kind: 'application',
                   value:
-                    '仅本轮用户引用了 DasWork 内置浏览器标签页。用 daswork_app.browser_use 先获取 snapshot，只操作此页。工具不可用时请说明，切勿另开页面或改用其他工具。'
+                    ('background' in reference
+                      ? '仅本轮用户指定了后台查询地址。首次 snapshot 在后台加载指定页面，允许同源 navigate。临时页在本轮结束时回收，用户要求保留时用 retain 标记 deliverable 或 handoff。'
+                      : '仅本轮用户引用了 DasWork 内置浏览器标签页。只操作此页。') +
+                    '用 daswork_app.browser_use 先获取 snapshot。要求展示时用 show，登录用 handoff 等用户交还。工具不可用时请说明，切勿另开页面或改用其他工具。'
                 }
               }
             : undefined,

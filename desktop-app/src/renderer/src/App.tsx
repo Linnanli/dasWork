@@ -858,6 +858,7 @@ function App(): React.JSX.Element {
         <RightWorkspaceProvider
           browserAttachment={{
             selected: activeEntry.browserReference,
+            annotations: activeEntry.browserAnnotations,
             select: setActiveBrowserReference,
             disabled:
               activeEntry.status === 'streaming' ||
@@ -2885,6 +2886,9 @@ function messageMetadataFromProviderMetadata(providerMetadata: unknown): CodexTe
 }
 
 function UserMessage(): React.JSX.Element {
+  const id = useAuiState((state) => state.message.id)
+  const reference = useContext(BrowserReferenceContext)?.annotations?.get(id)
+  const [stale, setStale] = useState(false)
   return (
     <MessagePrimitive.Root
       data-slot="aui_user-message-root"
@@ -2895,6 +2899,33 @@ function UserMessage(): React.JSX.Element {
 
       <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
         <div className="aui-user-message-content peer rounded-xl bg-muted px-4 py-2 text-foreground wrap-break-word empty:hidden">
+          {reference?.annotation && (
+            <button
+              type="button"
+              className="mb-1 block max-w-full truncate text-xs text-muted-foreground hover:underline"
+              title={reference.annotation.label}
+              onClick={() => {
+                void window.desktopApp.workspace.browser
+                  .control({
+                    version: 1,
+                    viewId: reference.viewId,
+                    documentId: reference.documentId,
+                    command: { action: 'reopen', id: reference.annotation!.id }
+                  })
+                  .then(
+                    () => setStale(false),
+                    () => setStale(true)
+                  )
+              }}
+            >
+              网页批注 · {reference.annotation.comment}
+            </button>
+          )}
+          {stale && (
+            <p role="alert" className="text-xs text-destructive">
+              原页面或选区已失效，无法打开批注。
+            </p>
+          )}
           <MessagePrimitive.Quote>{(quote) => <QuoteBlock {...quote} />}</MessagePrimitive.Quote>
           <MessagePrimitive.Parts components={{ Text: DirectiveText }} />
         </div>
@@ -3895,8 +3926,12 @@ function ComposerBody({
             >
               <Globe2Icon className="size-3.5 shrink-0" />
               <span className="truncate">
-                {browserAttachment.selected.title ||
-                  new URL(browserAttachment.selected.url).hostname}
+                {'background' in browserAttachment.selected
+                  ? '后台查询 · ' + new URL(browserAttachment.selected.url).hostname
+                  : browserAttachment.selected.annotation
+                    ? '网页批注 · ' + browserAttachment.selected.annotation.comment
+                    : browserAttachment.selected.title ||
+                      new URL(browserAttachment.selected.url).hostname}
               </span>
               <span className="shrink-0 text-muted-foreground">本轮可读写</span>
               <Button

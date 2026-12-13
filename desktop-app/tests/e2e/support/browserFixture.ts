@@ -3,6 +3,24 @@ import { once } from 'node:events'
 import { randomUUID } from 'node:crypto'
 import { expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 
+import type { LaunchAppOptions } from './app'
+import { dynamicFunctionCallResponse } from './mockBackend'
+
+const executablePath = process.env.DASWORK_PACKAGED_APP_EXECUTABLE
+export const browserLaunchOptions: LaunchAppOptions = {
+  ...(executablePath ? { executablePath, args: [], cwd: process.cwd() } : {}),
+  environment: { CODEX_APP_SERVER_BIN: undefined, NODE_ENV: 'test' }
+}
+
+export function browserCall(
+  id: string,
+  args: Record<string, unknown>
+): ReturnType<typeof dynamicFunctionCallResponse> {
+  return dynamicFunctionCallResponse('resp-browser-' + id, 'browser-' + id, 'browser_use', args, {
+    namespace: 'daswork_app'
+  })
+}
+
 type DraftState = { id: string; value: string; clicks: string; inputs: string; busy: boolean }
 type BrowserPair = {
   marker: string
@@ -12,13 +30,59 @@ type BrowserPair = {
   evaluateB(script: string): Promise<unknown>
   editAndRelease(): Promise<void>
   close(): void
+  uploads: string[]
   loads(): number
 }
 
 export async function openBrowserPair(app: ElectronApplication, page: Page): Promise<BrowserPair> {
+  if (executablePath) expect(await app.evaluate(({ app }) => app.isPackaged)).toBe(true)
   let loads = 0
+  const uploads: string[] = []
   const marker = 'B-' + randomUUID().slice(0, 8)
   const server = createServer((request, response) => {
+    if (request.url === '/search' || request.url === '/next') {
+      response.writeHead(200, {
+        'Content-Type': 'text/html;charset=utf-8',
+        'Cache-Control': 'no-store'
+      })
+      response.end(`<!doctype html><meta charset=utf-8><title>后台结果</title>
+        <body style="background:lime"><h1>${request.url === '/search' ? '搜索' : '结果'}</h1>
+        <div style="padding:1600px 0"><label>备注<textarea>后台原稿</textarea></label></div></body>`)
+      return
+    }
+    if (request.url === '/upload' && request.method === 'POST') {
+      let content = ''
+      request.setEncoding('utf8')
+      request.on('data', (chunk) => {
+        content += chunk
+      })
+      request.on('end', () => {
+        uploads.push(content)
+        response.end('ok')
+      })
+      return
+    }
+    if (request.url === '/slow' || request.url === '/broken') {
+      response.writeHead(200, {
+        'Content-Disposition': 'attachment; filename="' + request.url.slice(1) + '.txt"',
+        'Content-Length': '1048576',
+        Connection: 'close',
+        'Content-Type': 'application/octet-stream'
+      })
+      response.write('incomplete')
+      // Keep one download pending until cancellation, truncate the other.
+      if (request.url === '/broken') response.end()
+      return
+    }
+    if (request.url === '/file') {
+      response
+        .writeHead(200, {
+          'Content-Disposition': 'attachment; filename="result.txt"',
+          'Content-Type': 'application/octet-stream'
+        })
+        .end('browser-download')
+      return
+    }
     if (request.url !== '/draft') {
       response.writeHead(404).end()
       return
@@ -33,7 +97,7 @@ export async function openBrowserPair(app: ElectronApplication, page: Page): Pro
       <h1>${id === 'A' ? 'A-private' : marker}</h1>
       <button onclick="document.body.dataset.clicks++">核对</button>
       <label>草稿<textarea oninput="document.body.dataset.inputs++">原稿${id}</textarea></label>
-      <output>等待中</output></body>`)
+      <output>${request.headers.cookie?.includes('fixture=active') ? '已登录' : '等待中'}</output></body>`)
   })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -88,6 +152,7 @@ export async function openBrowserPair(app: ElectronApplication, page: Page): Pro
       marker,
       tabs,
       url,
+      uploads,
       loads: () => loads,
       evaluateB(script) {
         return app.evaluate(

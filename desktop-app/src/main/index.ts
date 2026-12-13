@@ -1211,6 +1211,7 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     generationSignal: scope.signal
   })
   rightWorkspaceIpc = registerRightWorkspaceIpc({
+    accountRoot,
     ipcMain: accountIpc,
     projectService: requireProjectService(),
     redeemAuthorizedLocalPreview: (token) => artifactPreviewCapabilities.redeem(token),
@@ -1534,6 +1535,7 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
   accountIpc.handle('codex:conversations:archive', async (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
     const state = await requireConversationApi().archiveConversation(request)
+    rightWorkspaceIpc?.archiveConversation(request.conversationId)
     await requireFollowUpQueue().setArchived(request.conversationId, true)
     await broadcastConversationState()
     return state
