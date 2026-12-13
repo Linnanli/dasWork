@@ -681,9 +681,9 @@ function createBrowserHost(
       const adapter: BrowserWorkspaceViewAdapter = {
         loadURL: (url: string) => webContents.loadURL(url),
         mountForCapture: () => {
-          // Linux won't paint a detached view. Mount after navigation so a
+          // Windows and Linux won't paint a detached view. Mount after navigation so a
           // first background capture doesn't take focus from the current tab.
-          if (process.platform !== 'linux' || window.contentView.children.includes(nativeView))
+          if (process.platform === 'darwin' || window.contentView.children.includes(nativeView))
             return
           nativeView.setVisible(false)
           window.contentView.addChildView(nativeView)

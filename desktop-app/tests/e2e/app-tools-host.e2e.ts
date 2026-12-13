@@ -222,17 +222,6 @@ test('BROWSER-P2-REFS waits for a form, rejects a rebuilt control and expires ac
       if (process.platform === 'win32')
         expect(params?.config).toMatchObject({ windows: { sandbox: 'unelevated' } })
     }
-  } catch (error) {
-    // Restrict CI diagnostics to known steps, never paths, prompts or packet contents.
-    for (const line of logs) {
-      const stage = line.match(/(?:checkpoint|category): '([a-zA-Z_]{1,64})'/)
-      const frame = line.match(/\bat ([a-zA-Z_.]{1,64}) \(/)
-      if (stage || frame) console.log('Native stage', stage?.[1] ?? frame?.[1])
-    }
-    for (const method of ['thread/start', 'thread/resume', 'thread/read', 'turn/start']) {
-      console.log('Native requests', method, outboundCodexRequestParams(logs, method).length)
-    }
-    throw error
   } finally {
     rebuilt.resolve()
     pair?.close()
