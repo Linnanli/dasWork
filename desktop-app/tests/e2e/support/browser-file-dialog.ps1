@@ -39,7 +39,7 @@ public static class TestDialog {
                 int id = GetDlgCtrlID(child);
                 if (cls.ToString() == "Edit") {
                     controls += " Edit:" + id;
-                    if (id == 1001 || id == 1152) field = child;
+                    if (id == 1148 /* File name */) field = child;
                 }
                 if (cls.ToString() == "Button") {
                     controls += " Button:" + id;
