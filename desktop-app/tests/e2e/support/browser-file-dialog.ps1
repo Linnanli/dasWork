@@ -6,17 +6,36 @@ param([int]$AppProcess, [string]$FixturePath)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 
-$owner = [PropertyCondition]::new([AutomationElement]::ProcessIdProperty, $AppProcess)
-$dialog = [PropertyCondition]::new([AutomationElement]::ClassNameProperty, '#32770')
-$filter = [AndCondition]::new($owner, $dialog)
+# UI Automation may nest an owned dialog under its parent. Chromium may
+# also host the chooser in a utility process. Resolve the native owner first.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class TestDialog {
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr window, uint flags);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out int id);
+    public static IntPtr Find(int processId) {
+        IntPtr handle = IntPtr.Zero;
+        while ((handle = FindWindowEx(IntPtr.Zero, handle, "#32770", null)) != IntPtr.Zero) {
+            int owner;
+            GetWindowThreadProcessId(GetAncestor(handle, 3 /* GA_ROOTOWNER */), out owner);
+            if (owner == processId) return handle;
+        }
+        return IntPtr.Zero;
+    }
+}
+'@
 $edit = [PropertyCondition]::new([AutomationElement]::ControlTypeProperty, [ControlType]::Edit)
 $ok = [PropertyCondition]::new([AutomationElement]::AutomationIdProperty, '1')
 $deadline = [DateTime]::UtcNow.AddSeconds(30)
 $checkpoint = 'window'
 while ([DateTime]::UtcNow -lt $deadline) {
     Start-Sleep -Milliseconds 250
-    $window = [AutomationElement]::RootElement.FindFirst([TreeScope]::Children, $filter)
-    if (!$window) { continue }
+    $handle = [TestDialog]::Find($AppProcess)
+    if ($handle -eq [IntPtr]::Zero) { continue }
+    $window = [AutomationElement]::FromHandle($handle)
     $checkpoint = 'file name and confirmation controls'
     $inputBox = $window.FindAll([TreeScope]::Descendants, $edit) |
         Where-Object { $_.Current.Name -eq 'File name:' -or $_.Current.AutomationId -eq '1001' } |

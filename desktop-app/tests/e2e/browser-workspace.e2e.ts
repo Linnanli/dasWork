@@ -328,6 +328,7 @@ test('BROWSER-DIALOG opens the native chooser and save panel for user files', as
     await ensureLocalProjectSelected(page)
     pair = await openBrowserPair(app, page)
     await button(page, '移除标签页引用').click()
+    const appPid = await app.evaluate(() => process.pid)
     const confirmFile = async (name: string): Promise<void> => {
       if (!automate) return
       await promisify(execFile)(
@@ -337,7 +338,7 @@ test('BROWSER-DIALOG opens the native chooser and save panel for user files', as
           '-NonInteractive',
           '-File',
           join(__dirname, 'support', 'browser-file-dialog.ps1'),
-          String(app!.process().pid),
+          String(appPid),
           join(folder, name)
         ],
         { timeout: 45_000, windowsHide: true }
