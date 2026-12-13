@@ -43,7 +43,7 @@ jobs:
       - run: node scripts/verify-pinned-codex-cli.mjs
       - run: npm run build
       - name: Package the local Electron build
-        run: npx --no-install electron-builder --dir --win -c.electronDist=node_modules/electron/dist
+        run: node node_modules/electron-builder/cli.js --dir --win --publish never '-c.electronDist=node_modules/electron/dist'
       - name: Test development and packaged browsers
         shell: pwsh
         env:
@@ -56,7 +56,7 @@ jobs:
               $env:DASWORK_PACKAGED_APP_EXECUTABLE = (Resolve-Path dist/win-unpacked/daswork.exe).Path
             }
             Write-Host "Testing $edition"
-            npx --no-install playwright test tests/e2e/app-tools-host.e2e.ts tests/e2e/browser-workspace.e2e.ts --grep 'BROWSER-P|BROWSER-DIALOG' --reporter=line
+            node node_modules/@playwright/test/cli.js test tests/e2e/app-tools-host.e2e.ts tests/e2e/browser-workspace.e2e.ts --grep 'BROWSER-P|BROWSER-DIALOG' --reporter=line
             if ($LASTEXITCODE -ne 0) { $failed = $true }
           }
           if ($failed) { exit 1 }
