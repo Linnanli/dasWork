@@ -22,6 +22,10 @@ public static class TestDialog {
     static extern int GetClassName(IntPtr child, StringBuilder name, int size);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     static extern IntPtr SendMessage(IntPtr child, uint message, IntPtr wParam, string value);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern IntPtr SendMessage(IntPtr child, uint message, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern IntPtr SendMessage(IntPtr child, uint message, IntPtr wParam, StringBuilder text);
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr child, uint message, IntPtr wParam, IntPtr lParam);
 
     public static string SelectFile(int processId, string path) {
@@ -49,10 +53,19 @@ public static class TestDialog {
                 return true;
             }, IntPtr.Zero);
             if (field == IntPtr.Zero || button == IntPtr.Zero) return "controls" + controls;
-            if (SendMessage(field, 0x000c /* WM_SETTEXT */, IntPtr.Zero, path) == IntPtr.Zero)
+            // Replace the selection so the editable Save As combo receives a
+            // change notification. WM_SETTEXT alone can leave its old value.
+            SendMessage(field, 0x00b1 /* EM_SETSEL */, IntPtr.Zero, new IntPtr(-1));
+            SendMessage(field, 0x00c2 /* EM_REPLACESEL */, new IntPtr(1), path);
+            var value = new StringBuilder(path.Length + 2);
+            SendMessage(field, 0x000d /* WM_GETTEXT */, new IntPtr(value.Capacity), value);
+            if (value.ToString() != path)
                 return "file name";
             if (!PostMessage(button, 0x00f5 /* BM_CLICK */, IntPtr.Zero, IntPtr.Zero))
                 return "confirm";
+            for (int i = 0; i < 50 && IsWindowVisible(dialog); i++)
+                System.Threading.Thread.Sleep(100);
+            if (IsWindowVisible(dialog)) throw new InvalidOperationException("File dialog still open after confirmation");
             return "selected";
         }
         return "window";

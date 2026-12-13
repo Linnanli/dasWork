@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -317,7 +317,7 @@ test('BROWSER-DIALOG opens the native chooser and save panel for user files', as
   const automate = process.platform === 'win32' && mode === 'windows'
   test.skip(!automate && mode !== '1', 'Requires an interactive desktop')
   test.setTimeout(300_000)
-  const folder = await mkdtemp(join(tmpdir(), 'dw-dialog-'))
+  const folder = await realpath(await mkdtemp(join(tmpdir(), 'dw-dialog-')))
   const backend = await startMockBackend({ responses: [] })
   let app: ElectronApplication | undefined
   let pair: Pair | undefined
@@ -366,15 +366,39 @@ test('BROWSER-DIALOG opens the native chooser and save panel for user files', as
     }, pair.url)
     await confirmFile('selected.txt')
     await expect.poll(() => pair!.uploads, { timeout: 135_000 }).toEqual(['browser-only-fixture'])
+    // Observe the native decision without supplying a Save path or exposing it in diagnostics.
+    const download = await app.evaluateHandle(
+      ({ webContents }, { url, folder }) => {
+        const result = { state: 'pending', expectedFolder: false, expectedName: false }
+        const tab = webContents.getAllWebContents().find((wc) => wc.getURL() === url)!
+        tab.session.once('will-download', (_event, item) => {
+          result.state = 'started'
+          item.once('done', (_event, state) => {
+            const saved = item.getSavePath().replaceAll('\\', '/')
+            const split = saved.lastIndexOf('/')
+            result.expectedFolder =
+              saved.slice(0, split).toLowerCase() === folder.replaceAll('\\', '/').toLowerCase()
+            result.expectedName = saved.slice(split + 1) === 'result.txt'
+            result.state = state
+          })
+        })
+        return result
+      },
+      { url: pair.url, folder }
+    )
     await pair.evaluateB(
       `Object.assign(document.createElement('a'),{href:'/file',download:'result.txt'}).click()`
     )
     await confirmFile('result.txt')
     await expect
-      .poll(() => readFile(join(folder, 'result.txt'), 'utf8').catch(() => undefined), {
-        timeout: 135_000
-      })
-      .toBe('browser-download')
+      .poll(async () => (await download.jsonValue()).state, { timeout: 135_000 })
+      .toMatch(/^(completed|cancelled|interrupted)$/)
+    expect(await download.jsonValue()).toEqual({
+      state: 'completed',
+      expectedFolder: true,
+      expectedName: true
+    })
+    expect(await readFile(join(folder, 'result.txt'), 'utf8')).toBe('browser-download')
     await settings(page).click()
     await button(page, '下载').click()
     await expect(page.getByText(/已完成 · 16 \/ 16/)).toBeVisible()
