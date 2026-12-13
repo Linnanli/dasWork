@@ -39,7 +39,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop-app/package-lock.json
-      - run: npm ci
+      - run: npm ci --replace-registry-host=always --registry=https://registry.npmjs.org/
       - run: node scripts/verify-pinned-codex-cli.mjs
       - run: npm run build
       - name: Package the local Electron build
