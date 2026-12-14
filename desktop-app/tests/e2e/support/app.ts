@@ -371,15 +371,25 @@ async function killElectronProcessTree(
       // Descendants can retain the Electron pipes and lock the workspace and
       // installer files after the main process exits.
       if (globalThis.process.platform === 'win32') {
-        await exec('taskkill.exe', ['/PID', String(process.pid), '/T', '/F'], {
-          timeout: 5_000,
-          windowsHide: true
-        })
+        if (process.exitCode === null && process.signalCode === null) {
+          await exec('taskkill.exe', ['/PID', String(process.pid), '/T', '/F'], {
+            timeout: 5_000,
+            windowsHide: true
+          })
+        }
       } else {
         // Playwright launches the Unix Electron process as a group leader.
         globalThis.process.kill(-process.pid, 'SIGKILL')
       }
     } catch (error) {
+      if (globalThis.process.platform === 'win32') {
+        // The PID can disappear before taskkill runs. Require closure of the
+        // process and its pipes before accepting that race as a clean exit.
+        await waitForChildProcessClose(processClosed.closed, timeoutMessage).catch(() => {
+          throw error
+        })
+        return
+      }
       if (
         !processClosed.hasClosed() &&
         (!(error instanceof Error) || !('code' in error) || error.code !== 'ESRCH')

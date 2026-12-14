@@ -364,10 +364,16 @@ export class BrowserTabControl {
             'clipboard_unavailable: expected 1 to 10000 plain text characters.'
           )
         const input = isBrowserInput(request.action)
-        // Detached background views can expose a valid AX tree without an
-        // input surface. Bind the same hidden view only while dispatching.
+        // DOM edits and scrollIntoView work in the detached view. Attaching
+        // it can disturb the foreground tab's focus on Linux.
+        const dispatchesNativeInput =
+          input &&
+          !['append', 'fill', 'check', 'uncheck', 'select'].includes(request.action) &&
+          (request.action !== 'scroll' ||
+            request.deltaX !== undefined ||
+            request.deltaY !== undefined)
         const unmount =
-          !tab.visible && (input || op.action === 'screenshot')
+          !tab.visible && (dispatchesNativeInput || request.action === 'screenshot')
             ? tab.view.mountHiddenSurface?.()
             : undefined
         this.acceptsPopup = ['click', 'double_click', 'keypress'].includes(op.action)

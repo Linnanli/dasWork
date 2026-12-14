@@ -870,7 +870,7 @@ describe('BrowserWorkspaceService', () => {
     }
   )
 
-  it('mounts the hidden surface for capture and input only and releases it on failure', async () => {
+  it('mounts hidden surfaces only for capture and native input, with cleanup on failure', async () => {
     const view = new FakeBrowserView()
     const unmount = vi.fn()
     view.loadURL.mockImplementation(() => view.emitFinishLoad())
@@ -881,6 +881,12 @@ describe('BrowserWorkspaceService', () => {
     await expect(turn.execute({ action: 'snapshot' }, turn.stop.signal, 'read')).rejects.toThrow(
       'browser_unavailable'
     )
+    await expect(
+      turn.execute({ action: 'append', ref: '@e1', text: 'draft' }, turn.stop.signal, 'append')
+    ).rejects.toThrow('browser_unavailable')
+    await expect(
+      turn.execute({ action: 'scroll', ref: '@e1' }, turn.stop.signal, 'scroll')
+    ).rejects.toThrow('browser_unavailable')
     expect(view.mountHiddenSurface).not.toHaveBeenCalled()
     await expect(turn.execute({ action: 'screenshot' }, turn.stop.signal, 'shot')).rejects.toThrow(
       'browser_unavailable'
@@ -888,8 +894,11 @@ describe('BrowserWorkspaceService', () => {
     await expect(
       turn.execute({ action: 'click', ref: '@e1' }, turn.stop.signal, 'press')
     ).rejects.toThrow('browser_unavailable')
-    expect(view.mountHiddenSurface).toHaveBeenCalledTimes(2)
-    expect(unmount).toHaveBeenCalledTimes(2)
+    await expect(
+      turn.execute({ action: 'scroll', x: 20, y: 20, deltaY: 10 }, turn.stop.signal, 'wheel')
+    ).rejects.toThrow('browser_unavailable')
+    expect(view.mountHiddenSurface).toHaveBeenCalledTimes(3)
+    expect(unmount).toHaveBeenCalledTimes(3)
     expect(workspace.list({ version: 1 }).views[0].visible).toBe(false)
     turn.stop.abort()
   })
