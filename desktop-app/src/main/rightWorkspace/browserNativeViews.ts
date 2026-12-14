@@ -65,7 +65,16 @@ export function browserNativeViews(
             panel.setTitle(origin && origin !== 'null' ? 'DasWork · ' + origin : 'DasWork')
           }
           const dock = (): void => panel.close()
-          panel.once('close', () => {
+          panel.once('close', (event) => {
+            // Electron 39 on Linux can crash if the X11 shell is destroyed
+            // while its WebContentsView moves out of a just-shown window.
+            // Release the view synchronously, then destroy only the empty shell.
+            if (process.platform === 'linux') {
+              event.preventDefault()
+              setImmediate(() => {
+                if (!panel.isDestroyed()) panel.destroy()
+              })
+            }
             detached = undefined
             panel.off('hide', changed)
             panel.off('minimize', changed)
