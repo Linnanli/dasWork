@@ -15,15 +15,18 @@ test('verify-bundled-plugins accepts the pinned repository resources', () => {
     encoding: 'utf8'
   })
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Bundled plugin resources verified: 8 files/u)
+  assert.match(result.stdout, /Bundled plugin resources verified: 9 files/u)
 })
 
-test('sync-daswork-app-tools-bundle regenerates only the repository-owned lock', () => {
+test('sync-daswork-app-tools-bundle regenerates only the repository-owned lock', async () => {
+  const lock = join(appRoot, 'resources/bundled-plugins/daswork-bundled/bundle-lock.json')
+  const pinned = await readFile(lock, 'utf8')
   const regenerate = spawnSync(process.execPath, ['scripts/sync-daswork-app-tools-bundle.mjs'], {
     cwd: appRoot,
     encoding: 'utf8'
   })
   assert.equal(regenerate.status, 0, regenerate.stderr)
+  assert.equal(await readFile(lock, 'utf8'), pinned)
 
   const externalSource = spawnSync(
     process.execPath,
@@ -175,6 +178,7 @@ async function copyFixtureDirectory(sourceAppRoot, targetAppRoot) {
     'resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools/.mcp.json',
     'resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools/LICENSE',
     'resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools/server.mjs',
+    'resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools/skills/browser-use/SKILL.md',
     'resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools/scripts/launch_daswork_app_tools_mcp',
     'resources/bundled-plugins/daswork-bundled/plugins/daswork-app-tools/scripts/launch_daswork_app_tools_mcp.cmd'
   ]

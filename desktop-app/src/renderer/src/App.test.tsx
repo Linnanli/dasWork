@@ -2635,6 +2635,57 @@ describe('App composer', () => {
     )
   })
 
+  it('opens browser tabs in the bound thread and releases both workspace scopes on exit', async () => {
+    const conversationId = 'browser-before-binding'
+    const threadId = 'browser-bound-thread'
+    runtimeState.activeEntry.localId = conversationId
+    runtimeState.activeEntry.context = { conversationId }
+    runtimeState.activeConversation = runtimeState.activeEntry.context
+    await renderApp()
+    const { browser, dispose } = window.desktopApp.workspace
+
+    runtimeState.activeEntry.context = { conversationId, threadId }
+    runtimeState.activeConversation = runtimeState.activeEntry.context
+    await renderApp()
+
+    expect(dispose).not.toHaveBeenCalled()
+    await act(async () => {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'b', metaKey: true, bubbles: true })
+      )
+    })
+    const address = container.querySelector<HTMLInputElement>('[aria-label="Browser address"]')!
+    act(() => {
+      const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+      valueSetter?.call(address, 'https://example.test/')
+      address.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => {
+      address.form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(browser.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: `conversation:${threadId}`,
+        url: 'https://example.test/'
+      })
+    )
+
+    const nextConversationId = 'browser-after-switch'
+    runtimeState.activeEntry.localId = nextConversationId
+    runtimeState.activeEntry.context = { conversationId: nextConversationId }
+    runtimeState.activeConversation = runtimeState.activeEntry.context
+    await renderApp()
+    expect(dispose).toHaveBeenNthCalledWith(1, {
+      version: 1,
+      workspaceId: `conversation:${conversationId}`
+    })
+    expect(dispose).toHaveBeenNthCalledWith(2, {
+      version: 1,
+      workspaceId: `conversation:${threadId}`
+    })
+    expect(dispose).toHaveBeenCalledTimes(2)
+  })
+
   it('uses the active conversation project for context and hides its project picker', async () => {
     const listContext = vi.mocked(window.desktopApp.composerContext.list)
     runtimeState.activeConversation = {

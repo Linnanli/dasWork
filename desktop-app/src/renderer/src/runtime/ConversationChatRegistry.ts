@@ -30,6 +30,7 @@ import {
   ConversationTranscriptRecoveryStore,
   latestAssistantTurnFailedOrInterrupted
 } from './ConversationTranscriptRecoveryStore'
+import type { BrowserTarget, BrowserReference } from '../../../shared/browserWorkspaceApi'
 import { classifyConversationRecoveryError } from './classifyConversationRecoveryError'
 
 export type ConversationScrollSnapshot = {
@@ -46,6 +47,11 @@ export type ActiveConversationRestoration =
 export type GoalCapabilityStatus = 'unknown' | 'available' | 'unsupported' | 'error'
 
 export type ConversationChatEntry = {
+  browserReference?: BrowserTarget
+  // Page handles live only in their original conversation. Saving
+  // notes does not grant access or put any screenshots in draft storage.
+  savedBrowserAnnotations?: Map<string, BrowserReference>
+  browserAnnotations?: Map<string, BrowserReference>
   readonly localId: string
   readonly newConversation: boolean
   readonly controller: ConversationTranscriptController
@@ -91,6 +97,7 @@ export type ConversationChatRegistryOptions = {
 
 type InternalConversationChatEntry = ConversationChatEntry & {
   messages: readonly ConversationTranscriptMessage[]
+  directBrowserAnnotation?: BrowserReference
   unsubscribeController: () => void
   historyRevision?: string | null
   recoveryAttempts: number
@@ -404,6 +411,53 @@ export class ConversationChatRegistry {
     this.emit()
   }
 
+  setBrowserReference(
+    entry: ConversationChatEntry,
+    reference?: ConversationChatEntry['browserReference']
+  ): void {
+    entry.browserReference = reference
+    this.emit()
+  }
+
+  saveBrowserAnnotations(entry: ConversationChatEntry, reference: BrowserReference): void {
+    if (entry !== this.activeEntry || !entry.loaded) return
+    const { viewId, documentId, annotation } = reference
+    const saved = (entry.savedBrowserAnnotations ??= new Map())
+    if (annotation) saved.set(viewId, reference)
+    else if (saved.get(viewId)?.documentId === documentId) saved.delete(viewId)
+    this.emit()
+  }
+
+  async sendBrowserAnnotation(
+    owner: ConversationChatEntry,
+    reference: BrowserReference
+  ): Promise<void> {
+    const entry = this.activeEntry
+    if (
+      entry !== owner ||
+      !entry.loaded ||
+      entry.executionRecovery ||
+      entry.goalEditorActive ||
+      entry.directBrowserAnnotation ||
+      isRunningStatus(entry.status) ||
+      !reference.annotation
+    ) {
+      throw new Error('当前对话暂时无法发送网页批注。')
+    }
+    // A direct comment uses the normal submit path, but does not consume the
+    // text, files or page reference that are still in the composer.
+    entry.directBrowserAnnotation = reference
+    try {
+      await entry.controller.sendMessageUntilAccepted({
+        id: crypto.randomUUID(),
+        role: 'user',
+        parts: [{ type: 'text', text: reference.annotation.comment }]
+      })
+    } finally {
+      entry.directBrowserAnnotation = undefined
+    }
+  }
+
   setComposerModeKind(
     entryOrIdentity: ConversationChatEntry | string,
     composerModeKind: ConversationComposerModeKind
@@ -620,6 +674,18 @@ export class ConversationChatRegistry {
     const transport = new ElectronIpcChatTransport({
       chatBridge: this.chatBridge,
       getActiveConversation: () => entry.context,
+      takeBrowserReference: () => {
+        const reference = entry.directBrowserAnnotation ?? entry.browserReference
+        if (reference && 'viewId' in reference && reference.annotation) {
+          const message = entry.messages.findLast((item) => item.role === 'user')
+          if (message) {
+            entry.browserAnnotations ??= new Map()
+            entry.browserAnnotations.set(message.renderId, reference)
+          }
+        }
+        if (reference && !entry.directBrowserAnnotation) this.setBrowserReference(entry)
+        return reference
+      },
       getProjectSelection: () => entry.context.projectSelection,
       getComposerModeKind: () => entry.composerModeKind,
       getApprovalModeKind: () => entry.approvalModeKind,
@@ -741,7 +807,13 @@ export class ConversationChatRegistry {
       // A new Goal is only accepted after the provider has persisted it on
       // the freshly-created thread. Keep its objective recoverable when the
       // first turn succeeds but thread/goal/set fails.
-      if (controller.takeCurrentSendAcceptance() && !entry.goalEditorActive) this.clearDraft(entry)
+      if (
+        controller.takeCurrentSendAcceptance() &&
+        !entry.goalEditorActive &&
+        !entry.directBrowserAnnotation
+      ) {
+        this.clearDraft(entry)
+      }
       const unreadChanged =
         entry !== this.activeEntry && isRunningStatus(entry.status) && !entry.unread
       if (unreadChanged) entry.unread = true

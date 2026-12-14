@@ -1,4 +1,5 @@
 import type { NativeRunConnection, NativeRunContext, NativeTerminalTurn } from './NativeRunContext'
+import type { TurnStartParams } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/TurnStartParams'
 import {
   WorkbenchActivity,
   verifyNativeTurnPosition,
@@ -48,6 +49,7 @@ export type NativeApprovalKind =
 export type NativeCodexRunDriverInput = {
   context?: NativeRunContext
   messages: readonly UIMessage[]
+  additionalContext?: TurnStartParams['additionalContext']
   modelId: string
   clientUserMessageId?: string
   clientModel?: LocalClientModel
@@ -612,6 +614,7 @@ export class NativeCodexRunDriver {
             threadId,
             clientUserMessageId: input.clientUserMessageId,
             input: resolved.input,
+            ...(input.additionalContext ? { additionalContext: input.additionalContext } : {}),
             cwd: input.cwd,
             runtimeWorkspaceRoots: input.runtimeWorkspaceRoots,
             approvalPolicy: input.approvalPolicy,

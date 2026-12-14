@@ -1,3 +1,6 @@
+import { browserAnnotations } from '../../shared/browserWorkspaceApi'
+import { BrowserReferenceContext } from './components/right-workspace/browser/browserReferenceContext'
+import { BrowserComposerContext } from './components/right-workspace/browser/BrowserComposerContext'
 import { readMigratedStorageValue } from './runtime/storageMigration'
 import { useAccountSession } from './auth/AccountSessionContext'
 import {
@@ -556,6 +559,9 @@ function App(): React.JSX.Element {
     setActiveProjectSelection,
     setActiveDraft,
     setActiveDraftAttachments,
+    setActiveBrowserReference,
+    saveBrowserAnnotations,
+    sendBrowserAnnotation,
     setActiveComposerModeKind,
     setActiveApprovalModeKind,
     setActiveGoalEditorActive,
@@ -839,6 +845,20 @@ function App(): React.JSX.Element {
         </section>
       ) : (
         <RightWorkspaceProvider
+          browserAttachment={{
+            selected: activeEntry.browserReference,
+            saved: activeEntry.savedBrowserAnnotations,
+            save: saveBrowserAnnotations,
+            annotations: activeEntry.browserAnnotations,
+            select: setActiveBrowserReference,
+            sendAnnotation: sendBrowserAnnotation,
+            disabled:
+              !activeEntry.loaded ||
+              !!activeEntry.executionRecovery ||
+              activeEntry.status === 'streaming' ||
+              activeEntry.status === 'submitted' ||
+              activeEntry.goalEditorActive
+          }}
           projectScope={workspaceProjectScope}
           fallbackProjectScopes={fallbackWorkspaceProjectScopes}
         >
@@ -1263,6 +1283,7 @@ function ConversationWorkspaceLayout({
   const container = useWorkspaceContainer()
   const workspaceId = `conversation:${container.liveScope}`
   const storageWorkspaceId = `conversation:${container.storageScope}`
+  const currentBrowserWorkspace = useRef(storageWorkspaceId)
   const registry = useMemo(() => createWorkspaceContentRegistry(), [])
   const terminalCloseDialog = useTerminalCloseDialog()
   const [workspaceHeaderActionWidth, setWorkspaceHeaderActionWidth] = useState(0)
@@ -1294,10 +1315,18 @@ function ConversationWorkspaceLayout({
   }, [])
 
   useEffect(() => {
+    // Main moves browser views to the thread scope when a draft becomes a thread.
+    currentBrowserWorkspace.current = storageWorkspaceId
+  }, [storageWorkspaceId])
+
+  useEffect(() => {
     return () => {
-      // Some renderer-only test harnesses deliberately omit desktop-only APIs.
-      // The production preload always exposes this bridge.
-      void window.desktopApp.workspace?.dispose({ version: 1, workspaceId })
+      const workspace = window.desktopApp.workspace
+      void workspace?.dispose({ version: 1, workspaceId })
+      const browserWorkspaceId = currentBrowserWorkspace.current
+      if (browserWorkspaceId !== workspaceId) {
+        void workspace?.dispose({ version: 1, workspaceId: browserWorkspaceId })
+      }
     }
   }, [workspaceId])
 
@@ -2858,6 +2887,17 @@ function messageMetadataFromProviderMetadata(providerMetadata: unknown): CodexTe
 }
 
 function UserMessage(): React.JSX.Element {
+  const id = useAuiState((state) => state.message.id)
+  const reference = useContext(BrowserReferenceContext)?.annotations?.get(id)
+  const commentIsMessage = useAuiState(({ message }) => {
+    const [part] = message.content
+    return (
+      message.content.length === 1 &&
+      part?.type === 'text' &&
+      part.text === reference?.annotation?.comment
+    )
+  })
+  const [stale, setStale] = useState(false)
   return (
     <MessagePrimitive.Root
       data-slot="aui_user-message-root"
@@ -2868,6 +2908,35 @@ function UserMessage(): React.JSX.Element {
 
       <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
         <div className="aui-user-message-content peer rounded-xl bg-muted px-4 py-2 text-foreground wrap-break-word empty:hidden">
+          {reference &&
+            browserAnnotations(reference).map((note) => (
+              <button
+                key={note.id}
+                type="button"
+                className="mb-1 block max-w-full truncate text-xs text-muted-foreground hover:underline"
+                title={note.label}
+                onClick={() => {
+                  void window.desktopApp.workspace.browser
+                    .control({
+                      version: 1,
+                      viewId: reference.viewId,
+                      documentId: reference.documentId,
+                      command: { action: 'reopen', id: note.id }
+                    })
+                    .then(
+                      () => setStale(false),
+                      () => setStale(true)
+                    )
+                }}
+              >
+                网页批注 · {commentIsMessage ? note.label : note.comment}
+              </button>
+            ))}
+          {stale && (
+            <p role="alert" className="text-xs text-destructive">
+              原页面或选区已失效，无法打开批注。
+            </p>
+          )}
           <MessagePrimitive.Quote>{(quote) => <QuoteBlock {...quote} />}</MessagePrimitive.Quote>
           <MessagePrimitive.Parts components={{ Text: DirectiveText }} />
         </div>
@@ -3860,6 +3929,7 @@ function ComposerBody({
               </Button>
             </div>
           ) : null}
+          <BrowserComposerContext />
           <ComposerAttachments />
           <ContextLexicalInput
             className="aui-composer-input relative max-h-32 min-h-10 w-full resize-none overflow-y-auto bg-transparent px-2.5 py-1 text-base leading-6 outline-none [&_.aui-directive-chip]:inline-flex [&_.aui-directive-chip]:items-baseline [&_.aui-directive-chip]:gap-1 [&_.aui-directive-chip]:rounded-md [&_.aui-directive-chip]:bg-blue-100 [&_.aui-directive-chip]:px-1.5 [&_.aui-directive-chip]:py-0.5 [&_.aui-directive-chip]:text-[13px] [&_.aui-directive-chip]:leading-none [&_.aui-directive-chip]:font-medium [&_.aui-directive-chip]:text-blue-700 [&_.aui-directive-chip-icon]:self-center [&_.aui-lexical-input]:min-h-lh [&_.aui-lexical-input]:outline-none [&_.aui-lexical-placeholder]:pointer-events-none [&_.aui-lexical-placeholder]:absolute [&_.aui-lexical-placeholder]:inset-x-0 [&_.aui-lexical-placeholder]:top-0 [&_.aui-lexical-placeholder]:truncate [&_.aui-lexical-placeholder]:px-2.5 [&_.aui-lexical-placeholder]:py-1 [&_.aui-lexical-placeholder]:text-muted-foreground/80 dark:[&_.aui-directive-chip]:bg-blue-900/50 dark:[&_.aui-directive-chip]:text-blue-300"

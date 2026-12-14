@@ -1,13 +1,15 @@
 import {
   BrowserWindow,
-  WebContentsView,
+  dialog,
+  session,
+  type Session,
   type IpcMain,
   type IpcMainInvokeEvent,
   shell
 } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { watch, type FSWatcher } from 'node:fs'
-import { basename, sep } from 'node:path'
+import { basename, sep, join } from 'node:path'
 
 import {
   artifactPreviewRegisterAuthorizedLocalSourceRequestSchema,
@@ -17,12 +19,8 @@ import {
 
 import {
   browserWorkspaceIpcChannels,
-  browserWorkspaceCreateRequestSchema,
-  browserWorkspaceListRequestSchema,
-  browserWorkspaceNavigateRequestSchema,
-  browserWorkspaceSetBoundsRequestSchema,
-  browserWorkspaceViewRequestSchema,
-  isBrowserWorkspaceUrl
+  browserControlSchema,
+  browserManageSchema
 } from '../../shared/browserWorkspaceApi'
 import {
   fileWorkspaceListDirectoryRequestSchema,
@@ -61,10 +59,12 @@ import { TerminalBackendFactory } from '../terminal/TerminalBackendFactory'
 import { TerminalSessionManager } from '../terminal/TerminalSessionManager'
 import { commandForTerminalAction } from '../terminal/terminalCommand'
 import { terminalEnvironment } from '../terminal/terminalEnvironment'
+import { browserNativeViews } from './browserNativeViews'
+import type { BrowserPolicyReader } from '../browserUse/BrowserSitePolicy'
+import { windowFeaturePolicy } from '../browserUse/BrowserFeaturePolicy'
 import {
   BrowserWorkspaceService,
-  type BrowserWorkspaceHostAdapter,
-  type BrowserWorkspaceViewAdapter
+  type BrowserWorkspaceHostAdapter
 } from './BrowserWorkspaceService'
 import {
   FileWorkspaceService,
@@ -95,6 +95,8 @@ type WindowWorkspaceServices = {
 }
 
 export type RightWorkspaceIpcRegistration = {
+  archiveConversation(conversationId: string): void
+  browserForOwner(webContentsId: number): BrowserWorkspaceService | undefined
   attachWindow(window: BrowserWindow): void
   detachWindow(webContentsId: number): void
   disposeWindow(webContentsId: number): void
@@ -103,12 +105,14 @@ export type RightWorkspaceIpcRegistration = {
 }
 
 export function registerRightWorkspaceIpc({
+  accountRoot,
   ipcMain,
   projectService,
   redeemAuthorizedLocalPreview,
   issueArtifactComposerAttachment,
   artifactPreviewManifest,
   loadPrimaryRuntimeDependencies,
+  readBrowserPolicy,
   fileSearchProvider,
   terminalBackendFactory,
   terminalCommand,
@@ -118,6 +122,7 @@ export function registerRightWorkspaceIpc({
     terminalCommand
   )
 }: {
+  accountRoot: string
   ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>
   projectService: ProjectService
   redeemAuthorizedLocalPreview(
@@ -130,6 +135,7 @@ export function registerRightWorkspaceIpc({
     label: string
   }): import('../../shared/artifactPreviewApi').ArtifactPreviewComposerAttachment
   artifactPreviewManifest?: ArtifactPreviewSourceManifest
+  readBrowserPolicy?: BrowserPolicyReader
   loadPrimaryRuntimeDependencies(): Promise<WorkspaceDependencyLoadResult>
   fileSearchProvider: FileWorkspacePathSearchProviderLike
   terminalBackendFactory?: Pick<TerminalBackendFactory, 'create'>
@@ -137,6 +143,43 @@ export function registerRightWorkspaceIpc({
   terminalManager?: TerminalSessionManager
 }): RightWorkspaceIpcRegistration {
   const servicesByOwner = new Map<number, WindowWorkspaceServices>()
+  // A single persistent Chromium partition per workbench account. Register
+  // session hooks once, not once per view. Non-workspace contents fail closed.
+  const browserSession = session.fromPath(join(accountRoot, 'browser'))
+  const visibleOwners = (): WindowWorkspaceServices[] =>
+    [...servicesByOwner.values()].filter(
+      ({ window }) => !window.isDestroyed() && window.isVisible() && !window.isMinimized()
+    )
+  browserSession.setPermissionCheckHandler(
+    (contents, permission, origin, details) =>
+      !!contents &&
+      details.isMainFrame &&
+      (permission === 'notifications' || permission === 'geolocation') &&
+      visibleOwners().some(({ browser }) => browser.checkPermission(contents, origin, permission))
+  )
+  browserSession.setPermissionRequestHandler((contents, permission, callback, details) => {
+    const origin = URL.parse(details.requestingUrl)?.origin
+    if (
+      details.isMainFrame &&
+      origin &&
+      origin !== 'null' &&
+      (permission === 'notifications' || permission === 'geolocation') &&
+      visibleOwners().some(({ browser }) =>
+        browser.requestPermission(contents, origin, permission, callback)
+      )
+    )
+      return
+    callback(false)
+  })
+  const download = (
+    event: Electron.Event,
+    item: Electron.DownloadItem,
+    contents: Electron.WebContents
+  ): void => {
+    if (!visibleOwners().some(({ browser }) => browser.download(contents, item)))
+      event.preventDefault()
+  }
+  browserSession.on('will-download', download)
   const removeTerminalListener = terminalManager.onEvent((event) => {
     const sessionId = event.type === 'data' ? event.sessionId : event.session.sessionId
     const services = servicesByOwner.get(terminalManager.ownerForSession(sessionId) ?? -1)
@@ -363,46 +406,36 @@ export function registerRightWorkspaceIpc({
     return terminalManager.listShells()
   })
 
-  ipcMain.handle(browserWorkspaceIpcChannels.create, (event, payload: unknown) => {
-    const request = browserWorkspaceCreateRequestSchema.parse(payload)
-    return requireServices(event).browser.create(request)
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.navigate, (event, payload: unknown) => {
-    const request = browserWorkspaceNavigateRequestSchema.parse(payload)
-    return requireServices(event).browser.navigate(request)
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.setBounds, (event, payload: unknown) => {
-    const request = browserWorkspaceSetBoundsRequestSchema.parse(payload)
-    return requireServices(event).browser.setBounds(request)
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.goBack, (event, payload: unknown) => {
-    return requireServices(event).browser.goBack(browserWorkspaceViewRequestSchema.parse(payload))
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.goForward, (event, payload: unknown) => {
-    return requireServices(event).browser.goForward(
-      browserWorkspaceViewRequestSchema.parse(payload)
+  // The service validates each external request. No second parse in IPC.
+  for (const action of [
+    'create',
+    'navigate',
+    'setBounds',
+    'goBack',
+    'goForward',
+    'reload',
+    'stop',
+    'show',
+    'hide',
+    'destroy',
+    'list'
+  ] as const) {
+    ipcMain.handle(browserWorkspaceIpcChannels[action], (event, payload) =>
+      requireServices(event).browser[action](payload)
     )
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.reload, (event, payload: unknown) => {
-    return requireServices(event).browser.reload(browserWorkspaceViewRequestSchema.parse(payload))
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.stop, (event, payload: unknown) => {
-    return requireServices(event).browser.stop(browserWorkspaceViewRequestSchema.parse(payload))
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.show, (event, payload: unknown) => {
-    return requireServices(event).browser.show(browserWorkspaceViewRequestSchema.parse(payload))
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.hide, (event, payload: unknown) => {
-    return requireServices(event).browser.hide(browserWorkspaceViewRequestSchema.parse(payload))
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.destroy, (event, payload: unknown) => {
-    return requireServices(event).browser.destroy(browserWorkspaceViewRequestSchema.parse(payload))
-  })
-  ipcMain.handle(browserWorkspaceIpcChannels.list, (event, payload: unknown) => {
-    return requireServices(event).browser.list(browserWorkspaceListRequestSchema.parse(payload))
-  })
+  }
+  ipcMain.handle(browserWorkspaceIpcChannels.control, (event, payload: unknown) =>
+    requireServices(event).browser.control(browserControlSchema.parse(payload))
+  )
+  ipcMain.handle(browserWorkspaceIpcChannels.manage, (event, payload: unknown) =>
+    requireServices(event).browser.activity.manage(browserManageSchema.parse(payload))
+  )
 
   return {
+    archiveConversation(conversationId) {
+      for (const { browser } of servicesByOwner.values())
+        browser.disposeWorkspace('conversation:' + conversationId)
+    },
     attachWindow(window) {
       const ownerId = window.webContents.id
       const existing = servicesByOwner.get(ownerId)
@@ -411,11 +444,13 @@ export function registerRightWorkspaceIpc({
         ownerId,
         createWindowServices(
           window,
+          browserSession,
           fileSearchProvider,
           redeemAuthorizedLocalPreview,
           issueArtifactComposerAttachment,
           artifactPreviewManifest,
-          loadPrimaryRuntimeDependencies
+          loadPrimaryRuntimeDependencies,
+          readBrowserPolicy
         )
       )
     },
@@ -435,20 +470,26 @@ export function registerRightWorkspaceIpc({
       void terminalManager.closeOwner(webContentsId)
     },
     dispose() {
+      browserSession.off('will-download', download)
+      browserSession.setPermissionCheckHandler(() => false)
+      browserSession.setPermissionRequestHandler((_contents, _permission, callback) =>
+        callback(false)
+      )
       removeTerminalListener()
       for (const [ownerId, services] of servicesByOwner) {
         services.dispose()
         servicesByOwner.delete(ownerId)
       }
       void terminalManager.dispose()
-      for (const channel of Object.values({
-        ...rightWorkspaceIpcChannels,
-        ...terminalWorkspaceIpcChannels,
-        ...browserWorkspaceIpcChannels
-      })) {
+      for (const channel of [
+        ...Object.values(rightWorkspaceIpcChannels),
+        ...Object.values(terminalWorkspaceIpcChannels),
+        ...Object.values(browserWorkspaceIpcChannels)
+      ]) {
         ipcMain.removeHandler(channel)
       }
     },
+    browserForOwner: (webContentsId) => servicesByOwner.get(webContentsId)?.browser,
     terminalManager
   }
 }
@@ -496,6 +537,7 @@ function createTerminalSessionManager(
 
 function createWindowServices(
   window: BrowserWindow,
+  browserSession: Session,
   fileSearchProvider: FileWorkspacePathSearchProviderLike,
   redeemAuthorizedLocalPreview: (
     token: string
@@ -507,7 +549,8 @@ function createWindowServices(
     label: string
   }) => import('../../shared/artifactPreviewApi').ArtifactPreviewComposerAttachment,
   artifactPreviewManifest: ArtifactPreviewSourceManifest | undefined,
-  loadPrimaryRuntimeDependencies: () => Promise<WorkspaceDependencyLoadResult>
+  loadPrimaryRuntimeDependencies: () => Promise<WorkspaceDependencyLoadResult>,
+  readBrowserPolicy?: BrowserPolicyReader
 ): WindowWorkspaceServices {
   const roots = new Map<string, WorkspaceRoot>()
   const rootBindings = new Map<string, WorkspaceRootBinding>()
@@ -549,7 +592,13 @@ function createWindowServices(
     artifacts,
     loadDependencies: loadPrimaryRuntimeDependencies
   })
-  const browser = new BrowserWorkspaceService({ host: createBrowserHost(window) })
+  const browser = new BrowserWorkspaceService({
+    host: createBrowserHost(window, browserSession),
+    readBrowserPolicy
+  })
+  const dismissPrompts = (): void => browser.dismissPrompts()
+  window.on('hide', dismissPrompts)
+  window.on('minimize', dismissPrompts)
   const removeBrowserListener = browser.onEvent((event) => {
     if (!window.isDestroyed()) {
       sendToActiveRenderer(window.webContents, browserWorkspaceIpcChannels.event, event)
@@ -566,6 +615,8 @@ function createWindowServices(
     officePreviews,
     browser,
     dispose() {
+      window.off('hide', dismissPrompts)
+      window.off('minimize', dismissPrompts)
       removeBrowserListener()
       removeArtifactListener()
       artifacts.dispose()
@@ -648,80 +699,44 @@ function toWorkspaceRelativePath(filename: string | Buffer | null): string | und
   return fileWorkspaceRelativePathSchema.safeParse(value).success ? value : undefined
 }
 
-function createBrowserHost(window: BrowserWindow): BrowserWorkspaceHostAdapter {
-  const nativeViews = new WeakMap<BrowserWorkspaceViewAdapter, WebContentsView>()
+function createBrowserHost(
+  window: BrowserWindow,
+  browserSession: Session
+): BrowserWorkspaceHostAdapter {
   return {
-    createView: ({
-      bounds
-    }: {
-      viewId: string
-      bounds: { x: number; y: number; width: number; height: number }
-    }) => {
-      const nativeView = new WebContentsView({
-        webPreferences: {
-          contextIsolation: true,
-          nodeIntegration: false,
-          sandbox: true,
-          webSecurity: true,
-          webviewTag: false,
-          partition: `right-workspace-${window.webContents.id}-${crypto.randomUUID()}`
-        }
+    async confirmHistory(query, signal) {
+      const answer = await dialog.showMessageBox(window, {
+        type: 'question',
+        title: '浏览历史授权',
+        message: '允许 AI 本次查询当前窗口的浏览历史？',
+        detail:
+          '结果可能包含其他对话访问过的网页标题、网址和时间，最多 ' +
+          (query.limit ?? 100) +
+          ' 条。' +
+          (query.queries?.length ? '\n搜索词：' + JSON.stringify(query.queries) : ''),
+        buttons: ['仅允许这次', '拒绝'],
+        cancelId: 1,
+        defaultId: 1,
+        signal
       })
-      const webContents = nativeView.webContents
-      nativeView.setBounds(bounds)
-      webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-      webContents.on('will-navigate', (event, url) => {
-        if (!isBrowserWorkspaceUrl(url)) event.preventDefault()
-      })
-      webContents.on('will-redirect', (event, url) => {
-        if (!isBrowserWorkspaceUrl(url)) event.preventDefault()
-      })
-      webContents.session.on('will-download', (event) => event.preventDefault())
-      webContents.on('certificate-error', (event, _url, _error, _certificate, callback) => {
-        event.preventDefault()
-        callback(false)
-      })
-      webContents.session.setPermissionRequestHandler((_contents, _permission, callback) =>
-        callback(false)
-      )
-      webContents.session.setPermissionCheckHandler(() => false)
-      const adapter: BrowserWorkspaceViewAdapter = {
-        loadURL: (url: string) => webContents.loadURL(url),
-        setBounds: (nextBounds: { x: number; y: number; width: number; height: number }) =>
-          nativeView.setBounds(nextBounds),
-        goBack: () => webContents.navigationHistory.goBack(),
-        goForward: () => webContents.navigationHistory.goForward(),
-        reload: () => webContents.reload(),
-        stop: () => webContents.stop(),
-        destroy: () => {
-          if (!webContents.isDestroyed()) webContents.close()
-        },
-        isDestroyed: () => webContents.isDestroyed(),
-        canGoBack: () => webContents.navigationHistory.canGoBack(),
-        canGoForward: () => webContents.navigationHistory.canGoForward(),
-        getTitle: () => webContents.getTitle(),
-        onDidStartLoading: (listener: () => void) => webContents.on('did-start-loading', listener),
-        onDidFinishLoad: (listener: () => void) => webContents.on('did-finish-load', listener),
-        onDidFailLoad: (listener: (error?: string) => void) =>
-          webContents.on('did-fail-load', (_event, errorCode, errorDescription) =>
-            listener(`${errorDescription} (${errorCode})`)
-          ),
-        onFaviconUpdated: (listener: (faviconUrls: string[]) => void) =>
-          webContents.on('page-favicon-updated', (_event, faviconUrls) => listener(faviconUrls))
-      }
-      nativeViews.set(adapter, nativeView)
-      return adapter
+      return answer.response === 0
     },
-    attachView: (view: BrowserWorkspaceViewAdapter) => {
-      const nativeView = nativeViews.get(view)
-      if (!nativeView) throw new Error('Browser view is unavailable')
-      window.contentView.addChildView(nativeView)
+    async confirmSite(origin, signal, turnOnly) {
+      signal.throwIfAborted()
+      const answer = await dialog.showMessageBox(window, {
+        type: 'question',
+        title: '浏览器站点授权',
+        message: turnOnly ? '允许 AI 在本轮访问此站点？' : '允许 AI 在当前对话中访问此站点？',
+        detail: origin,
+        buttons: [turnOnly ? '仅允许本轮' : '允许此对话', '拒绝'],
+        cancelId: 1,
+        defaultId: 1,
+        signal
+      })
+      return answer.response === 0
     },
-    detachView: (view: BrowserWorkspaceViewAdapter) => {
-      const nativeView = nativeViews.get(view)
-      if (!nativeView) return
-      window.contentView.removeChildView(nativeView)
-    },
+    features: windowFeaturePolicy(window, dialog),
+    ...browserNativeViews(window, browserSession),
     openExternal: (url: string) => shell.openExternal(url)
   }
 }

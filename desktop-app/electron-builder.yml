@@ -7,9 +7,13 @@ files:
   - '!.bundle-resources/**'
   - '!.code-review-graph/**'
   - '!dist/**'
+  - '!tests/e2e/**'
+  - '!test-results/**'
+  - '!playwright-report/**'
   - '!resources/enterprise-native/**'
   - '!src/*'
   - '!vendors/codex-app-server-client/**'
+  - '!vendors/browser-use/**'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
@@ -32,6 +36,8 @@ extraResources:
     to: plugins
     filter:
       - '**/*'
+  - from: vendors/browser-use/LICENSE
+    to: licenses/opencode-browser.txt
   - from: resources/licenses/bisheng-office-preview.txt
     to: licenses/bisheng-office-preview.txt
 win:

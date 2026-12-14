@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { BrowserWorkspaceService } from './rightWorkspace/BrowserWorkspaceService'
 
 import { createVitestPlanAssertionRecorder } from '../../scripts/lib/test-plan-assertions.mjs'
 
@@ -3209,6 +3210,20 @@ describe('CodexChatRuntimeService', () => {
 
   it('interrupts a turn with no model or tool activity before the inactivity deadline', async () => {
     const port = new FakePort()
+    const destroy = vi.fn()
+    const browserWorkspace = new BrowserWorkspaceService({
+      host: {
+        createView: () => ({
+          setBounds: vi.fn(),
+          loadURL: vi.fn(),
+          destroy,
+          isDestroyed: () => false
+        }),
+        attachView: vi.fn(),
+        detachView: vi.fn(),
+        openExternal: vi.fn()
+      }
+    })
     const releaseStream = deferred()
     let lifecycle: RuntimeRunDriverInput['onTurnLifecycle']
     let expireInactivity: (() => void) | undefined
@@ -3255,16 +3270,22 @@ describe('CodexChatRuntimeService', () => {
       {
         chatId: 'chat-inactivity-timeout',
         trigger: 'submit-message',
-        messages: [],
+        messages: [{ id: 'user-1', role: 'user', parts: [{ type: 'text', text: '检查网页' }] }],
         modelId: 'gpt-test',
-        body: { conversationId: 'conversation-inactivity-timeout' }
+        body: {
+          conversationId: 'conversation-inactivity-timeout',
+          browserReference: { background: true, url: 'https://example.test' }
+        }
       },
-      port
+      port,
+      { browserWorkspace }
     )
 
     try {
       await vi.waitFor(() => expect(expireInactivity).toBeTypeOf('function'))
+      expect(browserWorkspace.list({ version: 1 }).views[0].controlled).toBe(true)
       expireInactivity?.()
+      expect(destroy).toHaveBeenCalledOnce()
       await vi.waitFor(() => expect(interrupt).toHaveBeenCalledOnce())
       await running
     } finally {

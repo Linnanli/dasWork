@@ -1,4 +1,25 @@
+import { randomUUID } from 'node:crypto'
+import type { DownloadItem, WebContents } from 'electron'
+import type { BrowserTabControl } from './BrowserTabControl'
+import type { BrowserFilePrompts } from '../browserUse/BrowserTabFiles'
+import { BrowserConversation } from './BrowserConversation'
+import { BrowserSitePolicy, type BrowserPolicyReader } from '../browserUse/BrowserSitePolicy'
+import type { BrowserFeaturePolicy } from '../browserUse/BrowserFeaturePolicy'
+import { BrowserOperationError } from '../../../vendors/browser-use'
+import { BrowserActivity, type ConfirmHistory } from './BrowserActivity'
 import {
+  captureBrowserSelection,
+  maxBrowserSelections,
+  pickBrowserSelection,
+  reopenBrowserSelection
+} from './browserAnnotation'
+import {
+  browserAnnotations,
+  type BrowserReference,
+  type BrowserTarget,
+  type BrowserControl,
+  type BrowserPermission,
+  type BrowserSelection,
   BROWSER_WORKSPACE_BLANK_URL,
   BROWSER_WORKSPACE_API_VERSION,
   browserWorkspaceCreateRequestSchema,
@@ -20,9 +41,18 @@ import {
   type BrowserWorkspaceViewSnapshot
 } from '../../shared/browserWorkspaceApi'
 
-export type BrowserWorkspaceViewAdapter = {
+export type BrowserWorkspaceViewAdapter = BrowserFilePrompts & {
   loadURL(url: string): Promise<void> | void
   setBounds(bounds: BrowserWorkspaceBounds): void
+  mountHiddenSurface?(): (() => void) | undefined
+  detachToWindow?(changed: () => void): void
+  readonly detached?: {
+    readonly visible: boolean
+    readonly focused: boolean
+    show(): void
+    hide(): void
+    dock(): void
+  }
   goBack?(): void
   goForward?(): void
   reload?(): void
@@ -31,7 +61,10 @@ export type BrowserWorkspaceViewAdapter = {
   isDestroyed(): boolean
   canGoBack?(): boolean
   canGoForward?(): boolean
+  readonly contents?: WebContents
   getTitle?(): string
+  getURL?(): string
+  onPageMetadataChanged?(listener: () => void): void
   onDidStartLoading?(listener: () => void): void
   onDidFinishLoad?(listener: () => void): void
   onDidFailLoad?(listener: (error?: string) => void): void
@@ -39,7 +72,15 @@ export type BrowserWorkspaceViewAdapter = {
 }
 
 export type BrowserWorkspaceHostAdapter = {
-  createView(input: { viewId: string; bounds: BrowserWorkspaceBounds }): BrowserWorkspaceViewAdapter
+  features?: BrowserFeaturePolicy
+  confirmHistory?: ConfirmHistory
+  confirmSite?(origin: string, signal: AbortSignal, turnOnly: boolean): Promise<boolean>
+  createView(input: {
+    viewId: string
+    bounds: BrowserWorkspaceBounds
+    canNavigate(url: string): boolean
+    openPopup(url: string): void
+  }): BrowserWorkspaceViewAdapter
   attachView(view: BrowserWorkspaceViewAdapter): void
   detachView(view: BrowserWorkspaceViewAdapter): void
   openExternal(url: string): Promise<void> | void
@@ -47,12 +88,29 @@ export type BrowserWorkspaceHostAdapter = {
 
 export type BrowserWorkspaceServiceDependencies = {
   host: BrowserWorkspaceHostAdapter
+  readBrowserPolicy?: BrowserPolicyReader
   now?: () => Date
   createId?: () => string
   allowedProtocols?: readonly string[]
 }
 
-type BrowserRecord = {
+export type BrowserRecord = {
+  agentId: string
+  stopLoading(): void
+  continuation?: boolean
+  tabId?: string
+  background: boolean
+  navigation: number
+  control?: BrowserTabControl
+  selections?: Map<string, BrowserSelection>
+  prompt?: {
+    id: string
+    origin: string
+    permission: BrowserPermission
+    settle(allow: boolean): void
+  }
+  permissions: Set<BrowserPermission>
+  documentId?: string
   viewId: string
   workspaceId: string
   url: string
@@ -71,8 +129,19 @@ type BrowserRecord = {
 
 export class BrowserWorkspaceService {
   private readonly views = new Map<string, BrowserRecord>()
+  // A turn may be waiting for its first page or for site consent. It still
+  // belongs to the window and must be cancelled when the route goes away.
+  private readonly activeTurns = new Map<
+    string,
+    { id: string; stop: AbortController; sites: Set<string> }
+  >()
+  private disposed = false
+  // Web notification/location grants are document-scoped. AI site consent follows
+  // a conversation across its turns and is never stored in the browser profile.
+  private readonly allowedSites = new Map<string, Set<string>>()
   private readonly listeners = new Set<(event: BrowserWorkspaceEvent) => void>()
   private nextId = 1
+  readonly activity = new BrowserActivity()
 
   constructor(private readonly dependencies: BrowserWorkspaceServiceDependencies) {}
 
@@ -83,19 +152,56 @@ export class BrowserWorkspaceService {
 
   create(input: BrowserWorkspaceCreateRequest): BrowserWorkspaceViewSnapshot {
     const request = browserWorkspaceCreateRequestSchema.parse(input)
+    // Restoring a workspace can remount the tab before the renderer has
+    // rebound its runtime handle. Do not load its initial URL a second time.
+    if (request.tabId) {
+      for (const record of this.views.values()) {
+        if (
+          record.workspaceId === request.workspaceId &&
+          record.tabId === request.tabId &&
+          !record.background &&
+          !this.reconcileNativeLifecycle(record)
+        )
+          return this.snapshot(record)
+      }
+    }
+    return this.createRecord(request, 'user')
+  }
+
+  private createRecord(
+    request: BrowserWorkspaceCreateRequest,
+    kind: 'user' | 'background'
+  ): BrowserWorkspaceViewSnapshot {
     const url = request.url ?? BROWSER_WORKSPACE_BLANK_URL
     this.assertAllowedAppUrl(url)
 
     const viewId = this.dependencies.createId?.() ?? `browser-${this.nextId++}`
-    const view = this.dependencies.host.createView({ viewId, bounds: request.bounds })
+    const view = this.dependencies.host.createView({
+      viewId,
+      bounds: request.bounds,
+      openPopup: (url) => {
+        const control = this.views.get(viewId)?.control
+        if (control && this.isAllowedAppUrl(url) && control.allowsNavigation(url))
+          control.turn.openPopup(url, control)
+      },
+      canNavigate: (url) =>
+        this.isAllowedAppUrl(url) &&
+        (this.views.get(viewId)?.control?.allowsNavigation(url) ?? true)
+    })
     const timestamp = this.nowIso()
     const record: BrowserRecord = {
+      agentId: randomUUID(),
+      stopLoading: () => this.stopLoading(record),
       viewId,
       workspaceId: request.workspaceId,
       url,
       bounds: request.bounds,
       state: 'loading',
-      visible: true,
+      visible: kind === 'user',
+      background: kind === 'background',
+      navigation: 0,
+      permissions: new Set(),
+      tabId: request.tabId,
       canGoBack: false,
       canGoForward: false,
       createdAt: timestamp,
@@ -103,15 +209,28 @@ export class BrowserWorkspaceService {
       view
     }
 
+    view.onPageMetadataChanged?.(() => {
+      if (record.state !== 'ready') return
+      this.refreshLiveMetadata(record)
+      this.emit({
+        version: BROWSER_WORKSPACE_API_VERSION,
+        type: 'updated',
+        view: this.snapshot(record)
+      })
+    })
     view.onDidStartLoading?.(() => this.updateState(viewId, 'loading'))
     view.onDidFinishLoad?.(() => this.updateState(viewId, 'ready'))
     view.onDidFailLoad?.((error) => this.updateState(viewId, 'failed', error))
     view.onFaviconUpdated?.((faviconUrls) => this.updateFavicon(viewId, faviconUrls))
 
     this.views.set(viewId, record)
-    this.dependencies.host.attachView(view)
-    view.setBounds(request.bounds)
-    this.loadUrl(record, url)
+    // Even a hidden child can take keyboard focus on navigation.
+    // Keep a new background view detached until the workspace actually shows it.
+    if (record.visible) {
+      view.setBounds(record.bounds)
+      this.dependencies.host.attachView(view)
+      this.loadUrl(record, url)
+    }
 
     const snapshot = this.snapshot(record)
     this.emit({ version: BROWSER_WORKSPACE_API_VERSION, type: 'created', view: snapshot })
@@ -124,6 +243,7 @@ export class BrowserWorkspaceService {
     const record = this.getLiveView(request.viewId)
     record.url = request.url
     record.state = 'loading'
+    record.documentId = undefined
     record.updatedAt = this.nowIso()
     record.error = undefined
     this.loadUrl(record, request.url)
@@ -166,6 +286,7 @@ export class BrowserWorkspaceService {
     const request = browserWorkspaceViewRequestSchema.parse(input)
     const record = this.getLiveView(request.viewId)
     record.state = 'loading'
+    record.documentId = undefined
     record.error = undefined
     record.view.reload?.()
     record.updatedAt = this.nowIso()
@@ -175,13 +296,21 @@ export class BrowserWorkspaceService {
 
   stop(input: BrowserWorkspaceViewRequest): BrowserWorkspaceViewSnapshot {
     const request = browserWorkspaceViewRequestSchema.parse(input)
-    const record = this.getLiveView(request.viewId)
+    return this.stopLoading(this.getLiveView(request.viewId))
+  }
+
+  private stopLoading(record: BrowserRecord): BrowserWorkspaceViewSnapshot {
     record.view.stop?.()
+    // A cancelled provisional navigation leaves the previous document in
+    // Chromium without a did-finish-load. Only a fresh observation may use it.
+    if (record.state === 'loading' && record.view.getURL) record.documentId = randomUUID()
     record.state = 'ready'
     record.error = undefined
     record.updatedAt = this.nowIso()
     this.refreshLiveMetadata(record)
-    return this.snapshot(record)
+    const snapshot = this.snapshot(record)
+    this.emit({ version: BROWSER_WORKSPACE_API_VERSION, type: 'updated', view: snapshot })
+    return snapshot
   }
 
   show(
@@ -192,9 +321,10 @@ export class BrowserWorkspaceService {
     const record = this.getView(request.viewId)
     if (record.state === 'destroyed') return this.snapshot(record)
     if (bounds) record.bounds = bounds
+    record.view.setBounds(record.bounds)
+    if (!record.visible) this.dependencies.host.attachView(record.view)
     record.visible = true
     record.updatedAt = this.nowIso()
-    record.view.setBounds(record.bounds)
     const snapshot = this.snapshot(record)
     this.emit({ version: BROWSER_WORKSPACE_API_VERSION, type: 'updated', view: snapshot })
     return snapshot
@@ -205,6 +335,7 @@ export class BrowserWorkspaceService {
     const record = this.getView(request.viewId)
     if (record.state === 'destroyed') return this.snapshot(record)
     record.visible = false
+    record.prompt?.settle(false)
     record.updatedAt = this.nowIso()
     record.view.setBounds(this.renderBounds(record))
     const snapshot = this.snapshot(record)
@@ -217,9 +348,12 @@ export class BrowserWorkspaceService {
     const record = this.getView(request.viewId)
     if (record.state !== 'destroyed') {
       this.refreshLiveMetadata(record)
+      record.prompt?.settle(false)
+      record.state = 'destroyed'
+      record.selections = undefined
+      record.control?.stop.abort()
       this.dependencies.host.detachView(record.view)
       record.view.destroy()
-      record.state = 'destroyed'
       record.visible = false
       record.updatedAt = this.nowIso()
       const snapshot = this.snapshot(record)
@@ -244,7 +378,210 @@ export class BrowserWorkspaceService {
     })
   }
 
+  bindConversation(draftId: string, threadId: string): void {
+    if (draftId === threadId) return
+    const draft = 'conversation:' + draftId
+    const thread = 'conversation:' + threadId
+    const route = this.activeTurns.get(draft)
+    if (this.activeTurns.has(thread)) {
+      route?.stop.abort('interrupted')
+      return
+    }
+    if (route) {
+      this.activeTurns.delete(draft)
+      route.id = thread
+      this.activeTurns.set(thread, route)
+    }
+    const sites = this.allowedSites.get(draft)
+    if (sites) {
+      this.allowedSites.delete(draft)
+      this.allowedSites.set(thread, sites)
+    }
+    for (const record of this.views.values()) {
+      if (record.workspaceId === draft) record.workspaceId = thread
+    }
+  }
+
+  beginTurn(conversationId: string, target?: BrowserTarget): BrowserConversation {
+    if (this.disposed) throw new BrowserOperationError('browser_unavailable: window closed.')
+    const route = {
+      id: 'conversation:' + conversationId,
+      stop: new AbortController(),
+      sites: new Set<string>()
+    }
+    const policy = new BrowserSitePolicy(this.dependencies.readBrowserPolicy)
+    let initial: BrowserRecord | undefined
+    const workspaceId = (): string => route.id
+    const open = (url: string): BrowserRecord => {
+      route.stop.signal.throwIfAborted()
+      if (!this.isAllowedAppUrl(url))
+        throw new BrowserOperationError('navigation_denied: invalid URL.')
+      const view = this.createRecord(
+        {
+          version: 1,
+          workspaceId: workspaceId(),
+          url,
+          bounds: { x: 0, y: 0, width: 1024, height: 720 }
+        },
+        'background'
+      )
+      return this.getLiveView(view.viewId)
+    }
+    if (target && 'viewId' in target) initial = this.resolveRecord(conversationId, target)
+    if (this.activeTurns.has(route.id))
+      throw new BrowserOperationError('browser_busy: 此对话正由另一轮使用。')
+    if (target && 'background' in target) initial = open(target.url)
+    const publishSites = (changed: Set<string>): void => {
+      if (!changed.size) return
+      for (const view of this.views.values()) {
+        if (
+          view.workspaceId === workspaceId() &&
+          view.state === 'ready' &&
+          changed.has(new URL(view.url).origin)
+        )
+          this.publish(view)
+      }
+    }
+    const grant = (origin: string): void => {
+      if (policy.site(origin).turnOnly) {
+        route.sites.add(origin)
+        return
+      }
+      const key = workspaceId()
+      const sites = this.allowedSites.get(key) ?? new Set<string>()
+      sites.add(origin)
+      this.allowedSites.set(key, sites)
+    }
+    // The user's explicit reference authorizes this origin, never redirect targets.
+    let pendingOrigin = target ? new URL(target.url).origin : undefined
+    const activate = (): void => {
+      const key = workspaceId()
+      const changed = new Set<string>()
+      const saved = this.allowedSites.get(key)
+      if (saved)
+        for (const origin of saved) {
+          if (policy.site(origin).turnOnly || !policy.permits(origin)) {
+            saved.delete(origin)
+            changed.add(origin)
+          }
+        }
+      for (const origin of route.sites)
+        if (!policy.permits(origin)) {
+          route.sites.delete(origin)
+          changed.add(origin)
+        }
+      if (pendingOrigin && pendingOrigin !== 'null' && policy.permits(pendingOrigin)) {
+        grant(pendingOrigin)
+        changed.add(pendingOrigin)
+      }
+      pendingOrigin = undefined
+      if (policy.read) publishSites(changed)
+    }
+    if (!policy.read) activate()
+    const turn = new BrowserConversation(
+      route.stop,
+      {
+        policy,
+        activate,
+        features: this.dependencies.host.features,
+        canRequestHistory: () =>
+          this.activity.canRequestHistory && !!this.dependencies.host.confirmHistory,
+        history: (query, signal) =>
+          this.activity.queryHistory(query, signal, this.dependencies.host.confirmHistory),
+        allowed: (origin) =>
+          route.sites.has(origin) || this.allowedSites.get(workspaceId())?.has(origin) === true,
+        request: async (origin, signal, source) => {
+          const document = source?.documentId
+          const revision = source?.navigation
+          const turnOnly = policy.site(origin).turnOnly
+          const approved = await this.dependencies.host.confirmSite?.(origin, signal, turnOnly)
+          signal.throwIfAborted()
+          if (!approved) return false
+          if (policy.read) {
+            await policy.refresh(signal)
+            activate()
+          }
+          policy.assert(origin)
+          signal.throwIfAborted()
+          if (
+            source &&
+            (source.documentId !== document ||
+              source.navigation !== revision ||
+              source.state === 'destroyed' ||
+              source.view.isDestroyed())
+          )
+            throw new BrowserOperationError('document_changed: request a fresh snapshot.')
+          if (turnOnly) route.sites.add(origin)
+          else grant(origin)
+          publishSites(new Set([origin]))
+          return true
+        },
+        records: (refresh) => {
+          const records: BrowserRecord[] = []
+          for (const tab of this.views.values()) {
+            if (tab.workspaceId !== workspaceId() || this.reconcileNativeLifecycle(tab)) continue
+            if (refresh) this.refreshLiveMetadata(tab)
+            records.push(tab)
+          }
+          return records
+        },
+        open,
+        remove: (tab) => {
+          this.destroy({ version: 1, viewId: tab.viewId })
+          if (tab.background || tab.continuation) this.views.delete(tab.viewId)
+        },
+        publish: (tab, type) => this.publish(tab, type)
+      },
+      initial,
+      target
+    )
+    this.activeTurns.set(route.id, route)
+    route.stop.signal.addEventListener(
+      'abort',
+      () => {
+        if (this.activeTurns.get(route.id) !== route) return
+        this.activeTurns.delete(route.id)
+        publishSites(route.sites)
+        route.sites.clear()
+      },
+      { once: true }
+    )
+    return turn
+  }
+
+  private publish(
+    record: BrowserRecord,
+    type: 'updated' | 'present' | 'retained' | 'conceal' = 'updated'
+  ): void {
+    if (type === 'present' || type === 'retained') record.tabId ??= 'browser:' + randomUUID()
+    this.emit({ version: 1, type, view: this.snapshot(record) })
+  }
+
+  // The containing service belongs to the sending window. Only this closure may
+  // reach the native document, even if focus or the draft's thread id changes.
+  private resolveRecord(conversationId: string, reference: BrowserReference): BrowserRecord {
+    const record = this.views.get(reference.viewId)
+    if (record) this.refreshLiveMetadata(record)
+    if (
+      !record ||
+      record.workspaceId !== `conversation:${conversationId}` ||
+      record.url !== reference.url ||
+      record.title !== reference.title ||
+      record.documentId !== reference.documentId ||
+      browserAnnotations(reference).some((note) => {
+        const selection = record.selections?.get(note.id)
+        return selection?.label !== note.label || (note.screenshot && !selection?.previewUrl)
+      }) ||
+      record.state !== 'ready'
+    ) {
+      throw new Error('浏览器标签页引用已失效，请在原对话重新引用页面。')
+    }
+    return record
+  }
+
   disposeWorkspace(workspaceId: string): void {
+    this.activeTurns.get(workspaceId)?.stop.abort('interrupted')
+    this.allowedSites.delete(workspaceId)
     for (const view of this.views.values()) {
       if (view.workspaceId === workspaceId && view.state !== 'destroyed') {
         this.destroy({ version: BROWSER_WORKSPACE_API_VERSION, viewId: view.viewId })
@@ -253,11 +590,15 @@ export class BrowserWorkspaceService {
   }
 
   dispose(): void {
+    this.disposed = true
+    for (const route of this.activeTurns.values()) route.stop.abort('interrupted')
     for (const view of this.views.values()) {
       if (view.state !== 'destroyed') {
         this.destroy({ version: BROWSER_WORKSPACE_API_VERSION, viewId: view.viewId })
       }
     }
+    this.allowedSites.clear()
+    this.activity.dispose()
     this.listeners.clear()
   }
 
@@ -266,8 +607,205 @@ export class BrowserWorkspaceService {
     return { action: 'deny' }
   }
 
-  handlePermissionRequest(): false {
-    return false
+  private visibleDocument(contents: WebContents): BrowserRecord | undefined {
+    for (const record of this.views.values()) {
+      if (
+        record.view.contents === contents &&
+        record.visible &&
+        (record.view.detached?.visible ?? true) &&
+        record.state === 'ready' &&
+        record.documentId &&
+        !record.view.isDestroyed()
+      )
+        return record
+    }
+    return undefined
+  }
+
+  download(contents: WebContents, item: DownloadItem): boolean {
+    const tab = this.visibleDocument(contents)
+    if (!tab) return false
+    if (tab.control && !tab.control.handoffId) {
+      const origin = new URL(tab.url).origin
+      const chain = item.getURLChain()
+      if (
+        !tab.control.turn.allows(tab.url) ||
+        !chain.length ||
+        chain.some((address) => {
+          const url = URL.parse(address)
+          return (
+            !url ||
+            !/^(https?|blob):$/.test(url.protocol) ||
+            url.origin !== origin ||
+            !!url.username ||
+            !!url.password
+          )
+        })
+      )
+        return false
+      return tab.control.events.download(item, () => this.activity.download(item))
+    }
+    return this.activity.download(item)
+  }
+
+  checkPermission(contents: WebContents, origin: string, permission: BrowserPermission): boolean {
+    const tab = this.visibleDocument(contents)
+    return !!tab && tab.permissions.has(permission) && new URL(tab.url).origin === origin
+  }
+
+  dismissPrompts(): void {
+    for (const tab of this.views.values()) tab.prompt?.settle(false)
+  }
+
+  requestPermission(
+    contents: WebContents,
+    origin: string,
+    permission: BrowserPermission,
+    callback: (allow: boolean) => void
+  ): boolean {
+    const tab = this.visibleDocument(contents)
+    if (!tab || tab.prompt || origin.length > 2048 || new URL(tab.url).origin !== origin)
+      return false
+    if (tab.permissions.has(permission)) {
+      callback(true)
+      return true
+    }
+    const id = randomUUID()
+    const timer = setTimeout(() => tab.prompt?.settle(false), 30_000)
+    tab.prompt = {
+      id,
+      origin,
+      permission,
+      settle: (allow) => {
+        if (tab.prompt?.id !== id) return
+        clearTimeout(timer)
+        tab.prompt = undefined
+        if (allow) tab.permissions.add(permission)
+        callback(allow)
+        this.publish(tab)
+      }
+    }
+    this.publish(tab)
+    return true
+  }
+
+  async control({
+    viewId,
+    documentId,
+    command
+  }: BrowserControl): Promise<BrowserSelection | undefined> {
+    const tab = this.getLiveView(viewId)
+    const check = (): void => {
+      if (
+        (!tab.visible && command.action !== 'reopen') ||
+        tab.state !== 'ready' ||
+        tab.documentId !== documentId ||
+        tab.view.isDestroyed()
+      )
+        throw new Error('原页面或选区已失效，请重新选择。')
+    }
+    check()
+    switch (command.action) {
+      case 'detach': {
+        if (!tab.view.detachToWindow || tab.view.detached) throw new Error('无法分离此标签页。')
+        tab.prompt?.settle(false)
+        tab.view.detachToWindow(() => {
+          if (this.reconcileNativeLifecycle(tab)) return
+          // A prompt cannot follow a move or a concealed window.
+          tab.prompt?.settle(false)
+          if (!tab.view.detached) {
+            tab.view.setBounds(this.renderBounds(tab))
+            if (tab.visible) this.dependencies.host.attachView(tab.view)
+          }
+          this.publish(tab)
+        })
+        return
+      }
+      case 'dock':
+        tab.view.detached?.dock()
+        return
+      case 'resume':
+        if (!tab.control) throw new Error('本轮操作已结束。')
+        tab.control.resume(command.id)
+        break
+      case 'release':
+        tab.control?.turn.stop.abort('interrupted')
+        return
+      case 'revokeSite': {
+        const origin = new URL(tab.url).origin
+        this.allowedSites.get(tab.workspaceId)?.delete(origin)
+        const active = this.activeTurns.get(tab.workspaceId)
+        active?.sites.delete(origin)
+        // A pending decision or an embedded document can belong to another
+        // top-level page. End that route before accepting any later reply.
+        active?.stop.abort('interrupted')
+        for (const peer of this.views.values()) {
+          if (
+            peer.workspaceId !== tab.workspaceId ||
+            peer.state === 'destroyed' ||
+            new URL(peer.url).origin !== origin
+          )
+            continue
+          peer.control?.turn.stop.abort('interrupted')
+          if (!this.reconcileNativeLifecycle(peer)) this.publish(peer)
+        }
+        return
+      }
+      case 'permission':
+        if (
+          tab.prompt?.id !== command.id ||
+          tab.prompt.origin !== new URL(tab.url).origin ||
+          tab.view.detached?.visible === false
+        )
+          throw new Error('站点权限请求已失效。')
+        tab.prompt.settle(command.allow)
+        return
+      case 'revoke':
+        tab.permissions.delete(command.permission)
+        break
+      case 'discardScreenshot': {
+        const selection = tab.selections?.get(command.id)
+        if (selection) delete selection.previewUrl
+        return
+      }
+      case 'annotate':
+      case 'reopen': {
+        const owner = tab.workspaceId
+        const current = (): WebContents => {
+          check()
+          if (
+            !tab.view.contents ||
+            tab.control ||
+            tab.workspaceId !== owner ||
+            tab.url === 'about:blank' ||
+            (command.action === 'annotate' && tab.view.detached?.visible === false)
+          )
+            throw new Error('页面正在使用或已切换，请稍后重试。')
+          return tab.view.contents
+        }
+        if (command.action === 'reopen') {
+          const selection = tab.selections?.get(command.id)
+          if (!selection) throw new Error('原选区已失效，请重新选择。')
+          await reopenBrowserSelection(current(), selection.id)
+          current()
+          this.publish(tab, 'present')
+          return { id: selection.id, label: selection.label }
+        }
+        const result = await pickBrowserSelection(current())
+        if (result && command.screenshot)
+          Object.assign(result, await captureBrowserSelection(current, result.id))
+        current()
+        if (result) {
+          const selections = (tab.selections ??= new Map())
+          if (selections.size >= maxBrowserSelections)
+            selections.delete(selections.keys().next().value!)
+          selections.set(result.id, result)
+        }
+        return result
+      }
+    }
+    if (tab.state !== 'destroyed') this.publish(tab)
+    return undefined
   }
 
   private getLiveView(viewId: string): BrowserRecord {
@@ -286,15 +824,21 @@ export class BrowserWorkspaceService {
   private updateState(viewId: string, state: BrowserRecord['state'], error?: string): void {
     const record = this.views.get(viewId)
     if (!record || record.state === 'destroyed') return
+    if (state === 'loading') {
+      record.navigation++
+      record.control?.onNavigation()
+    }
+    record.prompt?.settle(false)
+    record.permissions.clear()
+    record.selections = undefined
     record.state = state
+    record.documentId = state === 'ready' ? randomUUID() : undefined
     record.error = state === 'failed' ? (error ?? 'The page could not be loaded.') : undefined
     record.updatedAt = this.nowIso()
     this.refreshLiveMetadata(record)
-    this.emit({
-      version: BROWSER_WORKSPACE_API_VERSION,
-      type: 'updated',
-      view: this.snapshot(record)
-    })
+    if (record.documentId && record.visible && !record.control?.handoffId)
+      this.activity.visit(record.url, record.title)
+    this.publish(record)
   }
 
   private updateFavicon(viewId: string, faviconUrls: string[]): void {
@@ -310,7 +854,10 @@ export class BrowserWorkspaceService {
   }
 
   private loadUrl(record: BrowserRecord, url: string): void {
-    void Promise.resolve(record.view.loadURL(url)).catch((cause: unknown) => {
+    const pending = record.view.loadURL(url)
+    const navigation = record.navigation
+    void Promise.resolve(pending).catch((cause: unknown) => {
+      if (record.state !== 'loading' || record.navigation !== navigation) return
       this.updateState(
         record.viewId,
         'failed',
@@ -326,6 +873,22 @@ export class BrowserWorkspaceService {
   private snapshot(record: BrowserRecord): BrowserWorkspaceViewSnapshot {
     return browserWorkspaceViewSnapshotSchema.parse({
       viewId: record.viewId,
+      tabId: record.tabId,
+      controlled: !!record.control,
+      operating: record.control?.operating,
+      siteAllowed:
+        this.activeTurns.get(record.workspaceId)?.sites.has(new URL(record.url).origin) ||
+        this.allowedSites.get(record.workspaceId)?.has(new URL(record.url).origin),
+      handoffId: record.control?.handoffId,
+      prompt: record.prompt
+        ? {
+            id: record.prompt.id,
+            origin: record.prompt.origin,
+            permission: record.prompt.permission
+          }
+        : undefined,
+      permissions: [...record.permissions],
+      documentId: record.state === 'ready' ? record.documentId : undefined,
       workspaceId: record.workspaceId,
       url: record.url,
       title: record.title,
@@ -334,6 +897,7 @@ export class BrowserWorkspaceService {
       state: record.state,
       loading: record.state === 'loading',
       visible: record.visible,
+      detached: !!record.view.detached,
       bounds: record.bounds,
       canGoBack: record.canGoBack,
       canGoForward: record.canGoForward,
@@ -344,7 +908,12 @@ export class BrowserWorkspaceService {
 
   private refreshLiveMetadata(record: BrowserRecord): void {
     if (this.reconcileNativeLifecycle(record)) return
-    record.title = record.view.getTitle?.() || undefined
+    if (record.state === 'ready' && record.view.getURL) {
+      const url = record.view.getURL()
+      if (url.length <= 32_768 && this.isAllowedAppUrl(url)) record.url = url
+      else record.documentId = undefined
+    }
+    record.title = record.view.getTitle?.().slice(0, 4096) || undefined
     record.canGoBack = record.view.canGoBack?.() ?? false
     record.canGoForward = record.view.canGoForward?.() ?? false
   }
@@ -353,6 +922,9 @@ export class BrowserWorkspaceService {
     if (record.state === 'destroyed') return true
     if (!record.view.isDestroyed()) return false
     record.state = 'destroyed'
+    record.selections = undefined
+    record.prompt?.settle(false)
+    record.control?.stop.abort()
     record.visible = false
     record.updatedAt = this.nowIso()
     return true

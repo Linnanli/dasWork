@@ -82,6 +82,7 @@
     "@pierre/trees": "1.0.0-beta.6",
     "@xterm/addon-fit": "0.10.0",
     "@xterm/xterm": "5.5.0",
+    "acorn": "8.17.0",
     "ai": "^6.0.213",
     "exceljs": "4.4.0",
     "fast-xml-parser": "5.11.1",

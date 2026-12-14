@@ -91,6 +91,24 @@ describe('workspaceContainerReducer', () => {
     })
   }
 
+  it('binds a retained browser tab without stealing focus or opening a collapsed panel', () => {
+    const first = reduce(createWorkspaceContainerState(), {
+      type: 'open-tab',
+      panelId: 'right',
+      tab: file('a')
+    })
+    const collapsed = reduce(first, { type: 'set-panel-open', panelId: 'right', isOpen: false })
+    const tab = { ...file('browser:one'), kind: 'browser' }
+    const next = reduce(collapsed, { type: 'open-tab', panelId: 'right', tab, background: true })
+    expect(next.panels.right).toMatchObject({
+      isOpen: false,
+      activeTabId: 'a',
+      tabIds: ['a', 'browser:one']
+    })
+    const restored = reduce(next, { type: 'open-tab', panelId: 'right', tab })
+    expect(restored.panels.right).toMatchObject({ isOpen: true, activeTabId: tab.id })
+  })
+
   it('does not downgrade a pinned tab when a later preview request targets it', () => {
     const opened = reduce(createWorkspaceContainerState(), {
       type: 'open-tab',

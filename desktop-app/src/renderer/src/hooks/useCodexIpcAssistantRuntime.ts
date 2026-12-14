@@ -17,6 +17,7 @@ import type {
   ThreadGoalSummary
 } from '../../../shared/codexIpcApi'
 import type { ProjectSelection } from '../../../shared/projects/projectTypes'
+import type { BrowserReference } from '../../../shared/browserWorkspaceApi'
 import type { ModelOption } from '../components/assistant-ui'
 import {
   ConversationChatRegistry,
@@ -62,6 +63,9 @@ export type CodexIpcAssistantRuntimeState = {
   setActiveProjectSelection: (selection: ProjectSelection | undefined) => void
   setActiveDraft: (draft: string) => void
   setActiveDraftAttachments: (attachments: readonly ConversationDraftAttachment[]) => void
+  setActiveBrowserReference: (reference?: ConversationChatEntry['browserReference']) => void
+  saveBrowserAnnotations: (reference: BrowserReference) => void
+  sendBrowserAnnotation: (reference: BrowserReference) => Promise<void>
   setActiveComposerModeKind: (composerModeKind: ConversationComposerModeKind) => void
   setActiveApprovalModeKind: (approvalModeKind: ConversationApprovalModeKind) => void
   setActiveGoalEditorActive: (goalEditorActive: boolean) => void
@@ -350,6 +354,19 @@ export function useCodexIpcAssistantRuntime(
       registry.setDraftAttachments(activeEntry, attachments),
     [activeEntry, registry]
   )
+  const setActiveBrowserReference = useCallback(
+    (reference?: ConversationChatEntry['browserReference']) =>
+      registry.setBrowserReference(activeEntry, reference),
+    [activeEntry, registry]
+  )
+  const saveBrowserAnnotations = useCallback(
+    (reference: BrowserReference) => registry.saveBrowserAnnotations(activeEntry, reference),
+    [activeEntry, registry]
+  )
+  const sendBrowserAnnotation = useCallback(
+    (reference: BrowserReference) => registry.sendBrowserAnnotation(activeEntry, reference),
+    [activeEntry, registry]
+  )
   const setActiveComposerModeKind = useCallback(
     (composerModeKind: ConversationComposerModeKind) =>
       registry.setComposerModeKind(activeEntry, composerModeKind),
@@ -462,6 +479,9 @@ export function useCodexIpcAssistantRuntime(
     setActiveProjectSelection,
     setActiveDraft,
     setActiveDraftAttachments,
+    setActiveBrowserReference,
+    saveBrowserAnnotations,
+    sendBrowserAnnotation,
     setActiveComposerModeKind,
     setActiveApprovalModeKind,
     setActiveGoalEditorActive,
