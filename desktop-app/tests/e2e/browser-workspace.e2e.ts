@@ -98,6 +98,64 @@ test('BROWSER-P3-LOGIN suspends access, resumes only after return, shares site d
   }
 })
 
+test('BROWSER-P3-HISTORY keeps history opt-in separate from site and tab access', async () => {
+  const backend = await startMockBackend({
+    responses: [
+      browserCall('history-off', { action: 'history' }),
+      assistantMessageResponse('resp-off', 'msg-off', '未启用历史查询'),
+      browserCall('history-caps', { action: 'capabilities' }),
+      browserCall('history-on', { action: 'history', queries: ['同名草稿'], limit: 1 }),
+      assistantMessageResponse('resp-history', 'msg-history', '已检查历史')
+    ]
+  })
+  let app: ElectronApplication | undefined
+  let pair: Pair | undefined
+  try {
+    app = await launchApp(backend, [], browserLaunchOptions)
+    const page = await app.firstWindow()
+    await ensureLocalProjectSelected(page)
+    pair = await openBrowserPair(app, page)
+    await button(page, '移除标签页引用').click()
+    await sendComposerMessage(page, '列出历史')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('未启用历史查询')
+    expect(
+      functionCallOutputText(providerResponseBodies(backend).at(-1), 'browser-history-off')
+    ).toContain('history_unavailable')
+    await settings(page).click()
+    const optIn = page.getByRole('checkbox', { name: /允许 AI 申请查询/ })
+    await expect(optIn).not.toBeChecked()
+    await optIn.check()
+    await settings(page).click()
+    await app.evaluate(({ dialog }) => {
+      const original = dialog.showMessageBox.bind(dialog)
+      dialog.showMessageBox = (async (
+        win: Electron.BrowserWindow,
+        options: Electron.MessageBoxOptions
+      ) => {
+        if (options.title === '浏览历史授权' && options.detail?.includes('同名草稿'))
+          return { response: 0, checkboxChecked: false }
+        return original(win, options)
+      }) as typeof dialog.showMessageBox
+    })
+    await sendComposerMessage(page, '请查询同名草稿历史')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('已检查历史')
+    const bodies = providerResponseBodies(backend)
+    expect(functionCallOutputText(bodies.at(-2), 'browser-history-caps')).toContain('history')
+    const results = JSON.parse(functionCallOutputText(bodies.at(-1), 'browser-history-on') ?? '[]')
+    expect(results).toEqual([
+      { title: expect.stringContaining('同名草稿'), url: pair.url, dateVisited: expect.any(String) }
+    ])
+    await settings(page).click()
+    await expect(button(page, '停止允许 AI 访问此站点')).toHaveCount(0)
+    await optIn.uncheck()
+    expect(pair.loads()).toBe(2)
+  } finally {
+    pair?.close()
+    await closeApp(app)
+    await backend.close()
+  }
+})
+
 test('BROWSER-P3-CLIENT enforces site permissions, history settings and file transfer choices', async () => {
   const backend = await startMockBackend({ responses: [] })
   const folder = await mkdtemp(join(tmpdir(), 'dw-browser-transfer-'))
@@ -223,6 +281,89 @@ test('BROWSER-P3-CLIENT enforces site permissions, history settings and file tra
   }
 })
 
+test('BROWSER-P3-EVENT waits for a single authorized download and revokes the origin without closing tabs', async () => {
+  const folder = await realpath(await mkdtemp(join(tmpdir(), 'dw-browser-event-')))
+  const destination = join(folder, 'download.txt')
+  const backend = await startMockBackend({
+    responses: [
+      browserCall('files', { action: 'snapshot' }),
+      (request) => {
+        const snapshot = functionCallOutputText(JSON.parse(request.body), 'browser-files') ?? ''
+        const ref = snapshot
+          .split('\n')
+          .find((line) => line.includes('下载样本'))
+          ?.match(/@e\d+/)?.[0]
+        return browserCall('save', {
+          action: 'waitForEvent',
+          event: 'download',
+          ref,
+          timeoutMs: 10000
+        })
+      },
+      assistantMessageResponse('resp-saved', 'msg-saved', '已检查下载'),
+      browserCall('list-again', { action: 'list' }),
+      (request) => {
+        const items = JSON.parse(
+          functionCallOutputText(JSON.parse(request.body), 'browser-list-again') ?? '{}'
+        )
+        return browserCall('select-again', { action: 'selectTab', tabId: items.tabs[1].tabId })
+      },
+      browserCall('after-revoke', { action: 'snapshot' }),
+      assistantMessageResponse('resp-after', 'msg-after', '已停止读取')
+    ]
+  })
+  let app: ElectronApplication | undefined
+  let pair: Pair | undefined
+  try {
+    app = await launchApp(backend, [], browserLaunchOptions)
+    const page = await app.firstWindow()
+    await ensureLocalProjectSelected(page)
+    pair = await openBrowserPair(app, page)
+    await pair.evaluateB(
+      "document.body.append(Object.assign(document.createElement('a'),{textContent:'下载样本',href:'/file',download:'result.txt',onclick:()=>document.body.dataset.clicked=(Number(document.body.dataset.clicked || 0)+1)}))"
+    )
+    // Substitute the user's save choice only in this test. BROWSER-DIALOG uses real panels.
+    await app.evaluate(
+      ({ webContents, dialog }, { url, destination }) => {
+        const tab = webContents.getAllWebContents().find((wc) => wc.getURL() === url)!
+        tab.session.once('will-download', (_event, item) => item.setSavePath(destination))
+        const original = dialog.showMessageBox.bind(dialog)
+        dialog.showMessageBox = (async (
+          window: Electron.BrowserWindow,
+          options: Electron.MessageBoxOptions
+        ) => {
+          if (options?.title === '浏览器站点授权') return { response: 1, checkboxChecked: false }
+          return original(window, options)
+        }) as typeof dialog.showMessageBox
+      },
+      { url: pair.url, destination }
+    )
+    await sendComposerMessage(page, '允许下载此页上的样本，等待保存完成。')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('已检查下载')
+    const saved = functionCallOutputText(providerResponseBodies(backend).at(-1), 'browser-save')
+    expect(saved).toContain('"state":"completed"')
+    expect(saved).not.toContain(folder)
+    expect(await readFile(destination, 'utf8')).toBe('browser-download')
+    expect(await pair.evaluateB('document.body.dataset.clicked')).toBe('1')
+    await settings(page).click()
+    await button(page, '停止允许 AI 访问此站点').click()
+    await expect(button(page, '停止允许 AI 访问此站点')).toHaveCount(0)
+    await settings(page).click()
+    await sendComposerMessage(page, '再次读取这一页。')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('已停止读取')
+    expect(
+      functionCallOutputText(providerResponseBodies(backend).at(-1), 'browser-after-revoke')
+    ).toContain('navigation_denied')
+    expect(pair.loads()).toBe(2)
+    await expect(pair.tabs).toHaveCount(2)
+  } finally {
+    pair?.close()
+    await closeApp(app)
+    await backend.close()
+    await cleanupTempDirs([folder])
+  }
+})
+
 test('BROWSER-P3-NOTE sends a page selection, rejects stale annotations and degrades when tools are busy', async () => {
   const backend = await startMockBackend({
     responses: [
@@ -275,12 +416,20 @@ test('BROWSER-P3-NOTE sends a page selection, rejects stale annotations and degr
     await note.fill('草稿')
     await note.fill('核对按钮文案')
     await button(page, '添加到聊天').click()
+    await pick(true)
+    await note.fill('核对这一片区域')
+    await button(page, '添加到聊天').click()
     expect((await pair.inspect())[1].clicks).toBe('0')
     await sendComposerMessage(page, '请检查批注。')
     await expect(page.locator('[data-role="assistant"]').last()).toContainText('已收到页面批注')
     const result = functionCallOutputText(providerResponseBodies(backend)[1], 'browser-note')
     expect(result).toContain('核对按钮文案')
     expect(result).toContain('button (')
+    expect(result).toContain('区域 (')
+    expect(result).toContain('核对这一片区域')
+    await pair.tabs.nth(0).click()
+    await button(page, '网页批注 · 核对这一片区域').click()
+    await expect(pair.tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
     const reopen = button(page, '网页批注 · 核对按钮文案')
     await pair.tabs.nth(0).click()
     await reopen.click()
@@ -314,7 +463,8 @@ test('BROWSER-P3-NOTE sends a page selection, rejects stale annotations and degr
 // Opt-in desktop check. Neither the chooser nor the save path is intercepted.
 test('BROWSER-DIALOG opens the native chooser and save panel for user files', async () => {
   const mode = process.env.DASWORK_BROWSER_NATIVE_DIALOG
-  const automate = process.platform === 'win32' && mode === 'windows'
+  const macOS = process.platform === 'darwin' && mode === 'macos'
+  const automate = macOS || (process.platform === 'win32' && mode === 'windows')
   test.skip(!automate && mode !== '1', 'Requires an interactive desktop')
   test.setTimeout(300_000)
   const folder = await realpath(await mkdtemp(join(tmpdir(), 'dw-dialog-')))
@@ -328,9 +478,29 @@ test('BROWSER-DIALOG opens the native chooser and save panel for user files', as
     await ensureLocalProjectSelected(page)
     pair = await openBrowserPair(app, page)
     await button(page, '移除标签页引用').click()
-    const appPid = await app.evaluate(() => process.pid)
+    const appPid = await app.evaluate(({ app, BrowserWindow }, activate) => {
+      if (activate) {
+        app.focus({ steal: true })
+        BrowserWindow.getAllWindows()
+          .find((win) => win.isVisible())
+          ?.focus()
+      }
+      return process.pid
+    }, macOS)
     const confirmFile = async (name: string): Promise<void> => {
       if (!automate) return
+      if (macOS) {
+        await promisify(execFile)(
+          '/usr/bin/swift',
+          [
+            join(__dirname, 'support', 'browser-file-dialog.swift'),
+            String(appPid),
+            join(folder, name)
+          ],
+          { timeout: 45_000 }
+        )
+        return
+      }
       await promisify(execFile)(
         'powershell.exe',
         [

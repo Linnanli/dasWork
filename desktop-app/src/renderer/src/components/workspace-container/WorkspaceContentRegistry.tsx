@@ -2,7 +2,10 @@
 import type { ReactNode } from 'react'
 
 import type { GitConversationTarget, LocalGitReviewSource } from '../../../../shared/localGitApi'
-import { BrowserWorkspace } from '../right-workspace/browser/BrowserWorkspace'
+import {
+  BrowserWorkspace,
+  type BrowserWorkspaceDraft
+} from '../right-workspace/browser/BrowserWorkspace'
 import { repositionBrowserWorkspaceView } from '../right-workspace/browser/browserWorkspaceMove'
 import { FileWorkspace } from '../right-workspace/files/FileWorkspace'
 import { ReviewWorkspace } from '../right-workspace/review/ReviewWorkspace'
@@ -213,9 +216,10 @@ export function createWorkspaceContentRegistry(): WorkspaceContentRegistry {
           <BrowserWorkspace
             key={tab.id}
             tab={asBrowserTab(tab, context.runtime)}
+            draft={context.runtime?.browserDraft as BrowserWorkspaceDraft | undefined}
             workspaceId={context.workspaceId}
-            onRuntimeChange={({ browserViewId, title }) => {
-              if (browserViewId) context.setRuntime(tab.id, { browserViewId })
+            onRuntimeChange={({ title, ...runtime }) => {
+              context.setRuntime(tab.id, runtime)
               if (title) context.setTabTitle(tab.id, title)
             }}
           />

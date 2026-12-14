@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events'
 import type { WebContents } from 'electron'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -13,7 +14,7 @@ import {
 } from './BrowserWorkspaceService'
 
 class FakeBrowserView implements BrowserWorkspaceViewAdapter {
-  readonly contents = {} as WebContents
+  readonly contents = new EventEmitter() as WebContents
   readonly mountForCapture = vi.fn<() => (() => void) | undefined>()
   readonly loadURL = vi.fn()
   readonly setBounds = vi.fn()
@@ -75,6 +76,7 @@ class FakeBrowserView implements BrowserWorkspaceViewAdapter {
 
 function createHost(view: FakeBrowserView): BrowserWorkspaceHostAdapter {
   return {
+    confirmSite: vi.fn(async (origin: string) => origin === 'https://example.com'),
     createView: vi.fn(() => view),
     attachView: vi.fn(),
     detachView: vi.fn(),
@@ -103,6 +105,251 @@ describe('BrowserWorkspaceService', () => {
     const { documentId, title } = workspace.list({ version: 1 }).views[0]
     return { workspace, view, reference: { viewId, documentId: documentId!, title, url } }
   }
+
+  function openPair(): { service: BrowserWorkspaceService; pages: FakeBrowserView[] } {
+    const pages: FakeBrowserView[] = []
+    const host = createHost(new FakeBrowserView())
+    vi.mocked(host.createView).mockImplementation(() => {
+      const view = new FakeBrowserView()
+      view.loadURL.mockImplementation(() => view.emitFinishLoad())
+      pages.push(view)
+      return view
+    })
+    const service = new BrowserWorkspaceService({ host })
+    for (const chat of ['left', 'left', 'other']) {
+      service.create({
+        version: 1,
+        workspaceId: 'conversation:' + chat,
+        url: 'https://example.com/draft',
+        bounds
+      })
+    }
+    return { service, pages }
+  }
+
+  it('scopes opaque tab ids to one conversation and releases its whole turn without changing another', async () => {
+    const { service, pages } = openPair()
+    const left = service.beginTurn('left')
+    const other = service.beginTurn('other')
+    const signal = left.stop.signal
+    const list = await left.execute({ action: 'list' }, signal, 'list')
+    const {
+      tabs: [first, second, ...rest]
+    } = JSON.parse(String(list))
+    expect(rest).toEqual([])
+    expect(first.tabId).not.toBe(second.tabId)
+    expect(first).not.toHaveProperty('viewId')
+    expect(String(list)).not.toContain('conversation:')
+    await expect(
+      other.execute({ action: 'selectTab', tabId: second.tabId }, other.stop.signal, 'invalid')
+    ).rejects.toThrow('tab_not_found')
+    const {
+      tabs: [third]
+    } = JSON.parse(String(await other.execute({ action: 'list' }, other.stop.signal, 'list')))
+    await other.execute({ action: 'selectTab', tabId: third.tabId }, other.stop.signal, 'choose')
+    await left.execute({ action: 'selectTab', tabId: first.tabId }, signal, 'one')
+    await left.execute({ action: 'clipboardWrite', text: 'first tab' }, signal, 'copy')
+    await left.execute({ action: 'selectTab', tabId: second.tabId }, signal, 'two')
+    await expect(left.execute({ action: 'clipboardRead' }, signal, 'read')).resolves.toBe('')
+    await expect(
+      left.execute({ action: 'clipboardWrite', text: 'wrong tab' }, signal, 'copy')
+    ).rejects.toThrow('duplicate_call')
+    const views = service.list({ version: 1 }).views
+    expect(views.map((tab) => tab.operating)).toEqual([false, true, true])
+    service.hide({ version: 1, viewId: views[1].viewId })
+    expect(JSON.parse(String(await left.execute({ action: 'info' }, signal, 'info'))).tabId).toBe(
+      second.tabId
+    )
+    await service.control({
+      version: 1,
+      viewId: views[0].viewId,
+      documentId: views[0].documentId!,
+      command: { action: 'release' }
+    })
+    expect(service.list({ version: 1 }).views.map((tab) => tab.controlled)).toEqual([
+      false,
+      false,
+      true
+    ])
+    expect(pages.every((p) => !p.isDestroyed())).toBe(true)
+    await expect(left.execute({ action: 'list' }, signal, 'late')).rejects.toThrow()
+    await expect(other.execute({ action: 'info' }, other.stop.signal, 'ok')).resolves.toContain(
+      third.tabId
+    )
+    other.stop.abort()
+  })
+
+  it('keeps a handoff exactly through the following normal turn and keeps a delivered page', async () => {
+    const { service, pages } = openPair()
+    const first = service.beginTurn('left')
+    for (const status of ['handoff', 'deliverable', 'temporary'] as const) {
+      await first.execute(
+        { action: 'new', url: 'https://example.com/' + status },
+        first.stop.signal,
+        'create-' + status
+      )
+      await first.execute({ action: 'retain', status }, first.stop.signal, 'mark-' + status)
+    }
+    first.stop.abort()
+    expect(pages.map((p) => p.isDestroyed())).toEqual([false, false, false, false, false, true])
+    const interrupted = service.beginTurn('left')
+    interrupted.stop.abort('interrupted')
+    expect(pages[3].isDestroyed()).toBe(false)
+    const next = service.beginTurn('left')
+    const tabs = String(await next.execute({ action: 'list' }, next.stop.signal, 'list'))
+    expect(tabs).toContain('/handoff')
+    expect(tabs).not.toContain('/temporary')
+    next.stop.abort()
+    expect(pages.map((p) => p.isDestroyed())).toEqual([false, false, false, true, false, true])
+  })
+
+  it('does not change the target on closure, inherit old commands or expose blank user tabs', async () => {
+    const { service, pages } = openPair()
+    service.create({ version: 1, workspaceId: 'conversation:left', bounds })
+    const turn = service.beginTurn('left')
+    const signal = turn.stop.signal
+    const created = JSON.parse(String(await turn.execute({ action: 'new' }, signal, 'new')))
+    const { tabs } = JSON.parse(String(await turn.execute({ action: 'list' }, signal, 'list')))
+    expect(tabs).toHaveLength(3)
+    expect(tabs[2].tabId).toBe(created.tabId)
+    await turn.execute({ action: 'close' }, signal, 'close')
+    expect(pages[4].isDestroyed()).toBe(true)
+    await expect(turn.execute({ action: 'info' }, signal, 'gone')).rejects.toThrow(
+      'tab_not_selected'
+    )
+    await expect(
+      turn.execute({ action: 'selectTab', tabId: created.tabId }, signal, 'stale')
+    ).rejects.toThrow('tab_not_found')
+    await turn.execute({ action: 'selectTab', tabId: tabs[0].tabId }, signal, 'first')
+    await expect(turn.execute({ action: 'close' }, signal, 'close')).rejects.toThrow(
+      'duplicate_call'
+    )
+    expect(pages[0].isDestroyed()).toBe(false)
+    turn.stop.abort()
+  })
+
+  it('does not allow a stale handoff acknowledgement to release a later one', async () => {
+    const { workspace, reference } = openDraft()
+    const turn = workspace.beginTurn('draft', reference)
+    const input = {
+      version: 1 as const,
+      viewId: reference.viewId,
+      documentId: reference.documentId
+    }
+    const handoff = turn.execute({ action: 'handoff' }, turn.stop.signal, 'login')
+    const id = workspace.list({ version: 1 }).views[0].handoffId!
+    await workspace.control({ ...input, command: { action: 'resume', id } })
+    await expect(handoff).resolves.toContain('returned')
+    const later = turn.execute({ action: 'handoff' }, turn.stop.signal, 'again')
+    await expect(
+      workspace.control({ ...input, command: { action: 'resume', id } })
+    ).rejects.toThrow()
+    await expect(turn.execute({ action: 'list' }, turn.stop.signal, 'waiting')).rejects.toThrow(
+      'busy'
+    )
+    turn.stop.abort('interrupted')
+    await expect(later).rejects.toThrow()
+  })
+
+  it('asks once per site, distinguishes ports and immediately ends access on revocation', async () => {
+    const view = new FakeBrowserView()
+    view.loadURL.mockImplementation(() => view.emitFinishLoad())
+    const host = createHost(view)
+    const workspace = new BrowserWorkspaceService({ host })
+    const { viewId, documentId } = workspace.create({
+      version: 1,
+      workspaceId: 'conversation:left',
+      url: 'https://example.com',
+      bounds
+    })
+    const first = workspace.beginTurn('left')
+    const tab = JSON.parse(
+      String(await first.execute({ action: 'selected' }, first.stop.signal, 'active'))
+    )
+    await first.execute({ action: 'selectTab', tabId: tab.tabId }, first.stop.signal, 'choose')
+    expect(host.confirmSite).not.toHaveBeenCalled()
+    await first.execute({ action: 'clipboardRead' }, first.stop.signal, 'read')
+    expect(host.confirmSite).toHaveBeenCalledTimes(1)
+    first.stop.abort()
+    const second = workspace.beginTurn('left')
+    await second.execute({ action: 'selectTab', tabId: tab.tabId }, second.stop.signal, 'choose')
+    await second.execute({ action: 'logs' }, second.stop.signal, 'read')
+    expect(host.confirmSite).toHaveBeenCalledTimes(1)
+    for (const id of ['go', 'go-again']) {
+      await expect(
+        second.execute(
+          { action: 'navigate', url: 'https://example.com:8443/path' },
+          second.stop.signal,
+          id
+        )
+      ).rejects.toThrow('navigation_denied')
+    }
+    expect(host.confirmSite).toHaveBeenCalledTimes(2)
+    expect(view.loadURL).toHaveBeenCalledOnce()
+    await workspace.control({
+      version: 1,
+      viewId,
+      documentId: documentId!,
+      command: { action: 'revokeSite' }
+    })
+    expect(second.stop.signal.aborted).toBe(true)
+    expect(workspace.list({ version: 1 }).views[0]).toMatchObject({
+      siteAllowed: false,
+      controlled: false,
+      state: 'ready'
+    })
+  })
+
+  it('discards a pending site decision after a same-URL document replacement', async () => {
+    const view = new FakeBrowserView()
+    view.loadURL.mockImplementation(() => view.emitFinishLoad())
+    const host = createHost(view)
+    const reply = Promise.withResolvers<boolean>()
+    vi.mocked(host.confirmSite!).mockReturnValueOnce(reply.promise)
+    const workspace = new BrowserWorkspaceService({ host })
+    workspace.create({
+      version: 1,
+      workspaceId: 'conversation:left',
+      url: 'https://example.com',
+      bounds
+    })
+    const first = workspace.beginTurn('left')
+    const { tabId } = JSON.parse(
+      String(await first.execute({ action: 'selected' }, first.stop.signal, 'active'))
+    )
+    await first.execute({ action: 'selectTab', tabId }, first.stop.signal, 'select')
+    const pending = first.execute({ action: 'logs' }, first.stop.signal, 'read')
+    expect(host.confirmSite).toHaveBeenCalledOnce()
+    view.emitFinishLoad()
+    reply.resolve(true)
+    await expect(pending).rejects.toThrow('document_changed')
+    expect(workspace.list({ version: 1 }).views[0].siteAllowed).toBeFalsy()
+    first.stop.abort()
+  })
+
+  it('does not open or remember a site if the turn ends while confirmation is pending', async () => {
+    const view = new FakeBrowserView()
+    const host = createHost(view)
+    const reply = Promise.withResolvers<boolean>()
+    vi.mocked(host.confirmSite!).mockReturnValueOnce(reply.promise)
+    const workspace = new BrowserWorkspaceService({ host })
+    const first = workspace.beginTurn('left')
+    const pending = first.execute(
+      { action: 'new', url: 'https://denied.test/' },
+      first.stop.signal,
+      'new'
+    )
+    first.stop.abort('interrupted')
+    reply.resolve(true)
+    await expect(pending).rejects.toThrow()
+    const next = workspace.beginTurn('left')
+    await expect(
+      next.execute({ action: 'new', url: 'https://denied.test/' }, next.stop.signal, 'second')
+    ).rejects.toThrow('navigation_denied')
+    expect(host.confirmSite).toHaveBeenCalledTimes(2)
+    expect(host.createView).not.toHaveBeenCalled()
+    next.stop.abort()
+  })
 
   it('keeps native access on draft binding, rejects another window, chat, title or URL', async () => {
     const { workspace, reference } = openDraft()

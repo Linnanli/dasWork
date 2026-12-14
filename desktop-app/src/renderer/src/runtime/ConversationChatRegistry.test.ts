@@ -151,6 +151,53 @@ function registryFixture(
 }
 
 describe('ConversationChatRegistry', () => {
+  it('sends an annotation with its own page without consuming the draft or its selected tab', async () => {
+    const { bridge, callbacks, registry } = registryFixture()
+    const entry = registry.getSnapshot().activeEntry
+    const selected = { viewId: 'other', documentId: crypto.randomUUID(), url: 'https://other.test' }
+    const reference = {
+      viewId: 'page',
+      documentId: crypto.randomUUID(),
+      url: 'https://example.test',
+      annotation: { id: crypto.randomUUID(), label: 'Save', comment: '请核对按钮文案' }
+    }
+    registry.setDraft(entry, '未完成的消息')
+    registry.setBrowserReference(entry, selected)
+    const accepted = registry.sendBrowserAnnotation(entry, reference)
+    const [request] = vi.mocked(bridge.startChatStream).mock.calls[0]
+    expect(request.body?.browserReference).toEqual(reference)
+    const userMessage = request.messages.findLast((item) => item.role === 'user')
+    expect(userMessage?.parts).toEqual([{ type: 'text', text: '请核对按钮文案' }])
+    expect(
+      entry.browserAnnotations?.get(
+        entry.messages.findLast((item) => item.role === 'user')!.renderId
+      )
+    ).toEqual(reference)
+    await expect(registry.sendBrowserAnnotation(entry, reference)).rejects.toThrow('当前对话')
+    callbacks.get(entry.controller.id)?.onThreadBound('thread-real')
+    await accepted
+    expect(entry.draft).toBe('未完成的消息')
+    expect(entry.browserReference).toEqual(selected)
+    expect(bridge.startChatStream).toHaveBeenCalledOnce()
+    registry.destroy()
+  })
+
+  it('rejects a direct comment from a previous conversation before starting a turn', async () => {
+    const { bridge, registry } = registryFixture()
+    const previous = registry.getSnapshot().activeEntry
+    registry.startNewConversation()
+    await expect(
+      registry.sendBrowserAnnotation(previous, {
+        viewId: 'page',
+        documentId: crypto.randomUUID(),
+        url: 'https://example.test',
+        annotation: { id: crypto.randomUUID(), label: 'Save', comment: '请核对按钮文案' }
+      })
+    ).rejects.toThrow('当前对话')
+    expect(bridge.startChatStream).not.toHaveBeenCalled()
+    registry.destroy()
+  })
+
   it('binds a real thread alias to the original Chat and transport', async () => {
     const { callbacks, registry } = registryFixture()
     const entry = registry.getSnapshot().activeEntry

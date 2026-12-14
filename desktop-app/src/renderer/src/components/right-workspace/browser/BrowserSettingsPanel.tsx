@@ -17,6 +17,7 @@ type Props = {
   onAnnotate(): void
   onNavigate(url: string): void
   onRevoke(permission: BrowserPermission): void
+  onRevokeSite(): void
 }
 
 export function BrowserSettingsPanel({
@@ -25,14 +26,15 @@ export function BrowserSettingsPanel({
   onBackground,
   onAnnotate,
   onNavigate,
-  onRevoke
+  onRevoke,
+  onRevokeSite
 }: Props): React.JSX.Element {
   const [section, setSection] = useState<'设置' | '历史' | '下载'>('设置')
   const [settings, setSettings] = useState<BrowserSettings>()
   const [query, setQuery] = useState('')
   const [error, setError] = useState(false)
   const latestRequest = useRef(0)
-  const manage = (command: BrowserManage['command']): void => {
+  const manage = (command: BrowserManage['command'], rollback?: BrowserSettings): void => {
     const request = ++latestRequest.current
     void window.desktopApp.workspace.browser.manage({ version: 1, command }).then(
       (result) => {
@@ -43,11 +45,18 @@ export function BrowserSettingsPanel({
       () => {
         if (request !== latestRequest.current) return
         setError(true)
-        if (command.action === 'history') {
-          setSettings((previous) => previous && { ...previous, historyEnabled: !command.enabled })
-        }
+        if (rollback) setSettings(rollback)
       }
     )
+  }
+  const changeHistory = (action: 'history' | 'historyAccess', enabled: boolean): void => {
+    if (!settings) return
+    setSettings(
+      action === 'history'
+        ? { ...settings, historyEnabled: enabled, historyAccess: enabled && settings.historyAccess }
+        : { ...settings, historyAccess: enabled }
+    )
+    manage({ action, enabled }, settings)
   }
   useEffect(() => {
     manage({ action: 'list' })
@@ -100,20 +109,35 @@ export function BrowserSettingsPanel({
             </Button>
           </div>
           <p className="text-muted-foreground">
-            同一账号的标签共享站点登录。历史和下载列表仅在当前窗口保留，AI 无法查看列表。
+            AI 可以查找当前对话中的标签页。引用标签页或指定后台地址会允许 AI 在本对话中访问该站点。
           </p>
+          <p className="text-muted-foreground">
+            同一账号的标签共享站点登录。历史和下载仅在当前窗口保留。AI 不能查看下载列表。
+          </p>
+          {view?.siteAllowed && view.documentId && (
+            <Button type="button" variant="outline" size="sm" onClick={onRevokeSite}>
+              停止允许 AI 访问此站点
+            </Button>
+          )}
           {settings && (
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
                 checked={settings.historyEnabled}
-                onChange={(e) => {
-                  const enabled = e.target.checked
-                  setSettings({ ...settings, historyEnabled: enabled })
-                  manage({ action: 'history', enabled })
-                }}
+                onChange={(e) => changeHistory('history', e.target.checked)}
               />
               记录浏览历史（最近 100 条）
+            </label>
+          )}
+          {settings && (
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={settings.historyAccess}
+                disabled={!settings.historyEnabled}
+                onChange={(e) => changeHistory('historyAccess', e.target.checked)}
+              />
+              允许 AI 申请查询本窗口的浏览历史（每次确认）
             </label>
           )}
           <div className="flex flex-wrap items-center gap-1">

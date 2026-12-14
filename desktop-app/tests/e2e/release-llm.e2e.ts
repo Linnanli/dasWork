@@ -105,6 +105,55 @@ test.describe('real-model smoke gate', () => {
     })
   })
 
+  test('BROWSER-LIVE-P2 discovers product prices and continues on the same retained page', async ({
+    browserName
+  }, testInfo) => {
+    test.skip(
+      browserName !== 'chromium' ||
+        isReleaseRuntime ||
+        process.env.DASWORK_DEV_BROWSER_SMOKE !== '1',
+      'Development browser trial requires separate explicit opt-in'
+    )
+    test.setTimeout(realModelTestTimeoutMs * 2)
+    await withReleaseApp(testInfo, async ({ page, app, runtime }) => {
+      const pair = await openBrowserPair(app, page)
+      try {
+        await page.getByRole('button', { name: '移除标签页引用', exact: true }).click()
+        await pair.allowCatalog()
+        await sendReleaseMessage(
+          page,
+          '仅用内置浏览器从 ' +
+            new URL('/catalog', pair.url).href +
+            ' 查看蓝色背包和红色背包的详情。按这个顺序各用一行写出名称和页面原价。只保留蓝色背包详情供下一轮继续。'
+        )
+        await expectReleaseTurnSucceeded(page, runtime)
+        expect(pair.detailsRead()).toEqual([true, true])
+        const answer = await page.locator('[data-role="assistant"]').last().innerText()
+        for (const [i, name] of ['蓝色背包', '红色背包'].entries()) {
+          expect(
+            answer.split('\n').some((line) => line.includes(name) && line.includes(pair.prices[i]))
+          ).toBe(true)
+        }
+        // The fresh marker exists only in the previously retained DOM, never in the model prompt or a reload.
+        const marker = await pair.markBluePage()
+        await sendReleaseMessage(
+          page,
+          '回到刚才保留的蓝色背包详情页，不要刷新。只回复新出现的库存标记。'
+        )
+        await expect(page.locator('[data-role="assistant"]').last()).toContainText(marker, {
+          timeout: realModelAssertionTimeoutMs
+        })
+        await expectReleaseTurnSucceeded(page, runtime)
+        expect(await pair.inspect()).toMatchObject([
+          { value: '原稿A', inputs: '0' },
+          { value: '原稿B', inputs: '0' }
+        ])
+      } finally {
+        pair.close()
+      }
+    })
+  })
+
   test('R01 normal text reaches the real model through the desktop chain', async ({
     browserName
   }, testInfo) => {

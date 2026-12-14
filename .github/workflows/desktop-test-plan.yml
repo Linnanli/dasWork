@@ -51,6 +51,9 @@ jobs:
         run: |
           Write-Host "Windows $([Environment]::OSVersion.Version), interactive $([Environment]::UserInteractive), session $((Get-Process -Id $PID).SessionId)"
           $failed = $false
+          # Standalone page tests use their own Electron harness, independent of packaging.
+          node node_modules/@playwright/test/cli.js test tests/e2e/browser-operations.e2e.ts tests/e2e/browser-features.e2e.ts --grep 'BROWSER-P1-' --reporter=line
+          if ($LASTEXITCODE -ne 0) { $failed = $true }
           foreach ($edition in 'development', 'packaged') {
             if ($edition -eq 'packaged') {
               $env:DASWORK_PACKAGED_APP_EXECUTABLE = (Resolve-Path dist/win-unpacked/daswork.exe).Path

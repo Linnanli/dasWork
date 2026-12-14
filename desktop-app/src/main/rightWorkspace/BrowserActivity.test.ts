@@ -18,6 +18,59 @@ describe('browser activity', () => {
     activity.visit('https://example.test/hidden')
     expect(list()).toEqual([])
   })
+  it('requires separate opt-in and approval on each query, filtering latest unique visits by time and any search term', async () => {
+    const activity = new BrowserActivity()
+    const signal = new AbortController().signal
+    const confirm = vi.fn(async () => true)
+    const q = { action: 'history' as const }
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-01-01T01:00:00Z'))
+      activity.visit('https://example.test/older', 'older')
+      vi.setSystemTime(new Date('2026-01-02T02:00:00Z'))
+      activity.visit('https://example.test/first?code=secret', 'title')
+      activity.visit('https://example.test/last', 'draft')
+      activity.visit('https://example.test/first#private', 'TITLE')
+    } finally {
+      vi.useRealTimers()
+    }
+    await expect(activity.queryHistory(q, signal, confirm)).rejects.toThrow('history_unavailable')
+    expect(confirm).not.toHaveBeenCalled()
+    activity.manage({ version: 1, command: { action: 'historyAccess', enabled: true } })
+    confirm.mockResolvedValueOnce(false)
+    await expect(activity.queryHistory(q, signal, confirm)).rejects.toThrow('history_denied')
+    const results = JSON.parse(
+      await activity.queryHistory(
+        { ...q, queries: ['title', 'draft', 'older'], from: '2026-01-02T00:00:00Z' },
+        signal,
+        confirm
+      )
+    )
+    expect(results).toEqual([
+      {
+        url: 'https://example.test/first',
+        title: 'TITLE',
+        dateVisited: '2026-01-02T02:00:00.000Z'
+      },
+      { url: 'https://example.test/last', title: 'draft', dateVisited: '2026-01-02T02:00:00.000Z' }
+    ])
+    expect(
+      JSON.parse(await activity.queryHistory({ ...q, to: '2026-01-01T04:00:00Z' }, signal, confirm))
+    ).toMatchObject([{ title: 'older' }])
+    expect(
+      JSON.parse(await activity.queryHistory({ ...q, limit: 1 }, signal, confirm))
+    ).toHaveLength(1)
+    expect(confirm).toHaveBeenCalledTimes(4)
+    const reply = Promise.withResolvers<boolean>()
+    const pending = activity.queryHistory(q, signal, () => reply.promise)
+    activity.manage({ version: 1, command: { action: 'clearHistory' } })
+    activity.visit('https://example.test/late')
+    reply.resolve(true)
+    await expect(pending).rejects.toThrow('history_denied')
+    activity.manage({ version: 1, command: { action: 'history', enabled: false } })
+    expect(activity.canRequestHistory).toBe(false)
+  })
+
   it('cancels only the requested download and reports interruption separately', () => {
     const activity = new BrowserActivity()
     const create = (): EventEmitter & { cancel: ReturnType<typeof vi.fn> } =>

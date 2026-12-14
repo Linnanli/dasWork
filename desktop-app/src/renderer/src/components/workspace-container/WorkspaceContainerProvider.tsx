@@ -16,8 +16,8 @@ import {
   workspaceContainerReducer
 } from './workspaceReducer'
 import { loadWorkspaceContainerState, persistWorkspaceContainerState } from './workspacePersistence'
-import type { BrowserWorkspaceViewSnapshot } from '../../../../shared/browserWorkspaceApi'
-import { createWorkspaceDescriptor } from './workspaceOpenTargets'
+import type { BrowserWorkspaceEvent } from '../../../../shared/browserWorkspaceApi'
+import { browserActivityFor, syncBrowserTab, type BrowserActivity } from './workspaceBrowser'
 import { WorkspaceTabDragProvider } from './WorkspaceTabDragProvider'
 import type {
   WorkspaceContainerAction,
@@ -29,6 +29,7 @@ import type {
 
 type WorkspaceContainerContextValue = {
   state: WorkspaceContainerState
+  browserActivity?: BrowserActivity
   dispatch(action: WorkspaceContainerAction): void
   panelTabs(panelId: WorkspacePanelId): readonly WorkspaceTabRecord[]
   activeTab(panelId: WorkspacePanelId): WorkspaceTabRecord | undefined
@@ -40,10 +41,12 @@ const WorkspaceContainerContext = createContext<WorkspaceContainerContextValue |
 type ScopedWorkspaceState = {
   projectScope: string
   workspace: WorkspaceContainerState
+  browserActivity?: BrowserActivity
 }
 
 type ScopedWorkspaceAction =
   | { type: 'dispatch'; action: WorkspaceContainerAction }
+  | { type: 'browser'; event: BrowserWorkspaceEvent }
   | { type: 'switch-scope'; projectScope: string; workspace: WorkspaceContainerState }
 
 function scopedWorkspaceReducer(
@@ -52,6 +55,13 @@ function scopedWorkspaceReducer(
 ): ScopedWorkspaceState {
   if (action.type === 'switch-scope') {
     return { projectScope: action.projectScope, workspace: action.workspace }
+  }
+  if (action.type === 'browser') {
+    if (action.event.view.workspaceId !== 'conversation:' + state.projectScope) return state
+    const workspace = syncBrowserTab(state.workspace, action.event)
+    const browserActivity = browserActivityFor(state.browserActivity, action.event)
+    if (workspace === state.workspace && browserActivity === state.browserActivity) return state
+    return { ...state, workspace, browserActivity }
   }
   return { ...state, workspace: workspaceContainerReducer(state.workspace, action.action) }
 }
@@ -107,38 +117,55 @@ export function WorkspaceContainerProvider({
     const browser = window.desktopApp?.workspace?.browser
     if (!browser) return
     const workspaceId = 'conversation:' + scopedState.projectScope
-    const bind = (view: BrowserWorkspaceViewSnapshot, background: boolean): void => {
-      if (!view.tabId || view.state === 'destroyed' || view.workspaceId !== workspaceId) return
-      const tab = createWorkspaceDescriptor({ type: 'browser', id: view.tabId, title: view.title })
-      dispatch({ type: 'open-tab', panelId: 'right', tab, background })
-      dispatch({ type: 'set-tab-runtime', tabId: tab.id, runtime: { browserViewId: view.viewId } })
-    }
     let active = true
-    const unsubscribe = browser.onEvent?.(({ type, view }) => {
-      if (!view.tabId || view.workspaceId !== workspaceId) return
-      if (type === 'present' || type === 'retained') bind(view, type === 'retained')
-      if (type === 'destroyed') {
-        for (const panelId of ['right', 'bottom'] as const)
-          dispatch({ type: 'close-tab', panelId, tabId: view.tabId })
+    // A newer event can beat the initial list response, including a close.
+    let pending: Map<string, BrowserWorkspaceEvent> | undefined = new Map()
+    const unsubscribe = browser.onEvent?.((event) => {
+      if (event.view.workspaceId !== workspaceId) {
+        // A background turn may close an existing tab after the user leaves.
+        // Drop its saved descriptor before returning can reload the initial URL.
+        if (
+          event.type === 'destroyed' &&
+          event.view.tabId &&
+          event.view.workspaceId.startsWith('conversation:')
+        ) {
+          const scope = event.view.workspaceId.slice('conversation:'.length)
+          const saved = loadWorkspaceContainerState(browserStorage(), scope)
+          const next = syncBrowserTab(saved, event)
+          if (next !== saved) persistWorkspaceContainerState(browserStorage(), scope, next)
+        }
+        return
       }
+      pending?.set(event.view.viewId, event)
+      dispatchScoped({ type: 'browser', event })
     })
     // The renderer drops native handles when switching conversations. Reuse
     // only the owning window's live records, without reopening the panel.
     void browser
       .list?.({ version: 1, workspaceId })
       .then(({ views }) => {
-        if (active) for (const view of views) bind(view, true)
+        if (!active) return
+        for (const listed of views) {
+          const latest = pending?.get(listed.viewId)
+          const view = latest?.view ?? listed
+          if (latest?.type === 'destroyed' || view.state === 'destroyed') continue
+          dispatchScoped({ type: 'browser', event: { version: 1, type: 'retained', view } })
+        }
       })
       .catch(() => undefined)
+      .finally(() => {
+        pending = undefined
+      })
     return () => {
       active = false
       unsubscribe?.()
     }
-  }, [dispatch, scopedState.projectScope])
+  }, [scopedState.projectScope])
 
   const value = useMemo<WorkspaceContainerContextValue>(
     () => ({
       state,
+      browserActivity: scopedState.browserActivity,
       dispatch,
       panelTabs: (panelId) => panelTabs(state, panelId),
       activeTab: (panelId) => {
@@ -147,7 +174,7 @@ export function WorkspaceContainerProvider({
       },
       tabRuntime: (tabId) => state.runtime[tabId]
     }),
-    [dispatch, state]
+    [dispatch, state, scopedState.browserActivity]
   )
 
   return (

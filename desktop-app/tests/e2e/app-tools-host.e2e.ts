@@ -146,7 +146,7 @@ test('BROWSER-P1 references the original B, stops a pending edit and never repla
   }
 })
 
-test('BROWSER-P2-REFS waits for a form, rejects a rebuilt control and expires access after this turn', async ({
+test('BROWSER-P2-REFS waits for a form, rejects stale refs and rediscovers both tabs on the next turn', async ({
   browserName
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
@@ -170,7 +170,18 @@ test('BROWSER-P2-REFS waits for a form, rejects a rebuilt control and expires ac
       }),
       browserCall('capture', { action: 'screenshot' }),
       assistantMessageResponse('resp-rebuilt', 'msg-rebuilt', '请手动接管'),
-      browserCall('unattached', { action: 'snapshot' }),
+      browserCall('rediscover', { action: 'list' }),
+      (request) => {
+        const result =
+          functionCallOutputText(JSON.parse(request.body), 'browser-rediscover') ?? '{}'
+        const { tabs } = JSON.parse(result)
+        expect(tabs).toHaveLength(2)
+        expect(tabs[0].tabId).not.toBe(tabs[1].tabId)
+        expect(result).not.toContain('viewId')
+        return browserCall('select-a', { action: 'selectTab', tabId: tabs[0].tabId })
+      },
+      browserCall('read-a', { action: 'snapshot' }),
+      () => browserCall('stale-turn', { action: 'append', ref: field, text: '不能重放' }),
       assistantMessageResponse('resp-done', 'msg-done', '普通聊天可继续')
     ]
   })
@@ -203,11 +214,9 @@ test('BROWSER-P2-REFS waits for a form, rejects a rebuilt control and expires ac
     expect(JSON.stringify(bodies[6])).not.toContain('data:image/jpeg;base64')
     await sendComposerMessage(page, '下一轮普通对话')
     await expect(page.locator('[data-role="assistant"]').last()).toContainText('普通聊天可继续')
-    const denied = functionCallOutputText(
-      providerResponseBodies(backend).at(-1),
-      'browser-unattached'
-    )
-    expect(denied).toContain('No browser tab attached')
+    const nextTurn = providerResponseBodies(backend)
+    expect(functionCallOutputText(nextTurn.at(-2), 'browser-read-a')).toContain('原稿A')
+    expect(functionCallOutputText(nextTurn.at(-1), 'browser-stale-turn')).toContain('stale_ref')
     const turns = outboundCodexRequestParams(logs, 'turn/start')
     expect(turns).toHaveLength(2)
     expect(turns[1]).not.toHaveProperty('additionalContext')
@@ -224,6 +233,121 @@ test('BROWSER-P2-REFS waits for a form, rejects a rebuilt control and expires ac
     }
   } finally {
     rebuilt.resolve()
+    pair?.close()
+    await attachDiagnostics(testInfo, logs, backend, app)
+    await closeApp(app)
+    await backend.close()
+  }
+})
+
+test('BROWSER-P2-COMPARE follows unknown links, selects a popup and expires a one-turn handoff', async ({
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
+  test.setTimeout(120_000)
+  let pair: Awaited<ReturnType<typeof openBrowserPair>> | undefined
+  let original = ''
+  let popup = ''
+  let firstRef = ''
+  const read = (body: string, name: string): string =>
+    functionCallOutputText(JSON.parse(body), 'browser-' + name) ?? ''
+  const link = (text: string, name: string): string =>
+    text
+      .split('\n')
+      .find((line) => line.includes(name))
+      ?.match(/@e\d+/)?.[0] ?? ''
+  const backend = await startMockBackend({
+    responses: [
+      () => browserCall('catalog', { action: 'new', url: new URL('/catalog', pair!.url).href }),
+      (request) => {
+        original = JSON.parse(read(request.body, 'catalog')).tabId
+        return browserCall('links', { action: 'snapshot' })
+      },
+      (request) => {
+        firstRef = link(read(request.body, 'links'), '蓝色背包')
+        return browserCall('blue', { action: 'click', ref: firstRef })
+      },
+      browserCall('blue-price', { action: 'snapshot' }),
+      () => browserCall('old-link', { action: 'click', ref: firstRef }),
+      browserCall('return', { action: 'back' }),
+      browserCall('fresh', { action: 'snapshot' }),
+      (request) =>
+        browserCall('red', { action: 'click', ref: link(read(request.body, 'fresh'), '红色背包') }),
+      browserCall('popups', { action: 'list' }),
+      (request) => {
+        const tabs = JSON.parse(read(request.body, 'popups')).tabs as {
+          tabId: string
+          url: string
+        }[]
+        popup = tabs.find((tab) => tab.url.includes('/item/'))?.tabId ?? ''
+        return browserCall('choose-popup', { action: 'selectTab', tabId: popup })
+      },
+      browserCall('red-price', { action: 'snapshot' }),
+      browserCall('done-popup', { action: 'close' }),
+      () => browserCall('original', { action: 'selectTab', tabId: original }),
+      browserCall('forward', { action: 'forward' }),
+      browserCall('reload', { action: 'reload' }),
+      browserCall('again', { action: 'snapshot' }),
+      browserCall('keep', { action: 'retain', status: 'handoff' }),
+      assistantMessageResponse('resp-compare', 'msg-compare', '已核对两款背包'),
+      browserCall('continuation', { action: 'list' }),
+      (request) => {
+        const tabs = JSON.parse(read(request.body, 'continuation')).tabs as { tabId: string }[]
+        return browserCall('continue', {
+          action: 'selectTab',
+          tabId: tabs.find((tab) => tab.tabId === original)?.tabId
+        })
+      },
+      browserCall('continued', { action: 'snapshot' }),
+      assistantMessageResponse('resp-continued', 'msg-continued', '已读续办页')
+    ]
+  })
+  const logs: string[] = []
+  let app: ElectronApplication | undefined
+  try {
+    app = await launchApp(backend, logs, browserLaunchOptions)
+    const page = await app.firstWindow()
+    await ensureLocalProjectSelected(page)
+    pair = await openBrowserPair(app, page)
+    await page.getByRole('button', { name: '移除标签页引用', exact: true }).click()
+    await pair.allowCatalog()
+    await sendComposerMessage(
+      page,
+      '从 ' + new URL('/catalog', pair.url).href + ' 比较蓝色背包和红色背包，留蓝色的下轮继续。'
+    )
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('已核对两款背包', {
+      timeout: 60000
+    })
+    const result = (name: string): string | undefined =>
+      providerResponseBodies(backend)
+        .map((body) => functionCallOutputText(body, 'browser-' + name))
+        .find((text) => text !== undefined)
+    expect(original).toBeTruthy()
+    expect(firstRef).toBeTruthy()
+    expect(pair.detailsRead()).toEqual([true, true])
+    expect(result('blue-price')).toContain(pair.prices[0])
+    expect(result('old-link')).toContain('stale_ref')
+    expect(result('fresh')).toContain('背包目录')
+    expect(popup, result('popups')).toBeTruthy()
+    expect(popup).not.toBe(original)
+    expect(result('red-price')).toContain(pair.prices[1])
+    expect(result('done-popup')).toContain('closed')
+    expect(result('forward')).toContain('navigated')
+    expect(result('reload')).toContain('navigated')
+    expect(result('again')).toContain(pair.prices[0])
+    await expect(pair.tabs).toHaveCount(3)
+    await expect(pair.tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+    await sendComposerMessage(page, '再读一次蓝色背包的价格。')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('已读续办页')
+    expect(result('continued')).toContain(pair.prices[0])
+    await expect(pair.tabs).toHaveCount(2)
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'fixtureSitePrompts'))).toBe(1)
+    expect(pair.loads()).toBe(2)
+    expect(await pair.inspect()).toMatchObject([
+      { id: 'A', value: '原稿A' },
+      { id: 'B', value: '原稿B' }
+    ])
+  } finally {
     pair?.close()
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)

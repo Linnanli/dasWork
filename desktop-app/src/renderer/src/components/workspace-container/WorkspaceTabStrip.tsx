@@ -23,6 +23,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
+import { useOptionalWorkspaceContainer } from './WorkspaceContainerProvider'
 import type { WorkspaceOpenTarget } from './workspaceOpenTargets'
 import {
   WorkspaceTabDragProvider,
@@ -258,6 +259,9 @@ function WorkspaceTabButton({
 }): React.JSX.Element {
   const Icon = TAB_ICONS[tab.kind] ?? FileCode2Icon
   const { hasOverflow, titleRef } = useTabTitleOverflow(tab.title)
+  const activity = useOptionalWorkspaceContainer()?.browserActivity
+  const browserStatus =
+    activity?.tabId === tab.id ? (activity.handoff ? '等待你交还此页' : 'AI 正在浏览') : undefined
   let dndData: WorkspaceTabDndData | undefined
   if (onMove) {
     dndData = {
@@ -355,7 +359,7 @@ function WorkspaceTabButton({
         aria-controls={`${panelId === 'right' ? 'right-workspace' : 'bottom-workspace'}-tab-panel`}
         aria-selected={active}
         aria-label={tab.title}
-        aria-description={tab.isPreview ? 'Preview tab' : undefined}
+        aria-description={browserStatus ?? (tab.isPreview ? 'Preview tab' : undefined)}
         tabIndex={active ? 0 : -1}
         ref={(element) => {
           buttonRef(element)
@@ -378,7 +382,16 @@ function WorkspaceTabButton({
         }}
         onKeyDown={onKeyDown}
       >
-        <Icon className="size-4 shrink-0 text-muted-foreground" />
+        {browserStatus ? (
+          <span
+            className="shrink-0 rounded bg-primary/10 px-1 text-xs text-primary"
+            title={browserStatus}
+          >
+            {activity?.handoff ? '接管' : 'AI'}
+          </span>
+        ) : (
+          <Icon className="size-4 shrink-0 text-muted-foreground" />
+        )}
         <span className="relative min-w-0 flex-1 overflow-hidden">
           <span
             ref={titleRef}

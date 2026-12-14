@@ -123,6 +123,39 @@ describe('CodexAppServerConnection', () => {
     await connection.shutdown()
   })
 
+  it('keeps tool requests on the running turn while a history reader attaches and disconnects', async () => {
+    const physical = new MemoryTransport()
+    const connection = new CodexAppServerConnection({ transportFactory: () => physical })
+    const threadId = 'current'
+    const turnId = 'turn-1'
+    const run = connection.createTransport({ threadId })
+    const history = connection.createTransport({ threadId })
+    const calls: JsonRpcMessage[] = []
+    const reads: JsonRpcMessage[] = []
+    run.on('message', (message) => calls.push(message))
+    history.on('message', (message) => reads.push(message))
+    await run.connect()
+    await run.sendMessage({ id: 1, method: 'turn/start', params: { threadId } })
+    physical.emit({ id: 1, result: { turn: { id: turnId } } })
+    await history.connect()
+    await history.sendMessage({ id: 1, method: 'thread/read', params: { threadId } })
+    physical.emit({ method: 'turn/started', params: { threadId, turn: { id: turnId } } })
+    const request = {
+      id: 90,
+      method: 'item/tool/call',
+      params: { threadId, turnId, tool: 'browser_use' }
+    }
+    physical.emit(request)
+    expect(reads).not.toContainEqual(request)
+    expect(calls).toContainEqual(request)
+    await history.disconnect()
+    physical.emit({ ...request, id: 91 })
+    expect(calls.at(-1)).toEqual({ ...request, id: 91 })
+    expect(connection.getDiagnostics()).toMatchObject({ threadOwnerCount: 1, turnOwnerCount: 1 })
+    await run.disconnect()
+    await connection.shutdown()
+  })
+
   it('routes registered host requests before thread owners while catalog requests remain pending', async () => {
     const physical = new MemoryTransport()
     const connection = new CodexAppServerConnection({

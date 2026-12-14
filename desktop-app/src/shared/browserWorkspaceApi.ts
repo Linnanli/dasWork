@@ -12,7 +12,10 @@ const httpUrlSchema = z
   .refine((value) => value !== BROWSER_WORKSPACE_BLANK_URL && isBrowserWorkspaceUrl(value), {
     message: 'browser workspace URL must use HTTP or HTTPS'
   })
-const browserWorkspaceUrlSchema = z.union([z.literal(BROWSER_WORKSPACE_BLANK_URL), httpUrlSchema])
+export const browserWorkspaceUrlSchema = z.union([
+  z.literal(BROWSER_WORKSPACE_BLANK_URL),
+  httpUrlSchema
+])
 const httpsUrlSchema = httpUrlSchema.refine((value) => new URL(value).protocol === 'https:', {
   message: 'browser workspace favicon URL must use HTTPS'
 })
@@ -110,16 +113,37 @@ const annotationSchema = z.strictObject({
   comment: z.string().trim().min(1).max(2000)
 })
 
+export type BrowserAnnotation = z.infer<typeof annotationSchema>
+export const maxBrowserAnnotations = 8
+// Single-note messages retain their existing shape on the chat transport.
+const annotationGroup = annotationSchema
+  .extend({
+    others: z
+      .array(annotationSchema)
+      .max(maxBrowserAnnotations - 1)
+      .optional()
+  })
+  .refine(
+    ({ id, others = [] }) =>
+      new Set([id, ...others.map((note) => note.id)]).size === others.length + 1
+  )
+
 export const browserReferenceSchema = z
   .object({
     viewId: browserViewIdSchema,
     documentId: z.string().uuid(),
-    annotation: annotationSchema.optional(),
+    annotation: annotationGroup.optional(),
     url: httpUrlSchema,
     title: z.string().max(4096).optional()
   })
   .strict()
 export type BrowserReference = z.infer<typeof browserReferenceSchema>
+
+export function browserAnnotations(reference?: BrowserReference): BrowserAnnotation[] {
+  if (!reference?.annotation) return []
+  const { others = [], ...first } = reference.annotation
+  return [first, ...others]
+}
 
 // A background request names one URL. It never carries a native tab handle.
 export const browserTargetSchema = z.union([
@@ -140,6 +164,7 @@ export const browserControlSchema = browserWorkspaceViewRequestSchema.extend({
   command: z.discriminatedUnion('action', [
     z.strictObject({ action: z.literal('resume'), id: z.string().uuid() }),
     z.strictObject({ action: z.literal('release') }),
+    z.strictObject({ action: z.literal('revokeSite') }),
     z.strictObject({ action: z.literal('permission'), id: z.string().uuid(), allow: z.boolean() }),
     z.strictObject({ action: z.literal('revoke'), permission: permissionSchema }),
     z.strictObject({ action: z.literal('annotate') }),
@@ -153,7 +178,7 @@ export const browserManageSchema = z.strictObject({
   version: z.literal(BROWSER_WORKSPACE_API_VERSION),
   command: z.discriminatedUnion('action', [
     z.strictObject({ action: z.literal('list') }),
-    z.strictObject({ action: z.literal('history'), enabled: z.boolean() }),
+    z.strictObject({ action: z.enum(['history', 'historyAccess']), enabled: z.boolean() }),
     z.strictObject({ action: z.literal('clearHistory') }),
     z.strictObject({ action: z.literal('cancelDownload'), id: z.string().uuid() })
   ])
@@ -169,6 +194,7 @@ export type BrowserDownload = {
 }
 export type BrowserSettings = {
   historyEnabled: boolean
+  historyAccess: boolean
   history: { url: string; title: string }[]
   downloads: BrowserDownload[]
 }
@@ -179,6 +205,8 @@ export const browserWorkspaceViewSnapshotSchema = z
     workspaceId: workspaceIdSchema,
     documentId: z.string().uuid().optional(),
     controlled: z.boolean().optional(),
+    operating: z.boolean().optional(),
+    siteAllowed: z.boolean().optional(),
     handoffId: z.string().uuid().optional(),
     prompt: promptSchema.optional(),
     permissions: z.array(permissionSchema).optional(),
@@ -211,7 +239,7 @@ export const browserWorkspaceEventSchema = z.discriminatedUnion('type', [
   z
     .object({
       version: z.literal(BROWSER_WORKSPACE_API_VERSION),
-      type: z.enum(['created', 'present', 'retained']),
+      type: z.enum(['created', 'present', 'retained', 'conceal']),
       view: browserWorkspaceViewSnapshotSchema
     })
     .strict(),

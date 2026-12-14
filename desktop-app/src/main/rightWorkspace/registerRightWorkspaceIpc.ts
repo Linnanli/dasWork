@@ -1,5 +1,6 @@
 import {
   BrowserWindow,
+  dialog,
   WebContentsView,
   session,
   type Session,
@@ -653,7 +654,38 @@ function createBrowserHost(
 ): BrowserWorkspaceHostAdapter {
   const nativeViews = new WeakMap<BrowserWorkspaceViewAdapter, WebContentsView>()
   return {
-    createView: ({ bounds, canNavigate }) => {
+    async confirmHistory(query, signal) {
+      const answer = await dialog.showMessageBox(window, {
+        type: 'question',
+        title: '浏览历史授权',
+        message: '允许 AI 本次查询当前窗口的浏览历史？',
+        detail:
+          '结果可能包含其他对话访问过的网页标题、网址和时间，最多 ' +
+          (query.limit ?? 100) +
+          ' 条。' +
+          (query.queries?.length ? '\n搜索词：' + JSON.stringify(query.queries) : ''),
+        buttons: ['仅允许这次', '拒绝'],
+        cancelId: 1,
+        defaultId: 1,
+        signal
+      })
+      return answer.response === 0
+    },
+    async confirmSite(origin, signal) {
+      signal.throwIfAborted()
+      const answer = await dialog.showMessageBox(window, {
+        type: 'question',
+        title: '浏览器站点授权',
+        message: '允许 AI 在当前对话中访问此站点？',
+        detail: origin,
+        buttons: ['允许此对话', '拒绝'],
+        cancelId: 1,
+        defaultId: 1,
+        signal
+      })
+      return answer.response === 0
+    },
+    createView: ({ bounds, canNavigate, openPopup }) => {
       const nativeView = new WebContentsView({
         webPreferences: {
           contextIsolation: true,
@@ -666,7 +698,11 @@ function createBrowserHost(
       })
       const webContents = nativeView.webContents
       nativeView.setBounds(bounds)
-      webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+      webContents.setWindowOpenHandler(({ url, postBody }) => {
+        // Never resubmit a form when opening a background GET in our own session.
+        if (!postBody) openPopup(url)
+        return { action: 'deny' }
+      })
       webContents.on('will-navigate', (event) => {
         if (!canNavigate(event.url)) event.preventDefault()
       })

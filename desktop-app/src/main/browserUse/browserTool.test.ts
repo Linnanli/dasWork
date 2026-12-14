@@ -20,6 +20,7 @@ function setup(): {
   registry.register(browserTool)
   let attached = false
   const sendCommand = vi.fn(async (method: string): Promise<unknown> => {
+    if (method === 'Page.enable') return {}
     if (method === 'Page.getFrameTree') return { frameTree: { frame: { id: 'main' } } }
     if (method === 'Page.createIsolatedWorld') return { executionContextId: 12 }
     if (method === 'Accessibility.getFullAXTree')

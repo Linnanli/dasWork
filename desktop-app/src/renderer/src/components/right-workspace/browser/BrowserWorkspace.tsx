@@ -7,13 +7,16 @@ import {
   Globe2Icon,
   RefreshCwIcon
 } from 'lucide-react'
-import { useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   BROWSER_WORKSPACE_API_VERSION,
   type BrowserControl,
+  type BrowserAnnotation,
+  browserAnnotations,
+  maxBrowserAnnotations,
   type BrowserSelection,
   type BrowserWorkspaceBounds,
   type BrowserWorkspaceEvent,
@@ -25,26 +28,61 @@ import { BrowserReferenceContext, permissionNames } from './browserReferenceCont
 import { browserWorkspaceBounds } from './browserWorkspaceMove'
 import { normalizeBrowserUrl } from './browserWorkspaceUrl'
 
+export type BrowserWorkspaceDraft = {
+  url?: string
+  picked?: { documentId: string; selection: BrowserSelection }
+  comment: string
+}
+
 type Props = {
   tab: Extract<RightWorkspaceTab, { type: 'browser' }>
   workspaceId: string
-  onRuntimeChange(runtime: { browserViewId?: string; title?: string }): void
+  draft?: BrowserWorkspaceDraft
+  onRuntimeChange(runtime: {
+    browserViewId?: string
+    title?: string
+    browserDraft?: BrowserWorkspaceDraft
+  }): void
 }
 
-export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): React.JSX.Element {
+export function BrowserWorkspace({
+  tab,
+  workspaceId,
+  draft,
+  onRuntimeChange
+}: Props): React.JSX.Element {
   const attachment = useContext(BrowserReferenceContext)
   const [view, setView] = useState<BrowserWorkspaceViewSnapshot>()
   const [managing, setManaging] = useState(false)
   const [picking, setPicking] = useState(false)
-  const [picked, setPicked] = useState<{ documentId: string; selection: BrowserSelection }>()
+  const [picked, setPicked] = useState(draft?.picked)
   const selection = picked?.documentId === view?.documentId ? picked?.selection : undefined
-  const [comment, setComment] = useState('')
-  const [draftUrl, setDraftUrl] = useState<string>()
+  const [comment, setComment] = useState(draft?.comment ?? '')
+  const selected =
+    attachment?.selected && 'viewId' in attachment.selected ? attachment.selected : undefined
+  const selectedHere =
+    selected && selected.viewId === view?.viewId && selected.documentId === view.documentId
+      ? selected
+      : undefined
+  const notes = browserAnnotations(selectedHere)
+  const editing = notes.some((note) => note.id === selection?.id)
+  const [draftUrl, setDraftUrl] = useState(draft?.url)
   const currentUrl = view?.url ?? tab.initialUrl ?? ''
   const address = draftUrl ?? (currentUrl === 'about:blank' ? '' : currentUrl)
   const [error, setError] = useState<string>()
   const surfaceRef = useRef<HTMLDivElement>(null)
   const openedInitialUrl = useRef<string | undefined>(undefined)
+
+  // Concealing a tab unmounts its native surface. Keep edits only in that
+  // tab's in-memory runtime, without writing every keystroke to the workspace.
+  const rememberDraft = useEffectEvent(() => {
+    if (draftUrl !== undefined || picked) {
+      onRuntimeChange({ browserDraft: { url: draftUrl, picked, comment: picked ? comment : '' } })
+    } else if (draft) {
+      onRuntimeChange({ browserDraft: undefined })
+    }
+  })
+  useEffect(() => () => rememberDraft(), [])
 
   const updateBounds = useCallback(async (): Promise<BrowserWorkspaceBounds | undefined> => {
     const viewId = tab.browserViewId
@@ -68,10 +106,9 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
         return
       }
       setView(event.view)
-      if (event.view.title) onRuntimeChange({ title: event.view.title })
     })
     return unsubscribe
-  }, [onRuntimeChange, tab.browserViewId])
+  }, [tab.browserViewId])
 
   useEffect(() => {
     const viewId = tab.browserViewId
@@ -190,6 +227,50 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
       .catch((cause) => setError(cause instanceof Error ? cause.message : '浏览器操作失败。'))
   }
 
+  const updateNotes = (next: BrowserAnnotation[]): void => {
+    if (!view?.documentId || !attachment) return
+    const [first, ...others] = next
+    if (!first) return attachment.select()
+    attachment.select({
+      viewId: view.viewId,
+      documentId: view.documentId,
+      url: view.url,
+      title: view.title,
+      annotation: others.length ? { ...first, others } : first
+    })
+  }
+
+  const submitAnnotation = async (action: 'attach' | 'send'): Promise<void> => {
+    if (!view?.documentId || !selection || !comment.trim() || !attachment || attachment.disabled)
+      return
+    const reference = {
+      viewId: view.viewId,
+      documentId: view.documentId,
+      url: view.url,
+      title: view.title,
+      annotation: { ...selection, comment: comment.trim() }
+    }
+    setError(undefined)
+    if (action === 'send') {
+      try {
+        await attachment.sendAnnotation(reference)
+      } catch {
+        setError('批注未能发送，请检查原页面和当前对话后重试。')
+        return
+      }
+    } else {
+      const next = reference.annotation
+      if (!editing && notes.length >= maxBrowserAnnotations) {
+        setError('一条消息最多可添加 ' + maxBrowserAnnotations + ' 处批注。')
+        return
+      }
+      updateNotes(
+        editing ? notes.map((note) => (note.id === next.id ? next : note)) : [...notes, next]
+      )
+    }
+    setPicked(undefined)
+  }
+
   return (
     <div data-workspace-browser-tab-id={tab.id} className="flex h-full min-h-0 flex-col">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border/70 px-3">
@@ -262,15 +343,9 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
             type="button"
             size="icon-xs"
             className="size-8"
-            variant={
-              attachment.selected &&
-              'viewId' in attachment.selected &&
-              attachment.selected.documentId === view?.documentId
-                ? 'secondary'
-                : 'ghost'
-            }
+            variant={selectedHere ? 'secondary' : 'ghost'}
             aria-label="引用此标签页"
-            title="引用此标签页，允许 AI 在下一条消息中读取和操作原页"
+            title="在下一条消息中指定此标签页"
             disabled={
               attachment.disabled ||
               !view?.documentId ||
@@ -299,9 +374,13 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
         </Button>
       </div>
       {view?.controlled && (
-        <div className="flex shrink-0 items-center gap-2 border-b bg-muted/50 px-3 py-1 text-xs">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-muted/50 px-3 py-1 text-xs">
           <span className="mr-auto">
-            {view.handoffId ? '由你操作，AI 已暂停' : '本轮 AI 可操作此页'}
+            {view.handoffId
+              ? '此页由你操作，完成后请交还给 AI'
+              : view.operating
+                ? 'AI 正在浏览此页'
+                : 'AI 本轮已使用此页'}
           </span>
           {view.handoffId && (
             <Button
@@ -317,6 +396,7 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
             type="button"
             size="sm"
             variant="ghost"
+            title="停止 AI 本轮对当前对话中所有标签页的控制"
             disabled={!view.documentId}
             onClick={() => void control({ action: 'release' })}
           >
@@ -347,6 +427,7 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
           view={view}
           canAttach={!!attachment && !attachment.disabled && !picking}
           onNavigate={navigate}
+          onRevokeSite={() => void control({ action: 'revokeSite' })}
           onRevoke={(permission) => void control({ action: 'revoke', permission })}
           onBackground={() => {
             const url = normalizeBrowserUrl(address)
@@ -366,20 +447,45 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
         />
       )}
       {picking && <p className="shrink-0 px-3 py-2 text-xs">点击元素或拖选区域，按 Esc 取消。</p>}
+      {selectedHere && notes.length > 0 && !selection && !picking && (
+        <div className="max-h-40 shrink-0 overflow-auto">
+          {notes.map((note) => (
+            <div key={note.id} className="flex items-center gap-2 border-b p-2 text-xs">
+              <span className="min-w-0 flex-1 truncate" title={note.label}>
+                {note.comment}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={attachment?.disabled}
+                onClick={() => {
+                  const { id, label, comment } = note
+                  setPicked({ documentId: selectedHere.documentId, selection: { id, label } })
+                  setComment(comment)
+                }}
+              >
+                编辑批注
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={attachment?.disabled}
+                onClick={() => updateNotes(notes.filter((item) => item.id !== note.id))}
+              >
+                删除批注
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
       {selection && view?.documentId && (
         <form
           className="shrink-0 space-y-1 border-b p-2"
           onSubmit={(event) => {
             event.preventDefault()
-            if (!view.documentId || !comment.trim() || attachment?.disabled) return
-            attachment?.select({
-              viewId: view.viewId,
-              documentId: view.documentId,
-              url: view.url,
-              title: view.title,
-              annotation: { ...selection, comment: comment.trim() }
-            })
-            setPicked(undefined)
+            void submitAnnotation('attach')
           }}
         >
           <p className="text-xs">{selection.label}</p>
@@ -391,8 +497,19 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
             placeholder="输入批注"
           />
           <Button type="submit" size="sm" disabled={!comment.trim() || attachment?.disabled}>
-            添加到聊天
+            {editing ? '保存批注' : '添加到聊天'}
           </Button>
+          {!editing && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!comment.trim() || attachment?.disabled}
+              onClick={() => void submitAnnotation('send')}
+            >
+              直接发送
+            </Button>
+          )}
           <Button type="button" size="sm" variant="ghost" onClick={() => setPicked(undefined)}>
             取消
           </Button>
@@ -414,7 +531,7 @@ export function BrowserWorkspace({ tab, workspaceId, onRuntimeChange }: Props): 
             <div>
               <h2 className="text-lg font-semibold">开始浏览</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                输入一个 HTTP 或 HTTPS 地址以在隔离浏览器标签中打开。
+                输入 HTTP 或 HTTPS 地址。AI 可以查找并操作当前对话中的标签页。
               </p>
             </div>
           </div>

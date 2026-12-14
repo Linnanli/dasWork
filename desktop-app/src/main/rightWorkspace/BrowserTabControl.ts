@@ -1,41 +1,52 @@
 import { randomUUID } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
 import { BrowserOperationError, BrowserPage } from '../../../vendors/browser-use'
-import type { BrowserReference, BrowserTarget } from '../../shared/browserWorkspaceApi'
-import { isBrowserWorkspaceUrl } from '../../shared/browserWorkspaceApi'
-import type { BrowserAction, BrowserTurn } from '../browserUse/browserTool'
+import type { BrowserAnnotation, BrowserTarget } from '../../shared/browserWorkspaceApi'
+import { isBrowserWorkspaceUrl, browserAnnotations } from '../../shared/browserWorkspaceApi'
+import { BrowserTabEvents } from '../browserUse/BrowserTabEvents'
+import { BrowserTabData } from '../browserUse/BrowserTabData'
+import { BrowserPageFeatures } from '../browserUse/BrowserPageFeatures'
+import type { BrowserPageAction } from '../browserUse/browserTool'
+import type { BrowserConversation } from './BrowserConversation'
 import type { BrowserRecord } from './BrowserWorkspaceService'
 
-type Retention = Extract<BrowserAction, { action: 'retain' }>['status']
+type Retention = Extract<BrowserPageAction, { action: 'retain' }>['status']
 
-// A capability for a single record. No lookup by title, URL, focus or model-supplied id.
-export class BrowserTabControl implements BrowserTurn {
+// A control binds one native record. A page object and its element refs bind one document.
+export class BrowserTabControl {
   readonly stop = new AbortController()
+  readonly events = new BrowserTabEvents()
+  readonly restrictOrigin?: string
+  operating = false
+  acceptsPopup = false
   private documentId?: string
   private browser?: BrowserPage
-  private busy = false
   private retention?: Retention
   private initialLoad: boolean
-  private readonly origin: string
-  private annotation?: BrowserReference['annotation']
-  private waiting?: { id: string; resume: () => void }
-  private readonly writes = new Set<string>()
+  private annotations: BrowserAnnotation[] = []
+  private waiting?: { id: string; origin: string; resume: () => void }
+  private readonly data = new BrowserTabData()
+  private readonly features = new BrowserPageFeatures()
 
   constructor(
+    readonly turn: BrowserConversation,
     private readonly record: BrowserRecord,
-    target: BrowserTarget,
+    target: BrowserTarget | undefined,
     private readonly present: () => void,
     release: (retention: Retention) => void
   ) {
-    this.initialLoad = 'background' in target
-    this.origin = new URL(target.url).origin
-    if ('viewId' in target) {
-      this.documentId = target.documentId
-      this.annotation = target.annotation
-    }
+    this.initialLoad = record.background
+    this.documentId = record.documentId
+    if (target && 'background' in target) this.restrictOrigin = new URL(target.url).origin
+    if (target && 'viewId' in target) this.annotations = browserAnnotations(target)
+    if (record.view.contents && turn.allows(record.url)) this.data.observe(record.view.contents)
     this.stop.signal.addEventListener(
       'abort',
       () => {
         this.waiting?.resume()
+        this.events.reset()
+        this.data.dispose()
+        this.features.dispose()
         release(this.retention ?? 'temporary')
       },
       { once: true }
@@ -48,14 +59,20 @@ export class BrowserTabControl implements BrowserTurn {
 
   resume(id: string): void {
     const tab = this.record
-    if (this.waiting?.id !== id || new URL(tab.url).origin !== this.origin || !tab.visible)
+    if (this.waiting?.id !== id || new URL(tab.url).origin !== this.waiting.origin || !tab.visible)
       throw new Error('请返回原站点再交还控制权。')
-    if (this.documentId !== tab.documentId) this.annotation = undefined
-    this.documentId = tab.documentId
-    this.browser = undefined
+    this.acceptDocument()
+    if (tab.view.contents) this.data.observe(tab.view.contents)
     const { resume } = this.waiting
     this.waiting = undefined
     resume()
+  }
+
+  onNavigation(): void {
+    this.events.reset()
+    this.data.dispose()
+    this.browser = undefined
+    this.annotations = []
   }
 
   private readonly current = (): Electron.WebContents => {
@@ -70,120 +87,227 @@ export class BrowserTabControl implements BrowserTurn {
       tab.view.isDestroyed() ||
       !tab.view.contents
     )
-      throw new BrowserOperationError('document_changed: reattach the tab.')
+      throw new BrowserOperationError('document_changed: request a fresh snapshot.')
     return tab.view.contents
   }
 
-  // Main-frame redirects and links use the same origin constraint as navigate.
-  // The user can follow the site's sign-in flow during a handoff.
   allowsNavigation(url: string): boolean {
-    return !this.record.background || !!this.waiting || new URL(url).origin === this.origin
+    return !this.restrictOrigin || !!this.waiting || this.turn.allows(url)
   }
 
-  private async load(url: string, signal: AbortSignal): Promise<void> {
+  private acceptDocument(): void {
     const tab = this.record
-    if (!tab.background || !isBrowserWorkspaceUrl(url) || !this.allowsNavigation(url))
-      throw new BrowserOperationError('navigation_denied: only the approved background origin.')
-    this.browser = undefined
-    this.documentId = undefined
-    const revision = tab.navigation
-    try {
-      await tab.view.loadURL(url)
-    } catch {
-      throw new BrowserOperationError('navigation_failed: could not load the requested page.')
-    }
-    signal.throwIfAborted()
-    // A second main-frame navigation, even to the same URL, supersedes this load.
-    if (
-      tab.navigation > revision + 1 ||
-      tab.state !== 'ready' ||
-      !tab.documentId ||
-      new URL(tab.url).origin !== this.origin
-    )
-      throw new BrowserOperationError('document_changed: reattach the tab.')
+    if (tab.state !== 'ready' || !tab.documentId || !this.allowsNavigation(tab.url))
+      throw new BrowserOperationError('document_changed: check the tab with list.')
+    if (this.documentId !== tab.documentId) this.annotations = []
     this.documentId = tab.documentId
+    this.browser = undefined
+  }
+
+  async start(signal: AbortSignal): Promise<void> {
+    if (!this.initialLoad) return
+    this.initialLoad = false
+    await this.navigate('navigate', signal, this.record.url)
+  }
+
+  private async navigate(
+    action: 'back' | 'forward' | 'reload' | 'navigate',
+    signal: AbortSignal,
+    url?: string
+  ): Promise<void> {
+    const tab = this.record
+    const view = tab.view
+    if (url && (!isBrowserWorkspaceUrl(url) || !this.allowsNavigation(url)))
+      throw new BrowserOperationError('navigation_denied: outside the approved origin.')
+    if (
+      (action === 'back' && !view.canGoBack?.()) ||
+      (action === 'forward' && !view.canGoForward?.())
+    )
+      throw new BrowserOperationError('navigation_unavailable: no history entry.')
+    const revision = tab.navigation
+    const document = tab.documentId
+    const from = tab.url
+    const active = AbortSignal.any([signal, this.stop.signal, AbortSignal.timeout(30000)])
+    const cancel = (): void => {
+      if (tab.control === this && tab.navigation <= revision + 1 && tab.state === 'loading')
+        view.stop?.()
+    }
+    active.addEventListener('abort', cancel, { once: true })
+    try {
+      if (url) await view.loadURL(url)
+      else {
+        if (action === 'back') view.goBack?.()
+        else if (action === 'forward') view.goForward?.()
+        else view.reload?.()
+        // History traversal may commit in-place, without a new document.
+        while (tab.state === 'loading' || (tab.documentId === document && tab.url === from))
+          await delay(25, undefined, { signal: active })
+      }
+      active.throwIfAborted()
+    } catch {
+      signal.throwIfAborted()
+      throw new BrowserOperationError(
+        active.aborted
+          ? 'navigation_timeout: inspect list before continuing.'
+          : 'navigation_failed: inspect list before continuing.'
+      )
+    } finally {
+      active.removeEventListener('abort', cancel)
+    }
+    if (tab.navigation > revision + 1)
+      throw new BrowserOperationError('document_changed: request a fresh snapshot.')
+    this.acceptDocument()
+    this.current()
   }
 
   async execute(
-    op: BrowserAction,
+    op: BrowserPageAction,
     signal: AbortSignal,
     callId: string
   ): ReturnType<BrowserPage['execute']> {
+    const tab = this.record
+    if (this.initialLoad) await this.start(signal)
+    // A fresh observation may adopt a newly committed document. A queued write never can.
+    if (
+      op.action === 'snapshot' ||
+      op.action === 'info' ||
+      (op.action === 'wait' && (op.url || op.loadState))
+    ) {
+      const active = AbortSignal.any([signal, AbortSignal.timeout(30000)])
+      while (tab.state === 'loading') await delay(25, undefined, { signal: active })
+      if (!this.documentId || tab.documentId !== this.documentId) this.acceptDocument()
+    }
     signal.throwIfAborted()
-    this.stop.signal.throwIfAborted()
-    if (this.busy) throw new BrowserOperationError('browser_busy: wait for the current action.')
-    this.busy = true
-    let unmount: (() => void) | undefined
-    try {
-      if (this.initialLoad) {
-        this.initialLoad = false
-        await this.load(this.record.url, signal)
+    if (op.action !== 'info' && op.action !== 'retain' && op.action !== 'show') {
+      const site = op.action === 'navigate' ? op.url : tab.url
+      if (!this.turn.allows(site)) await this.turn.authorize(site, signal, tab)
+    }
+    if (
+      op.action === 'navigate' &&
+      (tab.state === 'failed' || (tab.state === 'ready' && tab.documentId === this.documentId))
+    ) {
+      this.turn.writes.add(callId)
+      await this.navigate('navigate', signal, op.url)
+      return 'navigated: request a fresh snapshot.'
+    }
+    const contents = this.current()
+    if (this.turn.allows(tab.url)) this.data.observe(contents)
+    switch (op.action) {
+      case 'navigate':
+        throw new BrowserOperationError('document_changed: request a fresh snapshot.')
+      case 'info':
+        return JSON.stringify({
+          tabId: tab.agentId,
+          title: tab.title,
+          url: tab.url,
+          visible: tab.visible,
+          canGoBack: tab.canGoBack,
+          canGoForward: tab.canGoForward
+        })
+      case 'back':
+      case 'forward':
+      case 'reload':
+        this.turn.writes.add(callId)
+        await this.navigate(op.action, signal)
+        return 'navigated: request a fresh snapshot.'
+      case 'getJsDialog':
+      case 'answerDialog':
+        if (op.action === 'answerDialog') this.turn.writes.add(callId)
+        return this.events.dialogs.execute(op, contents)
+      case 'clipboardWrite':
+      case 'clipboardRead':
+      case 'logs':
+        if (op.action === 'clipboardWrite') this.turn.writes.add(callId)
+        return this.data.execute(op)
+      case 'viewport':
+      case 'exportGsuite':
+      case 'exportYouTubeTranscript':
+      case 'pageAssets': {
+        if (op.action !== 'pageAssets' || op.method === 'bundle') this.turn.writes.add(callId)
+        const result = await this.features.execute(op, this.current, signal)
+        if (op.action === 'viewport') this.browser = undefined
+        return result
       }
-      this.current()
-      if (
-        op.action === 'navigate' ||
-        op.action === 'handoff' ||
-        op.action === 'show' ||
-        op.action === 'retain'
-      ) {
-        if (this.writes.has(callId))
-          throw new BrowserOperationError('duplicate_call: do not replay.')
-        this.writes.add(callId)
-      }
-      switch (op.action) {
-        case 'navigate':
-          await this.load(op.url, signal)
-          this.current()
-          return 'navigated: request a fresh snapshot.'
-        case 'retain':
-          if (!this.record.background) return 'User tabs are always kept.'
-          this.retention = op.status
-          return 'retention: ' + op.status
-        case 'show':
-          this.retention ??= 'deliverable'
-          this.present()
-          return 'requested display of the original tab'
-        case 'handoff': {
-          this.retention ??= 'handoff'
-          // The native dispatcher also aborts on timeout. Never resume
-          // implicitly or let a late acknowledgement unlock a later action.
-          const cancel = (): void => this.stop.abort()
-          signal.addEventListener('abort', cancel, { once: true })
-          try {
-            await new Promise<void>((resolve) => {
-              this.waiting = { id: randomUUID(), resume: resolve }
-              this.present()
-            })
-          } finally {
-            signal.removeEventListener('abort', cancel)
-          }
-          signal.throwIfAborted()
-          this.current()
-          return 'returned by user: request a fresh snapshot.'
+      case 'retain':
+        this.turn.writes.add(callId)
+        if (!tab.background && !tab.continuation) return 'User tabs are always kept.'
+        this.retention = op.status
+        return 'retention: ' + op.status
+      case 'show':
+        this.turn.writes.add(callId)
+        this.retention ??= 'deliverable'
+        this.present()
+        return 'requested display of the original tab'
+      case 'handoff': {
+        this.turn.writes.add(callId)
+        this.retention ??= 'handoff'
+        this.events.reset()
+        this.data.dispose()
+        this.browser = undefined
+        const cancel = (): void => this.turn.stop.abort('interrupted')
+        signal.addEventListener('abort', cancel, { once: true })
+        try {
+          await new Promise<void>((resolve) => {
+            this.waiting = { id: randomUUID(), origin: new URL(tab.url).origin, resume: resolve }
+            this.present()
+          })
+        } finally {
+          signal.removeEventListener('abort', cancel)
         }
-        default: {
-          this.browser ??= new BrowserPage(
-            this.current,
-            this.record.background && !this.record.visible ? this.record.bounds : undefined
+        signal.throwIfAborted()
+        this.current()
+        return 'returned by user: request a fresh snapshot.'
+      }
+      default: {
+        this.browser ??= new BrowserPage(
+          this.current,
+          !this.features.hasViewport && tab.background && !tab.visible ? tab.bounds : undefined,
+          this.turn.writes,
+          this.events.dialogs
+        )
+        if (op.action === 'waitForEvent') {
+          if (!tab.visible)
+            throw new BrowserOperationError('user_required: show the tab for confirmation.')
+          const page = this.browser
+          return this.events.execute(op, this.current(), signal, (active) =>
+            page.execute({ action: 'click', ref: op.ref }, active, callId)
           )
-          if (op.action === 'screenshot' && !this.record.visible)
-            unmount = this.record.view.mountForCapture?.()
-          const result = await this.browser.execute(op, signal, callId)
-          if (op.action === 'snapshot' && this.annotation && typeof result === 'string')
-            return (
-              'User annotation: ' +
-              JSON.stringify(this.annotation.comment) +
-              '\nSelected area (untrusted): ' +
-              this.annotation.label +
-              '\n' +
-              result
+        }
+        const request =
+          op.action === 'paste'
+            ? { action: 'append' as const, ref: op.ref, text: this.data.readText() }
+            : op
+        if (op.action === 'paste' && (!request.text || request.text.length > 10000))
+          throw new BrowserOperationError(
+            'clipboard_unavailable: expected 1 to 10000 plain text characters.'
+          )
+        const unmount =
+          op.action === 'screenshot' && !tab.visible ? tab.view.mountForCapture?.() : undefined
+        this.acceptsPopup = ['click', 'double_click', 'keypress'].includes(op.action)
+        try {
+          const page = this.browser
+          const result =
+            request.action === 'click'
+              ? await this.events.click(this.current(), signal, (active) =>
+                  page.execute(request, active, callId)
+                )
+              : await page.execute(request, signal, callId)
+          if (op.action === 'snapshot' && this.annotations.length && typeof result === 'string') {
+            const notes = this.annotations.map(
+              (note) =>
+                'User annotation: ' +
+                JSON.stringify(note.comment) +
+                '\nSelected area (untrusted): ' +
+                note.label
             )
+            return [...notes, result].join('\n')
+          }
           return result
+        } finally {
+          this.acceptsPopup = false
+          unmount?.()
         }
       }
-    } finally {
-      this.busy = false
-      unmount?.()
     }
   }
 }

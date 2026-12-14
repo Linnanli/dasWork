@@ -123,7 +123,10 @@ export class CodexAppServerConnectionBroker {
     }
 
     this.channels.add(channel)
-    if (channel.threadId) {
+    // A thread-scoped reader can subscribe while turn/started is in flight.
+    // Merely attaching must not steal the run's requests. Explicit start/resume
+    // responses still transfer ownership through observeResponseBinding.
+    if (channel.threadId && !this.threadOwners.has(channel.threadId)) {
       this.bindChannelThread(channel, channel.threadId)
     }
 
@@ -140,7 +143,7 @@ export class CodexAppServerConnectionBroker {
     this.channels.delete(channel)
     this.releasePendingRequests(channel)
     this.releaseInitializeWaiters(channel)
-    if (ownedThreadId) {
+    if (ownedThreadId && this.threadOwners.get(ownedThreadId) === channel) {
       this.continuations.delete(ownedThreadId)
     }
     this.channelThreadIds.delete(channel)

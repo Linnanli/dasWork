@@ -1,4 +1,6 @@
 import type { DownloadItem } from 'electron'
+import { BrowserOperationError } from '../../../vendors/browser-use'
+import type { BrowserAction } from '../browserUse/browserTool'
 import { randomUUID } from 'node:crypto'
 import type {
   BrowserDownload,
@@ -6,11 +8,51 @@ import type {
   BrowserSettings
 } from '../../shared/browserWorkspaceApi'
 
+export type HistoryRequest = Extract<BrowserAction, { action: 'history' }>
+export type ConfirmHistory = (query: HistoryRequest, signal: AbortSignal) => Promise<boolean>
+
 // Only the owning window sees its recent activity. No local paths, cookies,
 // fragment or query strings go to the renderer or into the browser tool.
 export class BrowserActivity {
   private historyEnabled = true
-  private history: BrowserSettings['history'] = []
+  private history: Array<BrowserSettings['history'][number] & { dateVisited: string }> = []
+  private historyAccess?: AbortController
+
+  get canRequestHistory(): boolean {
+    return !!this.historyAccess
+  }
+
+  // A user can stop sharing or clear records while the native prompt is open.
+  private setHistoryAccess(enabled: boolean): void {
+    this.historyAccess?.abort()
+    this.historyAccess = enabled && this.historyEnabled ? new AbortController() : undefined
+  }
+
+  async queryHistory(
+    query: HistoryRequest,
+    signal: AbortSignal,
+    confirm?: ConfirmHistory
+  ): Promise<string> {
+    if (!this.historyAccess || !confirm)
+      throw new BrowserOperationError('history_unavailable: history sharing is disabled.')
+    const active = AbortSignal.any([signal, this.historyAccess.signal])
+    active.throwIfAborted()
+    if (!(await confirm(query, active)) || active.aborted)
+      throw new BrowserOperationError('history_denied: history access was not approved.')
+    const start = query.from ? Date.parse(query.from) : 0
+    const end = query.to ? Date.parse(query.to) : Infinity
+    const terms = (query.queries ?? ['']).map((term) => term.toLowerCase())
+    return JSON.stringify(
+      this.history
+        .filter(({ dateVisited, title, url }) => {
+          const time = Date.parse(dateVisited)
+          if (time < start || time > end) return false
+          const text = (title + ' ' + url).toLowerCase()
+          return terms.some((term) => text.includes(term))
+        })
+        .slice(0, query.limit ?? 100)
+    )
+  }
   private readonly downloads = new Map<string, { entry: BrowserDownload; item?: DownloadItem }>()
 
   visit(address: string, title?: string): void {
@@ -18,7 +60,11 @@ export class BrowserActivity {
     const parsed = new URL(address)
     const url = parsed.origin + parsed.pathname
     this.history = [
-      { url, title: title && title !== address ? title : url },
+      {
+        url,
+        title: title && title !== address ? title : url,
+        dateVisited: new Date().toISOString()
+      },
       ...this.history.filter((item) => item.url !== url).slice(0, 99)
     ]
   }
@@ -58,8 +104,13 @@ export class BrowserActivity {
     switch (command.action) {
       case 'history':
         this.historyEnabled = command.enabled
+        if (!command.enabled) this.setHistoryAccess(false)
+        break
+      case 'historyAccess':
+        this.setHistoryAccess(command.enabled)
         break
       case 'clearHistory':
+        this.setHistoryAccess(this.canRequestHistory)
         this.history = []
         break
       case 'cancelDownload':
@@ -68,13 +119,15 @@ export class BrowserActivity {
     }
     return {
       historyEnabled: this.historyEnabled,
-      history: this.history,
+      historyAccess: this.canRequestHistory,
+      history: this.history.map(({ url, title }) => ({ url, title })),
       downloads: [...this.downloads.values()].reverse().map(({ entry }) => entry)
     }
   }
 
   dispose(): void {
     for (const { item } of this.downloads.values()) item?.cancel()
+    this.setHistoryAccess(false)
     this.downloads.clear()
     this.history = []
   }

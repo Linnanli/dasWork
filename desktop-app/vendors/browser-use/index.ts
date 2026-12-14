@@ -2,178 +2,118 @@
 // adapted for the existing DasWork WebContentsView and Zod boundary. See LICENSE.
 import { setTimeout as delay } from 'node:timers/promises'
 import type { WebContents } from 'electron'
-import { z } from 'zod'
+import { captureViewport, type PageImage } from './capture'
+import { elementOperation, type ElementRequest, type ElementResult } from './element'
+import { pointerAction, pressKey, type Send } from './input'
+import { BrowserOperationError, type Operation } from './operation'
+import type { BrowserDialogs } from './dialog'
+export { BrowserDialogs, browserDialogAction } from './dialog'
 import { documentRefs } from './refs'
 import { accessibilitySnapshot, type AXNode } from './snapshot'
 
-export const browserOperation = z
-  .strictObject({
-    action: z.enum(['snapshot', 'click', 'append', 'fill', 'wait', 'scroll', 'screenshot']),
-    ref: z
-      .string()
-      .regex(/^@?e[1-9][0-9]*$/u)
-      .optional()
-      .describe('Element from the latest snapshot, required for click, scroll, append or fill.'),
-    text: z
-      .string()
-      .max(10_000)
-      .optional()
-      .describe('Text to append or fill. Optional filter for snapshot.'),
-    waitFor: z
-      .string()
-      .min(1)
-      .max(256)
-      .optional()
-      .describe('Wait for this visible page text before the action. Required for wait.'),
-    timeoutMs: z.number().int().min(1).max(25_000).optional()
-  })
-  .refine(({ action, ref, text, waitFor, timeoutMs }) => {
-    if (timeoutMs !== undefined && !waitFor) return false
-    switch (action) {
-      case 'snapshot':
-        return !ref
-      case 'wait':
-        return !!waitFor && !ref && text === undefined
-      case 'screenshot':
-        return !ref && text === undefined
-      case 'scroll':
-      case 'click':
-        return !!ref && text === undefined
-      case 'append':
-        return !!ref && !!text
-      case 'fill':
-        return !!ref && text !== undefined
-    }
-  })
-type Operation = z.infer<typeof browserOperation>
-
-export class BrowserOperationError extends Error {}
-
-// Run in an isolated world on the resolved node. Never evaluate model code or
-// send keys to whichever field currently has focus. Check and mutate in one task.
-const operateOnElement = `function (action, text) {
-  if (!(this instanceof HTMLElement) || !this.isConnected || this.ownerDocument !== document ||
-      this.matches(':disabled, [aria-disabled="true"]') || this.closest('[inert]') ||
-      !this.checkVisibility({visibilityProperty:true, opacityProperty:true})) return 'stale_ref'
-  if (this.matches('input[type=password],input[type=file],input[autocomplete~=one-time-code]') ||
-      this.closest('label')?.control?.type === 'file') return 'user_required'
-  if (action === 'scroll') {
-    this.scrollIntoView({block: 'center', behavior:'instant'})
-    return 'scrolled'
-  }
-  if (action === 'click') {
-    this.click()
-    return 'clicked'
-  }
-  if (!(this instanceof HTMLTextAreaElement ||
-    this instanceof HTMLInputElement && ['text','search','url','tel','email'].includes(this.type)) ||
-    this.readOnly || /password|one-time-code|cc-|webauthn/i.test(this.autocomplete) ||
-    /password|验证码|密码|security code|one.time.code|\\botp\\b/i.test([this.name,this.id,this.placeholder,this.getAttribute('aria-label')].join(' '))) return 'user_required'
-  if (action === 'readable') return 'readable'
-  const value = action === 'append' ? this.value + text : text
-  if (this.maxLength >= 0 && value.length > this.maxLength) return 'field_limit'
-  this.value = value
-  this.dispatchEvent(new InputEvent('input', { bubbles:true, composed:true, data:text, inputType:'insertText' }))
-  return 'edited'
-}`
-
-type PageImage = { imageUrl: string }
-
-// Adapted from gui-plugins/browser/{agent-rendering,capture,chromium}.ts.
-// Wake the existing surface only for capture. A hidden window without a first
-// frame may never paint on macOS. Never return an earlier frame or show the app.
-async function captureViewport(
-  contents: WebContents,
-  signal: AbortSignal,
-  check: () => void,
-  executionContextId: number
-): Promise<PageImage> {
-  const throttle = contents.getBackgroundThrottling()
-  const deadline = AbortSignal.any([signal, AbortSignal.timeout(2500)])
-  const capture = async (): Promise<PageImage> => {
-    contents.setBackgroundThrottling(false)
-    contents.invalidate()
-    const { result } = await contents.debugger.sendCommand('Runtime.evaluate', {
-      contextId: executionContextId,
-      awaitPromise: true,
-      returnByValue: true,
-      expression: `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() =>
-        resolve(!Array.from(document.querySelectorAll('input[type="password"],input[autocomplete~="one-time-code"],input[autocomplete^="cc-"]')).some(field => field.checkVisibility()))
-      )))`
-    })
-    check()
-    deadline.throwIfAborted()
-    if (result.value !== true)
-      throw new BrowserOperationError('user_required: cannot capture login or payment controls.')
-    const image = await contents.capturePage(undefined, { stayAwake: true, stayHidden: false })
-    check()
-    deadline.throwIfAborted()
-    const { width, height } = image.getSize()
-    if (width < 4 || height < 4)
-      throw new BrowserOperationError('capture_unavailable: restore the original tab.')
-    const scale = Math.min(1, 1600 / width, 1600 / height)
-    const output =
-      scale < 1 ? image.resize({ width: Math.max(1, Math.round(width * scale)) }) : image
-    const bytes = output.toJPEG(82)
-    if (!bytes.length || bytes.length > 4 * 1024 * 1024)
-      throw new BrowserOperationError('capture_unavailable: invalid image size.')
-    return { imageUrl: 'data:image/jpeg;base64,' + bytes.toString('base64') }
-  }
-  try {
-    check()
-    return await Promise.race([
-      capture(),
-      new Promise<never>((_, reject) => {
-        deadline.addEventListener(
-          'abort',
-          () =>
-            reject(
-              new BrowserOperationError(
-                'capture_unavailable: no fresh frame. Restore the original window. Do not repeat edits.'
-              )
-            ),
-          { once: true }
-        )
-      })
-    ])
-  } finally {
-    if (!contents.isDestroyed()) contents.setBackgroundThrottling(throttle)
-  }
-}
+export { browserOperation, BrowserOperationError } from './operation'
+export { safeForCapture } from './capture'
 
 let nextRef = 0
+const stale = (): BrowserOperationError =>
+  new BrowserOperationError('stale_ref: request a fresh snapshot.')
+const unavailable = (): BrowserOperationError =>
+  new BrowserOperationError('condition_unmet: timed out before action.')
+
+type Frame = { id: string; loaderId: string; securityOrigin: string; url: string }
+type FrameTree = { frame: Frame; childFrames?: FrameTree[] }
+
+// Chromium keeps a frame id across reloads. Include the loader so a snapshot
+// reference cannot silently switch to the new document in the same frame.
+const documentKey = (frame: Frame): string => frame.id + ':' + frame.loaderId
+function localFrames(root: FrameTree): Frame[] {
+  const frames = [root.frame]
+  if (!/^https?:\/\//.test(root.frame.securityOrigin)) return frames
+  const visit = (tree: FrameTree): void => {
+    for (const child of tree.childFrames ?? []) {
+      if (frames.length >= 9) return
+      // CDP reports "://" for srcdoc even when its document inherits the
+      // parent's origin. The isolated world checks actual DOM access as well.
+      if (
+        child.frame.securityOrigin !== root.frame.securityOrigin &&
+        !/^about:(?:srcdoc|blank)(?:#.*)?$/.test(child.frame.url)
+      )
+        continue
+      frames.push(child.frame)
+      visit(child)
+    }
+  }
+  visit(root)
+  return frames
+}
+
+// Never poll a submitted action. Only an explicit, side-effect-free "missing"
+// result or a read-only condition can be checked again.
+async function waitUntil(
+  test: () => Promise<boolean>,
+  deadline: number,
+  signal: AbortSignal
+): Promise<void> {
+  while (!(await test())) {
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) throw unavailable()
+    await delay(Math.min(100, remaining), undefined, { signal })
+  }
+}
 
 /** One referenced document for the lifetime of the granting turn. */
 export class BrowserPage {
   private readonly refs = documentRefs()
   private busy = false
-  private readonly writes = new Set<string>()
 
   constructor(
     private readonly current: () => WebContents,
-    private initialViewport?: Electron.Size
+    private initialViewport?: Electron.Size,
+    private readonly writes = new Set<string>(),
+    private readonly dialogs?: BrowserDialogs
   ) {}
 
   async execute(op: Operation, signal: AbortSignal, callId: string): Promise<string | PageImage> {
     signal.throwIfAborted()
     if (this.busy) throw new BrowserOperationError('browser_busy: wait for the current action.')
+    const write = !['read', 'snapshot', 'screenshot', 'wait'].includes(op.action)
+    if (write && this.writes.has(callId))
+      throw new BrowserOperationError('duplicate_call: do not replay.')
     const contents = this.current()
     const cdp = contents.debugger
     if (cdp.isAttached()) throw new BrowserOperationError('browser_unavailable: debugger in use.')
+    // A blocked renderer must not hold control forever, even without a tool timeout.
+    const active = AbortSignal.any([signal, AbortSignal.timeout(30000)])
     const check = (): void => {
-      signal.throwIfAborted()
+      active.throwIfAborted()
       if (this.current() !== contents) throw new BrowserOperationError('document_changed')
     }
-    const send = async <T>(method: string, params: object = {}): Promise<T> => {
+    let clickDelivered = false
+    const send: Send = async <T>(method: string, params: object = {}): Promise<T> => {
       check()
-      const result = await cdp.sendCommand(method, params)
-      check()
-      return result as T
+      const interrupted = Promise.withResolvers<never>()
+      const abort = (): void => interrupted.reject(active.reason)
+      active.addEventListener('abort', abort, { once: true })
+      try {
+        const result = await Promise.race([cdp.sendCommand(method, params), interrupted.promise])
+        if (
+          op.action === 'click' &&
+          method === 'Input.dispatchMouseEvent' &&
+          'type' in params &&
+          params.type === 'mouseReleased'
+        )
+          clickDelivered = true
+        check()
+        return result as T
+      } finally {
+        active.removeEventListener('abort', abort)
+      }
     }
     this.busy = true
     let attached = false
     let checkpoint = 'attach'
     let submitted = false
+    const deadline = Date.now() + (op.timeoutMs ?? 10000)
     try {
       cdp.attach('1.3')
       attached = true
@@ -190,109 +130,271 @@ export class BrowserPage {
         })
         this.initialViewport = undefined
       }
-      checkpoint = 'snapshot'
-      const tree = () => send<{ nodes: AXNode[] }>('Accessibility.getFullAXTree')
+      checkpoint = 'wait'
+      const tree = (frameId?: string): Promise<{ nodes: AXNode[] }> =>
+        send('Accessibility.getFullAXTree', frameId ? { frameId } : {})
       if (op.waitFor) {
-        const deadline = Date.now() + (op.timeoutMs ?? 10_000)
-        while (true) {
-          const { nodes } = await tree()
-          if (
-            nodes.some(
+        await waitUntil(
+          async () => {
+            const { nodes } = await tree()
+            return nodes.some(
               (n) =>
                 !n.ignored &&
                 n.role?.value === 'StaticText' &&
                 String(n.name?.value).includes(op.waitFor!)
             )
-          )
-            break
-          if (Date.now() >= deadline)
-            throw new BrowserOperationError('condition_unmet: timed out before action.')
-          await delay(150, undefined, { signal })
-        }
+          },
+          deadline,
+          active
+        )
         if (op.action === 'wait') return 'condition_met'
       }
-      const { frameTree } = await send<{ frameTree: { frame: { id: string } } }>(
-        'Page.getFrameTree'
-      )
-      const frameId = frameTree.frame.id
-      const { executionContextId } = await send<{ executionContextId: number }>(
-        'Page.createIsolatedWorld',
-        {
-          frameId,
-          worldName: 'daswork-browser-use'
-        }
-      )
-      if (op.action === 'screenshot') {
-        checkpoint = 'capture'
-        return await captureViewport(contents, signal, check, executionContextId)
+      if (op.action === 'wait' && (op.url || op.delayMs)) {
+        if (op.url)
+          await waitUntil(
+            async () => {
+              check()
+              return contents.getURL() === op.url
+            },
+            deadline,
+            active
+          )
+        else await delay(op.delayMs, undefined, { signal: active })
+        check()
+        return 'condition_met'
       }
-      const operate = async (backendNodeId: number, action: string): Promise<string> => {
+      checkpoint = 'document'
+      const frameState = (): Promise<{ frameTree: FrameTree }> => send('Page.getFrameTree')
+      const { frameTree } = await frameState()
+      const frames = localFrames(frameTree)
+      const createWorld = (frame: Frame): Promise<{ executionContextId: number }> =>
+        send('Page.createIsolatedWorld', {
+          frameId: frame.id,
+          worldName: 'daswork-browser-use'
+        })
+      const { executionContextId } = await createWorld(frameTree.frame)
+      const contextFor = async (frame: Frame): Promise<number> =>
+        frame === frameTree.frame
+          ? executionContextId
+          : (await createWorld(frame)).executionContextId
+      const resolveNode = async (backendNodeId: number, contextId: number): Promise<string> => {
         const { object } = await send<{ object: { objectId?: string } }>('DOM.resolveNode', {
           backendNodeId,
-          executionContextId
+          executionContextId: contextId
         })
-        if (!object.objectId) throw new BrowserOperationError('stale_ref')
-        if (action !== 'readable') {
-          if (this.writes.has(callId))
-            throw new BrowserOperationError('duplicate_call: do not replay.')
-          this.writes.add(callId)
-          submitted = true
-        }
-        const { result } = await send<{ result: { value?: string } }>('Runtime.callFunctionOn', {
-          objectId: object.objectId,
-          functionDeclaration: operateOnElement,
-          returnByValue: true,
-          arguments: [{ value: action }, { value: op.text ?? '' }]
+        if (!object.objectId) throw stale()
+        return object.objectId
+      }
+      const operate = async (
+        request: ElementRequest,
+        objectId?: string,
+        contextId = executionContextId
+      ): Promise<ElementResult> => {
+        const { result, exceptionDetails } = await send<{
+          result: { value?: ElementResult }
+          exceptionDetails?: unknown
+        }>('Runtime.callFunctionOn', {
+          ...(objectId ? { objectId } : { executionContextId: contextId }),
+          functionDeclaration: elementOperation.toString(),
+          arguments: [{ value: request }],
+          returnByValue: true
         })
-        return result.value ?? 'unknown_result'
+        if (exceptionDetails || result.value === undefined) throw new Error('operation_failed')
+        return result.value
       }
       if (op.action === 'snapshot') {
-        const { nodes } = await tree()
-        const snapshot = await accessibilitySnapshot(nodes, {
-          previous: this.refs.previous(frameId),
-          picked: new Map(),
-          ref: () => `e${++nextRef}`,
-          text: op.text,
-          maxChars: 16000,
-          maxLines: 300,
-          signal,
-          readableValue: async (id, name) =>
-            !/password|验证码|密码|security code|one.time.code|\botp\b/i.test(name) &&
-            (await operate(id, 'readable')) === 'readable'
-        })
+        checkpoint = 'snapshot'
+        let content = ''
+        const entries = new Map<string, ReadonlyMap<string, number>>()
+        for (const frame of frames) {
+          const key = documentKey(frame)
+          let heading = ''
+          const contextId = await contextFor(frame)
+          if (frame !== frameTree.frame) {
+            const meta = await operate({ action: 'frame' }, undefined, contextId)
+            if (typeof meta !== 'object' || !('text' in meta)) continue
+            heading = '\n[iframe] ' + JSON.stringify(meta.text) + '\n'
+          }
+          const maxChars = 16000 - content.length - heading.length
+          const maxLines = 301 - (content + heading).split('\n').length
+          if (maxChars < 100 || maxLines < 2) break
+          const { nodes } = await tree(frame.id)
+          const snapshot = await accessibilitySnapshot(nodes, {
+            previous: this.refs.previous(key),
+            picked: new Map(),
+            ref: () => 'e' + ++nextRef,
+            text: op.text,
+            depth: op.depth,
+            interactive: op.interactive,
+            maxChars,
+            maxLines,
+            signal: active,
+            readableValue: async (id, name) =>
+              !/password|验证码|密码|security code|one.time.code|\botp\b/i.test(name) &&
+              (await operate({ action: 'readable' }, await resolveNode(id, contextId))) ===
+                'readable'
+          })
+          if (snapshot.content) content += heading + snapshot.content
+          entries.set(key, snapshot.refs)
+        }
+        // A subframe can commit a navigation without changing the host's
+        // document id. Do not publish an AX tree read during that transition.
+        if (entries.size > 1) {
+          const live = new Set(localFrames((await frameState()).frameTree).map(documentKey))
+          for (const key of entries.keys())
+            if (!live.has(key))
+              throw new BrowserOperationError(
+                'document_changed: frame changed. Request a fresh snapshot.'
+              )
+        }
         check()
         this.refs.clear()
-        this.refs.add(frameId, undefined, snapshot.refs)
-        return snapshot.content || '(empty)'
+        for (const [key, refs] of entries) this.refs.add(key, undefined, refs)
+        return content || '(empty)'
       }
-      const target = this.refs.get(op.ref!.replace(/^@/, ''))
-      if (!target || target.frameID !== frameId)
-        throw new BrowserOperationError('stale_ref: request a fresh snapshot.')
+      const condition = async (request: ElementRequest): Promise<boolean> => {
+        const result = await operate(request)
+        if (typeof result === 'object' && 'error' in result) {
+          if (result.error === 'target_not_found')
+            return request.state === 'hidden' || request.state === 'detached'
+          throw new BrowserOperationError(result.error)
+        }
+        return result === true
+      }
+      if (op.action === 'wait') {
+        checkpoint = 'wait'
+        if (op.loadState === 'networkidle') {
+          const pending = new Set<string>()
+          let lastActivity = Date.now()
+          const observe = (
+            _event: unknown,
+            method: string,
+            { requestId }: { requestId: string }
+          ): void => {
+            if (method === 'Network.requestWillBeSent') pending.add(requestId)
+            else if (method === 'Network.loadingFinished' || method === 'Network.loadingFailed')
+              pending.delete(requestId)
+            else return
+            lastActivity = Date.now()
+          }
+          cdp.on('message', observe)
+          try {
+            await send('Network.enable', { maxTotalBufferSize: 0, maxResourceBufferSize: 0 })
+            await waitUntil(
+              async () => {
+                check()
+                return (
+                  pending.size === 0 && Date.now() - lastActivity >= 500 && (await condition(op))
+                )
+              },
+              deadline,
+              active
+            )
+          } finally {
+            cdp.off('message', observe)
+          }
+        } else await waitUntil(() => condition(op), deadline, active)
+        return 'condition_met'
+      }
+      if (op.action === 'screenshot' && !op.locator && !op.ref && op.x === undefined) {
+        checkpoint = 'capture'
+        return await captureViewport(
+          contents,
+          active,
+          check,
+          executionContextId,
+          op.fullPage ? 'page' : op.clip
+        )
+      }
       checkpoint = 'resolve_element'
-      const status = await operate(target.backendID, op.action)
-      if (status === 'clicked' || status === 'edited' || status === 'scrolled') return status
-      throw new BrowserOperationError(
-        status === 'user_required'
-          ? 'user_required: ask the user to take over.'
-          : status === 'field_limit'
-            ? 'field_limit: text is too long.'
-            : status === 'stale_ref'
-              ? 'stale_ref: request a fresh snapshot.'
-              : 'unknown_result: do not retry.'
-      )
+      let objectId: string | undefined
+      if (op.ref) {
+        const target = this.refs.get(op.ref.replace(/^@/, ''))
+        const frame = frames.find((item) => documentKey(item) === target?.frameID)
+        if (!target || !frame) throw stale()
+        objectId = await resolveNode(target.backendID, await contextFor(frame))
+      } else if (
+        op.locator &&
+        (write ||
+          op.action === 'screenshot' ||
+          (op.timeoutMs &&
+            !op.waitFor &&
+            !['count', 'allTextContents', 'isEnabled', 'isVisible'].includes(op.property ?? '')))
+      ) {
+        await waitUntil(
+          () =>
+            condition({
+              action: write && !['hover', 'scroll'].includes(op.action) ? 'actionable' : 'wait',
+              locator: op.locator,
+              frame: op.frame,
+              state: op.action === 'read' ? 'attached' : 'visible'
+            }),
+          deadline,
+          active
+        )
+      }
+      // Report user-only file pickers and JS dialogs on this same attachment.
+      if (op.action === 'click') await send('Page.enable', { enableFileChooserOpenedEvent: true })
+      check()
+      checkpoint = op.action
+      if (write) {
+        if (this.writes.has(callId))
+          throw new BrowserOperationError('duplicate_call: do not replay.')
+        this.writes.add(callId)
+        submitted = true
+      }
+      const result = await operate(op, objectId)
+      if (typeof result === 'object') {
+        if ('error' in result) {
+          if (result.error === 'stale_ref') throw stale()
+          if (result.error === 'user_required')
+            throw new BrowserOperationError('user_required: ask the user to take over.')
+          throw new BrowserOperationError(result.error)
+        }
+        if ('text' in result) return result.text
+        if ('clip' in result)
+          return await captureViewport(contents, active, check, executionContextId, result.clip)
+        if ('annotation' in result)
+          return await captureViewport(
+            contents,
+            active,
+            check,
+            executionContextId,
+            result.annotation
+          )
+        return await pointerAction(cdp, send, op, result.point)
+      }
+      if (result === 'insert') {
+        await send('Input.insertText', { text: op.text })
+        return 'edited'
+      }
+      if (result === 'key') return await pressKey(send, op.key!)
+      if (typeof result === 'string') return result
+      throw new BrowserOperationError('unknown_result: do not retry.')
     } catch (error) {
+      // A successful release can start navigation before its CDP reply. The
+      // acknowledgement contains no new-document data. Future calls must still
+      // resolve the new document through the host.
+      if (
+        clickDelivered &&
+        !active.aborted &&
+        !contents.isDestroyed() &&
+        error instanceof BrowserOperationError &&
+        error.message.startsWith('document_changed')
+      )
+        return 'clicked'
       if (error instanceof BrowserOperationError) throw error
       if (signal.aborted) throw new BrowserOperationError('cancelled')
       if (submitted)
         throw new BrowserOperationError(
           'unknown_result: document or connection changed during action. Do not retry.'
         )
-      if (checkpoint === 'resolve_element')
-        throw new BrowserOperationError('stale_ref: request a fresh snapshot.')
-      throw new BrowserOperationError(`browser_unavailable: ${checkpoint}`)
+      if (checkpoint === 'resolve_element' && op.ref) throw stale()
+      throw new BrowserOperationError('browser_unavailable: ' + checkpoint)
     } finally {
       this.busy = false
-      if (attached && !contents.isDestroyed() && cdp.isAttached()) cdp.detach()
+      if (attached && !this.dialogs?.owns(contents) && !contents.isDestroyed() && cdp.isAttached())
+        cdp.detach()
     }
   }
 }

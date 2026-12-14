@@ -5,7 +5,10 @@ import type { BrowserSelection } from '../../shared/browserWorkspaceApi'
 // This world only retains the picked DOM node (or page rectangle) for the
 // current document. Neither the model nor the renderer supplies JavaScript.
 const world = 1012
-const picker = `new Promise(resolve => {
+// Keep a bounded set of reveal callbacks in the isolated world until navigation.
+// Only identifiers generated in Main are embedded in the picker.
+export const maxBrowserSelections = 32
+const picker = (id: string): string => `new Promise(resolve => {
   globalThis.cancelPick?.()
   const layer = document.createElement('div')
   layer.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;cursor:crosshair;background:#3177ef0a;touch-action:none;'
@@ -55,7 +58,9 @@ const picker = `new Promise(resolve => {
     const x = rect.left+scrollX, y = rect.top+scrollY
     const kind = node ? node.localName : '区域'
     const label = kind + ' (' + [x,y,rect.width,rect.height].map(Math.round).join(', ') + ')'
-    globalThis.revealPick = () => {
+    const picks = globalThis.dasworkPicks ??= new Map()
+    if (picks.size >= ${maxBrowserSelections}) picks.delete(picks.keys().next().value)
+    picks.set(${JSON.stringify(id)}, () => {
       if (node && (!node.isConnected || !node.checkVisibility())) return false
       if (node) node.scrollIntoView({block:'center',behavior:'instant'})
       else window.scrollTo({left:x-innerWidth/2,top:y-innerHeight/2,behavior:'instant'})
@@ -64,7 +69,7 @@ const picker = `new Promise(resolve => {
       document.documentElement.append(box)
       setTimeout(() => box.remove(),2000)
       return true
-    }
+    })
     finish(label)
   }
 })`
@@ -72,15 +77,18 @@ const picker = `new Promise(resolve => {
 export async function pickBrowserSelection(
   contents: WebContents
 ): Promise<BrowserSelection | undefined> {
-  const label: unknown = await contents.executeJavaScriptInIsolatedWorld(world, [{ code: picker }])
+  const id = randomUUID()
+  const label: unknown = await contents.executeJavaScriptInIsolatedWorld(world, [
+    { code: picker(id) }
+  ])
   if (typeof label !== 'string' || !label || label.length > 256) return
-  return { id: randomUUID(), label }
+  return { id, label }
 }
 
-export async function reopenBrowserSelection(contents: WebContents): Promise<void> {
+export async function reopenBrowserSelection(contents: WebContents, id: string): Promise<void> {
   if (
     (await contents.executeJavaScriptInIsolatedWorld(world, [
-      { code: 'globalThis.revealPick?.()' }
+      { code: `globalThis.dasworkPicks?.get(${JSON.stringify(id)})?.()` }
     ])) !== true
   )
     throw new Error('原选区已失效，请重新选择。')

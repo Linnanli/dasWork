@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { once } from 'node:events'
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import { expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 
 import type { LaunchAppOptions } from './app'
@@ -24,6 +24,10 @@ export function browserCall(
 type DraftState = { id: string; value: string; clicks: string; inputs: string; busy: boolean }
 type BrowserPair = {
   marker: string
+  prices: string[]
+  detailsRead(): boolean[]
+  allowCatalog(): Promise<void>
+  markBluePage(): Promise<string>
   url: string
   tabs: Locator
   inspect(): Promise<DraftState[]>
@@ -39,7 +43,31 @@ export async function openBrowserPair(app: ElectronApplication, page: Page): Pro
   let loads = 0
   const uploads: string[] = []
   const marker = 'B-' + randomUUID().slice(0, 8)
+  const prices = ['¥' + randomInt(1000, 5000), '¥' + randomInt(5000, 9000)]
+  const paths = ['/item/' + randomUUID(), '/item/' + randomUUID()]
+  const products = ['蓝色背包', '红色背包']
+  const visits = new Set<number>()
   const server = createServer((request, response) => {
+    const index = paths.indexOf(request.url ?? '')
+    if (request.url === '/catalog' || index !== -1) {
+      if (index !== -1) visits.add(index)
+      response.writeHead(200, {
+        'Content-Type': 'text/html;charset=utf-8',
+        'Cache-Control': 'no-store'
+      })
+      const links = paths.map(
+        (path, i) =>
+          '<a href="' + path + '"' + (i ? ' target="_blank"' : '') + '>' + products[i] + '</a>'
+      )
+      if (randomInt(2)) links.reverse()
+      const body =
+        index === -1
+          ? '<h1>背包目录</h1>' + links.join('<br>')
+          : '<h1>' + products[index] + '</h1><output>' + prices[index] + '</output>'
+      response.end('<!doctype html><title>背包店</title><body>' + body + '</body>')
+      return
+    }
+
     if (request.url === '/search' || request.url === '/next') {
       response.writeHead(200, {
         'Content-Type': 'text/html;charset=utf-8',
@@ -150,6 +178,38 @@ export async function openBrowserPair(app: ElectronApplication, page: Page): Pro
       close,
       inspect,
       marker,
+      prices,
+      detailsRead: () => paths.map((_, i) => visits.has(i)),
+      async allowCatalog() {
+        // Only the fixture origin is approved. Record how often Main asks across turns.
+        await app.evaluate(({ dialog }, origin) => {
+          const show = dialog.showMessageBox.bind(dialog)
+          Object.assign(globalThis, { fixtureSitePrompts: 0 })
+          dialog.showMessageBox = (async (
+            parent: Electron.BrowserWindow,
+            options: Electron.MessageBoxOptions
+          ) => {
+            if (options?.title !== '浏览器站点授权') return show(parent, options)
+            const state = globalThis as typeof globalThis & { fixtureSitePrompts: number }
+            state.fixtureSitePrompts++
+            return { response: options.detail === origin ? 0 : 1, checkboxChecked: false }
+          }) as typeof dialog.showMessageBox
+        }, new URL(url).origin)
+      },
+      async markBluePage() {
+        const nonce = randomUUID().slice(0, 10)
+        await app.evaluate(
+          async ({ webContents }, { detail, nonce }) => {
+            const matches = webContents.getAllWebContents().filter((w) => w.getURL() === detail)
+            if (matches.length !== 1) throw new Error('Expected one retained blue product page')
+            await matches[0].executeJavaScript(
+              'document.body.append(' + JSON.stringify('库存标记 ' + nonce) + ')'
+            )
+          },
+          { detail: new URL(paths[0], url).href, nonce }
+        )
+        return nonce
+      },
       tabs,
       url,
       uploads,

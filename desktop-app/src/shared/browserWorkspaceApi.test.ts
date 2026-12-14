@@ -4,6 +4,8 @@ import {
   BROWSER_WORKSPACE_BLANK_URL,
   BROWSER_WORKSPACE_API_VERSION,
   browserReferenceSchema,
+  type BrowserReference,
+  browserAnnotations,
   browserTargetSchema,
   browserWorkspaceCreateRequestSchema,
   browserWorkspaceEventSchema,
@@ -40,6 +42,22 @@ describe('browser workspace API schemas', () => {
     expect(
       browserReferenceSchema.safeParse({ ...ref, url: BROWSER_WORKSPACE_BLANK_URL }).success
     ).toBe(false)
+  })
+
+  it('preserves grouped annotations and rejects repeated selection ids', () => {
+    const ref = {
+      viewId: 'browser-1',
+      documentId: crypto.randomUUID(),
+      url: 'https://example.com/'
+    }
+    const a = { id: crypto.randomUUID(), label: 'button', comment: 'first' }
+    const b = { id: crypto.randomUUID(), label: 'area', comment: 'second' }
+    const group = (other: typeof a): BrowserReference => ({
+      ...ref,
+      annotation: { ...a, others: [other] }
+    })
+    expect(browserAnnotations(browserReferenceSchema.parse(group(b)))).toEqual([a, b])
+    expect(browserReferenceSchema.safeParse(group(a)).success).toBe(false)
   })
 
   it('accepts bounded browser view requests', () => {

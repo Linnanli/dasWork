@@ -15,6 +15,7 @@ export type BrowserAttachment = {
   annotations?: ReadonlyMap<string, BrowserReference>
   disabled: boolean
   select(reference?: BrowserTarget): void
+  sendAnnotation(reference: BrowserReference): Promise<void>
 }
 
 export const BrowserReferenceContext = createContext<BrowserAttachment | undefined>(undefined)
