@@ -370,8 +370,8 @@ async function killElectronProcessTree(
   processClosed = observeChildProcessClose(process)
 ): Promise<void> {
   if (globalThis.process.platform === 'win32') {
-    // Descendants can retain the test's pipes after Main exits. Release our
-    // ends once the child process has actually exited so Playwright can close.
+    // Descendants can retain Playwright's pipes after the launched process
+    // exits. Release the test's ends once that process has exited.
     const releasePipes = (): void => releaseElectronPipes(process)
     process.once('exit', releasePipes)
     if (hasElectronExited(process)) releasePipes()
@@ -418,9 +418,8 @@ function hasElectronExited(process: ReturnType<ElectronApplication['process']>):
 }
 
 function releaseElectronPipes(process: ReturnType<ElectronApplication['process']>): void {
-  process.stdin?.destroy()
-  process.stdout?.destroy()
-  process.stderr?.destroy()
+  // Playwright opens two extra descriptors beyond stdin, stdout and stderr.
+  for (const pipe of process.stdio) pipe?.destroy()
 }
 
 async function waitForChildProcessClose(
