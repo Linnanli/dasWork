@@ -178,6 +178,8 @@ test('C22/G11 @terminal-failure keeps the canonical turn alive when a renderer r
 
     await page.reload()
     collectRendererLogs(page, logs)
+    // Wait for journal replay to reach the replacement renderer before sending the live delta.
+    await expect(page.getByText(partialText, { exact: true })).toBeVisible()
     releaseCompletion.resolve()
 
     await expect.poll(() => providerResponseBodies(backend).length).toBe(1)

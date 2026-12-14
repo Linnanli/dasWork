@@ -69,6 +69,7 @@ test('BROWSER-P3-LOGIN suspends access, resumes only after return, shares site d
         await page.getByRole('menuitem', { name: /^Browser/ }).click()
       }
       const input = page.getByRole('textbox', { name: 'Browser address' })
+      await expect(input).toHaveValue('')
       await input.fill(url)
       await input.press('Enter')
       await expect(button(page, '引用此标签页')).toBeEnabled()
