@@ -103,6 +103,10 @@ test('BROWSER-P1-OPERATIONS follows live results, edits controls and operates th
     application = app
     const view = await app.firstWindow()
     await view.waitForURL(origin + '/')
+    // This exercise measures a live cross-process child surface. Create
+    // an actual desktop window without taking focus. Hidden/minimized
+    // WebContentsViews are tested separately by BROWSER-P2 and BACKGROUND.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].showInactive())
     const run = (operation: object, id: string = randomUUID()): ReturnType<BrowserHost['invoke']> =>
       app.evaluate((_, input) => (globalThis as unknown as BrowserHost).invoke(input), {
         operation,

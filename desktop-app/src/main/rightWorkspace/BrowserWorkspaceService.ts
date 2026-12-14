@@ -44,7 +44,7 @@ import {
 export type BrowserWorkspaceViewAdapter = BrowserFilePrompts & {
   loadURL(url: string): Promise<void> | void
   setBounds(bounds: BrowserWorkspaceBounds): void
-  mountForCapture?(): (() => void) | undefined
+  mountHiddenSurface?(): (() => void) | undefined
   detachToWindow?(changed: () => void): void
   readonly detached?: {
     readonly visible: boolean

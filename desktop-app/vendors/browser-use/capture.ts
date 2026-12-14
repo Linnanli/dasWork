@@ -59,6 +59,7 @@ export async function captureViewport(
 ): Promise<PageImage> {
   const throttle = contents.getBackgroundThrottling()
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(2500)])
+  let checkpoint = 'paint'
   const capture = async (): Promise<PageImage> => {
     contents.setBackgroundThrottling(false)
     contents.invalidate()
@@ -74,6 +75,7 @@ export async function captureViewport(
     })
     check()
     deadline.throwIfAborted()
+    checkpoint = 'component checks'
     if (result.value !== true || (route && !(await route.safeToCapture())))
       throw new BrowserOperationError('user_required: cannot capture login or payment controls.')
     if (!route)
@@ -85,6 +87,7 @@ export async function captureViewport(
     check()
     deadline.throwIfAborted()
     if (region && (region === 'page' || !('point' in region))) {
+      checkpoint = 'layout'
       const { cssContentSize: size, cssVisualViewport } =
         await contents.debugger.sendCommand('Page.getLayoutMetrics')
       check()
@@ -109,6 +112,7 @@ export async function captureViewport(
       if (!Number.isFinite(zoom) || Math.min(width, height) < 1 || Math.max(width, height) > 32768)
         throw new BrowserOperationError('capture_unavailable: cannot map the zoomed clip.')
       const scale = Math.min(1, 1600 / width, 1600 / height)
+      checkpoint = 'clip'
       const { data } = await contents.debugger.sendCommand('Page.captureScreenshot', {
         format: 'jpeg',
         quality: 82,
@@ -122,6 +126,7 @@ export async function captureViewport(
         throw new BrowserOperationError('capture_unavailable: invalid image size.')
       return { imageUrl: 'data:image/jpeg;base64,' + data }
     }
+    checkpoint = 'viewport'
     const image = await contents.capturePage(undefined, { stayAwake: true, stayHidden: false })
     check()
     deadline.throwIfAborted()
@@ -146,7 +151,9 @@ export async function captureViewport(
           () =>
             reject(
               new BrowserOperationError(
-                'capture_unavailable: no fresh frame. Restore the original window. Do not repeat edits.'
+                'capture_unavailable: no fresh frame at ' +
+                  checkpoint +
+                  '. Restore the original window. Do not repeat edits.'
               )
             ),
           { once: true }

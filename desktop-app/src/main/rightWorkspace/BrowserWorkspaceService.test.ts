@@ -33,7 +33,7 @@ class FakeBrowserView implements BrowserWorkspaceViewAdapter {
       sendCommand: async () => ({ frameTree: { frame: { id: 'main' } } })
     })
   }) as unknown as WebContents
-  readonly mountForCapture = vi.fn<() => (() => void) | undefined>()
+  readonly mountHiddenSurface = vi.fn<() => (() => void) | undefined>()
   readonly loadURL = vi.fn()
   readonly setBounds = vi.fn()
   readonly goBack = vi.fn()
@@ -870,23 +870,26 @@ describe('BrowserWorkspaceService', () => {
     }
   )
 
-  it('mounts only for a hidden capture and releases the surface even if the debugger is busy', async () => {
+  it('mounts the hidden surface for capture and input only and releases it on failure', async () => {
     const view = new FakeBrowserView()
     const unmount = vi.fn()
     view.loadURL.mockImplementation(() => view.emitFinishLoad())
-    view.mountForCapture.mockReturnValue(unmount)
-    Object.assign(view.contents, { debugger: { isAttached: () => true } })
+    view.mountHiddenSurface.mockReturnValue(unmount)
+    vi.spyOn(view.contents.debugger, 'isAttached').mockReturnValue(true)
     const workspace = new BrowserWorkspaceService({ host: createHost(view) })
     const turn = workspace.beginTurn('draft', { background: true, url: 'https://example.com' })
     await expect(turn.execute({ action: 'snapshot' }, turn.stop.signal, 'read')).rejects.toThrow(
       'browser_unavailable'
     )
-    expect(view.mountForCapture).not.toHaveBeenCalled()
+    expect(view.mountHiddenSurface).not.toHaveBeenCalled()
     await expect(turn.execute({ action: 'screenshot' }, turn.stop.signal, 'shot')).rejects.toThrow(
       'browser_unavailable'
     )
-    expect(view.mountForCapture).toHaveBeenCalledOnce()
-    expect(unmount).toHaveBeenCalledOnce()
+    await expect(
+      turn.execute({ action: 'click', ref: '@e1' }, turn.stop.signal, 'press')
+    ).rejects.toThrow('browser_unavailable')
+    expect(view.mountHiddenSurface).toHaveBeenCalledTimes(2)
+    expect(unmount).toHaveBeenCalledTimes(2)
     expect(workspace.list({ version: 1 }).views[0].visible).toBe(false)
     turn.stop.abort()
   })

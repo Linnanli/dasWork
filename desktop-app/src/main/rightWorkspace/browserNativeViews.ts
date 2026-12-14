@@ -142,9 +142,9 @@ export function browserNativeViews(
           )
         },
         loadURL: (url: string) => webContents.loadURL(url),
-        mountForCapture: () => {
-          // Windows and Linux won't paint a detached view. Mount after navigation so a
-          // first background capture doesn't take focus from the current tab.
+        mountHiddenSurface: () => {
+          // On Windows and Linux the native surface belongs to a window.
+          // Mount after navigation, staying hidden without selecting this page.
           if (
             detached ||
             process.platform === 'darwin' ||

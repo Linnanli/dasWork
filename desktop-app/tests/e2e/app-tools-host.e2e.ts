@@ -337,7 +337,14 @@ test('BROWSER-P2-COMPARE follows unknown links, selects a popup and expires a on
         .find((text) => text !== undefined)
     expect(original).toBeTruthy()
     expect(firstRef).toBeTruthy()
-    expect(pair.detailsRead()).toEqual([true, true])
+    // Report the individual dispatch results when both visits are missing.
+    // Do not print page contents, headers or the full mock conversation.
+    const dispatchResult = (name: string): string =>
+      result(name)?.match(/^[a-z_]+/i)?.[0] ?? 'no_result'
+    expect(
+      pair.detailsRead(),
+      'blue=' + dispatchResult('blue') + ', red=' + dispatchResult('red')
+    ).toEqual([true, true])
     expect(result('blue-price')).toContain(pair.prices[0])
     expect(result('old-link')).toContain('stale_ref')
     expect(result('fresh')).toContain('背包目录')

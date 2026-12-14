@@ -363,12 +363,17 @@ export class BrowserTabControl {
           throw new BrowserOperationError(
             'clipboard_unavailable: expected 1 to 10000 plain text characters.'
           )
+        const input = isBrowserInput(request.action)
+        // Detached background views can expose a valid AX tree without an
+        // input surface. Bind the same hidden view only while dispatching.
         const unmount =
-          op.action === 'screenshot' && !tab.visible ? tab.view.mountForCapture?.() : undefined
+          !tab.visible && (input || op.action === 'screenshot')
+            ? tab.view.mountHiddenSurface?.()
+            : undefined
         this.acceptsPopup = ['click', 'double_click', 'keypress'].includes(op.action)
         try {
           const page = this.browser
-          const result = isBrowserInput(request.action)
+          const result = input
             ? await this.events.observe(contents, signal, (active) =>
                 page.execute(request, active, callId)
               )
