@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { WebContents } from 'electron'
 import type { BrowserSelection } from '../../shared/browserWorkspaceApi'
+import { BrowserOperationError, BrowserPage, browserOperation } from '../../../vendors/browser-use'
 
 // This world only retains the picked DOM node (or page rectangle) for the
 // current document. Neither the model nor the renderer supplies JavaScript.
@@ -60,8 +61,15 @@ const picker = (id: string): string => `new Promise(resolve => {
     const label = kind + ' (' + [x,y,rect.width,rect.height].map(Math.round).join(', ') + ')'
     const picks = globalThis.dasworkPicks ??= new Map()
     if (picks.size >= ${maxBrowserSelections}) picks.delete(picks.keys().next().value)
-    picks.set(${JSON.stringify(id)}, () => {
+    picks.set(${JSON.stringify(id)}, (clip = false) => {
       if (node && (!node.isConnected || !node.checkVisibility())) return false
+      if (clip) {
+        const r = node ? node.getBoundingClientRect() : {...rect,left:x-scrollX,top:y-scrollY}
+        if (r.left < 0 || r.top < 0 || r.left+r.width > innerWidth || r.top+r.height > innerHeight)
+          return false
+        return {x:Math.floor(r.left+scrollX),y:Math.floor(r.top+scrollY),
+          width:Math.ceil(r.width),height:Math.ceil(r.height)}
+      }
       if (node) node.scrollIntoView({block:'center',behavior:'instant'})
       else window.scrollTo({left:x-innerWidth/2,top:y-innerHeight/2,behavior:'instant'})
       draw(node ? node.getBoundingClientRect() : {...rect,left:x-scrollX,top:y-scrollY})
@@ -92,4 +100,36 @@ export async function reopenBrowserSelection(contents: WebContents, id: string):
     ])) !== true
   )
     throw new Error('原选区已失效，请重新选择。')
+}
+
+// Capture only the trusted pick, never a rectangle or image from IPC. Reuse
+// BrowserPage's protected-field and frame checks before taking any pixels.
+export async function captureBrowserSelection(
+  current: () => WebContents,
+  id: string
+): Promise<Pick<BrowserSelection, 'previewUrl' | 'previewError'>> {
+  const bounds = async (): Promise<unknown> =>
+    current().executeJavaScriptInIsolatedWorld(world, [
+      { code: `globalThis.dasworkPicks?.get(${JSON.stringify(id)})?.(true)` }
+    ])
+  try {
+    const clip = await bounds()
+    if (!clip) return { previewError: 'stale' }
+    const request = browserOperation.parse({ action: 'screenshot', clip })
+    const result = await new BrowserPage(current).execute(request, AbortSignal.timeout(3000), id)
+    // Limit memory per document. The pick map already evicts old entries.
+    if (typeof result === 'string') return { previewError: 'unavailable' }
+    if (result.imageUrl.length > 512 * 1024) return { previewError: 'large' }
+    if (JSON.stringify(clip) !== JSON.stringify(await bounds())) return { previewError: 'stale' }
+    return { previewUrl: result.imageUrl }
+  } catch (error) {
+    // Never send a debugger exception or page text to the editor. The caller
+    // rechecks ownership before offering a text-only selection.
+    return {
+      previewError:
+        error instanceof BrowserOperationError && error.message.startsWith('user_required')
+          ? 'protected'
+          : 'unavailable'
+    }
+  }
 }

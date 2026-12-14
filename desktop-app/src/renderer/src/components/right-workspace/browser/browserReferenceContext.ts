@@ -12,6 +12,8 @@ export const permissionNames: Record<BrowserPermission, string> = {
 
 export type BrowserAttachment = {
   selected?: BrowserTarget
+  saved?: ReadonlyMap<string, BrowserReference>
+  save(reference: BrowserReference): void
   annotations?: ReadonlyMap<string, BrowserReference>
   disabled: boolean
   select(reference?: BrowserTarget): void

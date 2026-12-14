@@ -839,7 +839,7 @@ export class CodexChatRuntimeService {
                     ('background' in reference
                       ? '仅本轮用户指定了后台查询地址。首次 snapshot 在后台加载指定页面，允许同源 navigate。临时页在本轮结束时回收，用户要求保留时用 retain 标记 deliverable 或 handoff。'
                       : '仅本轮用户引用了 DasWork 内置浏览器标签页。已选中原页，勿按标题或界面焦点重新选择。') +
-                    '用 daswork_app.browser_use 先获取 snapshot。要求展示时用 show，登录用 handoff 等用户交还。其他页仅在任务需要时用 list 和 selectTab 指定。若原页失效或工具不可用，请说明原因，不要改投其他页面。'
+                    '用 daswork_app.browser_use 先获取 snapshot。用 evaluate 或 evaluateAll 做只读查询，按 capabilities 的说明使用可选能力。要求展示时用 show，登录用 handoff 等用户交还。停止或撤权后不得补写，续办时重新列页和取快照。其他页仅在任务需要时用 list 和 selectTab 指定。若原页失效或工具不可用，请说明原因，不要改投其他页面。'
                 }
               }
             : undefined,

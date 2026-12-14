@@ -60,6 +60,7 @@ export type CodexIpcAssistantRuntimeState = {
   setActiveDraft: (draft: string) => void
   setActiveDraftAttachments: (attachments: readonly ConversationDraftAttachment[]) => void
   setActiveBrowserReference: (reference?: ConversationChatEntry['browserReference']) => void
+  saveBrowserAnnotations: (reference: BrowserReference) => void
   sendBrowserAnnotation: (reference: BrowserReference) => Promise<void>
   setActiveComposerModeKind: (composerModeKind: ConversationComposerModeKind) => void
   setActiveApprovalModeKind: (approvalModeKind: ConversationApprovalModeKind) => void
@@ -352,6 +353,10 @@ export function useCodexIpcAssistantRuntime(
       registry.setBrowserReference(activeEntry, reference),
     [activeEntry, registry]
   )
+  const saveBrowserAnnotations = useCallback(
+    (reference: BrowserReference) => registry.saveBrowserAnnotations(activeEntry, reference),
+    [activeEntry, registry]
+  )
   const sendBrowserAnnotation = useCallback(
     (reference: BrowserReference) => registry.sendBrowserAnnotation(activeEntry, reference),
     [activeEntry, registry]
@@ -469,6 +474,7 @@ export function useCodexIpcAssistantRuntime(
     setActiveDraft,
     setActiveDraftAttachments,
     setActiveBrowserReference,
+    saveBrowserAnnotations,
     sendBrowserAnnotation,
     setActiveComposerModeKind,
     setActiveApprovalModeKind,

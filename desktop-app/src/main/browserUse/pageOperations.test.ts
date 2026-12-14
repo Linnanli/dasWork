@@ -26,6 +26,13 @@ function fixture(execute: (method: string, params: object) => unknown): {
         methods.push(method)
         if (method === 'Page.getFrameTree') return { frameTree: { frame: { id: 'main' } } }
         if (method === 'Page.createIsolatedWorld') return { executionContextId: 10 }
+        if (
+          method === 'Runtime.callFunctionOn' &&
+          'returnByValue' in params &&
+          !params.returnByValue
+        )
+          return { result: { objectId: 'target' } }
+        if (method === 'DOM.describeNode') return { node: { backendNodeId: 7 } }
         return execute(method, params)
       }
     },
@@ -152,9 +159,12 @@ describe('bounded browser page operations', () => {
       debugger: {
         isAttached: () => false,
         attach: vi.fn(),
-        sendCommand: async (method: string, params: { type?: string }) => {
+        sendCommand: async (method: string, params: { type?: string; returnByValue?: boolean }) => {
           if (method === 'Page.getFrameTree') return { frameTree: { frame: { id: 'main' } } }
           if (method === 'Page.createIsolatedWorld') return { executionContextId: 3 }
+          if (method === 'Runtime.callFunctionOn' && params.returnByValue === false)
+            return { result: { objectId: 'target' } }
+          if (method === 'DOM.describeNode') return { node: { backendNodeId: 7 } }
           if (method === 'Runtime.callFunctionOn')
             return { result: { value: { point: { x: 20, y: 50 } } } }
           if (params.type === 'mouseReleased') changed = true

@@ -116,7 +116,12 @@ export type PageAsset = {
   url: string
   kind: 'font' | 'image' | 'stylesheet' | 'video' | 'script' | 'other'
 }
-export type InventoryFile = { asset: PageAsset; resource?: string; markup?: string }
+export type InventoryFile = {
+  asset: PageAsset
+  resource?: string
+  markup?: string
+  allowRetry?: boolean
+}
 export type Inventory = {
   pageUrl: string
   loaderId: string
@@ -174,7 +179,10 @@ export function inventoryOf(
     const name = parsed.pathname.split('/').filter(Boolean).at(-1) || parsed.hostname
     const kind = assetKind(parsed.pathname, sources[0].property)
     const asset = { id: identifier(resource), url, name, kind }
-    files.set(asset.id, { asset, resource })
+    // Only retry requests observed as browser file loads. An arbitrary fetch,
+    // XHR or beacon must not become a second GET because the URL ends in .png.
+    const allowRetry = ['img', 'css', 'link', 'video'].includes(sources[0].property)
+    files.set(asset.id, { asset, resource, allowRetry })
     assets.push({ ...asset, sources })
     byKind[kind]++
   }
@@ -193,4 +201,52 @@ export function inventoryOf(
     ...(observed.truncated && { truncated: true })
   }
   return { id: output.id, output: JSON.stringify(output), inventory: { files, pageUrl, loaderId } }
+}
+
+// Serialized into the isolated world. Keep the page's network origin, CORS
+// and cookie rules. Never follow an unapproved redirect. A failed response is
+// a per-file failure; no response body or URL is included in its diagnostic.
+export async function retryAsset(
+  url: string,
+  limit: number
+): Promise<
+  { contentType: string; base64: string } | { failure: 'resource_unavailable' | 'size_limit' }
+> {
+  const response = await fetch(url, {
+    credentials: 'include',
+    redirect: 'error',
+    signal: AbortSignal.timeout(8000)
+  })
+  if (!response.ok || !response.body) {
+    await response.body?.cancel()
+    return { failure: 'resource_unavailable' }
+  }
+  const reader = response.body.getReader()
+  const declared = Number(response.headers.get('content-length'))
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    if (size > limit || declared > limit) {
+      await reader.cancel()
+      return { failure: 'size_limit' }
+    }
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    chunks.push(value)
+  }
+  if (!size) return { failure: 'resource_unavailable' }
+  const bytes = new Uint8Array(size)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  let base64 = ''
+  for (let i = 0; i < size; i += 24576)
+    base64 += btoa(String.fromCharCode(...bytes.subarray(i, i + 24576)))
+  return {
+    base64,
+    contentType: response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() ?? ''
+  }
 }

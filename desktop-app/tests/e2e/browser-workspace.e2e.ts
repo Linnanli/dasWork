@@ -84,12 +84,44 @@ test('BROWSER-P3-LOGIN suspends access, resumes only after return, shares site d
       expect(loggedIn).toBe(true)
     }
     await verifyNewTab()
+    // Use a distinct path, then navigate away so a restored tab cannot
+    // create that visit again. Consent and history belong to this window.
+    const go = async (destination: string): Promise<void> => {
+      const address = page.getByRole('textbox', { name: 'Browser address' })
+      await address.fill(destination)
+      await address.press('Enter')
+      await expect
+        .poll(() =>
+          app!.evaluate(
+            ({ webContents }, target) =>
+              webContents.getAllWebContents().some((w) => w.getURL() === target && !w.isLoading()),
+            destination
+          )
+        )
+        .toBe(true)
+    }
+    await go(new URL('/search', url).href)
+    await settings(page).click()
+    const optIn = (): Locator => page.getByRole('checkbox', { name: /允许 AI 申请查询/ })
+    await optIn().check()
+    await expect(optIn()).toBeChecked()
+    await button(page, '历史').click()
+    await expect(page.getByRole('button', { name: /http.*\/search/ })).toBeVisible()
+    await settings(page).click()
+    await go(url)
+    await expect.poll(pair.loads).toBe(5)
     await closeApp(app)
     app = undefined
     app = await launchApp(backend, [], options)
     page = await app.firstWindow()
     await ensureLocalProjectSelected(page)
     await verifyNewTab()
+    await settings(page).click()
+    await expect(optIn()).not.toBeChecked()
+    await button(page, '历史').click()
+    await expect(page.getByRole('button', { name: /http.*\/draft/ })).toBeVisible()
+    await page.getByRole('textbox', { name: '搜索历史' }).fill('/search')
+    await expect(page.getByText('没有匹配的历史记录')).toBeVisible()
   } finally {
     pair?.close()
     await closeApp(app)
@@ -367,7 +399,14 @@ test('BROWSER-P3-EVENT waits for a single authorized download and revokes the or
 test('BROWSER-P3-NOTE sends a page selection, rejects stale annotations and degrades when tools are busy', async () => {
   const backend = await startMockBackend({
     responses: [
+      browserCall('direct-note', { action: 'snapshot' }),
+      assistantMessageResponse('resp-direct-note', 'msg-direct-note', '已收到直发批注'),
       browserCall('note', { action: 'snapshot' }),
+      (request) => {
+        const text = functionCallOutputText(JSON.parse(request.body), 'browser-note')
+        const annotationId = text?.match(/Shared screenshot annotationId: ([a-f0-9-]{36})/)?.[1]
+        return browserCall('crop', { action: 'screenshot', annotationId })
+      },
       assistantMessageResponse('resp-note', 'msg-note', '已收到页面批注'),
       browserCall('busy', { action: 'snapshot' }),
       assistantMessageResponse('resp-busy', 'msg-busy', '浏览器暂不可用'),
@@ -381,8 +420,14 @@ test('BROWSER-P3-NOTE sends a page selection, rejects stale annotations and degr
     const page = await app.firstWindow()
     await ensureLocalProjectSelected(page)
     pair = await openBrowserPair(app, page)
-    const pick = async (drag: boolean): Promise<void> => {
+    await pair.evaluateB(
+      'document.body.style.minHeight="2800px";document.querySelector("button").style.cssText="width:100px;height:64px;background:lime;border:none"'
+    )
+    const pick = async (drag: boolean, screenshot = false): Promise<void> => {
       await settings(page).click()
+      const optIn = page.getByRole('checkbox', { name: /这次批注附上选区截图/ })
+      await expect(optIn).not.toBeChecked()
+      if (screenshot) await optIn.check()
       await button(page, '批注网页').click()
       await expect
         .poll(() => pair!.evaluateB('document.documentElement.lastElementChild.style.cursor'))
@@ -413,20 +458,66 @@ test('BROWSER-P3-NOTE sends a page selection, rejects stale annotations and degr
     await button(page, '取消').click()
     await pick(false)
     const note = page.getByRole('textbox', { name: '网页批注' })
-    await note.fill('草稿')
+    await note.fill('暂存原文')
+    await button(page, '保存到本页').click()
+    await expect(page.getByRole('checkbox', { name: '加入聊天 · 暂存原文' })).not.toBeChecked()
+    await button(page, '编辑批注').click()
+    await expect(note).toHaveValue('暂存原文')
+    await note.fill('暂存改稿')
+    await button(page, '保存批注').click()
+    await expect(button(page, '暂存改稿')).toBeVisible()
+    await button(page, '删除批注').click()
+    await expect(button(page, '暂存改稿')).toHaveCount(0)
+    expect(providerResponseBodies(backend)).toHaveLength(0)
+    await pick(false)
     await note.fill('核对按钮文案')
     await button(page, '添加到聊天').click()
-    await pick(true)
+    const composer = page.locator('.aui-lexical-input[contenteditable="true"]').last()
+    await composer.fill('尚未发送的正文')
+    await pick(false)
+    await note.fill('只直发这条')
+    await button(page, '直接发送').click()
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('已收到直发批注')
+    const direct = providerResponseBodies(backend)
+    expect(direct).toHaveLength(2)
+    expect(functionCallOutputText(direct[1], 'browser-direct-note')).toContain('只直发这条')
+    expect(JSON.stringify(direct)).not.toMatch(/暂存原文|暂存改稿|尚未发送的正文|核对按钮文案/)
+    await expect(composer).toContainText('尚未发送的正文')
+    await expect(page.getByRole('checkbox', { name: '加入聊天 · 核对按钮文案' })).toBeChecked()
+    await pick(true, true)
+    const preview = page.getByRole('img', { name: '选区截图预览' })
+    await expect(preview).toBeVisible()
+    const crop = await preview.getAttribute('src')
+    expect(crop?.startsWith('data:image/jpeg;base64,')).toBe(true)
+    const { width, height, green, other } = await app.evaluate(({ nativeImage }, dataUrl) => {
+      const frame = nativeImage.createFromDataURL(dataUrl)
+      const [blue, green, red] = frame.toBitmap()
+      return { ...frame.getSize(), green, other: Math.max(red, blue) }
+    }, crop!)
+    expect(width / height).toBeCloseTo(48 / 38, 1)
+    expect(green).toBeGreaterThan(190)
+    expect(other).toBeLessThan(150)
     await note.fill('核对这一片区域')
     await button(page, '添加到聊天').click()
     expect((await pair.inspect())[1].clicks).toBe('0')
     await sendComposerMessage(page, '请检查批注。')
     await expect(page.locator('[data-role="assistant"]').last()).toContainText('已收到页面批注')
-    const result = functionCallOutputText(providerResponseBodies(backend)[1], 'browser-note')
+    const result = functionCallOutputText(providerResponseBodies(backend)[3], 'browser-note')
     expect(result).toContain('核对按钮文案')
     expect(result).toContain('button (')
     expect(result).toContain('区域 (')
     expect(result).toContain('核对这一片区域')
+    expect(result?.match(/Shared screenshot annotationId:/g)).toHaveLength(1)
+    expect(JSON.stringify(providerResponseBodies(backend)[4]).includes(crop!)).toBe(true)
+    await app.evaluate(({ webContents }, url) => {
+      const wc = webContents
+        .getAllWebContents()
+        .filter((w) => w.getURL() === url)
+        .sort((a, b) => b.id - a.id)[0]
+      wc.setZoomFactor(1.25)
+    }, pair.url)
+    await pair.evaluateB('window.scrollTo(0,900)')
+    await expect.poll(() => pair!.evaluateB('window.scrollY')).toBeGreaterThan(500)
     await pair.tabs.nth(0).click()
     await button(page, '网页批注 · 核对这一片区域').click()
     await expect(pair.tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
@@ -434,6 +525,18 @@ test('BROWSER-P3-NOTE sends a page selection, rejects stale annotations and degr
     await pair.tabs.nth(0).click()
     await reopen.click()
     await expect(pair.tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+    await expect
+      .poll(() =>
+        pair!.evaluateB(`(() => {
+      const r = document.querySelector('button').getBoundingClientRect()
+      const box = document.documentElement.lastElementChild
+      const b = box.getBoundingClientRect()
+      return box.style.zIndex === '2147483647' && Math.abs(r.left-b.left) < 1 &&
+        Math.abs(r.top-b.top) < 1 && Math.abs(r.width-b.width) < 1 &&
+        Math.abs(r.height-b.height) < 1 && b.top < innerHeight && b.bottom > 0
+    })()`)
+      )
+      .toBe(true)
     await button(page, 'Refresh').click()
     await expect.poll(pair.loads).toBe(3)
     await reopen.click()

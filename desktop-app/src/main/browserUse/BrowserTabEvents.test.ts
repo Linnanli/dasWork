@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events'
+import { resolve } from 'node:path'
 import type { DownloadItem, WebContents } from 'electron'
 import { describe, expect, it, vi } from 'vitest'
 import { BrowserOperationError } from '../../../vendors/browser-use'
@@ -31,7 +32,10 @@ describe('BrowserTabEvents', () => {
     const contents = page()
     const events = new BrowserTabEvents()
     const other = new BrowserTabEvents()
-    const item = new EventEmitter() as DownloadItem
+    const item = Object.assign(new EventEmitter(), {
+      getSavePath: () => resolve('private', 'sample.txt'),
+      getReceivedBytes: () => 1024
+    }) as unknown as DownloadItem
     const save = vi.fn(() => true)
     const click = vi.fn(async () => {
       expect(other.download(item, save)).toBe(false)
@@ -43,7 +47,12 @@ describe('BrowserTabEvents', () => {
     await Promise.resolve()
     expect(item.listenerCount('done')).toBe(1)
     item.emit('done', {}, 'completed')
-    expect(JSON.parse(await result)).toEqual({ event: 'download', state: 'completed' })
+    expect(JSON.parse(await result)).toEqual({
+      event: 'download',
+      state: 'completed',
+      downloadId: expect.any(String),
+      bytes: 1024
+    })
     expect(click).toHaveBeenCalledOnce()
     expect(save).toHaveBeenCalledOnce()
     expect(events.download(item, save)).toBe(false)
@@ -60,7 +69,7 @@ describe('BrowserTabEvents', () => {
       getTotalBytes: () => 1200,
       setSaveDialogOptions: vi.fn(),
       setSavePath: vi.fn(),
-      getSavePath: vi.fn()
+      getSavePath: vi.fn(() => resolve('private', 'local-file.pdf'))
     })
     const nativeItem = item as unknown as DownloadItem
     const result = await events.execute(
@@ -74,8 +83,19 @@ describe('BrowserTabEvents', () => {
     )
     expect(item.setSaveDialogOptions).toHaveBeenCalledOnce()
     expect(item.setSavePath).not.toHaveBeenCalled()
-    expect(item.getSavePath).not.toHaveBeenCalled()
+    expect(item.getSavePath).toHaveBeenCalledOnce()
     expect(result).not.toContain('local-file')
+    const op = { action: 'downloadPath' as const, downloadId: JSON.parse(result).downloadId }
+    const confirmDownloadPath = vi.fn(async () => false)
+    const signal = new AbortController().signal
+    const file = (): Promise<string> =>
+      events.files.execute(op, { confirmDownloadPath }, page, signal)
+    await expect(file()).rejects.toThrow('download_denied')
+    confirmDownloadPath.mockResolvedValueOnce(true)
+    expect(await file()).toBe(resolve('private', 'local-file.pdf'))
+    events.reset()
+    expect(await file()).toBe('null')
+    expect(confirmDownloadPath).toHaveBeenCalledTimes(2)
     expect(activity.manage({ version: 1, command: { action: 'list' } }).downloads).toMatchObject([
       { name: 'local-file.pdf', state: 'completed' }
     ])
@@ -148,6 +168,7 @@ describe('BrowserTabEvents', () => {
       expect(JSON.parse(result)).toEqual({
         event: 'filechooser',
         state: 'opened',
+        chooserId: expect.any(String),
         isMultiple: mode === 'selectMultiple',
         userRequired: true
       })
@@ -171,7 +192,7 @@ describe('BrowserTabEvents', () => {
       }
     )
     await expect(result).rejects.toThrow(
-      /^user_required: resolve the confirm in the tab\. Do not repeat the click\.$/
+      /^user_required: resolve the confirm in the tab\. Do not repeat the action\.$/
     )
     expect(contents.debugger.listenerCount('message')).toBe(0)
   })
@@ -189,7 +210,7 @@ describe('BrowserTabEvents', () => {
     Object.assign(contents, { getURL: () => url, isDestroyed: () => false })
     const open = async (): Promise<{ id: string; type: string }> => {
       await expect(
-        events.click(contents, new AbortController().signal, async () => {
+        events.observe(contents, new AbortController().signal, async () => {
           cdp.emit('message', {}, 'Page.javascriptDialogOpening', {
             url,
             type: 'prompt',
@@ -208,6 +229,9 @@ describe('BrowserTabEvents', () => {
       response: 'accept' as const,
       text: '输入'
     }
+    await expect(events.dialogs.execute({ ...answer, text: undefined }, contents)).rejects.toThrow(
+      'invalid_dialog_response'
+    )
     await expect(events.dialogs.execute(answer, contents)).resolves.toBe('answered')
     expect(sendCommand).toHaveBeenCalledWith('Page.handleJavaScriptDialog', {
       accept: true,
@@ -223,19 +247,66 @@ describe('BrowserTabEvents', () => {
     expect(cdp.listenerCount('message')).toBe(0)
     expect(cdp.listenerCount('detach')).toBe(0)
   })
+  it('allows beforeunload only on the current main document and its active input', async () => {
+    const events = new BrowserTabEvents()
+    const contents = page()
+    const url = 'https://example.test/'
+    const cdp = contents.debugger
+    const sendCommand = vi.fn(async () => undefined)
+    Object.assign(cdp, { isAttached: () => true, detach: vi.fn(), sendCommand })
+    Object.assign(contents, { getURL: () => url, isDestroyed: () => false })
+    const event = { url, type: 'beforeunload', frameId: 'top' }
+    expect(events.dialogs.canLeave(contents, event)).toBe(false)
+    events.dialogs.beginInput(contents, 'top')
+    expect(events.dialogs.canLeave(contents, { ...event, frameId: 'child' })).toBe(false)
+    expect(events.dialogs.canLeave(contents, { ...event, url: url + 'other' })).toBe(false)
+    await events.observe(contents, new AbortController().signal, async () => {
+      cdp.emit('message', {}, 'Page.javascriptDialogOpening', event)
+    })
+    events.dialogs.endInput()
+    expect(events.dialogs.canLeave(contents, event)).toBe(false)
+    expect(sendCommand).toHaveBeenCalledExactlyOnceWith('Page.handleJavaScriptDialog', {
+      accept: true
+    })
+    expect(cdp.listenerCount('message')).toBe(0)
+  })
+
+  it('requires the matching close event and never replays an answer after interruption', async () => {
+    const events = new BrowserTabEvents()
+    const contents = page()
+    const url = 'https://example.test/'
+    const cdp = contents.debugger
+    const sendCommand = vi.fn(async () => undefined)
+    Object.assign(cdp, { isAttached: () => true, detach: vi.fn(), sendCommand })
+    Object.assign(contents, { getURL: () => url, isDestroyed: () => false })
+    expect(events.dialogs.open(contents, { url, type: 'alert' })).toBe(true)
+    const { id } = JSON.parse(await events.dialogs.execute({ action: 'getJsDialog' }, contents))
+    const op = { action: 'answerDialog', id, response: 'dismiss' } as const
+    const stop = new AbortController()
+    const pending = events.dialogs.execute(op, contents, stop.signal)
+    cdp.emit('message', {}, 'Page.javascriptDialogClosed', {}, 'different-frame')
+    await expect(events.dialogs.execute(op, contents)).rejects.toThrow('stale_dialog')
+    stop.abort()
+    await expect(pending).rejects.toThrow('cancelled')
+    expect(sendCommand).toHaveBeenCalledExactlyOnceWith('Page.handleJavaScriptDialog', {
+      accept: true
+    })
+    expect(cdp.listenerCount('message')).toBe(0)
+    expect(cdp.listenerCount('detach')).toBe(0)
+  })
   it('also observes ordinary clicks without taking over the debugger or native prompts', async () => {
     const events = new BrowserTabEvents()
     const contents = page()
     const signal = new AbortController().signal
-    await expect(events.click(contents, signal, async () => 'clicked')).resolves.toBe('clicked')
+    await expect(events.observe(contents, signal, async () => 'clicked')).resolves.toBe('clicked')
     await expect(
-      events.click(contents, signal, async () => {
+      events.observe(contents, signal, async () => {
         contents.debugger.emit('message', {}, 'Page.fileChooserOpened', { mode: 'selectSingle' })
         return 'clicked'
       })
     ).rejects.toThrow('user_required: a file chooser opened')
     await expect(
-      events.click(contents, signal, async (active) => {
+      events.observe(contents, signal, async (active) => {
         contents.debugger.emit('message', {}, 'Page.javascriptDialogOpening', {
           type: 'prompt',
           defaultPrompt: 'private'

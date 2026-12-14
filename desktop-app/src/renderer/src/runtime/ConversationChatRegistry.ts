@@ -44,6 +44,9 @@ export type GoalCapabilityStatus = 'unknown' | 'available' | 'unsupported' | 'er
 
 export type ConversationChatEntry = {
   browserReference?: BrowserTarget
+  // Page handles live only in their original conversation. Saving
+  // notes does not grant access or put any screenshots in draft storage.
+  savedBrowserAnnotations?: Map<string, BrowserReference>
   browserAnnotations?: Map<string, BrowserReference>
   readonly localId: string
   readonly newConversation: boolean
@@ -406,6 +409,15 @@ export class ConversationChatRegistry {
     this.emit()
   }
 
+  saveBrowserAnnotations(entry: ConversationChatEntry, reference: BrowserReference): void {
+    if (entry !== this.activeEntry || !entry.loaded) return
+    const { viewId, documentId, annotation } = reference
+    const saved = (entry.savedBrowserAnnotations ??= new Map())
+    if (annotation) saved.set(viewId, reference)
+    else if (saved.get(viewId)?.documentId === documentId) saved.delete(viewId)
+    this.emit()
+  }
+
   async sendBrowserAnnotation(
     owner: ConversationChatEntry,
     reference: BrowserReference
@@ -416,6 +428,7 @@ export class ConversationChatRegistry {
       !entry.loaded ||
       entry.executionRecovery ||
       entry.goalEditorActive ||
+      entry.directBrowserAnnotation ||
       isRunningStatus(entry.status) ||
       !reference.annotation
     ) {

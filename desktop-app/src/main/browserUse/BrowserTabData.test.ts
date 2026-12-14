@@ -1,28 +1,8 @@
 import { EventEmitter } from 'node:events'
-import type { WebContents, WebContentsConsoleMessageEventParams } from 'electron'
-import { describe, expect, it } from 'vitest'
+import type { WebContents } from 'electron'
+import { describe, expect, it, vi, type Mock } from 'vitest'
 import { z } from 'zod'
 import { BrowserTabData, browserTabDataAction } from './BrowserTabData'
-
-function createPage(): {
-  contents: WebContents
-  emit(message: string, options?: Partial<WebContentsConsoleMessageEventParams>): void
-} {
-  const contents = Object.assign(new EventEmitter(), { mainFrame: {} }) as WebContents
-  return {
-    contents,
-    emit(message: string, options: Partial<WebContentsConsoleMessageEventParams> = {}) {
-      contents.emit('console-message', {
-        frame: contents.mainFrame,
-        message,
-        level: 'info',
-        lineNumber: 1,
-        sourceId: 'https://example.test/app.js',
-        ...options
-      } satisfies WebContentsConsoleMessageEventParams)
-    }
-  }
-}
 
 describe('browserTabDataAction', () => {
   it('publishes strict native tool schemas for only clipboard and log operations', () => {
@@ -62,15 +42,86 @@ describe('browserTabDataAction', () => {
   })
 })
 
+function createPage(url = 'https://example.test/page'): {
+  contents: WebContents
+  cdp: EventEmitter & { isAttached(): boolean; attach(): void }
+  run: Mock<(script: string) => Promise<unknown>>
+  emit(message: string, type?: string, options?: object): void
+} {
+  const events: { method: string; params: object }[] = []
+  let attached = false
+  const cdp = Object.assign(new EventEmitter(), {
+    isAttached: () => attached,
+    attach() {
+      attached = true
+    },
+    detach() {
+      attached = false
+    },
+    async sendCommand(method: string) {
+      if (method === 'Page.getFrameTree') return { frameTree: { frame: { id: 'main' } } }
+      if (method !== 'Runtime.enable') throw new Error('Unexpected command')
+      cdp.emit('message', {}, 'Runtime.executionContextCreated', {
+        context: { id: 1, auxData: { frameId: 'main', isDefault: true } }
+      })
+      for (const { method, params } of events) cdp.emit('message', {}, method, params)
+      return {}
+    }
+  })
+  const next = Promise.withResolvers<string | null>()
+  const contents = {
+    debugger: cdp,
+    isDestroyed: () => false,
+    getURL: () => url,
+    mainFrame: {
+      executeJavaScript: vi.fn(async (script: string): Promise<unknown> => {
+        if (script.includes('?.next(')) return next.promise
+        if (script.includes('?.dispose()')) next.resolve(null)
+        return true
+      })
+    }
+  }
+  return {
+    contents: contents as unknown as WebContents,
+    cdp,
+    run: contents.mainFrame.executeJavaScript,
+    emit(message: string, type = 'log', options: object = {}) {
+      events.push({
+        method: 'Runtime.consoleAPICalled',
+        params: {
+          timestamp: performance.timeOrigin + performance.now(),
+          executionContextId: 1,
+          type,
+          args: [{ value: message }],
+          ...options
+        }
+      })
+    }
+  }
+}
+
 describe('BrowserTabData', () => {
-  it('isolates private text and rich items per tab and never converts markup to paste text', () => {
-    const first = new BrowserTabData()
-    const second = new BrowserTabData()
-    expect(first.execute({ action: 'clipboardWrite', text: '一段文本' })).not.toContain('一段文本')
-    expect(first.execute({ action: 'clipboardRead' })).toBe('一段文本')
-    expect(JSON.parse(first.execute({ action: 'clipboardRead', format: 'items' }))).toEqual([
-      { entries: [{ mimeType: 'text/plain', text: '一段文本' }], presentationStyle: 'unspecified' }
-    ])
+  const signal = new AbortController().signal
+
+  it('shares rich items across approved same-origin tabs only for their turn', async () => {
+    const clipboard = new Map()
+    const a = new BrowserTabData(clipboard)
+    const b = new BrowserTabData(clipboard)
+    const outside = new BrowserTabData(clipboard)
+    const other = new BrowserTabData(new Map())
+    const page = createPage()
+    a.observe(page.contents)
+    a.observe(page.contents)
+    b.observe(createPage('https://example.test/second').contents)
+    outside.observe(createPage('https://example.test:9000/').contents)
+    other.observe(createPage().contents)
+    const read = { action: 'clipboardRead' } as const
+    expect(await a.execute({ action: 'clipboardWrite', text: '合成文本' }, signal)).not.toContain(
+      '合成文本'
+    )
+    expect(await b.execute(read, signal)).toBe('合成文本')
+    expect(await outside.execute(read, signal)).toBe('')
+    expect(await other.execute(read, signal)).toBe('')
     const items = [
       { entries: [{ mimeType: 'text/html', text: '<b>hi</b>' }] },
       {
@@ -78,99 +129,128 @@ describe('BrowserTabData', () => {
         presentationStyle: 'inline' as const
       }
     ]
-    first.execute(browserTabDataAction.parse({ action: 'clipboardWrite', items }))
-    expect(first.readText()).toBe('')
-    expect(JSON.parse(first.execute({ action: 'clipboardRead', format: 'items' }))).toEqual(items)
-    first.execute({
-      action: 'clipboardWrite',
-      items: [items[0], { entries: [{ mimeType: 'text/plain', text: 'hi' }] }]
-    })
-    expect(first.readText()).toBe('hi')
-    expect(second.readText()).toBe('')
-    expect(second.execute({ action: 'clipboardRead', format: 'items' })).toBe('[]')
+    await a.execute(browserTabDataAction.parse({ action: 'clipboardWrite', items }), signal)
+    expect(await b.execute(read, signal)).toBe('')
+    expect(JSON.parse(await b.execute({ ...read, format: 'items' }, signal))).toEqual(items)
+    expect(
+      page.run.mock.calls.filter(([code]) => code.includes('function installPageClipboard'))
+    ).toHaveLength(1)
+    a.dispose()
+    await expect(a.execute(read, signal)).rejects.toThrow('document_changed')
+    b.dispose()
+    other.dispose()
+    outside.dispose()
   })
 
-  it('deduplicates listeners, filters before taking the latest entries and normalizes levels', () => {
-    const data = new BrowserTabData()
+  it('disposes an in-flight installation and rejects late writes when the page changes', async () => {
+    const pending = Promise.withResolvers<boolean>()
+    const first = createPage()
+    first.run.mockImplementationOnce(() => pending.promise)
+    const data = new BrowserTabData(new Map())
+    data.observe(first.contents)
+    const write = data.execute({ action: 'clipboardWrite', text: 'late' }, signal)
+    data.observe(createPage().contents)
+    pending.resolve(true)
+    await expect(write).rejects.toThrow('document_changed')
+    expect(await data.execute({ action: 'clipboardRead' }, signal)).toBe('')
+    expect(first.run).toHaveBeenCalledWith(expect.stringContaining('?.dispose()'))
+    data.dispose()
+  })
+
+  it('rejects a changed origin before contacting the document or debugger', async () => {
+    const data = new BrowserTabData(new Map())
+    const page = createPage('https://example.test:8443/redirect')
+    data.observe(page.contents, 'https://example.test/draft')
+    await expect(data.execute({ action: 'clipboardRead' }, signal)).rejects.toThrow(
+      'document_changed'
+    )
+    await expect(data.execute({ action: 'logs' }, signal)).rejects.toThrow('document_changed')
+    expect(page.run).not.toHaveBeenCalled()
+    expect(page.cdp.isAttached()).toBe(false)
+  })
+
+  it('does not touch the system clipboard if the page cannot be bound', async () => {
+    const page = createPage()
+    page.run.mockRejectedValueOnce(new Error('untrusted message'))
+    const data = new BrowserTabData(new Map())
+    data.observe(page.contents)
+    await expect(
+      data.execute({ action: 'clipboardWrite', text: 'failed' }, signal)
+    ).rejects.toThrow('clipboard_unavailable')
+    expect(await data.execute({ action: 'clipboardRead' }, signal)).toBe('')
+    data.dispose()
+  })
+
+  it('distinguishes log/info, canonicalizes warning and keeps one replay in order', async () => {
+    const data = new BrowserTabData(new Map())
     const page = createPage()
     data.observe(page.contents)
-    data.observe(page.contents)
-    expect(page.contents.listenerCount('console-message')).toBe(1)
-    page.emit('first warning', { level: 'warning' })
-    page.emit('second warning', { level: 'warning' })
-    page.emit('third warning', { level: 'error' })
+    page.emit('first warning', 'warning')
+    page.emit('second warning', 'warning')
+    page.emit('third warning', 'error')
     page.emit('hello')
-    const result = data.execute({
-      action: 'logs',
-      levels: ['warning'],
-      filter: 'warning',
-      limit: 1
-    })
+    page.emit('hello', 'info')
+    const result = await data.execute(
+      { action: 'logs', levels: ['warning'], filter: 'warning', limit: 1 },
+      signal
+    )
     expect(JSON.parse(result)).toEqual([
-      {
-        level: 'warn',
-        message: 'second warning',
-        url: 'https://example.test/app.js',
-        timestamp: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/u)
-      }
+      { level: 'warn', message: 'second warning', timestamp: expect.any(String) }
     ])
-    expect(data.execute({ action: 'logs', levels: ['log'] })).toContain('hello')
-    expect(data.execute({ action: 'logs', levels: ['info'] })).toContain('hello')
-    expect(data.execute({ action: 'logs', filter: 'app.js' })).toBe('[]')
+    expect(JSON.parse(await data.execute({ action: 'logs', levels: ['log'] }, signal))).toEqual([
+      { level: 'log', message: 'hello', timestamp: expect.any(String) }
+    ])
+    expect(JSON.parse(await data.execute({ action: 'logs', levels: ['info'] }, signal))).toEqual([
+      { level: 'info', message: 'hello', timestamp: expect.any(String) }
+    ])
+    expect(page.cdp.listenerCount('message')).toBe(0)
+    expect(page.cdp.isAttached()).toBe(false)
   })
 
-  it('omits other frames, oversized messages and sensitive text before filtering', () => {
-    const data = new BrowserTabData()
+  it('omits prior controls, other frames, overlong and sensitive messages before filtering', async () => {
+    const data = new BrowserTabData(new Map())
     const page = createPage()
     data.observe(page.contents)
-    page.emit('unrelated', { frame: createPage().contents.mainFrame })
+    page.emit('old')
+    data.dispose()
+    page.emit('while user controls page')
+    data.observe(page.contents)
+    page.emit('unrelated', 'log', { executionContextId: 9 })
     page.emit('Authorization: Bearer private')
     page.emit('{"password":"private"}')
     page.emit('Cookie: session=private')
     page.emit('x'.repeat(2049))
-    page.emit('failed https://example.test/api?code=private#session', {
-      sourceId: 'https://user:private@example.test/main.js?key=private#private'
+    page.emit('failed https://example.test/api?code=private#session', 'info', {
+      stackTrace: {
+        callFrames: [{ url: 'https://user:private@example.test/main.js?key=private#private' }]
+      }
     })
-    page.emit('rendered', { sourceId: 'file:///private/home' })
-    expect(data.execute({ action: 'logs', filter: 'private' })).toBe('[]')
-    expect(JSON.parse(data.execute({ action: 'logs' }))).toEqual([
+    page.emit('rendered', 'log', { stackTrace: { callFrames: [{ url: 'file:///private/home' }] } })
+    expect(await data.execute({ action: 'logs', filter: 'private' }, signal)).toBe('[]')
+    expect(JSON.parse(await data.execute({ action: 'logs' }, signal))).toEqual([
       {
         level: 'info',
         message: 'failed https://example.test/api',
         url: 'https://example.test/main.js',
         timestamp: expect.any(String)
       },
-      { level: 'info', message: 'rendered', timestamp: expect.any(String) }
+      { level: 'log', message: 'rendered', timestamp: expect.any(String) }
     ])
   })
 
-  it('clears data on navigation, page replacement and handoff, then observes only on explicit return', () => {
-    const data = new BrowserTabData()
-    const first = createPage()
-    const next = createPage()
-    data.observe(first.contents)
-    first.emit('old')
-    data.execute({ action: 'clipboardWrite', text: 'old' })
-    data.reset()
-    expect(data.readText()).toBe('')
-    expect(data.execute({ action: 'logs' })).toBe('[]')
-    for (let i = 0; i < 501; i++) first.emit(String(i))
-    const logs = JSON.parse(data.execute({ action: 'logs' }))
+  it('applies the 500 entry buffer before filtering and defaults to 100 latest entries', async () => {
+    const data = new BrowserTabData(new Map())
+    const page = createPage()
+    data.observe(page.contents)
+    for (let i = 0; i < 501; i++) page.emit(String(i))
+    const logs = JSON.parse(await data.execute({ action: 'logs' }, signal))
     expect(logs).toHaveLength(100)
     expect(logs[0].message).toBe('401')
-    const retained = JSON.parse(data.execute({ action: 'logs', limit: 1000 }))
+    const retained = JSON.parse(await data.execute({ action: 'logs', limit: 1000 }, signal))
     expect(retained).toHaveLength(500)
     expect(retained[0].message).toBe('1')
-    data.observe(next.contents)
-    expect(first.contents.listenerCount('console-message')).toBe(0)
-    expect(data.execute({ action: 'logs' })).toBe('[]')
-    data.execute({ action: 'clipboardWrite', text: 'next' })
-    next.emit('next')
-    data.dispose()
-    expect(next.contents.listenerCount('console-message')).toBe(0)
-    next.emit('while user controls page')
-    data.observe(next.contents)
-    expect(data.execute({ action: 'logs' })).toBe('[]')
-    expect(data.readText()).toBe('')
+    page.cdp.attach()
+    await expect(data.execute({ action: 'logs' }, signal)).rejects.toThrow('debugger in use')
+    expect(page.cdp.isAttached()).toBe(true)
   })
 })

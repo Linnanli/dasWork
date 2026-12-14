@@ -4,6 +4,7 @@ import {
   BROWSER_WORKSPACE_BLANK_URL,
   BROWSER_WORKSPACE_API_VERSION,
   browserReferenceSchema,
+  browserControlSchema,
   type BrowserReference,
   browserAnnotations,
   browserTargetSchema,
@@ -58,6 +59,23 @@ describe('browser workspace API schemas', () => {
     })
     expect(browserAnnotations(browserReferenceSchema.parse(group(b)))).toEqual([a, b])
     expect(browserReferenceSchema.safeParse(group(a)).success).toBe(false)
+    const shot = { ...a, screenshot: true }
+    expect(browserReferenceSchema.parse({ ...ref, annotation: shot }).annotation).toEqual(shot)
+    expect(
+      browserReferenceSchema.safeParse({
+        ...ref,
+        annotation: { ...shot, previewUrl: 'data:image/jpeg;base64,forged' }
+      }).success
+    ).toBe(false)
+    const control = { version: 1, viewId: ref.viewId, documentId: ref.documentId }
+    const cmd = { action: 'annotate', screenshot: true }
+    expect(browserControlSchema.parse({ ...control, command: cmd }).command).toEqual(cmd)
+    expect(
+      browserControlSchema.safeParse({
+        ...control,
+        command: { ...cmd, clip: { x: 0, y: 0, width: 32, height: 32 } }
+      }).success
+    ).toBe(false)
   })
 
   it('accepts bounded browser view requests', () => {

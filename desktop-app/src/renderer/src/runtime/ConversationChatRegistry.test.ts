@@ -151,6 +151,36 @@ function registryFixture(
 }
 
 describe('ConversationChatRegistry', () => {
+  it('retains saved notes on the original thread without reattaching or persisting a live handle', () => {
+    const drafts = new MemoryStorage()
+    const { registry, bridge } = registryFixture({ draftStore: new ConversationDraftStore(drafts) })
+    const original = registry.getSnapshot().activeEntry
+    const page = { viewId: 'saved', documentId: crypto.randomUUID(), url: 'https://page.test' }
+    const reference = {
+      ...page,
+      annotation: { id: crypto.randomUUID(), label: '区域', comment: '核对选区' }
+    }
+    registry.saveBrowserAnnotations(original, reference)
+    registry.bindThread(original, 'thread-saved')
+    expect(registry.resolve('thread-saved')?.savedBrowserAnnotations?.get(page.viewId)).toEqual(
+      reference
+    )
+    expect(original.browserReference).toBeUndefined()
+    const other = registry.startNewConversation()
+    registry.saveBrowserAnnotations(original, page)
+    expect(other.savedBrowserAnnotations).toBeUndefined()
+    registry.activateConversation(original)
+    registry.saveBrowserAnnotations(original, { ...page, documentId: crypto.randomUUID() })
+    expect(original.savedBrowserAnnotations?.get(page.viewId)).toEqual(reference)
+    registry.saveBrowserAnnotations(original, page)
+    expect(original.savedBrowserAnnotations?.size).toBe(0)
+    expect(bridge.startChatStream).not.toHaveBeenCalled()
+    registry.destroy()
+    const restarted = registryFixture({ draftStore: new ConversationDraftStore(drafts) })
+    expect(restarted.registry.getSnapshot().activeEntry.savedBrowserAnnotations).toBeUndefined()
+    restarted.registry.destroy()
+  })
+
   it('sends an annotation with its own page without consuming the draft or its selected tab', async () => {
     const { bridge, callbacks, registry } = registryFixture()
     const entry = registry.getSnapshot().activeEntry

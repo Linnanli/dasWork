@@ -30,6 +30,7 @@ import {
   migrateAppData
 } from './appDataMigration'
 import { CodexChatRuntimeService } from './codexChatRuntimeService'
+import { browserPolicyReader } from './browserUse/BrowserSitePolicy'
 import { browserTool } from './browserUse/browserTool'
 import { DesktopHostCapabilityRuntime } from './appTools/DesktopHostCapabilityRuntime'
 import { DesktopThreadConfigSource } from './appTools/DesktopThreadConfigSource'
@@ -1211,6 +1212,7 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     generationSignal: scope.signal
   })
   rightWorkspaceIpc = registerRightWorkspaceIpc({
+    readBrowserPolicy: browserPolicyReader(requireComposerContextClient()),
     accountRoot,
     ipcMain: accountIpc,
     projectService: requireProjectService(),

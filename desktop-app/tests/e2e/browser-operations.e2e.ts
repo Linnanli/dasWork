@@ -6,16 +6,38 @@ import { join } from 'node:path'
 import { _electron, expect, test, type ElectronApplication } from '@playwright/test'
 import { build } from 'esbuild'
 import type { BrowserHost } from './support/browserOperationsHost'
+import { checkComponents } from './support/browserComponents'
+import './support/browserFileTransfers'
+import './support/browserInputEvents'
 
 test.use({ trace: 'off', screenshot: 'off' })
 
 test('BROWSER-P1-OPERATIONS follows live results, edits controls and operates the existing Electron page', async () => {
   const detail = '/article/' + randomUUID()
   const price = '¥' + randomInt(10000, 90000)
+  const secondDetail = '/article/' + randomUUID()
+  const secondPrice = '¥' + randomInt(1000, 9999)
+  const detailRequests: string[] = []
+  let unexpectedRequests = 0
   const server = createServer((request, response) => {
+    if (request.url === '/blocked') unexpectedRequests++
+    if (request.url === '/other') {
+      detailRequests.push(request.url)
+      response.writeHead(302, { Location: secondDetail })
+      response.end()
+      return
+    }
     response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-    if (request.url === detail) {
-      response.end('<h1>详情</h1><span data-testid="price">' + price + '</span>')
+    if (request.url === '/child') {
+      response.end(`<!doctype html><body style="margin:0"><label>姓名<input id="name" oninput="this.title=String(Number(this.title)+1)"></label>
+      <button onclick="this.textContent='已点'">内按钮</button>
+      <iframe id="deep" srcdoc="<label>姓名<input id=deepfield></label>"></iframe></body>`)
+      return
+    }
+    if (request.url === detail || request.url === secondDetail) {
+      detailRequests.push(request.url)
+      const actual = request.url === detail ? price : secondPrice
+      response.end('<h1>详情</h1><span data-testid="price">' + actual + '</span>')
       return
     }
     response.end(
@@ -53,6 +75,7 @@ test('BROWSER-P1-OPERATIONS follows live results, edits controls and operates th
     const address = server.address()
     if (!address || typeof address === 'string') throw new Error('No loopback server')
     const origin = 'http://127.0.0.1:' + address.port
+    const childOrigin = 'http://localhost:' + address.port
     const entry = join(directory, 'main.cjs')
     await build({
       entryPoints: ['tests/e2e/support/browserOperationsHost.ts'],
@@ -70,8 +93,12 @@ test('BROWSER-P1-OPERATIONS follows live results, edits controls and operates th
       )
     )
     const app = await _electron.launch({
-      args: [entry, '--user-data-dir=' + join(directory, 'profile')],
-      env: { ...env, DASWORK_LOCAL_OPERATIONS_URL: origin + '/' }
+      args: [entry, '--site-per-process', '--user-data-dir=' + join(directory, 'profile')],
+      env: {
+        ...env,
+        DASWORK_LOCAL_OPERATIONS_URL: origin + '/',
+        DASWORK_TEST_FRAME_ORIGIN: childOrigin
+      }
     })
     application = app
     const view = await app.firstWindow()
@@ -86,6 +113,254 @@ test('BROWSER-P1-OPERATIONS follows live results, edits controls and operates th
       property = 'innerText',
       options: object = {}
     ): ReturnType<BrowserHost['invoke']> => run({ action: 'read', locator, property, ...options })
+    const rows = Array.from({ length: 5 }, (_, i) => ({
+      name: i % 2 ? '蓝色' : '绿色',
+      sku: randomUUID(),
+      price: randomInt(100, 10000)
+    }))
+    await view.evaluate((items) => {
+      const table = document.createElement('table')
+      table.id = 'products'
+      table.style.color = 'rgb(17, 19, 23)'
+      for (const item of items) {
+        const row = table.insertRow()
+        row.setAttribute('data-testid', item.sku)
+        row.insertCell().textContent = item.name
+        row.insertCell().textContent = String(item.price)
+      }
+      document.body.append(table)
+    }, rows)
+    const query = (expression: string, options: object = {}): ReturnType<BrowserHost['invoke']> =>
+      run({ action: 'evaluate', expression, ...options })
+    const pageResult = await query(
+      `Array.from(document.querySelectorAll('#products tr'), row => ({
+        name: row.querySelector('td').textContent,
+        sku: row.getAttribute('data-testid'),
+        price: Number(row.querySelector('td:last-child').innerText) + arg.extra
+      }))`,
+      { arg: { extra: 7 } }
+    )
+    expect(JSON.parse(String(pageResult))).toEqual(rows.map((r) => ({ ...r, price: r.price + 7 })))
+    expect(
+      await query(
+        '(data) => { const table = document.querySelector(data); return table.querySelectorAll("tr").length }',
+        { arg: '#products' }
+      )
+    ).toBe(String(rows.length))
+    const product = { css: '#products tr' }
+    const firstRow = { locator: { ...product, nth: 0 } }
+    expect(await query('row => getComputedStyle(row).getPropertyValue("color")', firstRow)).toBe(
+      '"rgb(17, 19, 23)"'
+    )
+    expect(await query('row => getComputedStyle(row).display', firstRow)).toBe('"table-row"')
+    expect(await query('document.querySelector("#products").style.color')).toBe('"rgb(17, 19, 23)"')
+    expect(JSON.parse(String(await query('element.firstElementChild', firstRow)))).toEqual({
+      id: '',
+      tagName: 'TD',
+      textContent: rows[0].name
+    })
+    const selection = await view.evaluate(() => window.getSelection()?.toString())
+    const measured = await query(
+      'row => { const range = document.createRange(); range.selectNodeContents(row.firstElementChild); return [range.toString(), range.getBoundingClientRect().width > 0, range.collapsed] }',
+      firstRow
+    )
+    expect(JSON.parse(String(measured))).toEqual([rows[0].name, true, false])
+    expect(await view.evaluate(() => window.getSelection()?.toString())).toBe(selection)
+    await expect(
+      query(
+        'row => { const r = document.createRange(); r.selectNodeContents(row); r.deleteContents() }',
+        firstRow
+      )
+    ).rejects.toThrow('readonly_violation')
+    await expect(
+      query(
+        '() => {const r=document.createRange();r.selectNodeContents(document.body);return r.toString()}'
+      )
+    ).rejects.toThrow('user_required')
+    await expect(query('getComputedStyle(element).backgroundImage', firstRow)).rejects.toThrow(
+      'readonly_violation'
+    )
+    const group = { ...product, hasText: '蓝色' }
+    const all = (
+      expression: string,
+      locator: object = product
+    ): ReturnType<BrowserHost['invoke']> =>
+      run({ action: 'evaluateAll', expression, locator, timeoutMs: 1000 })
+    expect(await query('document.querySelector("#none")')).toBe('null')
+    expect(await query('[arg[0], undefined, 1/0, null]', { arg: ['空'] })).toBe(
+      '["空",null,null,null]'
+    )
+    expect(await query('element.getAttribute("title")', { locator: { ...group, nth: 0 } })).toBe(
+      'null'
+    )
+    await expect(query('element.id', { locator: group })).rejects.toThrow('ambiguous_target')
+    await expect(query('element.id', { locator: { css: '#none' }, timeoutMs: 30 })).rejects.toThrow(
+      'condition_unmet'
+    )
+    expect(await all('rows => rows.map(r => r.getAttribute("data-testid"))')).toBe(
+      JSON.stringify(rows.map((r) => r.sku))
+    )
+    expect(
+      await query('(el, tax) => Number(el.lastElementChild.textContent) + tax', {
+        locator: { ...product, nth: 0 },
+        arg: 3
+      })
+    ).toBe(String(rows[0].price + 3))
+    await expect(query('() => { document.body.remove(); return 1 }')).rejects.toThrow(
+      'readonly_violation'
+    )
+    expect(await all('elements.map(row => row.id)', { css: '#none' })).toBe('[]')
+    const item = { css: '#products', steps: [{ method: 'find', locator: group }], nth: -1 }
+    expect(await query('element.getAttribute("data-testid")', { locator: item })).toBe(
+      JSON.stringify(rows[3].sku)
+    )
+    expect(await all('elements.map(row => row.getAttribute("data-testid"))', group)).toBe(
+      JSON.stringify([rows[1].sku, rows[3].sku])
+    )
+    expect(
+      await all(
+        'elements.reduce((total, row) => total + Number(row.lastElementChild.textContent), 0)'
+      )
+    ).toBe(String(rows.reduce((total, row) => total + row.price, 0)))
+    const before = await view.evaluate(() => {
+      const table = document.getElementById('products')!
+      table.addEventListener('click', () => {
+        table.dataset.clicked = '1'
+      })
+      localStorage.setItem('guard', 'unchanged')
+      return table.outerHTML
+    })
+    for (const expression of [
+      'document.body.innerText = "changed"',
+      'document.querySelector("#products").click()',
+      'document.querySelector("#products").remove()',
+      'location.href = "/blocked"',
+      'localStorage.setItem("guard", "changed")',
+      'fetch("/blocked")',
+      'document.cookie',
+      'document.querySelector("input[value]")',
+      'arg["constructor"]',
+      'import("/blocked")'
+    ])
+      await expect(query(expression, { arg: {} })).rejects.toThrow('readonly_violation')
+    await expect(query('element.remove()', { locator: item })).rejects.toThrow('readonly_violation')
+    await expect(all('elements.map(row => row.remove())')).rejects.toThrow('readonly_violation')
+    await expect(query('document.querySelector("#pwd").value')).rejects.toThrow('user_required')
+    await expect(query('document.')).rejects.toThrow('invalid_expression')
+    expect(view.url()).toBe(origin + '/')
+    expect(
+      await view.evaluate(() => [
+        document.getElementById('products')!.outerHTML,
+        localStorage.getItem('guard')
+      ])
+    ).toEqual([before, 'unchanged'])
+    expect(unexpectedRequests).toBe(0)
+    const replacement = randomUUID()
+    await view
+      .locator('#products tr')
+      .nth(3)
+      .evaluate((row, sku) => {
+        const other = row.cloneNode(true) as HTMLElement
+        other.dataset.testid = sku
+        row.replaceWith(other)
+      }, replacement)
+    expect(await query('element.getAttribute("data-testid")', { locator: item })).toBe(
+      JSON.stringify(replacement)
+    )
+    await view.locator('#products').evaluate((table) => table.remove())
+    await view.evaluate(async (src) => {
+      const el = document.createElement('iframe')
+      el.width = '650'
+      el.height = '250'
+      el.src = src
+      el.id = 'foreign'
+      const loaded = new Promise<void>((resolve) => {
+        el.onload = () => resolve()
+      })
+      document.body.prepend(el)
+      await loaded
+    }, childOrigin + '/child')
+    const separateProcess = await app.evaluate(({ BrowserWindow }, url) => {
+      const main = BrowserWindow.getAllWindows()[0].webContents.mainFrame
+      const child = main.frames.find((frame) => frame.url === url)
+      return !!child && child.processId !== main.processId
+    }, childOrigin + '/child')
+    expect(separateProcess).toBe(true)
+    const foreign = { frame: ['#foreign'], locator: { label: '姓名' } }
+    const setFrameOrigin = (value: string): Promise<void> =>
+      app.evaluate((_, allowed) => {
+        process.env.DASWORK_TEST_FRAME_ORIGIN = allowed
+      }, value)
+    await setFrameOrigin('')
+    await expect(run({ action: 'read', ...foreign, property: 'value' })).rejects.toThrow(
+      'navigation_denied'
+    )
+    await expect(run({ action: 'fill', ...foreign, text: '拒绝' })).rejects.toThrow(
+      'navigation_denied'
+    )
+    await setFrameOrigin(childOrigin)
+    await run({ action: 'wait', ...foreign, timeoutMs: 1500 })
+    await run({ action: 'fill', ...foreign, text: '框架' })
+    expect(await query('element.value', foreign)).toBe(JSON.stringify('框架'))
+    expect(
+      await run({ action: 'read', ...foreign, property: 'attribute', attribute: 'title' })
+    ).toBe('1')
+    expect(await read({ css: '#name' }, 'value')).toBe('')
+    const deep = { ...foreign, frame: ['#foreign', '#deep'] }
+    await run({ action: 'type', ...deep, text: '内层' })
+    expect(await run({ action: 'read', ...deep, property: 'value' })).toBe('内层')
+    expect(await run({ action: 'screenshot', ...foreign })).toHaveProperty('imageUrl')
+    const childButton = { frame: foreign.frame, locator: { role: 'button' } }
+    await run({ action: 'click', ...childButton })
+    expect(await run({ action: 'read', ...childButton, property: 'innerText' })).toBe('已点')
+    await setFrameOrigin('')
+    await expect(run({ action: 'read', ...foreign, property: 'value' })).rejects.toThrow(
+      'navigation_denied'
+    )
+    await setFrameOrigin(childOrigin)
+    // The old document can never service a queued write on the replacement.
+    const delayed = run({
+      action: 'fill',
+      frame: foreign.frame,
+      locator: { css: '#late-child' },
+      text: '错误',
+      timeoutMs: 3000
+    })
+    const blocked = expect(delayed).rejects.toThrow(
+      /document_changed|frame_unavailable|browser_unavailable/
+    )
+    await expect
+      .poll(() =>
+        app.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()[0].webContents.debugger.isAttached()
+        )
+      )
+      .toBe(true)
+    await view.locator('#foreign').evaluate(async (el: HTMLIFrameElement) => {
+      const loaded = new Promise<void>((resolve) => {
+        el.onload = () => resolve()
+      })
+      el.srcdoc = '<input id=late-child value=新文档>'
+      await loaded
+    })
+    await blocked
+    expect(await read({ css: '#late-child' }, 'value', { frame: foreign.frame })).toBe('新文档')
+    await view.locator('#foreign').evaluate(async (el: HTMLIFrameElement) => {
+      const loaded = new Promise<void>((resolve) => {
+        el.onload = () => resolve()
+      })
+      el.setAttribute('sandbox', '')
+      el.srcdoc = '<input id=late-child value=受限>'
+      await loaded
+    })
+    await expect(read({ css: '#late-child' }, 'value', { frame: foreign.frame })).rejects.toThrow(
+      'frame_unavailable'
+    )
+    await view.locator('#foreign').evaluate((el) => el.remove())
+    await expect(run({ action: 'read', ...foreign, property: 'value' })).rejects.toThrow(
+      'target_not_found'
+    )
+    expect(await read({ css: '#name' }, 'value')).toBe('')
     expect(await run({ action: 'getJsDialog' })).toBe('null')
     // Playwright otherwise dismisses dialogs before the application can answer.
     const observe = (): void => {
@@ -204,6 +479,63 @@ test('BROWSER-P1-OPERATIONS follows live results, edits controls and operates th
     await expect(run({ action: 'click', locator: link }, 'go-detail')).rejects.toThrow(
       'duplicate_call'
     )
+    // Select the other item from the restored list. Only the server knows
+    // the redirect target. Check visits before replaying browser history.
+    expect(await run({ action: 'snapshot' })).toContain('其他商品')
+    await run({
+      action: 'click',
+      locator: { role: 'link', name: '其他商品', exact: true },
+      expectNavigation: { url: '**/article/*', waitUntil: 'load' }
+    })
+    await expect(view).toHaveURL(origin + secondDetail)
+    expect(await read({ testId: 'price' }, 'textContent')).toBe(secondPrice)
+    expect(detailRequests).toEqual([detail, '/other', secondDetail])
+    const history = (direction: 'back' | 'forward' | 'reload'): Promise<void> =>
+      app.evaluate(({ BrowserWindow }, direction) => {
+        const wc = BrowserWindow.getAllWindows()[0].webContents
+        if (direction === 'reload') wc.reload()
+        else if (direction === 'back') wc.navigationHistory.goBack()
+        else wc.navigationHistory.goForward()
+      }, direction)
+    await history('back')
+    await view.waitForURL(origin + '/')
+    await history('forward')
+    await view.waitForURL(origin + secondDetail)
+    const loaded = view.waitForEvent('load')
+    await history('reload')
+    await loaded
+    expect(await read({ testId: 'price' }, 'textContent')).toBe(secondPrice)
+    await history('back')
+    await view.waitForURL(origin + '/')
+    // Distinguish a timeout before dispatch from a rejected edit or a
+    // covered target. No action may reach the button below the overlay.
+    await view.evaluate(() => {
+      const fixture = document.createElement('div')
+      fixture.id = 'blocked-controls'
+      fixture.innerHTML =
+        '<input id="fixed" readonly value="不可编辑"><button hidden id="hidden-action">隐藏</button><div style="position:relative;width:max-content"><button id="covered">被遮挡</button><div style="position:absolute;inset:0"></div></div>'
+      fixture.dataset.events = ''
+      for (const event of ['input', 'click'])
+        fixture.addEventListener(event, () => {
+          fixture.dataset.events += event
+        })
+      document.body.prepend(fixture)
+    })
+    for (const css of ['#next', '#hidden-action']) {
+      await expect(run({ action: 'click', locator: { css }, timeoutMs: 250 })).rejects.toThrow(
+        'condition_unmet'
+      )
+    }
+    await expect(
+      run({ action: 'fill', locator: { css: '#fixed' }, text: '不可覆盖' })
+    ).rejects.toThrow('readonly')
+    await expect(run({ action: 'click', locator: { css: '#covered' } })).rejects.toThrow(
+      'target_obscured'
+    )
+    await expect(view.locator('#blocked-controls')).toHaveAttribute('data-events', '')
+    await expect(view.locator('#fixed')).toHaveValue('不可编辑')
+    await expect(view.locator('#next')).toBeDisabled()
+    await view.locator('#blocked-controls').evaluate((el) => el.remove())
     const field = { label: '姓名' }
     await run({ action: 'fill', locator: field, text: '林' })
     await run({ action: 'append', locator: { placeholder: '请输入' }, text: '好' })
@@ -362,6 +694,7 @@ test('BROWSER-P1-OPERATIONS follows live results, edits controls and operates th
     await expect(run({ action: 'type', text: 'X' })).rejects.toThrow('user_required')
     await expect(run({ action: 'screenshot' })).rejects.toThrow('user_required')
     await view.evaluate(() => document.getElementById('address-card')!.remove())
+    await checkComponents(view, run)
     await run({ action: 'click', locator: { role: 'button', name: '登录' } })
     expect(await run({ action: 'snapshot' })).not.toContain('private-test-fixture')
     await expect(read({ css: '#pwd' }, 'value')).rejects.toThrow('user_required')

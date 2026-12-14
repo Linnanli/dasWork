@@ -14,7 +14,7 @@ type Props = {
   view?: BrowserWorkspaceViewSnapshot
   canAttach: boolean
   onBackground(): void
-  onAnnotate(): void
+  onAnnotate(screenshot: boolean): void
   onNavigate(url: string): void
   onRevoke(permission: BrowserPermission): void
   onRevokeSite(): void
@@ -32,6 +32,7 @@ export function BrowserSettingsPanel({
   const [section, setSection] = useState<'设置' | '历史' | '下载'>('设置')
   const [settings, setSettings] = useState<BrowserSettings>()
   const [query, setQuery] = useState('')
+  const [screenshot, setScreenshot] = useState(false)
   const [error, setError] = useState(false)
   const latestRequest = useRef(0)
   const manage = (command: BrowserManage['command'], rollback?: BrowserSettings): void => {
@@ -103,13 +104,25 @@ export function BrowserSettingsPanel({
               disabled={
                 !canAttach || !view?.documentId || view.controlled || view.url === 'about:blank'
               }
-              onClick={onAnnotate}
+              onClick={() => onAnnotate(screenshot)}
             >
               批注网页
             </Button>
           </div>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={screenshot}
+              disabled={
+                !canAttach || !view?.documentId || view.controlled || view.url === 'about:blank'
+              }
+              onChange={(event) => setScreenshot(event.target.checked)}
+            />
+            这次批注附上选区截图，发送前预览
+          </label>
           <p className="text-muted-foreground">
-            AI 可以查找当前对话中的标签页。引用标签页或指定后台地址会允许 AI 在本对话中访问该站点。
+            AI
+            可以查找当前对话中的标签页。引用标签页或指定后台地址后，站点策略决定能否访问，授权仅限本轮或本对话。
           </p>
           <p className="text-muted-foreground">
             同一账号的标签共享站点登录。历史和下载仅在当前窗口保留。AI 不能查看下载列表。
@@ -155,6 +168,11 @@ export function BrowserSettingsPanel({
               </Button>
             ))}
           </div>
+          {view?.documentId && view.url !== 'about:blank' && (
+            <p className="break-all text-muted-foreground">
+              {new URL(view.url).origin} 的通知和位置权限只对当前页面生效，刷新或离开后需重新允许。
+            </p>
+          )}
         </>
       )}
       {section === '历史' && (

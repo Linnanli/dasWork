@@ -1,3 +1,5 @@
+import type { Expression } from 'acorn'
+import type { readQuery } from './query'
 import type { Operation } from './operation'
 
 export type Point = { x: number; y: number }
@@ -8,12 +10,22 @@ export type PointAnnotation = {
   viewport: { width: number; height: number }
 }
 export type ElementRequest = Omit<Operation, 'action'> & {
+  interceptChooser?: boolean
+  entered?: boolean
+  query?: {
+    tree: Expression
+    selectorPattern: string
+    attributePattern: string
+    remainingMs: number
+  }
+  typing?: 'focus' | 'continue' | 'last'
   action: Operation['action'] | 'readable' | 'capture' | 'actionable' | 'frame'
 }
 export type ElementResult =
   | string
   | boolean
   | { text: string }
+  | { media: string; filename: string }
   | { error: string }
   | { point: Point }
   | { annotation: PointAnnotation }
@@ -21,7 +33,11 @@ export type ElementResult =
 
 // This function is serialized into Chromium's isolated world. It must be
 // self-contained and receive all untrusted input via CDP CallArgument.value.
-export function elementOperation(this: Element | Window, op: ElementRequest): ElementResult {
+export function elementOperation(
+  this: Element | Window,
+  op: ElementRequest,
+  evaluate?: typeof readQuery
+): ElementResult {
   // As in OpenCode's chromium.ts, a CSS selector belongs to a single tree.
   // Discover open roots once per search, and walk host boundaries for ancestry.
   const rootsOf = (doc: Document): Map<Document | ShadowRoot, NodeListOf<Element>> => {
@@ -42,12 +58,19 @@ export function elementOperation(this: Element | Window, op: ElementRequest): El
     const root = treeOf(el)
     return root.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? (root as ShadowRoot).host : null
   }
-  const parentOf = (el: Element): Element | null => el.parentElement ?? outerHost(el)
-  const closest = (el: Element | null, selector: string): Element | null => {
-    for (let node = el; node; node = outerHost(node)) {
-      const match = node.closest(selector)
-      if (match) return match
+  const insideClosedRoot = (el: Element): boolean => {
+    for (let node: Element | null = el; node; node = outerHost(node)) {
+      const root = treeOf(node)
+      if ('mode' in root && root.mode === 'closed') return true
     }
+    return false
+  }
+  // A distributed node stays in the light DOM. Use its composed ancestry for
+  // scope, enabled state and hit testing without visiting it a second time.
+  const parentOf = (el: Element): Element | null =>
+    el.assignedSlot ?? el.parentElement ?? outerHost(el)
+  const closest = (el: Element | null, selector: string): Element | null => {
+    for (let node = el; node; node = parentOf(node)) if (node.matches(selector)) return node
     return null
   }
   const focused = (doc: Document): Element | null => {
@@ -97,6 +120,8 @@ export function elementOperation(this: Element | Window, op: ElementRequest): El
         )) {
           if (!visible(el)) continue
           if (el.matches('iframe,frame')) {
+            // The selected owner is checked separately in its own isolated world.
+            if (el === this) continue
             const sub = (el as HTMLIFrameElement).contentDocument
             if (!sub || !safe(sub, depth + 1)) return false
           } else if (sensitive(el)) return false
@@ -189,10 +214,11 @@ export function elementOperation(this: Element | Window, op: ElementRequest): El
   // Snapshot refs are resolved in their own world. Reconstruct their path in
   // the top viewport and require a live same-origin parent at every level.
   let parent: Window = window
-  while (parent !== parent.top) {
+  while (!op.entered && parent !== parent.top) {
     const frame = parent.frameElement as HTMLIFrameElement | null
     if (
       !frame?.isConnected ||
+      insideClosedRoot(frame) ||
       frame.contentDocument !== parent.document ||
       !frame.ownerDocument.defaultView
     )
@@ -320,6 +346,9 @@ export function elementOperation(this: Element | Window, op: ElementRequest): El
     }
   } else if (this instanceof Element) {
     if (!this.isConnected || this.ownerDocument !== document) return error('stale_ref')
+    // A live AX reference can move after the snapshot, including into a
+    // closed component. Recheck the root before reading any of its fields.
+    if (insideClosedRoot(this)) return handoff
     elements = [this]
   } else if (op.x !== undefined || op.path || op.action === 'scroll') {
     const positions = op.path ?? [
@@ -396,6 +425,67 @@ export function elementOperation(this: Element | Window, op: ElementRequest): El
         }
       }
   }
+  const attribute = (el: Element, key: string): string | null => {
+    const raw = el.getAttribute(key)
+    if (raw && /^(?:href|src)$/i.test(key)) {
+      let url: URL
+      try {
+        url = new URL(raw, doc.baseURI)
+      } catch {
+        throw new Error('invalid_url')
+      }
+      if (!/^https?:$/.test(url.protocol) || url.username || url.password)
+        throw new Error('user_required')
+      for (const key of [
+        ...url.searchParams.keys(),
+        ...new URLSearchParams(url.hash.slice(1)).keys()
+      ])
+        if (/token|credential|secret|signature|password|api.?key|auth|^code$/i.test(key))
+          throw new Error('user_required')
+    }
+
+    return raw
+  }
+  if (op.action === 'evaluate' || op.action === 'evaluateAll') {
+    if (op.action === 'evaluate' && (l || op.ref)) {
+      if (!first) return missing
+      if (elements.length > 1) return ambiguous
+    }
+    if (!evaluate || !op.query) return error('invalid_expression')
+    const { tree, selectorPattern, attributePattern, remainingMs } = op.query
+    const allowed = new RegExp(attributePattern, 'iu')
+    try {
+      return {
+        text: evaluate(tree, {
+          doc,
+          elements,
+          all: op.action === 'evaluateAll',
+          arg: op.arg,
+          remainingMs,
+          sensitive,
+          text: textOf,
+          selectorPattern,
+          attribute: (el, key) => {
+            if (!allowed.test(key)) throw new Error('readonly_violation')
+            return attribute(el, key)
+          }
+        })
+      }
+    } catch (cause) {
+      const code = cause instanceof Error ? cause.message : ''
+      return error(
+        [
+          'readonly_violation',
+          'user_required',
+          'read_limit',
+          'condition_unmet',
+          'invalid_url'
+        ].includes(code)
+          ? code
+          : 'query_failed'
+      )
+    }
+  }
   if (op.action === 'read') {
     const property = op.property ?? 'info'
     const text = (s: string): { text: string } => ({ text: s.slice(0, 16000) })
@@ -426,23 +516,13 @@ export function elementOperation(this: Element | Window, op: ElementRequest): El
         if (!first.matches('input,textarea,select')) return error('not_a_field')
         return text((first as HTMLInputElement).value)
       case 'attribute': {
-        const raw = first.getAttribute(op.attribute!)
-        if (raw && /^(?:href|src)$/i.test(op.attribute!)) {
-          let url: URL
-          try {
-            url = new URL(raw, doc.baseURI)
-          } catch {
-            return error('invalid_url')
-          }
-          if (!/^https?:$/.test(url.protocol) || url.username || url.password) return handoff
-          for (const key of [
-            ...url.searchParams.keys(),
-            ...new URLSearchParams(url.hash.slice(1)).keys()
-          ])
-            if (/token|credential|secret|signature|password|api.?key|auth|^code$/i.test(key))
-              return handoff
+        try {
+          return text(attribute(first, op.attribute!) ?? 'null')
+        } catch (cause) {
+          return cause instanceof Error && cause.message === 'invalid_url'
+            ? error('invalid_url')
+            : handoff
         }
-        return text(raw ?? 'null')
       }
       default: {
         const info = (el: Element): Record<string, string | boolean | Rect | undefined> => ({
@@ -465,7 +545,9 @@ export function elementOperation(this: Element | Window, op: ElementRequest): El
   }
   if (!first) return missing
   if (elements.length > 1) return ambiguous
-  if (sensitive(first)) return handoff
+  const fileInput = (el: Element): boolean =>
+    !!op.interceptChooser && op.action === 'click' && el.matches('input[type=file]')
+  if (sensitive(first) && !fileInput(first)) return handoff
   if (op.action === 'readable')
     return first.matches(
       'input:not([type]),input:is([type=text],[type=email],[type=search],[type=url],[type=tel]),textarea'
@@ -473,10 +555,36 @@ export function elementOperation(this: Element | Window, op: ElementRequest): El
       ? 'readable'
       : 'protected'
   if (!displayed(first)) return error(op.ref ? 'stale_ref' : 'not_visible')
+  if (op.action === 'downloadMedia') {
+    const selector = 'img, video, source, a[href]'
+    const media = first.closest(selector) ?? first.querySelector(selector)
+    if (!media || sensitive(media)) return error('media_unavailable')
+    const src =
+      (media as HTMLMediaElement).currentSrc ||
+      media.getAttribute('src')?.trim() ||
+      media.getAttribute('href')?.trim()
+    const url = src && URL.parse(src, doc.baseURI)
+    if (
+      !url ||
+      url.origin !== location.origin ||
+      !/^(https?|blob):$/.test(url.protocol) ||
+      url.username ||
+      url.password ||
+      window !== window.top
+    )
+      return error('download_denied')
+    const filename =
+      (url.protocol === 'blob:' && media.getAttribute('download')) ||
+      url.pathname.split('/').pop() ||
+      'download'
+    return { media: url.href, filename: filename.slice(0, 256) }
+  }
   if (op.action === 'screenshot') {
     const clip = bounds(first)
-    clip.x += parent.scrollX
-    clip.y += parent.scrollY
+    if (!op.entered) {
+      clip.x += parent.scrollX
+      clip.y += parent.scrollY
+    }
     return { clip }
   }
   if (op.action === 'scroll' && op.deltaX === undefined && op.deltaY === undefined) {
@@ -539,7 +647,12 @@ export function elementOperation(this: Element | Window, op: ElementRequest): El
     return emit(select)
   }
   const el = first as HTMLElement
-  if (op.action === 'fill' || op.action === 'append' || op.action === 'type') {
+  if (
+    op.action === 'fill' ||
+    op.action === 'append' ||
+    op.action === 'type' ||
+    op.action === 'pressSequentially'
+  ) {
     const input = el as HTMLInputElement
     if (input.readOnly || el.matches('[aria-readonly=true]')) return error('readonly')
     if (
@@ -563,9 +676,22 @@ export function elementOperation(this: Element | Window, op: ElementRequest): El
       )
     )
       return handoff
-    if (op.action === 'type') {
-      el.focus()
-      if (focused(doc) !== el || !el.isConnected || sensitive(el)) return handoff
+    if (op.action === 'type' || op.action === 'pressSequentially') {
+      // A weak marker lives only in this isolated world, never on the page's
+      // DOM. Resolving the locator again must not redirect a partial edit.
+      const target = Symbol.for('daswork.sequentialInput')
+      const world = window as Window & { [target]?: WeakRef<Element> }
+      if (!op.typing || op.typing === 'focus') el.focus()
+      else if (world[target]?.deref() !== el) return error('target_changed')
+      if (
+        focused(doc) !== el ||
+        !el.isConnected ||
+        sensitive(el) ||
+        frames.some((frame) => focused(frame.ownerDocument) !== frame)
+      )
+        return handoff
+      if (op.typing === 'focus') world[target] = new WeakRef(el)
+      if (op.typing === 'last') delete world[target]
       return 'insert'
     }
     const old = el.isContentEditable ? el.innerText : input.value
@@ -587,7 +713,13 @@ export function elementOperation(this: Element | Window, op: ElementRequest): El
   }
   if (op.action === 'keypress') {
     if (op.ref || op.locator) el.focus()
-    if (focused(doc) !== el || !el.isConnected || sensitive(el)) return handoff
+    if (
+      focused(doc) !== el ||
+      !el.isConnected ||
+      sensitive(el) ||
+      frames.some((frame) => focused(frame.ownerDocument) !== frame)
+    )
+      return handoff
     return 'key'
   }
   if (op.path || op.x !== undefined || (!op.locator && !op.ref))
@@ -609,8 +741,8 @@ export function elementOperation(this: Element | Window, op: ElementRequest): El
   for (let i = frames.length - 1; i >= -1; i--) {
     const hit = hitAt(target.ownerDocument, x, y)
     let node = hit
-    while (node && !target.contains(node)) node = outerHost(node)
-    if (!hit || !node || sensitive(hit)) return error('target_obscured')
+    while (node && node !== target) node = parentOf(node)
+    if (!hit || !node || (sensitive(hit) && !fileInput(hit))) return error('target_obscured')
     if (i < 0) break
     const frame = frames[i]
     const box = frame.getBoundingClientRect()

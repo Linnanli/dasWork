@@ -15,13 +15,18 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let container: HTMLDivElement
 let root: Root
 
-async function readyWorkspace(handoffId?: string): Promise<{
+async function readyWorkspace(
+  handoffId?: string,
+  permissions?: string[]
+): Promise<{
   page: BrowserReference
   selection: BrowserSelection
   control: Mock<() => Promise<BrowserSelection>>
   sendAnnotation: Mock<BrowserAttachment['sendAnnotation']>
   select: Mock<BrowserAttachment['select']>
   remount(): Promise<void>
+  reload(): void
+  saved: Map<string, BrowserReference>
 }> {
   const page = {
     viewId: 'page-1',
@@ -33,14 +38,22 @@ async function readyWorkspace(handoffId?: string): Promise<{
   const control = vi.fn(async () => selection)
   const sendAnnotation = vi.fn<BrowserAttachment['sendAnnotation']>().mockResolvedValue(undefined)
   const select = vi.fn<BrowserAttachment['select']>()
-  const view = { ...page, controlled: !!handoffId, operating: !!handoffId, handoffId }
+  const saved = new Map<string, BrowserReference>()
+  const view = { ...page, controlled: !!handoffId, operating: !!handoffId, handoffId, permissions }
+  type OnEvent = (event: { type: 'updated'; view: typeof view }) => void
+  let receive: OnEvent | undefined
   vi.stubGlobal('desktopApp', {
     workspace: {
       browser: {
         setBounds: async () => view,
         show: async () => view,
         hide: async () => view,
-        onEvent: () => () => undefined,
+        onEvent: (listener: OnEvent) => {
+          receive = listener
+          return () => {
+            receive = undefined
+          }
+        },
         manage: async () => ({
           historyEnabled: true,
           historyAccess: false,
@@ -55,10 +68,17 @@ async function readyWorkspace(handoffId?: string): Promise<{
   let draft: BrowserWorkspaceDraft | undefined
   function Page(): React.JSX.Element {
     const [selected, setSelected] = useState<BrowserAttachment['selected']>()
+    const [, refresh] = useState(0)
     return (
       <BrowserReferenceContext.Provider
         value={{
           selected,
+          saved,
+          save(reference) {
+            if (reference.annotation) saved.set(reference.viewId, reference)
+            else saved.delete(reference.viewId)
+            refresh((version) => version + 1)
+          },
           disabled: false,
           sendAnnotation,
           select(next) {
@@ -85,6 +105,11 @@ async function readyWorkspace(handoffId?: string): Promise<{
     control,
     sendAnnotation,
     select,
+    saved,
+    reload: () => {
+      view.documentId = crypto.randomUUID()
+      act(() => receive?.({ type: 'updated', view: { ...view } }))
+    },
     remount: async () => {
       await act(async () => root.render(null))
       await act(async () => root.render(<Page />))
@@ -122,6 +147,17 @@ describe('BrowserWorkspace', () => {
     vi.unstubAllGlobals()
   })
 
+  it('sends only the active document when moving a tab to its own window', async () => {
+    const { page, control } = await readyWorkspace()
+    await click('移到独立窗口')
+    expect(control).toHaveBeenCalledWith({
+      version: 1,
+      viewId: page.viewId,
+      documentId: page.documentId,
+      command: { action: 'detach' }
+    })
+  })
+
   it('targets the exact document for references, resumption and ending this turn’s browser activity', async () => {
     const handoffId = crypto.randomUUID()
     const { page, select, control } = await readyWorkspace(handoffId)
@@ -136,6 +172,24 @@ describe('BrowserWorkspace', () => {
       command: { action: 'resume', id: handoffId }
     })
     expect(control).toHaveBeenNthCalledWith(2, { ...document, command: { action: 'release' } })
+  })
+
+  it('only offers acquired page permissions and supported settings providers', async () => {
+    const { page, control } = await readyWorkspace(undefined, ['notifications'])
+    await click('浏览器设置、历史和下载')
+    expect(container.textContent).toContain('https://example.test 的通知和位置权限只对当前页面生效')
+    expect(container.textContent).not.toMatch(/撤销位置|联系人|密码管理|扩展程序/)
+    await click('撤销通知')
+    expect(control).toHaveBeenCalledWith({
+      version: 1,
+      viewId: page.viewId,
+      documentId: page.documentId,
+      command: { action: 'revoke', permission: 'notifications' }
+    })
+    await click('历史')
+    expect(container.textContent).toContain('清除历史')
+    await click('下载')
+    expect(container.textContent).toContain('刷新下载列表')
   })
 
   it('keeps other notes when editing and deleting a selection on the same page', async () => {
@@ -158,6 +212,129 @@ describe('BrowserWorkspace', () => {
     })
     await click('删除批注')
     expect(select).toHaveBeenLastCalledWith({ ...page, annotation: second })
+  })
+
+  it('previews a consented crop and saves only its id before explicit attachment', async () => {
+    const { page, control, selection, select, remount } = await readyWorkspace()
+    const previewUrl = 'data:image/jpeg;base64,AAAA'
+    control.mockResolvedValueOnce({ ...selection, previewUrl })
+    await click('浏览器设置、历史和下载')
+    const optIn = container.querySelector<HTMLInputElement>('input[type=checkbox]')!
+    expect(optIn.checked).toBe(false)
+    act(() => optIn.click())
+    await click('批注网页')
+    expect(control).toHaveBeenCalledWith(
+      expect.objectContaining({
+        command: { action: 'annotate', screenshot: true }
+      })
+    )
+    expect(container.querySelector('img[alt="选区截图预览"]')?.getAttribute('src')).toBe(previewUrl)
+    writeInput('网页批注', '局部')
+    await click('保存到本页')
+    expect(select).not.toHaveBeenCalled()
+    await remount()
+    await click('编辑批注')
+    writeInput('网页批注', '新文字')
+    await click('保存批注')
+    expect(select).not.toHaveBeenCalled()
+    await click('将本页 1 处批注加入聊天')
+    expect(select).toHaveBeenCalledWith({
+      ...page,
+      annotation: { ...selection, comment: '新文字', screenshot: true }
+    })
+    await click('删除批注')
+    expect(control).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        command: { action: 'discardScreenshot', id: selection.id }
+      })
+    )
+  })
+
+  it('never includes a saved crop with another note without a separate selection', async () => {
+    const { page, selection, control, select } = await readyWorkspace()
+    const text = { id: crypto.randomUUID(), label: '文字' }
+    control
+      .mockResolvedValueOnce({ ...selection, previewUrl: 'data:image/jpeg;base64,AAAA' })
+      .mockResolvedValueOnce(text)
+    await click('浏览器设置、历史和下载')
+    act(() => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click())
+    await click('批注网页')
+    writeInput('网页批注', '仅保存')
+    await click('保存到本页')
+    await click('浏览器设置、历史和下载')
+    await click('批注网页')
+    writeInput('网页批注', '这次发送')
+    await click('添加到聊天')
+    const pending = { ...text, comment: '这次发送' }
+    expect(select).toHaveBeenLastCalledWith({ ...page, annotation: pending })
+    const check = container.querySelector<HTMLInputElement>('[aria-label="加入聊天 · 仅保存"]')!
+    expect(check.checked).toBe(false)
+    act(() => check.click())
+    expect(select).toHaveBeenLastCalledWith({
+      ...page,
+      annotation: { ...selection, screenshot: true, comment: '仅保存', others: [pending] }
+    })
+    act(() => check.click())
+    expect(select).toHaveBeenLastCalledWith({ ...page, annotation: pending })
+  })
+
+  it('preserves text after a refused crop and never silently attaches an image', async () => {
+    const { page, selection, sendAnnotation, control } = await readyWorkspace()
+    control.mockResolvedValueOnce({ ...selection, previewError: 'protected' })
+    await click('浏览器设置、历史和下载')
+    act(() => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click())
+    await click('批注网页')
+    expect(container.textContent).toContain('为保护登录或支付信息，此页不提供截图')
+    writeInput('网页批注', '只发文字')
+    await click('直接发送')
+    expect(sendAnnotation).toHaveBeenCalledWith({
+      ...page,
+      annotation: { ...selection, comment: '只发文字' }
+    })
+  })
+
+  it('drops saved notes and pending crop previews when the document changes', async () => {
+    const { control, selection, reload, saved, remount } = await readyWorkspace()
+    await click('浏览器设置、历史和下载')
+    await click('批注网页')
+    writeInput('网页批注', '上一页')
+    await click('保存到本页')
+    expect(saved.size).toBe(1)
+    await click('浏览器设置、历史和下载')
+    act(() => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click())
+    control.mockResolvedValueOnce({
+      ...selection,
+      id: crypto.randomUUID(),
+      previewUrl: 'data:image/jpeg;base64,AAAA'
+    })
+    await click('批注网页')
+    writeInput('网页批注', '草稿')
+    expect(container.querySelector('img[alt="选区截图预览"]')).not.toBeNull()
+    reload()
+    expect(saved.size).toBe(0)
+    await remount()
+    expect(container.querySelector('img[alt="选区截图预览"]')).toBeNull()
+    expect(container.querySelector('[aria-label="网页批注"]')).toBeNull()
+    expect(container.textContent).not.toContain('上一页')
+  })
+
+  it('keeps the ninth draft for correction without replacing attached notes', async () => {
+    const { control, select } = await readyWorkspace()
+    for (let i = 1; i <= 9; i++) {
+      control.mockResolvedValueOnce({ id: crypto.randomUUID(), label: String(i) })
+      await click('浏览器设置、历史和下载')
+      await click('批注网页')
+      writeInput('网页批注', '选区' + i)
+      await click('添加到聊天')
+    }
+    expect(select).toHaveBeenCalledTimes(8)
+    expect(container.textContent).toContain('最多可添加 8 处批注')
+    expect(container.querySelector<HTMLInputElement>('[aria-label="网页批注"]')?.value).toBe(
+      '选区9'
+    )
+    await click('取消')
+    expect(container.textContent).toContain('选区8')
+    expect(container.textContent).not.toContain('选区9')
   })
 
   it('edits and removes a draft comment without creating a new selection, and retries direct submission', async () => {

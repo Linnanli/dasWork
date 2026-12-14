@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { _electron, expect, test, type ElectronApplication } from '@playwright/test'
 import { build } from 'esbuild'
 import type { BrowserHost } from './support/browserOperationsHost'
+import './support/browserRoutes'
 
 test.use({ trace: 'off', screenshot: 'off' })
 
@@ -14,10 +15,36 @@ test('BROWSER-P1-FEATURES restores dimensions, bundles cached assets and exports
   const art =
     '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle cx="5" cy="5" r="4"/></svg>'
   let imageRequests = 0
+  const retries: string[] = []
   const server = createServer((request, response) => {
     if (request.url === '/theme.css') {
       response.writeHead(200, { 'Content-Type': 'text/css' })
       response.end(css)
+    } else if (
+      ['/retry.svg', '/wrong.svg', '/remote.svg', '/redirect.svg', '/never.svg'].includes(
+        request.url ?? ''
+      )
+    ) {
+      if (request.headers['sec-fetch-dest'] === 'image') {
+        response.writeHead(204, { 'Cache-Control': 'no-store', 'Content-Type': 'image/svg+xml' })
+        response.end()
+        return
+      }
+      retries.push(request.url!)
+      if (request.url === '/remote.svg' || request.url === '/redirect.svg') {
+        const origin = 'http://127.0.0.1:' + request.socket.localPort
+        response.setHeader('Access-Control-Allow-Origin', origin)
+        response.setHeader('Access-Control-Allow-Credentials', 'true')
+        if (request.url === '/redirect.svg') {
+          response.writeHead(302, { Location: origin + '/never.svg' })
+          response.end()
+          return
+        }
+      }
+      response.writeHead(200, {
+        'Content-Type': request.url === '/wrong.svg' ? 'text/html' : 'image/svg+xml'
+      })
+      response.end(art)
     } else if (request.url?.startsWith('/art.svg')) {
       ++imageRequests
       response.writeHead(200, { 'Content-Type': 'image/svg+xml' })
@@ -41,6 +68,7 @@ test('BROWSER-P1-FEATURES restores dimensions, bundles cached assets and exports
     const address = server.address()
     if (!address || typeof address === 'string') throw new Error('No loopback server')
     const url = 'http://127.0.0.1:' + address.port + '/'
+    const assetOrigin = 'http://localhost:' + address.port
     const entry = join(directory, 'main.cjs')
     await build({
       entryPoints: ['tests/e2e/support/browserOperationsHost.ts'],
@@ -62,9 +90,16 @@ test('BROWSER-P1-FEATURES restores dimensions, bundles cached assets and exports
         entry,
         '--user-data-dir=' + join(directory, 'profile'),
         '--no-proxy-server',
-        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost'
+        '--host-resolver-rules=MAP localhost 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'
       ],
-      env: { ...env, DASWORK_LOCAL_OPERATIONS_URL: url }
+      env: {
+        ...env,
+        DASWORK_LOCAL_OPERATIONS_URL: url,
+        DASWORK_LOCAL_ASSET_ORIGIN: assetOrigin,
+        DASWORK_BROWSER_ALLOWED_FEATURES: 'webmcp,cdp',
+        DASWORK_BROWSER_WEBMCP_ENABLED: '1',
+        DASWORK_BROWSER_FULL_CDP_ACCESS_ENABLED: '1'
+      }
     })
     application = app
     const view = await app.firstWindow()
@@ -75,6 +110,101 @@ test('BROWSER-P1-FEATURES restores dimensions, bundles cached assets and exports
         operation
       )
     const metrics = (): Promise<number[]> => view.evaluate(() => [innerWidth, innerHeight])
+    const fetchTools = { action: 'webmcp', method: 'fetchTools' }
+    const deny = async (action: string): Promise<void> => {
+      await app.evaluate((_, value) => {
+        process.env.DASWORK_FIXTURE_DENY = value
+      }, action)
+    }
+    expect(JSON.parse(await run(fetchTools))).toEqual({ tools: [] })
+    // The pinned Electron may lack native WebMCP. Exercise the real host and
+    // document lifetime with a page-provided modelContext contract fixture.
+    await view.evaluate(() => {
+      let registered = true
+      const context = Object.assign(new EventTarget(), {
+        register(enabled: boolean) {
+          registered = enabled
+          context.dispatchEvent(new Event('toolchange'))
+        },
+        getTools: async () =>
+          registered
+            ? [
+                {
+                  window,
+                  origin,
+                  name: 'quote',
+                  description: 'Calculate a quote',
+                  annotations: { readOnlyHint: true },
+                  inputSchema: JSON.stringify({ type: 'object' })
+                },
+                { window, origin: 'https://other.test', name: 'wrong-origin' }
+              ]
+            : [],
+        executeTool: async (tool: { name: string }, input: string) => {
+          document.body.dataset.calls = String(Number(document.body.dataset.calls ?? '0') + 1)
+          return { name: tool.name, total: JSON.parse(input).quantity * 7 }
+        }
+      })
+      Object.defineProperty(document, 'modelContext', { value: context })
+    })
+    const tools = JSON.parse(await run(fetchTools)).tools
+    expect(tools).toMatchObject([{ name: 'quote', inputSchema: { type: 'object' } }])
+    const handle = tools[0].handle
+    expect(
+      JSON.parse(await run({ action: 'webmcp', method: 'description', handle }))
+    ).toMatchObject({
+      description: 'Calculate a quote'
+    })
+    const call = { action: 'webmcp', method: 'call', handle, input: { quantity: 5 } }
+    await deny('webmcp')
+    await expect(run(call)).rejects.toThrow('permission_denied')
+    expect(await view.locator('body').getAttribute('data-calls')).toBeNull()
+    await deny('')
+    expect(JSON.parse(await run(call))).toEqual({ name: 'quote', total: 35 })
+    await view.evaluate(() => Reflect.get(document, 'modelContext').register(false))
+    await expect(run(call)).rejects.toThrow('stale_tool')
+    expect(JSON.parse(await run(fetchTools))).toEqual({ tools: [] })
+    await view.evaluate(() => Reflect.get(document, 'modelContext').register(true))
+    await expect(run(call)).rejects.toThrow('stale_tool')
+    expect(await view.locator('body').getAttribute('data-calls')).toBe('1')
+    const nextHandle = JSON.parse(await run(fetchTools)).tools[0].handle
+    expect(nextHandle).not.toBe(handle)
+    await view.evaluate(() => {
+      const context = Reflect.get(document, 'modelContext')
+      context.register(false)
+      context.register(true)
+    })
+    await expect(run({ ...call, handle: nextHandle })).rejects.toThrow('stale_tool')
+    expect(await view.locator('body').getAttribute('data-calls')).toBe('1')
+    const reloadHandle = JSON.parse(await run(fetchTools)).tools[0].handle
+    const readEvents = { action: 'cdp', method: 'readEvents' }
+    const layout = { action: 'cdp', method: 'send', command: 'Page.getLayoutMetrics' }
+    await deny('cdp')
+    await expect(run(layout)).rejects.toThrow('permission_denied')
+    await deny('')
+    expect(JSON.parse(await run(layout)).cssLayoutViewport.clientWidth).toBe((await metrics())[0])
+    const performance = JSON.parse(await run({ ...layout, command: 'Performance.getMetrics' }))
+    expect(performance.metrics).toContainEqual(expect.objectContaining({ name: 'Nodes' }))
+    const { cursor } = JSON.parse(await run(readEvents))
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].setContentSize(830, 615)
+    )
+    const changes = JSON.parse(
+      await run({
+        ...readEvents,
+        afterSequence: cursor,
+        methods: ['Page.frameResized'],
+        timeoutMs: 2000
+      })
+    )
+    expect(changes.events[0]).toMatchObject({ method: 'Page.frameResized' })
+    expect(changes.cursor).toBeGreaterThan(cursor)
+    expect(JSON.parse(await run({ ...readEvents, afterSequence: changes.cursor })).events).toEqual(
+      []
+    )
+    await view.reload()
+    await expect(run({ ...call, handle: reloadHandle })).rejects.toThrow('stale_tool')
+    expect(JSON.parse(await run(readEvents))).toMatchObject({ cursor: 0, events: [] })
     const normal = await metrics()
     await run({ action: 'viewport', method: 'set', width: 1, height: 1 })
     await expect.poll(metrics).toEqual([240, 160])
@@ -128,6 +258,51 @@ test('BROWSER-P1-FEATURES restores dimensions, bundles cached assets and exports
     expect(JSON.parse(manifest).assets).toEqual(result.assets)
     expect(await readFile(result.assets[0].path, 'utf8')).toContain('<circle')
     expect(await readFile(result.assets[1].path, 'utf8')).toContain('<rect')
+    const observeImages = (paths: string[]): Promise<void> =>
+      view.evaluate(async (urls) => {
+        for (const path of urls) {
+          const image = new Image()
+          document.body.append(image)
+          image.src = path
+          await image.decode().catch(() => undefined)
+        }
+      }, paths)
+    await observeImages(['/retry.svg', '/wrong.svg'])
+    const mixed = { ...bundle, inventoryId: JSON.parse(await run(list)).id }
+    await deny('pageAssets')
+    await expect(run(mixed)).rejects.toThrow('permission_denied')
+    expect(retries).toEqual([])
+    await deny('')
+    const partial = JSON.parse(await run(mixed))
+    artifacts.push(partial.directoryPath)
+    expect(retries).toEqual(['/retry.svg', '/wrong.svg'])
+    expect(partial.summary).toMatchObject({ requestedCount: 5, downloadedCount: 4, failedCount: 1 })
+    expect(partial.failures).toMatchObject([{ name: 'wrong.svg', reason: 'content_type_mismatch' }])
+    const retried = partial.assets.find((asset: { name: string }) => asset.name === 'retry.svg')
+    expect(await readFile(retried.path, 'utf8')).toContain('<circle')
+    expect(JSON.parse(await readFile(partial.manifestPath, 'utf8')).failures).toEqual(
+      partial.failures
+    )
+    retries.length = 0
+    await observeImages([assetOrigin + '/remote.svg', assetOrigin + '/redirect.svg'])
+    const other = JSON.parse(await run(list))
+    const assetIds = other.assets
+      .filter((item: { url: string }) => item.url.startsWith(assetOrigin + '/'))
+      .map((item: { id: string }) => item.id)
+    expect(assetIds).toHaveLength(2)
+    const remote = { ...bundle, inventoryId: other.id, assetIds }
+    await deny('resource')
+    await expect(run(remote)).rejects.toThrow('permission_denied')
+    expect(retries).toEqual([])
+    await deny('')
+    const foreign = JSON.parse(await run(remote))
+    artifacts.push(foreign.directoryPath)
+    expect(retries).toEqual(['/remote.svg', '/redirect.svg'])
+    expect(foreign.summary).toMatchObject({ downloadedCount: 1, failedCount: 1 })
+    expect(foreign.failures).toMatchObject([
+      { name: 'redirect.svg', reason: 'resource_unavailable' }
+    ])
+    expect(await readFile(foreign.assets[0].path, 'utf8')).toContain('<circle')
     await view.evaluate(() => {
       document.querySelector('input')!.hidden = false
     })
@@ -183,6 +358,23 @@ test('BROWSER-P1-FEATURES restores dimensions, bundles cached assets and exports
         ).isSubtitlesOn()
       )
     ).toBe(false)
+    await view.evaluate(() => {
+      const player = document.getElementById('movie_player')!
+      Object.assign(player, { getVideoData: () => ({ video_id: 'other' }) })
+    })
+    await expect(run({ action: 'exportYouTubeTranscript' })).rejects.toThrow(
+      'transcript_unavailable'
+    )
+    await view.evaluate(() => {
+      const player = document.getElementById('movie_player')!
+      Object.assign(player, {
+        getVideoData: () => ({ video_id: 'a_b-c123456' }),
+        toggleSubtitlesOn: () => undefined
+      })
+    })
+    await expect(run({ action: 'exportYouTubeTranscript' })).rejects.toThrow(
+      'transcript_unavailable'
+    )
   } finally {
     await application?.close()
     server.close()

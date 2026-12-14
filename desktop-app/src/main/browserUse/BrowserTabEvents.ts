@@ -1,6 +1,8 @@
 import type { DownloadItem, WebContents } from 'electron'
 import { z } from 'zod'
+import { BrowserTabFiles } from './BrowserTabFiles'
 import {
+  type BrowserPage,
   browserOperation,
   BrowserOperationError,
   BrowserDialogs
@@ -19,17 +21,19 @@ export type BrowserTabEventAction = z.infer<typeof browserTabEventAction>
 type Pending = {
   stop: AbortController
   download?: (item: DownloadItem, save: () => boolean) => boolean
-  fileChooser?: (isMultiple: boolean) => void
+  fileChooser?: (backendNodeId: number, isMultiple: boolean) => void
 }
 
 // The native tool serializes calls. Subscribe and click in the same operation so
 // the caller never needs a second, concurrent browser tool call to trigger an event.
 export class BrowserTabEvents {
   readonly dialogs = new BrowserDialogs()
+  readonly files = new BrowserTabFiles()
   private pending?: Pending
 
   reset(): void {
     this.dialogs.reset()
+    this.files.reset()
     this.pending?.stop.abort(new BrowserOperationError('document_changed: event wait ended.'))
   }
 
@@ -39,9 +43,8 @@ export class BrowserTabEvents {
     return this.pending?.download?.(item, save) ?? false
   }
 
-  // Observe file choosers without intercepting them. A JS dialog on the
-  // active document can be answered separately using its exact instance id.
-  async click<T>(
+  // Only an explicit filechooser wait enables interception on this attachment.
+  async observe<T>(
     contents: WebContents,
     signal: AbortSignal,
     perform: (active: AbortSignal) => Promise<T>
@@ -49,18 +52,38 @@ export class BrowserTabEvents {
     signal.throwIfAborted()
     const stop = new AbortController()
     const active = AbortSignal.any([signal, stop.signal])
+    let leaving: Promise<void> | undefined
     const onMessage = (
       _event: unknown,
       method: string,
-      params: { type?: string; url?: string; mode?: string; backendNodeId?: number },
+      params: {
+        type?: string
+        url?: string
+        frameId?: string
+        mode?: string
+        backendNodeId?: number
+      },
       sessionId?: string
     ): void => {
       if (sessionId || active.aborted) return
       if (method === 'Page.javascriptDialogOpening') {
+        // The IAB service lets a controlled action finish leaving the current
+        // page. This does not grant a general ability to accept beforeunload
+        // or to answer a dialog on a different frame or document.
+        if (params.type === 'beforeunload' && this.dialogs.canLeave(contents, params)) {
+          leaving = contents.debugger
+            .sendCommand('Page.handleJavaScriptDialog', { accept: true })
+            .catch(() =>
+              stop.abort(
+                new BrowserOperationError('unknown_result: check navigation. Do not retry.')
+              )
+            )
+          return
+        }
         if (this.dialogs.open(contents, params)) {
           stop.abort(
             new BrowserOperationError(
-              'dialog_pending: inspect getJsDialog. Do not repeat the click.'
+              'dialog_pending: inspect getJsDialog. Do not repeat the action.'
             )
           )
           return
@@ -70,14 +93,14 @@ export class BrowserTabEvents {
           : 'dialog'
         stop.abort(
           new BrowserOperationError(
-            'user_required: resolve the ' + type + ' in the tab. Do not repeat the click.'
+            'user_required: resolve the ' + type + ' in the tab. Do not repeat the action.'
           )
         )
       } else if (method === 'Page.fileChooserOpened') {
         if (!this.pending?.fileChooser) {
           stop.abort(
             new BrowserOperationError(
-              'user_required: a file chooser opened. Do not repeat the click.'
+              'user_required: a file chooser opened. Do not repeat the action.'
             )
           )
         } else if (
@@ -85,7 +108,7 @@ export class BrowserTabEvents {
           (params.backendNodeId ?? 0) > 0 &&
           (params.mode === 'selectSingle' || params.mode === 'selectMultiple')
         ) {
-          this.pending.fileChooser(params.mode === 'selectMultiple')
+          this.pending.fileChooser(params.backendNodeId!, params.mode === 'selectMultiple')
         }
       }
     }
@@ -93,6 +116,7 @@ export class BrowserTabEvents {
     cdp.on('message', onMessage)
     try {
       const result = await perform(active)
+      if (leaving) await leaving
       active.throwIfAborted()
       return result
     } catch (error) {
@@ -104,14 +128,18 @@ export class BrowserTabEvents {
   }
 
   async execute(
-    op: BrowserTabEventAction,
+    op: BrowserTabEventAction | { action: 'downloadMedia'; timeoutMs?: number },
     contents: WebContents,
     signal: AbortSignal,
-    click: (active: AbortSignal) => Promise<unknown>
+    click: (
+      active: AbortSignal,
+      options: NonNullable<Parameters<BrowserPage['execute']>[3]>
+    ) => Promise<unknown>
   ): Promise<string> {
     signal.throwIfAborted()
     if (this.pending) throw new BrowserOperationError('browser_busy: already waiting for an event.')
-    const timeout = op.timeoutMs ?? (op.event === 'download' ? 120_000 : 3_000)
+    const event = op.action === 'downloadMedia' ? 'download' : op.event
+    const timeout = op.timeoutMs ?? (event === 'download' ? 120_000 : 3_000)
     const pending: Pending = { stop: new AbortController() }
     const active = AbortSignal.any([signal, pending.stop.signal, AbortSignal.timeout(timeout)])
     const result = Promise.withResolvers<string>()
@@ -119,14 +147,32 @@ export class BrowserTabEvents {
     const interrupt = (message: string): void =>
       pending.stop.abort(new BrowserOperationError(message))
     let detachItem: (() => void) | undefined
-    if (op.event === 'download') {
+    let media: string | undefined
+    let chooser: { backendNodeId: number; isMultiple: boolean } | undefined
+    if (event === 'download') {
       pending.download = (item, save) => {
         if (active.aborted) return false
+        if (
+          op.action === 'downloadMedia' &&
+          (!media || item.getURLChain()[0]?.split('#')[0] !== media.split('#')[0])
+        )
+          return false
         pending.download = undefined
         const done = (_event: unknown, state: 'completed' | 'cancelled' | 'interrupted'): void => {
           detachItem = undefined
-          if (state === 'completed') result.resolve(JSON.stringify({ event: op.event, state }))
-          else interrupt('download_' + state + ': check downloads before continuing.')
+          if (active.aborted) return
+          if (state !== 'completed') {
+            interrupt('download_' + state + ': check downloads before continuing.')
+            return
+          }
+          try {
+            const downloadId = this.files.saved(item.getSavePath())
+            result.resolve(
+              JSON.stringify({ event, state, downloadId, bytes: item.getReceivedBytes() })
+            )
+          } catch {
+            interrupt('download_unavailable: no completion details. Inspect downloads.')
+          }
         }
         try {
           item.once('done', done)
@@ -139,19 +185,35 @@ export class BrowserTabEvents {
         return false
       }
     } else {
-      pending.fileChooser = (isMultiple) => {
-        result.resolve(
-          JSON.stringify({ event: op.event, state: 'opened', isMultiple, userRequired: true })
-        )
+      pending.fileChooser = (backendNodeId, isMultiple) => {
+        chooser ??= { backendNodeId, isMultiple }
+        result.resolve('')
       }
     }
 
     this.pending = pending
     active.addEventListener('abort', interrupted, { once: true })
     try {
-      await this.click(contents, active, click)
+      await this.observe(contents, active, (running) =>
+        click(running, {
+          chooserOpened: event === 'filechooser' ? result.promise : undefined,
+          onMedia: (url) => {
+            media = url
+          }
+        })
+      )
       const outcome = await result.promise
       active.throwIfAborted()
+      if (chooser) {
+        const chooserId = this.files.opened(chooser.backendNodeId, chooser.isMultiple)
+        return JSON.stringify({
+          event,
+          state: 'opened',
+          chooserId,
+          isMultiple: chooser.isMultiple,
+          userRequired: true
+        })
+      }
       return outcome
     } catch (error) {
       if (signal.aborted) throw new BrowserOperationError('cancelled')

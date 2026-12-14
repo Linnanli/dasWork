@@ -71,6 +71,54 @@ describe('browser activity', () => {
     expect(activity.canRequestHistory).toBe(false)
   })
 
+  it('keeps searches and pending approvals local to a live window and filters before deduplication', async () => {
+    const windowA = new BrowserActivity()
+    const windowB = new BrowserActivity()
+    const enable = { version: 1, command: { action: 'historyAccess', enabled: true } } as const
+    const signal = new AbortController().signal
+    const confirm = vi.fn(async () => true)
+    const q = { action: 'history' as const }
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-01-01T01:00:00Z'))
+      windowA.visit('https://example.test/same#old', 'first visit')
+      vi.setSystemTime(new Date('2026-01-02T01:00:00Z'))
+      windowA.visit('https://example.test/same?code=private', 'second visit')
+      windowA.visit('file:///private/path')
+      windowB.visit('https://other.test/')
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(windowA.manage(enable).history).toEqual([
+      { title: 'second visit', url: 'https://example.test/same' }
+    ])
+    await expect(windowB.queryHistory(q, signal, confirm)).rejects.toThrow('history_unavailable')
+    expect(windowB.manage(enable).history).toHaveLength(1)
+    const earlier = await windowA.queryHistory(
+      { ...q, to: '2026-01-01T01:00:00Z', queries: ['first', 'same'] },
+      signal,
+      confirm
+    )
+    expect(JSON.parse(earlier)).toEqual([
+      {
+        title: 'first visit',
+        url: 'https://example.test/same',
+        dateVisited: '2026-01-01T01:00:00.000Z'
+      }
+    ])
+    expect(await windowA.queryHistory({ ...q, queries: ['other.test'] }, signal, confirm)).toBe(
+      '[]'
+    )
+    const reply = Promise.withResolvers<boolean>()
+    const pending = windowA.queryHistory(q, signal, () => reply.promise)
+    windowA.dispose()
+    reply.resolve(true)
+    await expect(pending).rejects.toThrow('history_denied')
+    expect(await windowB.queryHistory(q, signal, confirm)).toContain('other.test')
+    const reopened = new BrowserActivity()
+    expect(reopened.canRequestHistory).toBe(false)
+    expect(reopened.manage(enable).history).toEqual([])
+  })
   it('cancels only the requested download and reports interruption separately', () => {
     const activity = new BrowserActivity()
     const create = (): EventEmitter & { cancel: ReturnType<typeof vi.fn> } =>

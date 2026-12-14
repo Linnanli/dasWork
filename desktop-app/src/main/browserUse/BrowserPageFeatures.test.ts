@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { EventEmitter } from 'node:events'
 import { readFile, rm } from 'node:fs/promises'
 import { basename, dirname } from 'node:path'
 import type { WebContents } from 'electron'
@@ -7,9 +8,16 @@ import { safeForCapture } from '../../../vendors/browser-use'
 import {
   BrowserPageFeatures,
   browserPageFeatureAction,
+  publishedPageFeatures,
   type BrowserPageFeatureAction
 } from './BrowserPageFeatures'
 import { pageAssetsExpression } from './pageAssetInventory'
+import {
+  browserFeaturePolicy,
+  describeCapabilities,
+  type FeatureRequest
+} from './BrowserFeaturePolicy'
+import { z } from 'zod'
 
 const list = { action: 'pageAssets', method: 'list' } as const
 const set = { action: 'viewport', method: 'set', width: 390, height: 844 } as const
@@ -17,6 +25,9 @@ const bundle = { action: 'pageAssets', method: 'bundle', inventoryId: randomUUID
 
 function fixture(): {
   controller: AbortController
+  env: NodeJS.ProcessEnv
+  confirm: ReturnType<typeof vi.fn<(request: FeatureRequest) => Promise<boolean>>>
+  allowed: ReturnType<typeof vi.fn<(url: string) => boolean>>
   features: BrowserPageFeatures
   contents: WebContents
   current: ReturnType<typeof vi.fn<() => WebContents>>
@@ -32,7 +43,10 @@ function fixture(): {
     >
   >
 } {
-  const features = new BrowserPageFeatures()
+  const env: NodeJS.ProcessEnv = {}
+  const confirm = vi.fn<(request: FeatureRequest) => Promise<boolean>>(async () => true)
+  const allowed = vi.fn<(url: string) => boolean>(() => true)
+  const features = new BrowserPageFeatures(browserFeaturePolicy(env, 'fixture', confirm), allowed)
   const controller = new AbortController()
   const frame = { id: 'main', loaderId: 'loader-1' }
   const resources = [
@@ -62,6 +76,9 @@ function fixture(): {
       if (method === 'Page.getResourceTree' || method === 'Page.getFrameTree')
         return { frameTree: { frame, resources } }
       if (method === 'Page.createIsolatedWorld') return { executionContextId: 8 }
+      if (method === 'Runtime.evaluate' && params?.expression === 'document')
+        return { result: { objectId: 'root' } }
+      if (method === 'DOM.describeNode') return { node: { backendNodeId: 1 } }
       if (method === 'Runtime.evaluate' && params?.expression === safeForCapture)
         return { result: { value: safe() } }
       if (method === 'Runtime.evaluate' && params?.expression === pageAssetsExpression)
@@ -81,7 +98,7 @@ function fixture(): {
     enableDeviceEmulation: vi.fn(),
     disableDeviceEmulation: vi.fn(),
     getURL: () => 'https://example.test/?code=private#private',
-    debugger: {
+    debugger: Object.assign(new EventEmitter(), {
       attach: () => {
         attached = true
       },
@@ -90,16 +107,179 @@ function fixture(): {
         attached = false
       },
       sendCommand
-    },
+    }),
     isDestroyed: () => false
   } as unknown as WebContents
   const current = vi.fn(() => contents)
   const execute = (op: BrowserPageFeatureAction): Promise<string> =>
     features.execute(op, current, controller.signal)
-  return { controller, features, contents, current, safe, execute, read, frame, sendCommand }
+  return {
+    controller,
+    env,
+    confirm,
+    allowed,
+    features,
+    contents,
+    current,
+    safe,
+    execute,
+    read,
+    frame,
+    sendCommand
+  }
 }
 
 describe('controlled tab features', () => {
+  it('omits disabled commands from the creation schema and live capability documentation', () => {
+    const { env, confirm } = fixture()
+    const policy = browserFeaturePolicy(env, 'fixture', confirm)
+    const published = (): string =>
+      JSON.stringify(z.toJSONSchema(publishedPageFeatures(env, 'fixture')))
+    expect(published()).not.toMatch(/"webmcp"|"cdp"|"ax"/)
+    expect(describeCapabilities(policy, false)).not.toMatch(/webmcp|cdp|history/)
+    env.DASWORK_BROWSER_ALLOWED_FEATURES = 'webmcp'
+    env.DASWORK_BROWSER_WEBMCP_ENABLED = '1'
+    env.DASWORK_BROWSER_FULL_CDP_ACCESS_ENABLED = '1'
+    expect(published()).toContain('"webmcp"')
+    expect(published()).not.toContain('"cdp"')
+    expect(JSON.parse(describeCapabilities(policy, true))).toMatchObject({
+      tab: ['pageAssets', 'webmcp'],
+      documentation: { history: expect.any(String), webmcp: expect.stringContaining('fetchTools') }
+    })
+    env.DASWORK_BROWSER_ALLOWED_FEATURES = 'cdp'
+    expect(published()).not.toContain('"webmcp"')
+    expect(published()).toContain('"cdp"')
+    expect(describeCapabilities(policy, false)).toContain('readEvents')
+    expect(describeCapabilities(policy, false)).not.toContain('fetchTools')
+  })
+  it('keeps optional features closed without a supported build, explicit setting and deployment grant', async () => {
+    const { env, confirm, execute, sendCommand } = fixture()
+    const cdp = { action: 'cdp', method: 'send', command: 'Page.getLayoutMetrics' } as const
+    const tools = { action: 'webmcp', method: 'fetchTools' } as const
+    const denied = async (): Promise<void> => {
+      for (const op of [cdp, tools])
+        await expect(execute(op)).rejects.toThrow('capability_unavailable')
+      expect(confirm).not.toHaveBeenCalled()
+      expect(sendCommand).not.toHaveBeenCalled()
+    }
+    await denied()
+    env.DASWORK_BROWSER_ALLOWED_FEATURES = 'webmcp,cdp'
+    await denied()
+    env.DASWORK_BROWSER_WEBMCP_ENABLED = '1'
+    env.DASWORK_BROWSER_FULL_CDP_ACCESS_ENABLED = '1'
+    expect(browserFeaturePolicy(env, undefined, confirm).enabled('webmcp')).toBe(false)
+    expect(browserFeaturePolicy(env, 'fixture-luna', confirm).enabled('webmcp')).toBe(false)
+    expect(browserFeaturePolicy(env, 'fixture', confirm).enabled('webmcp')).toBe(true)
+    expect(browserFeaturePolicy(env, 'fixture', confirm).enabled('cdp')).toBe(true)
+    env.DASWORK_BROWSER_ALLOWED_FEATURES = ''
+    await denied()
+    for (const operation of [
+      { ...cdp, command: 'Runtime.evaluate' },
+      { ...cdp, params: { url: 'https://attacker.test' } },
+      { ...cdp, target: { sessionId: 'other' } },
+      { action: 'cdp', method: 'readEvents', methods: ['Network.requestWillBeSent'] },
+      { action: 'ax', method: 'get' },
+      { ...tools, approval: true }
+    ])
+      expect(browserPageFeatureAction.safeParse(operation).success).toBe(false)
+  })
+
+  it('rechecks the approved site and feature after the native prompt and before dispatch', async () => {
+    const { env, confirm, execute, allowed, sendCommand } = fixture()
+    env.DASWORK_BROWSER_ALLOWED_FEATURES = 'webmcp,cdp'
+    env.DASWORK_BROWSER_WEBMCP_ENABLED = '1'
+    env.DASWORK_BROWSER_FULL_CDP_ACCESS_ENABLED = '1'
+    const cdp = { action: 'cdp', method: 'readEvents' } as const
+    allowed.mockReturnValue(false)
+    await expect(execute(cdp)).rejects.toThrow('navigation_denied')
+    await expect(execute({ action: 'webmcp', method: 'fetchTools' })).rejects.toThrow(
+      'navigation_denied'
+    )
+    expect(confirm).not.toHaveBeenCalled()
+    allowed.mockReturnValue(true)
+    confirm.mockResolvedValueOnce(false)
+    await expect(execute(cdp)).rejects.toThrow('permission_denied')
+    confirm.mockImplementationOnce(async () => {
+      allowed.mockReturnValue(false)
+      return true
+    })
+    await expect(execute(cdp)).rejects.toThrow('navigation_denied')
+    allowed.mockReturnValue(true)
+    confirm.mockImplementationOnce(async () => {
+      env.DASWORK_BROWSER_ALLOWED_FEATURES = ''
+      return true
+    })
+    await expect(execute(cdp)).rejects.toThrow('capability_unavailable')
+    expect(sendCommand).not.toHaveBeenCalled()
+  })
+
+  it('requires a download grant even for cached page assets', async () => {
+    const { execute, confirm, read, safe } = fixture()
+    const { id } = JSON.parse(await execute(list))
+    confirm.mockResolvedValueOnce(false)
+    await expect(execute({ ...bundle, inventoryId: id })).rejects.toThrow('permission_denied')
+    confirm.mockImplementationOnce(async () => {
+      safe.mockReturnValue(false)
+      return true
+    })
+    await expect(execute({ ...bundle, inventoryId: id })).rejects.toThrow('user_required')
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('never resumes or detaches a debugger replaced while approval is pending', async () => {
+    const { execute, confirm, read, contents } = fixture()
+    const { id } = JSON.parse(await execute(list))
+    confirm.mockImplementationOnce(async () => {
+      contents.debugger.emit('detach')
+      return true
+    })
+    await expect(execute({ ...bundle, inventoryId: id })).rejects.toThrow('debugger detached')
+    expect(contents.debugger.isAttached()).toBe(true)
+    expect(read).not.toHaveBeenCalled()
+  })
+  it('requires a site grant and a separate per-origin approval for credentialed retries', async () => {
+    const { execute, confirm, read, allowed, sendCommand } = fixture()
+    const { id, assets } = JSON.parse(await execute(list))
+    const selected = { ...bundle, inventoryId: id, assetIds: [assets[0].id, assets[1].id] }
+    read.mockRejectedValue(new Error('missing cached body'))
+    const origin = 'https://example.test'
+    const resourceOrigin = 'https://cdn.test'
+    allowed.mockImplementation((url) => new URL(url).origin === origin)
+    await expect(execute(selected)).rejects.toThrow('navigation_denied')
+    allowed.mockReturnValue(true)
+    confirm.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    await expect(execute(selected)).rejects.toThrow('permission_denied')
+    confirm.mockResolvedValueOnce(true).mockImplementationOnce(async () => {
+      allowed.mockImplementation((url) => new URL(url).origin === origin)
+      return true
+    })
+    await expect(execute(selected)).rejects.toThrow('navigation_denied')
+    allowed.mockReturnValue(true)
+    expect(sendCommand.mock.calls.some(([method]) => method === 'Runtime.callFunctionOn')).toBe(
+      false
+    )
+    confirm.mockClear()
+    const send = sendCommand.getMockImplementation()!
+    sendCommand.mockImplementation(async (method, params) =>
+      method === 'Runtime.callFunctionOn'
+        ? { result: { value: { base64: 'cG5n', contentType: 'image/png' } } }
+        : send(method, params)
+    )
+    const result = JSON.parse(await execute(selected))
+    try {
+      expect(confirm.mock.calls.map(([request]) => request)).toEqual([
+        { action: 'pageAssets', origin },
+        { action: 'pageAssets', origin, resourceOrigin }
+      ])
+      expect(result.summary).toMatchObject({ downloadedCount: 1, failedCount: 1 })
+      expect(await readFile(result.assets[0].path, 'utf8')).toBe('png')
+      expect(result.failures[0].reason).toBe('content_type_mismatch')
+      expect(await readFile(result.manifestPath, 'utf8')).not.toContain('private')
+    } finally {
+      await rm(result.directoryPath, { recursive: true, force: true })
+    }
+  })
+
   it('accepts only structured sizes and IDs, never executable input, URLs or paths', () => {
     for (const op of [set, list, bundle])
       expect(browserPageFeatureAction.safeParse(op).success).toBe(true)

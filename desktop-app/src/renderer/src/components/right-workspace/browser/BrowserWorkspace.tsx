@@ -4,6 +4,7 @@ import {
   ArrowRightIcon,
   CircleStopIcon,
   MessageSquarePlusIcon,
+  PictureInPicture2Icon,
   Globe2Icon,
   RefreshCwIcon
 } from 'lucide-react'
@@ -15,6 +16,7 @@ import {
   BROWSER_WORKSPACE_API_VERSION,
   type BrowserControl,
   type BrowserAnnotation,
+  type BrowserReference,
   browserAnnotations,
   maxBrowserAnnotations,
   type BrowserSelection,
@@ -32,6 +34,13 @@ export type BrowserWorkspaceDraft = {
   url?: string
   picked?: { documentId: string; selection: BrowserSelection }
   comment: string
+}
+
+const previewErrors = {
+  protected: '为保护登录或支付信息，此页不提供截图。',
+  stale: '选区已移动或不可见，请重新选择。',
+  large: '截图过大，请缩小选区。',
+  unavailable: '选区截图不可用。'
 }
 
 type Props = {
@@ -55,6 +64,7 @@ export function BrowserWorkspace({
   const [view, setView] = useState<BrowserWorkspaceViewSnapshot>()
   const [managing, setManaging] = useState(false)
   const [picking, setPicking] = useState(false)
+  const [sending, setSending] = useState(false)
   const [picked, setPicked] = useState(draft?.picked)
   const selection = picked?.documentId === view?.documentId ? picked?.selection : undefined
   const [comment, setComment] = useState(draft?.comment ?? '')
@@ -64,8 +74,13 @@ export function BrowserWorkspace({
     selected && selected.viewId === view?.viewId && selected.documentId === view.documentId
       ? selected
       : undefined
-  const notes = browserAnnotations(selectedHere)
-  const editing = notes.some((note) => note.id === selection?.id)
+  const saved = view && attachment?.saved?.get(view.viewId)
+  const notes = browserAnnotations(
+    saved && saved.documentId === view?.documentId ? saved : selectedHere
+  )
+  const attached = new Set(browserAnnotations(selectedHere).map((note) => note.id))
+  const editing = notes.find((note) => note.id === selection?.id)
+  const canSubmit = !!comment.trim() && !attachment?.disabled && !view?.controlled && !sending
   const [draftUrl, setDraftUrl] = useState(draft?.url)
   const currentUrl = view?.url ?? tab.initialUrl ?? ''
   const address = draftUrl ?? (currentUrl === 'about:blank' ? '' : currentUrl)
@@ -76,8 +91,11 @@ export function BrowserWorkspace({
   // Concealing a tab unmounts its native surface. Keep edits only in that
   // tab's in-memory runtime, without writing every keystroke to the workspace.
   const rememberDraft = useEffectEvent(() => {
-    if (draftUrl !== undefined || picked) {
-      onRuntimeChange({ browserDraft: { url: draftUrl, picked, comment: picked ? comment : '' } })
+    const current = !view || selection ? picked : undefined
+    if (draftUrl !== undefined || current) {
+      onRuntimeChange({
+        browserDraft: { url: draftUrl, picked: current, comment: current ? comment : '' }
+      })
     } else if (draft) {
       onRuntimeChange({ browserDraft: undefined })
     }
@@ -98,17 +116,15 @@ export function BrowserWorkspace({
     return bounds
   }, [tab.browserViewId])
 
-  useEffect(() => {
-    const unsubscribe = window.desktopApp.workspace.browser.onEvent((event) => {
-      if (!belongsToTab(event, tab.browserViewId)) return
-      if (event.type === 'destroyed') {
-        setView(undefined)
-        return
-      }
-      setView(event.view)
-    })
-    return unsubscribe
-  }, [tab.browserViewId])
+  const receiveView = useEffectEvent((event: BrowserWorkspaceEvent) => {
+    if (!belongsToTab(event, tab.browserViewId)) return
+    const next = event.type === 'destroyed' ? undefined : event.view
+    if (picked && next?.documentId !== picked.documentId) setPicked(undefined)
+    if (saved && next?.documentId !== saved.documentId)
+      attachment?.save({ ...saved, annotation: undefined })
+    setView(next)
+  })
+  useEffect(() => window.desktopApp.workspace.browser.onEvent((event) => receiveView(event)), [])
 
   useEffect(() => {
     const viewId = tab.browserViewId
@@ -208,6 +224,8 @@ export function BrowserWorkspace({
       if (command.action === 'annotate') {
         setPicked(result && { documentId: view.documentId, selection: result })
         setComment('')
+        if (result && command.screenshot && !result.previewUrl)
+          setError(previewErrors[result.previewError ?? 'unavailable'] + '可以继续发送文字批注。')
       }
     } catch {
       setError(
@@ -227,36 +245,48 @@ export function BrowserWorkspace({
       .catch((cause) => setError(cause instanceof Error ? cause.message : '浏览器操作失败。'))
   }
 
-  const updateNotes = (next: BrowserAnnotation[]): void => {
+  const updateNotes = (next: BrowserAnnotation[], include = attached): void => {
     if (!view?.documentId || !attachment) return
-    const [first, ...others] = next
-    if (!first) return attachment.select()
-    attachment.select({
-      viewId: view.viewId,
-      documentId: view.documentId,
-      url: view.url,
-      title: view.title,
+    const { viewId, documentId, url, title } = view
+    const reference = ([first, ...others]: BrowserAnnotation[]): BrowserReference => ({
+      viewId,
+      documentId,
+      url,
+      title,
       annotation: others.length ? { ...first, others } : first
     })
+    attachment.save(reference(next))
+    // Saving a crop is not permission to include it with another note.
+    if (!include.size && !attached.size) return
+    const pending = next.filter((note) => include.has(note.id))
+    attachment.select(pending.length ? reference(pending) : undefined)
   }
 
-  const submitAnnotation = async (action: 'attach' | 'send'): Promise<void> => {
-    if (!view?.documentId || !selection || !comment.trim() || !attachment || attachment.disabled)
-      return
+  const submitAnnotation = async (action: 'save' | 'attach' | 'send'): Promise<void> => {
+    if (!view?.documentId || !selection || !attachment || !canSubmit) return
+    const annotation: BrowserAnnotation = {
+      id: selection.id,
+      label: selection.label,
+      comment: comment.trim(),
+      ...(editing?.screenshot || selection.previewUrl ? { screenshot: true } : {})
+    }
     const reference = {
       viewId: view.viewId,
       documentId: view.documentId,
       url: view.url,
       title: view.title,
-      annotation: { ...selection, comment: comment.trim() }
+      annotation
     }
     setError(undefined)
     if (action === 'send') {
+      setSending(true)
       try {
         await attachment.sendAnnotation(reference)
       } catch {
         setError('批注未能发送，请检查原页面和当前对话后重试。')
         return
+      } finally {
+        setSending(false)
       }
     } else {
       const next = reference.annotation
@@ -265,10 +295,11 @@ export function BrowserWorkspace({
         return
       }
       updateNotes(
-        editing ? notes.map((note) => (note.id === next.id ? next : note)) : [...notes, next]
+        editing ? notes.map((note) => (note.id === next.id ? next : note)) : [...notes, next],
+        action === 'attach' ? new Set(attached).add(next.id) : attached
       )
     }
-    setPicked(undefined)
+    setPicked((pick) => (pick?.selection.id === selection.id ? undefined : pick))
   }
 
   return (
@@ -338,6 +369,19 @@ export function BrowserWorkspace({
             />
           </div>
         </form>
+        {view?.documentId && !view.detached && (
+          <Button
+            type="button"
+            size="icon-xs"
+            className="size-8"
+            variant="ghost"
+            aria-label="移到独立窗口"
+            title="移到独立窗口"
+            onClick={() => void control({ action: 'detach' })}
+          >
+            <PictureInPicture2Icon className="size-4" />
+          </Button>
+        )}
         {attachment ? (
           <Button
             type="button"
@@ -424,8 +468,9 @@ export function BrowserWorkspace({
       )}
       {managing && (
         <BrowserSettingsPanel
+          key={view?.documentId}
           view={view}
-          canAttach={!!attachment && !attachment.disabled && !picking}
+          canAttach={!!attachment && !attachment.disabled && !picking && !selection}
           onNavigate={navigate}
           onRevokeSite={() => void control({ action: 'revokeSite' })}
           onRevoke={(permission) => void control({ action: 'revoke', permission })}
@@ -439,21 +484,54 @@ export function BrowserWorkspace({
             attachment?.select({ background: true, url })
             setManaging(false)
           }}
-          onAnnotate={() => {
+          onAnnotate={(screenshot) => {
             setManaging(false)
             setPicking(true)
-            void control({ action: 'annotate' }).finally(() => setPicking(false))
+            void control({
+              action: 'annotate',
+              ...(screenshot ? { screenshot: true } : {})
+            }).finally(() => setPicking(false))
           }}
         />
       )}
       {picking && <p className="shrink-0 px-3 py-2 text-xs">点击元素或拖选区域，按 Esc 取消。</p>}
-      {selectedHere && notes.length > 0 && !selection && !picking && (
+      {view?.documentId && notes.length > 0 && !selection && !picking && (
         <div className="max-h-40 shrink-0 overflow-auto">
+          {attached.size < notes.length && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={attachment?.disabled || view.controlled}
+              onClick={() => updateNotes(notes, new Set(notes.map((note) => note.id)))}
+            >
+              将本页 {notes.length} 处批注加入聊天
+            </Button>
+          )}
           {notes.map((note) => (
             <div key={note.id} className="flex items-center gap-2 border-b p-2 text-xs">
-              <span className="min-w-0 flex-1 truncate" title={note.label}>
+              <input
+                type="checkbox"
+                aria-label={'加入聊天 · ' + note.comment}
+                checked={attached.has(note.id)}
+                disabled={attachment?.disabled || view.controlled}
+                onChange={(event) => {
+                  const include = new Set(attached)
+                  if (event.target.checked) include.add(note.id)
+                  else include.delete(note.id)
+                  updateNotes(notes, include)
+                }}
+              />
+              <button
+                type="button"
+                className="min-w-0 flex-1 truncate text-left hover:underline"
+                title={note.label}
+                disabled={view.controlled}
+                onClick={() => void control({ action: 'reopen', id: note.id })}
+              >
+                {note.screenshot && '附图 · '}
                 {note.comment}
-              </span>
+              </button>
               <Button
                 type="button"
                 size="sm"
@@ -461,7 +539,7 @@ export function BrowserWorkspace({
                 disabled={attachment?.disabled}
                 onClick={() => {
                   const { id, label, comment } = note
-                  setPicked({ documentId: selectedHere.documentId, selection: { id, label } })
+                  setPicked({ documentId: view.documentId!, selection: { id, label } })
                   setComment(comment)
                 }}
               >
@@ -472,7 +550,10 @@ export function BrowserWorkspace({
                 size="sm"
                 variant="ghost"
                 disabled={attachment?.disabled}
-                onClick={() => updateNotes(notes.filter((item) => item.id !== note.id))}
+                onClick={() => {
+                  if (note.screenshot) void control({ action: 'discardScreenshot', id: note.id })
+                  updateNotes(notes.filter((item) => item.id !== note.id))
+                }}
               >
                 删除批注
               </Button>
@@ -485,18 +566,43 @@ export function BrowserWorkspace({
           className="shrink-0 space-y-1 border-b p-2"
           onSubmit={(event) => {
             event.preventDefault()
-            void submitAnnotation('attach')
+            void submitAnnotation(editing ? 'save' : 'attach')
           }}
         >
           <p className="text-xs">{selection.label}</p>
+          {selection.previewUrl && (
+            <div className="flex items-center gap-2">
+              <img
+                alt="选区截图预览"
+                className="max-h-24 min-w-0 object-contain"
+                src={selection.previewUrl}
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={sending}
+                onClick={() => {
+                  void control({ action: 'discardScreenshot', id: selection.id })
+                  setPicked({
+                    documentId: view.documentId!,
+                    selection: { id: selection.id, label: selection.label }
+                  })
+                }}
+              >
+                移除截图
+              </Button>
+            </div>
+          )}
           <Input
             aria-label="网页批注"
             maxLength={2000}
+            disabled={sending}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder="输入批注"
           />
-          <Button type="submit" size="sm" disabled={!comment.trim() || attachment?.disabled}>
+          <Button type="submit" size="sm" disabled={!canSubmit}>
             {editing ? '保存批注' : '添加到聊天'}
           </Button>
           {!editing && (
@@ -504,13 +610,35 @@ export function BrowserWorkspace({
               type="button"
               size="sm"
               variant="outline"
-              disabled={!comment.trim() || attachment?.disabled}
+              disabled={!canSubmit}
+              onClick={() => void submitAnnotation('save')}
+            >
+              保存到本页
+            </Button>
+          )}
+          {!editing && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!canSubmit}
               onClick={() => void submitAnnotation('send')}
             >
               直接发送
             </Button>
           )}
-          <Button type="button" size="sm" variant="ghost" onClick={() => setPicked(undefined)}>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={sending}
+            onClick={() => {
+              if (selection.previewUrl)
+                void control({ action: 'discardScreenshot', id: selection.id })
+              setPicked(undefined)
+              setError(undefined)
+            }}
+          >
             取消
           </Button>
         </form>
@@ -534,6 +662,19 @@ export function BrowserWorkspace({
                 输入 HTTP 或 HTTPS 地址。AI 可以查找并操作当前对话中的标签页。
               </p>
             </div>
+          </div>
+        ) : view?.detached ? (
+          <div className="flex h-full flex-col items-center justify-center gap-3 text-sm">
+            <p>此页已在独立窗口中打开</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!view.documentId}
+              onClick={() => void control({ action: 'dock' })}
+            >
+              移回工作区
+            </Button>
           </div>
         ) : view?.error ? (
           <div role="alert" className="p-4 text-sm text-destructive">

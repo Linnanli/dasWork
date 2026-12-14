@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
-import { BrowserOperationError, BrowserPage } from '../../../vendors/browser-use'
+import { BrowserOperationError, BrowserPage, isBrowserInput } from '../../../vendors/browser-use'
 import type { BrowserAnnotation, BrowserTarget } from '../../shared/browserWorkspaceApi'
 import { isBrowserWorkspaceUrl, browserAnnotations } from '../../shared/browserWorkspaceApi'
 import { BrowserTabEvents } from '../browserUse/BrowserTabEvents'
@@ -21,12 +21,13 @@ export class BrowserTabControl {
   acceptsPopup = false
   private documentId?: string
   private browser?: BrowserPage
+  private cancelNavigation?: () => void
   private retention?: Retention
   private initialLoad: boolean
   private annotations: BrowserAnnotation[] = []
   private waiting?: { id: string; origin: string; resume: () => void }
-  private readonly data = new BrowserTabData()
-  private readonly features = new BrowserPageFeatures()
+  private readonly data: BrowserTabData
+  private readonly features: BrowserPageFeatures
 
   constructor(
     readonly turn: BrowserConversation,
@@ -35,14 +36,20 @@ export class BrowserTabControl {
     private readonly present: () => void,
     release: (retention: Retention) => void
   ) {
+    this.data = new BrowserTabData(turn.clipboard)
     this.initialLoad = record.background
+    this.features = new BrowserPageFeatures(turn.features, (url) => turn.allows(url))
     this.documentId = record.documentId
     if (target && 'background' in target) this.restrictOrigin = new URL(target.url).origin
     if (target && 'viewId' in target) this.annotations = browserAnnotations(target)
-    if (record.view.contents && turn.allows(record.url)) this.data.observe(record.view.contents)
+    if (record.view.contents && turn.allows(record.url))
+      this.data.observe(record.view.contents, record.url)
     this.stop.signal.addEventListener(
       'abort',
       () => {
+        // AbortSignal.any dispatches after this listener. Stop the pending
+        // navigation while this control still owns the page.
+        this.cancelNavigation?.()
         this.waiting?.resume()
         this.events.reset()
         this.data.dispose()
@@ -62,17 +69,21 @@ export class BrowserTabControl {
     if (this.waiting?.id !== id || new URL(tab.url).origin !== this.waiting.origin || !tab.visible)
       throw new Error('请返回原站点再交还控制权。')
     this.acceptDocument()
-    if (tab.view.contents) this.data.observe(tab.view.contents)
     const { resume } = this.waiting
     this.waiting = undefined
     resume()
   }
 
   onNavigation(): void {
+    this.features.resetDocument()
     this.events.reset()
     this.data.dispose()
     this.browser = undefined
     this.annotations = []
+  }
+
+  releaseDiagnostics(): void {
+    this.features.releaseDiagnostics()
   }
 
   private readonly current = (): Electron.WebContents => {
@@ -92,7 +103,10 @@ export class BrowserTabControl {
   }
 
   allowsNavigation(url: string): boolean {
-    return !this.restrictOrigin || !!this.waiting || this.turn.allows(url)
+    return (
+      !!this.waiting ||
+      (this.turn.policy.permits(url) && (!this.restrictOrigin || this.turn.allows(url)))
+    )
   }
 
   private acceptDocument(): void {
@@ -106,6 +120,7 @@ export class BrowserTabControl {
 
   async start(signal: AbortSignal): Promise<void> {
     if (!this.initialLoad) return
+    this.turn.policy.assert(this.record.url)
     this.initialLoad = false
     await this.navigate('navigate', signal, this.record.url)
   }
@@ -117,6 +132,8 @@ export class BrowserTabControl {
   ): Promise<void> {
     const tab = this.record
     const view = tab.view
+    signal.throwIfAborted()
+    this.stop.signal.throwIfAborted()
     if (url && (!isBrowserWorkspaceUrl(url) || !this.allowsNavigation(url)))
       throw new BrowserOperationError('navigation_denied: outside the approved origin.')
     if (
@@ -129,9 +146,15 @@ export class BrowserTabControl {
     const from = tab.url
     const active = AbortSignal.any([signal, this.stop.signal, AbortSignal.timeout(30000)])
     const cancel = (): void => {
-      if (tab.control === this && tab.navigation <= revision + 1 && tab.state === 'loading')
-        view.stop?.()
+      if (
+        tab.control === this &&
+        tab.navigation <= revision + 1 &&
+        tab.state === 'loading' &&
+        !view.isDestroyed()
+      )
+        tab.stopLoading()
     }
+    this.cancelNavigation = cancel
     active.addEventListener('abort', cancel, { once: true })
     try {
       if (url) await view.loadURL(url)
@@ -152,6 +175,7 @@ export class BrowserTabControl {
           : 'navigation_failed: inspect list before continuing.'
       )
     } finally {
+      if (this.cancelNavigation === cancel) this.cancelNavigation = undefined
       active.removeEventListener('abort', cancel)
     }
     if (tab.navigation > revision + 1)
@@ -166,6 +190,14 @@ export class BrowserTabControl {
     callId: string
   ): ReturnType<BrowserPage['execute']> {
     const tab = this.record
+    if (op.action !== 'cdp') this.releaseDiagnostics()
+    if (
+      (op.action === 'cdp' || op.action === 'webmcp') &&
+      !this.turn.features?.enabled(op.action)
+    ) {
+      this.releaseDiagnostics()
+      throw new BrowserOperationError('capability_unavailable: ' + op.action)
+    }
     if (this.initialLoad) await this.start(signal)
     // A fresh observation may adopt a newly committed document. A queued write never can.
     if (
@@ -180,7 +212,11 @@ export class BrowserTabControl {
     signal.throwIfAborted()
     if (op.action !== 'info' && op.action !== 'retain' && op.action !== 'show') {
       const site = op.action === 'navigate' ? op.url : tab.url
-      if (!this.turn.allows(site)) await this.turn.authorize(site, signal, tab)
+      this.turn.policy.assert(site, op)
+      if (!this.turn.allows(site)) {
+        await this.turn.authorize(site, signal, tab)
+        this.turn.policy.assert(site, op)
+      }
     }
     if (
       op.action === 'navigate' &&
@@ -191,7 +227,14 @@ export class BrowserTabControl {
       return 'navigated: request a fresh snapshot.'
     }
     const contents = this.current()
-    if (this.turn.allows(tab.url)) this.data.observe(contents)
+    if (op.action === 'screenshot' && 'annotationId' in op) {
+      const note = this.annotations.find((item) => item.id === op.annotationId && item.screenshot)
+      const imageUrl = note && tab.selections?.get(note.id)?.previewUrl
+      if (!imageUrl)
+        throw new BrowserOperationError('stale_annotation: no shared crop for this document.')
+      return { imageUrl }
+    }
+    if (this.turn.allows(tab.url)) this.data.observe(contents, tab.url)
     switch (op.action) {
       case 'navigate':
         throw new BrowserOperationError('document_changed: request a fresh snapshot.')
@@ -200,7 +243,7 @@ export class BrowserTabControl {
           tabId: tab.agentId,
           title: tab.title,
           url: tab.url,
-          visible: tab.visible,
+          visible: tab.view.detached?.visible ?? tab.visible,
           canGoBack: tab.canGoBack,
           canGoForward: tab.canGoForward
         })
@@ -210,15 +253,32 @@ export class BrowserTabControl {
         this.turn.writes.add(callId)
         await this.navigate(op.action, signal)
         return 'navigated: request a fresh snapshot.'
+      case 'setFiles':
+      case 'downloadPath':
+        this.turn.writes.add(callId)
+        return this.events.files.execute(
+          op,
+          tab.view,
+          () => {
+            if (!tab.visible || tab.view.detached?.visible === false || !this.turn.allows(tab.url))
+              throw new BrowserOperationError(
+                'user_required: show the authorized tab for confirmation.'
+              )
+            return this.current()
+          },
+          signal
+        )
       case 'getJsDialog':
       case 'answerDialog':
         if (op.action === 'answerDialog') this.turn.writes.add(callId)
-        return this.events.dialogs.execute(op, contents)
+        return this.events.dialogs.execute(op, contents, signal)
       case 'clipboardWrite':
       case 'clipboardRead':
       case 'logs':
         if (op.action === 'clipboardWrite') this.turn.writes.add(callId)
-        return this.data.execute(op)
+        return this.data.execute(op, signal)
+      case 'webmcp':
+      case 'cdp':
       case 'viewport':
       case 'exportGsuite':
       case 'exportYouTubeTranscript':
@@ -239,6 +299,7 @@ export class BrowserTabControl {
         this.present()
         return 'requested display of the original tab'
       case 'handoff': {
+        this.features.resetDocument()
         this.turn.writes.add(callId)
         this.retention ??= 'handoff'
         this.events.reset()
@@ -255,7 +316,11 @@ export class BrowserTabControl {
           signal.removeEventListener('abort', cancel)
         }
         signal.throwIfAborted()
-        this.current()
+        await this.turn.refreshPolicy(signal)
+        const returned = this.current()
+        if (!this.turn.allows(tab.url))
+          throw new BrowserOperationError('navigation_denied: handoff authorization expired.')
+        this.data.observe(returned, tab.url)
         return 'returned by user: request a fresh snapshot.'
       }
       default: {
@@ -263,19 +328,36 @@ export class BrowserTabControl {
           this.current,
           !this.features.hasViewport && tab.background && !tab.visible ? tab.bounds : undefined,
           this.turn.writes,
-          this.events.dialogs
+          this.events.dialogs,
+          {
+            allowed: (url) => this.turn.allows(url),
+            request: (url, signal) => this.turn.authorize(url, signal, tab)
+          }
         )
-        if (op.action === 'waitForEvent') {
-          if (!tab.visible)
+        if (op.action === 'waitForEvent' || op.action === 'downloadMedia') {
+          if (!tab.visible || tab.view.detached?.visible === false)
             throw new BrowserOperationError('user_required: show the tab for confirmation.')
           const page = this.browser
-          return this.events.execute(op, this.current(), signal, (active) =>
-            page.execute({ action: 'click', ref: op.ref }, active, callId)
+          const event =
+            op.action === 'waitForEvent'
+              ? op
+              : { action: 'downloadMedia' as const, timeoutMs: op.timeoutMs }
+          return this.events.execute(event, this.current(), signal, (active, options) =>
+            page.execute(
+              op.action === 'waitForEvent' ? { action: 'click', ref: op.ref } : op,
+              active,
+              callId,
+              options
+            )
           )
         }
         const request =
           op.action === 'paste'
-            ? { action: 'append' as const, ref: op.ref, text: this.data.readText() }
+            ? {
+                action: 'append' as const,
+                ref: op.ref,
+                text: await this.data.execute({ action: 'clipboardRead' }, signal)
+              }
             : op
         if (op.action === 'paste' && (!request.text || request.text.length > 10000))
           throw new BrowserOperationError(
@@ -286,19 +368,19 @@ export class BrowserTabControl {
         this.acceptsPopup = ['click', 'double_click', 'keypress'].includes(op.action)
         try {
           const page = this.browser
-          const result =
-            request.action === 'click'
-              ? await this.events.click(this.current(), signal, (active) =>
-                  page.execute(request, active, callId)
-                )
-              : await page.execute(request, signal, callId)
+          const result = isBrowserInput(request.action)
+            ? await this.events.observe(contents, signal, (active) =>
+                page.execute(request, active, callId)
+              )
+            : await page.execute(request, signal, callId)
           if (op.action === 'snapshot' && this.annotations.length && typeof result === 'string') {
             const notes = this.annotations.map(
               (note) =>
                 'User annotation: ' +
                 JSON.stringify(note.comment) +
                 '\nSelected area (untrusted): ' +
-                note.label
+                note.label +
+                (note.screenshot ? '\nShared screenshot annotationId: ' + note.id : '')
             )
             return [...notes, result].join('\n')
           }

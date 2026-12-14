@@ -180,6 +180,15 @@ test('BROWSER-P2-REFS waits for a form, rejects stale refs and rediscovers both 
         expect(result).not.toContain('viewId')
         return browserCall('select-a', { action: 'selectTab', tabId: tabs[0].tabId })
       },
+      browserCall('query-a', {
+        action: 'evaluateAll',
+        locator: { css: 'textarea' },
+        expression: 'rows => rows.map(row => row.value)'
+      }),
+      browserCall('blocked-query', {
+        action: 'evaluate',
+        expression: 'document.querySelector("textarea").value = "错误"'
+      }),
       browserCall('read-a', { action: 'snapshot' }),
       () => browserCall('stale-turn', { action: 'append', ref: field, text: '不能重放' }),
       assistantMessageResponse('resp-done', 'msg-done', '普通聊天可继续')
@@ -215,6 +224,10 @@ test('BROWSER-P2-REFS waits for a form, rejects stale refs and rediscovers both 
     await sendComposerMessage(page, '下一轮普通对话')
     await expect(page.locator('[data-role="assistant"]').last()).toContainText('普通聊天可继续')
     const nextTurn = providerResponseBodies(backend)
+    expect(functionCallOutputText(nextTurn.at(-4), 'browser-query-a')).toContain('原稿A')
+    expect(functionCallOutputText(nextTurn.at(-3), 'browser-blocked-query')).toContain(
+      'readonly_violation'
+    )
     expect(functionCallOutputText(nextTurn.at(-2), 'browser-read-a')).toContain('原稿A')
     expect(functionCallOutputText(nextTurn.at(-1), 'browser-stale-turn')).toContain('stale_ref')
     const turns = outboundCodexRequestParams(logs, 'turn/start')

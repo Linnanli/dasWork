@@ -1,5 +1,7 @@
 import { nativeImage, type NativeImage, type WebContents } from 'electron'
+import type { FrameRoute } from './frameRoute'
 import { BrowserOperationError } from './operation'
+import { checkCaptureRoots } from './componentBoundary'
 import { elementOperation, type Rect, type PointAnnotation } from './element'
 
 export type PageImage = { imageUrl: string }
@@ -52,7 +54,8 @@ export async function captureViewport(
   signal: AbortSignal,
   check: () => void,
   executionContextId: number,
-  region?: Rect | 'page' | PointAnnotation
+  region?: Rect | 'page' | PointAnnotation,
+  route?: FrameRoute
 ): Promise<PageImage> {
   const throttle = contents.getBackgroundThrottling()
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(2500)])
@@ -66,15 +69,24 @@ export async function captureViewport(
       expression:
         'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() =>' +
         'resolve(' +
-        safeForCapture +
+        (route ? 'true' : safeForCapture) +
         '))))'
     })
     check()
     deadline.throwIfAborted()
-    if (result.value !== true)
+    if (result.value !== true || (route && !(await route.safeToCapture())))
       throw new BrowserOperationError('user_required: cannot capture login or payment controls.')
+    if (!route)
+      await checkCaptureRoots(async (method, params) => {
+        check()
+        deadline.throwIfAborted()
+        return contents.debugger.sendCommand(method, params)
+      }, executionContextId)
+    check()
+    deadline.throwIfAborted()
     if (region && (region === 'page' || !('point' in region))) {
-      const { cssContentSize: size } = await contents.debugger.sendCommand('Page.getLayoutMetrics')
+      const { cssContentSize: size, cssVisualViewport } =
+        await contents.debugger.sendCommand('Page.getLayoutMetrics')
       check()
       deadline.throwIfAborted()
       const clip =
@@ -89,13 +101,20 @@ export async function captureViewport(
         Math.max(clip.width, clip.height) > 32768
       )
         throw new BrowserOperationError('capture_unavailable: use a smaller clip inside the page.')
-      const scale = Math.min(1, 1600 / clip.width, 1600 / clip.height)
+      // The DOM and cssContentSize are CSS pixels. CDP expects a viewport
+      // in device-independent pixels and applies the display scale itself.
+      const zoom = cssVisualViewport?.zoom ?? 1
+      const width = clip.width * zoom
+      const height = clip.height * zoom
+      if (!Number.isFinite(zoom) || Math.min(width, height) < 1 || Math.max(width, height) > 32768)
+        throw new BrowserOperationError('capture_unavailable: cannot map the zoomed clip.')
+      const scale = Math.min(1, 1600 / width, 1600 / height)
       const { data } = await contents.debugger.sendCommand('Page.captureScreenshot', {
         format: 'jpeg',
         quality: 82,
         fromSurface: true,
         captureBeyondViewport: true,
-        clip: { ...clip, scale }
+        clip: { x: clip.x * zoom, y: clip.y * zoom, width, height, scale }
       })
       check()
       deadline.throwIfAborted()

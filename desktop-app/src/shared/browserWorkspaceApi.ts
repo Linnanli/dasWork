@@ -110,6 +110,7 @@ export type BrowserWorkspaceListRequest = z.infer<typeof browserWorkspaceListReq
 const annotationSchema = z.strictObject({
   id: z.string().uuid(),
   label: z.string().min(1).max(256),
+  screenshot: z.literal(true).optional(),
   comment: z.string().trim().min(1).max(2000)
 })
 
@@ -164,15 +165,23 @@ export const browserControlSchema = browserWorkspaceViewRequestSchema.extend({
   command: z.discriminatedUnion('action', [
     z.strictObject({ action: z.literal('resume'), id: z.string().uuid() }),
     z.strictObject({ action: z.literal('release') }),
+    z.strictObject({ action: z.literal('detach') }),
+    z.strictObject({ action: z.literal('dock') }),
     z.strictObject({ action: z.literal('revokeSite') }),
     z.strictObject({ action: z.literal('permission'), id: z.string().uuid(), allow: z.boolean() }),
     z.strictObject({ action: z.literal('revoke'), permission: permissionSchema }),
-    z.strictObject({ action: z.literal('annotate') }),
+    z.strictObject({ action: z.literal('annotate'), screenshot: z.literal(true).optional() }),
+    z.strictObject({ action: z.literal('discardScreenshot'), id: z.string().uuid() }),
     z.strictObject({ action: z.literal('reopen'), id: z.string().uuid() })
   ])
 })
 export type BrowserControl = z.infer<typeof browserControlSchema>
-export type BrowserSelection = Pick<z.infer<typeof annotationSchema>, 'id' | 'label'>
+// Only the pick response may carry a preview. Chat requests pass the id and
+// explicit screenshot intent, never bytes supplied by the renderer.
+export type BrowserSelection = Pick<BrowserAnnotation, 'id' | 'label'> & {
+  previewUrl?: string
+  previewError?: 'protected' | 'stale' | 'large' | 'unavailable'
+}
 
 export const browserManageSchema = z.strictObject({
   version: z.literal(BROWSER_WORKSPACE_API_VERSION),
@@ -218,6 +227,7 @@ export const browserWorkspaceViewSnapshotSchema = z
     state: browserWorkspaceViewStateSchema,
     loading: z.boolean(),
     visible: z.boolean(),
+    detached: z.boolean().optional(),
     bounds: browserWorkspaceBoundsSchema,
     canGoBack: z.boolean(),
     canGoForward: z.boolean(),

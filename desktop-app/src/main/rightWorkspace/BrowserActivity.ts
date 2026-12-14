@@ -10,12 +10,13 @@ import type {
 
 export type HistoryRequest = Extract<BrowserAction, { action: 'history' }>
 export type ConfirmHistory = (query: HistoryRequest, signal: AbortSignal) => Promise<boolean>
+type Visit = BrowserSettings['history'][number] & { dateVisited: string }
 
 // Only the owning window sees its recent activity. No local paths, cookies,
 // fragment or query strings go to the renderer or into the browser tool.
 export class BrowserActivity {
   private historyEnabled = true
-  private history: Array<BrowserSettings['history'][number] & { dateVisited: string }> = []
+  private history: Visit[] = []
   private historyAccess?: AbortController
 
   get canRequestHistory(): boolean {
@@ -39,25 +40,31 @@ export class BrowserActivity {
     active.throwIfAborted()
     if (!(await confirm(query, active)) || active.aborted)
       throw new BrowserOperationError('history_denied: history access was not approved.')
+    return JSON.stringify(this.search(query))
+  }
+
+  private search(query: HistoryRequest): Visit[] {
     const start = query.from ? Date.parse(query.from) : 0
     const end = query.to ? Date.parse(query.to) : Infinity
     const terms = (query.queries ?? ['']).map((term) => term.toLowerCase())
-    return JSON.stringify(
-      this.history
-        .filter(({ dateVisited, title, url }) => {
-          const time = Date.parse(dateVisited)
-          if (time < start || time > end) return false
-          const text = (title + ' ' + url).toLowerCase()
-          return terms.some((term) => text.includes(term))
-        })
-        .slice(0, query.limit ?? 100)
-    )
+    // A later visit outside the search interval must not suppress an earlier hit.
+    const hits = this.history
+      .filter(({ dateVisited, title, url }) => {
+        const time = Date.parse(dateVisited)
+        if (time < start || time > end) return false
+        const text = (title + ' ' + url).toLowerCase()
+        return terms.some((term) => text.includes(term))
+      })
+      .sort((a, b) => b.dateVisited.localeCompare(a.dateVisited))
+    const seen = new Set<string>()
+    return hits.filter(({ url }) => !seen.has(url) && seen.add(url)).slice(0, query.limit ?? 100)
   }
   private readonly downloads = new Map<string, { entry: BrowserDownload; item?: DownloadItem }>()
 
   visit(address: string, title?: string): void {
-    if (!this.historyEnabled || address === 'about:blank') return
-    const parsed = new URL(address)
+    if (!this.historyEnabled) return
+    const parsed = URL.parse(address)
+    if (!parsed || !/^https?:$/.test(parsed.protocol)) return
     const url = parsed.origin + parsed.pathname
     this.history = [
       {
@@ -65,7 +72,7 @@ export class BrowserActivity {
         title: title && title !== address ? title : url,
         dateVisited: new Date().toISOString()
       },
-      ...this.history.filter((item) => item.url !== url).slice(0, 99)
+      ...this.history.slice(0, 99)
     ]
   }
 
@@ -120,7 +127,7 @@ export class BrowserActivity {
     return {
       historyEnabled: this.historyEnabled,
       historyAccess: this.canRequestHistory,
-      history: this.history.map(({ url, title }) => ({ url, title })),
+      history: this.search({ action: 'history' }).map(({ url, title }) => ({ url, title })),
       downloads: [...this.downloads.values()].reverse().map(({ entry }) => entry)
     }
   }

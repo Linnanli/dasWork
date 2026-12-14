@@ -1,9 +1,11 @@
-import type { WebContents, WebContentsConsoleMessageEventParams } from 'electron'
+import { randomUUID } from 'node:crypto'
+import type { WebContents, WebFrameMain } from 'electron'
 import { z } from 'zod'
+import { BrowserOperationError } from '../../../vendors/browser-use'
+import { installPageClipboard } from './pageClipboard'
+import { readPageLogs } from './readPageLogs'
 
 const maxClipboardBytes = 64 * 1024
-const maxLogs = 500
-const defaultLogLimit = 100
 const mimeType = z.string().min(1).max(128)
 const clipboardEntry = z.union([
   z.strictObject({ mimeType, text: z.string().max(maxClipboardBytes) }),
@@ -27,7 +29,7 @@ const clipboardItems = z
       }
     }
     return true
-  }, 'clipboardWrite exceeds the tab clipboard size limit')
+  }, 'clipboardWrite exceeds the session clipboard size limit')
 
 const logLevel = z.enum(['debug', 'info', 'log', 'warn', 'error', 'warning'])
 export const browserTabDataAction = z.union([
@@ -51,104 +53,196 @@ export const browserTabDataAction = z.union([
   })
 ])
 export type BrowserTabDataAction = z.infer<typeof browserTabDataAction>
+export type BrowserClipboardItems = z.infer<typeof clipboardItems>
+// A clipboard has no disk or OS backing. A page may only see data explicitly
+// shared with an approved document of the same origin in this conversation turn.
+export type BrowserSessionClipboard = Map<string, BrowserClipboardItems>
 
-// Chromium reports console.log and console.info at the same severity.
-function severity(level: z.infer<typeof logLevel>): 'debug' | 'info' | 'warn' | 'error' {
-  if (level === 'warning') return 'warn'
-  return level === 'log' ? 'info' : level
+type Observation = {
+  contents: WebContents
+  origin: string
+  stop: AbortController
+  since: number
+  bridge?: PageClipboard
 }
 
-type LogEntry = {
-  level: ReturnType<typeof severity>
-  message: string
-  timestamp: string
-  url?: string
-}
-
-function logUrl(source: string): string | undefined {
-  const url = source.length <= 2048 && URL.parse(source)
-  if (url && (url.protocol === 'https:' || url.protocol === 'http:')) {
-    return url.origin + url.pathname
+function readText(items: BrowserClipboardItems): string {
+  for (const item of items) {
+    const entry = item.entries.find((entry) => entry.mimeType === 'text/plain')
+    if (entry) return 'text' in entry ? entry.text : ''
   }
-  return undefined
+  return ''
 }
 
-const sensitiveMessage =
-  /\b(?:Bearer|Basic)\s+\S+|\b(?:sk|rk|pk)-[\w-]{8,}|(?:api[_-]?key|authorization|token|secret|credential|password|cookie|one.time.code|otp|密码|验证码)["']?\s*[:=]/iu
+class PageClipboard {
+  private readonly key = JSON.stringify('__dwClipboard_' + randomUUID())
+  private readonly frame: WebFrameMain
+  private closed = false
 
-// Owned by one controlled tab. Clipboard data never reaches Electron's system
-// clipboard or the page unless the caller explicitly pastes into a checked ref.
-export class BrowserTabData {
-  private clipboard: z.infer<typeof clipboardItems> = []
-  private readonly logs: LogEntry[] = []
-  private contents?: WebContents
-
-  observe(contents: WebContents): void {
-    if (this.contents === contents) return
-    this.dispose()
-    this.contents = contents
-    contents.on('console-message', this.capture)
+  constructor(
+    private readonly contents: WebContents,
+    readonly origin: string,
+    private readonly session: BrowserSessionClipboard
+  ) {
+    this.frame = contents.mainFrame
   }
 
-  private readonly capture = (event: WebContentsConsoleMessageEventParams): void => {
-    if (!this.contents || event.frame !== this.contents.mainFrame) return
-    // Sanitize before retention so filters cannot be used to probe discarded data.
-    if (event.message.length > 2048 || sensitiveMessage.test(event.message)) return
-    const message = event.message.replace(
-      /(?:https?|file|data|blob):[^\s"'<>]+/giu,
-      (url) => logUrl(url) ?? '[redacted]'
+  private assertLive(): void {
+    if (
+      this.closed ||
+      this.contents.isDestroyed() ||
+      this.contents.mainFrame !== this.frame ||
+      URL.parse(this.contents.getURL())?.origin !== this.origin
     )
-    this.logs.push({
-      level: severity(event.level),
-      message,
-      timestamp: new Date().toISOString(),
-      url: logUrl(event.sourceId)
-    })
-    if (this.logs.length > maxLogs) this.logs.shift()
+      throw new BrowserOperationError('document_changed: clipboard')
   }
 
-  reset(): void {
-    this.clipboard = []
-    this.logs.length = 0
+  async install(signal: AbortSignal): Promise<void> {
+    const interrupted = Promise.withResolvers<never>()
+    const abort = (): void => interrupted.reject(signal.reason)
+    signal.addEventListener('abort', abort, { once: true })
+    try {
+      const script =
+        '(' +
+        installPageClipboard.toString() +
+        ')(' +
+        this.key +
+        ',' +
+        JSON.stringify(this.origin) +
+        ',' +
+        maxClipboardBytes +
+        ')'
+      if (
+        (await Promise.race([this.frame.executeJavaScript(script), interrupted.promise])) !== true
+      )
+        throw new BrowserOperationError('clipboard_unavailable: page refused clipboard')
+      this.assertLive()
+      void this.exchange().catch(() => {
+        if (!this.closed && !this.contents.isDestroyed())
+          console.warn('clipboard_unavailable: page exchange')
+        this.dispose()
+      })
+    } catch (error) {
+      this.dispose()
+      signal.throwIfAborted()
+      if (error instanceof BrowserOperationError) throw error
+      throw new BrowserOperationError('clipboard_unavailable: installation')
+    } finally {
+      signal.removeEventListener('abort', abort)
+    }
+  }
+
+  private async exchange(): Promise<void> {
+    let response = ''
+    while (!this.closed) {
+      const packet = await this.frame.executeJavaScript(
+        'globalThis[' + this.key + ']?.next(' + response + ')'
+      )
+      this.assertLive()
+      if (typeof packet !== 'string' || packet.length > maxClipboardBytes * 8) break
+      if (packet === 'read') {
+        response = JSON.stringify(this.session.get(this.origin) ?? [])
+        continue
+      }
+      // Page messages never select another tab, origin, method or host resource.
+      // Reuse the exact tool schema before committing any untrusted page write.
+      response = 'null'
+      try {
+        const items = clipboardItems.safeParse(JSON.parse(packet))
+        if (!items.success) continue
+        this.session.set(this.origin, items.data)
+        response = '[]'
+      } catch {
+        // Invalid page JSON rejects that request without clearing prior contents.
+      }
+    }
+    this.dispose()
   }
 
   dispose(): void {
-    this.contents?.off('console-message', this.capture)
-    this.contents = undefined
-    this.reset()
+    if (this.closed) return
+    this.closed = true
+    if (this.contents.isDestroyed() || this.frame.detached) return
+    void this.frame.executeJavaScript('globalThis[' + this.key + ']?.dispose()').catch(() => {
+      if (!this.contents.isDestroyed() && !this.frame.detached)
+        console.warn('clipboard_unavailable: page cleanup')
+    })
   }
 
-  readText(): string {
-    for (const item of this.clipboard) {
-      const entry = item.entries.find((entry) => entry.mimeType === 'text/plain')
-      if (entry) return 'text' in entry ? entry.text : ''
+  execute(op: Exclude<BrowserTabDataAction, { action: 'logs' }>): string {
+    this.assertLive()
+    if (op.action === 'clipboardRead') {
+      const items = this.session.get(this.origin) ?? []
+      return op.format === 'items' ? JSON.stringify(items) : readText(items)
     }
-    return ''
+    this.session.set(
+      this.origin,
+      'items' in op
+        ? op.items
+        : [
+            {
+              entries: [{ mimeType: 'text/plain', text: op.text }],
+              presentationStyle: 'unspecified'
+            }
+          ]
+    )
+    return 'session clipboard updated'
+  }
+}
+
+export class BrowserTabData {
+  private observation?: Observation
+
+  constructor(private readonly clipboard: BrowserSessionClipboard) {}
+
+  observe(contents: WebContents, approvedUrl = contents.getURL()): void {
+    const origin = new URL(approvedUrl).origin
+    if (this.observation?.contents === contents && this.observation.origin === origin) return
+    this.dispose()
+    this.observation = {
+      contents,
+      origin,
+      since: performance.timeOrigin + performance.now(),
+      stop: new AbortController()
+    }
   }
 
-  execute(op: BrowserTabDataAction): string {
-    switch (op.action) {
-      case 'clipboardRead':
-        return op.format === 'items' ? JSON.stringify(this.clipboard) : this.readText()
-      case 'clipboardWrite':
-        this.clipboard =
-          'items' in op
-            ? op.items
-            : [
-                {
-                  entries: [{ mimeType: 'text/plain', text: op.text }],
-                  presentationStyle: 'unspecified'
-                }
-              ]
-        return 'tab clipboard updated'
-      case 'logs': {
-        const levels = op.levels?.map(severity)
-        const matches = this.logs.filter(
-          ({ level, message }) =>
-            (!levels || levels.includes(level)) && (!op.filter || message.includes(op.filter))
-        )
-        return JSON.stringify(matches.slice(-(op.limit ?? defaultLogLimit)))
+  dispose(): void {
+    const observation = this.observation
+    this.observation = undefined
+    observation?.stop.abort()
+    observation?.bridge?.dispose()
+  }
+
+  async execute(op: BrowserTabDataAction, signal: AbortSignal): Promise<string> {
+    const observation = this.observation
+    if (!observation) throw new BrowserOperationError('document_changed')
+    const { contents, stop, since, origin } = observation
+    const active = AbortSignal.any([signal, stop.signal, AbortSignal.timeout(10000)])
+    try {
+      active.throwIfAborted()
+      const url = URL.parse(contents.getURL())
+      if (url?.origin !== origin) throw new BrowserOperationError('document_changed')
+      if (op.action === 'logs') return await readPageLogs(contents, since, op, active)
+      if (!observation.bridge) {
+        if (!['https:', 'http:'].includes(url.protocol))
+          throw new BrowserOperationError('clipboard_unavailable: site required')
+        const bridge = new PageClipboard(contents, origin, this.clipboard)
+        observation.bridge = bridge
+        try {
+          await bridge.install(active)
+        } catch (error) {
+          observation.bridge = undefined
+          throw error
+        }
       }
+      active.throwIfAborted()
+      return observation.bridge.execute(op)
+    } catch (error) {
+      signal.throwIfAborted()
+      if (stop.signal.aborted) throw new BrowserOperationError('document_changed')
+      if (active.aborted) throw new BrowserOperationError('browser_timeout: ' + op.action)
+      throw error
     }
   }
 }

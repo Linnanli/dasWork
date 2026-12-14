@@ -6,14 +6,16 @@ export class BrowserOperationError extends Error {}
 const phrase = z.string().trim().min(1).max(256)
 // A CSS attribute comparison could otherwise turn count/visibility into a
 // value oracle for a password, a hidden form field or an event handler.
+export const protectedSelector =
+  /(?:\[[^\]]*\\|\[\s*(?:value|srcdoc|on\w+|data-(?:token|secret|password))\b)/iu
+export const readableAttribute =
+  /^(?:href|src|alt|title|id|class|name|placeholder|type|role|for|aria-[a-z-]+|data-testid|datetime|target|rel|download|checked|disabled|selected|readonly|required|multiple|tabindex|dir|lang)$/iu
 const selector = z
   .string()
   .trim()
   .min(1)
   .max(512)
-  .refine(
-    (s) => !/(?:\[[^\]]*\\|\[\s*(?:value|srcdoc|on\w+|data-(?:token|secret|password))\b)/iu.test(s)
-  )
+  .refine((s) => !protectedSelector.test(s))
 const coordinate = z.number().int().min(0).max(32767)
 const point = z.strictObject({ x: coordinate, y: coordinate })
 const match = z
@@ -77,22 +79,33 @@ const key = z
 const targets = ['ref', 'locator', 'frame']
 const coords = ['x', 'y']
 const pointer = [...targets, ...coords]
+const urlPattern = z
+  .string()
+  .min(1)
+  .max(32768)
+  .refine((url) => url.split('*').length <= 17)
+  .describe('Exact URL or glob. * stays in one path segment, ** can span slashes.')
+const loadState = z.enum(['load', 'domcontentloaded', 'networkidle'])
 const argumentsFor = {
   snapshot: ['text', 'depth', 'interactive'],
   wait: ['locator', 'frame', 'state', 'url', 'loadState', 'delayMs'],
   read: [...pointer, 'property', 'attribute', 'includeNonInteractable'],
+  downloadMedia: ['locator'],
+  evaluate: [...targets, 'expression', 'arg'],
+  evaluateAll: ['locator', 'frame', 'expression', 'arg'],
   click: [...pointer, 'button', 'modifiers'],
   double_click: [...pointer, 'modifiers'],
   hover: targets,
   move: coords,
   drag: ['path'],
-  scroll: [...pointer, 'deltaX', 'deltaY'],
+  scroll: [...pointer, 'deltaX', 'deltaY', 'modifiers'],
   append: [...targets, 'text'],
   fill: [...targets, 'text'],
   check: targets,
   uncheck: targets,
   select: [...targets, 'values'],
   type: [...targets, 'text'],
+  pressSequentially: [...targets, 'text'],
   keypress: [...targets, 'key'],
   screenshot: [...pointer, 'clip', 'fullPage', 'includeNonInteractable']
 }
@@ -117,13 +130,25 @@ export const browserOperation = z
       .min(1)
       .max(8)
       .optional()
-      .describe('Same-origin iframe CSS path, outermost first, with a locator.'),
+      .describe('Iframe CSS path with a locator, outermost first. Each origin requires approval.'),
     text: z
       .string()
       .max(10000)
       .optional()
-      .describe('Text to append, fill or type. Optional snapshot filter.'),
+      .describe(
+        'Text to append, fill or type. pressSequentially types one character at a time (5s max). Optional snapshot filter.'
+      ),
     depth: z.number().int().min(1).max(100).optional(),
+    expression: z
+      .string()
+      .trim()
+      .min(1)
+      .max(4096)
+      .optional()
+      .describe(
+        'Read-only expression. Use document, element (one match) or elements (evaluateAll), arg, querySelector(All), textContent, getAttribute, map, filter and reduce. No scripts or mutations.'
+      ),
+    arg: z.unknown().optional().describe('JSON value available as arg in a read-only expression.'),
     interactive: z.boolean().optional(),
     property: z
       .enum([
@@ -138,13 +163,7 @@ export const browserOperation = z
         'info'
       ])
       .optional(),
-    attribute: z
-      .string()
-      .max(80)
-      .regex(
-        /^(?:href|src|alt|title|id|class|name|placeholder|type|role|for|aria-[a-z-]+|data-testid|datetime|target|rel|download|checked|disabled|selected|readonly|required|multiple|tabindex|dir|lang)$/iu
-      )
-      .optional(),
+    attribute: z.string().max(80).regex(readableAttribute).optional(),
     values: z.array(option).max(100).optional(),
     key: key
       .optional()
@@ -168,8 +187,17 @@ export const browserOperation = z
       .enum(['attached', 'detached', 'hidden', 'visible'])
       .optional()
       .describe('Locator wait, defaults to visible.'),
-    url: z.string().url().max(32768).optional().describe('Wait for an exact URL.'),
-    loadState: z.enum(['load', 'domcontentloaded', 'networkidle']).optional(),
+    url: urlPattern.optional(),
+    loadState: loadState.optional(),
+    expectNavigation: z
+      .strictObject({
+        url: urlPattern.optional(),
+        waitUntil: z.union([loadState, z.literal('commit')]).optional()
+      })
+      .optional()
+      .describe(
+        'Subscribe before the input. Return its result after the URL or load state matches. Never repeat a timed-out input.'
+      ),
     delayMs: z.number().int().min(1).max(25000).optional(),
     timeoutMs: z.number().int().min(1).max(25000).optional(),
     clip: point
@@ -184,7 +212,9 @@ export const browserOperation = z
     const allowed = argumentsFor[o.action]
     if (
       Object.keys(o).some(
-        (k) => !['action', 'waitFor', 'timeoutMs'].includes(k) && !allowed.includes(k)
+        (k) =>
+          !['action', 'waitFor', 'timeoutMs', 'expectNavigation'].includes(k) &&
+          !allowed.includes(k)
       )
     )
       return false
@@ -197,7 +227,21 @@ export const browserOperation = z
       atPoint !== (o.y !== undefined)
     )
       return false
-    if (o.timeoutMs && !o.waitFor && o.action !== 'wait' && !o.locator) return false
+    if (
+      o.expectNavigation &&
+      (!isBrowserInput(o.action) ||
+        o.action === 'downloadMedia' ||
+        (!o.expectNavigation.url && o.expectNavigation.waitUntil === 'commit'))
+    )
+      return false
+    if (
+      o.timeoutMs &&
+      !o.waitFor &&
+      !o.expectNavigation &&
+      !['wait', 'evaluate', 'pressSequentially'].includes(o.action) &&
+      !o.locator
+    )
+      return false
     if (
       o.includeNonInteractable !== undefined &&
       (!atPoint || (o.property && o.property !== 'info'))
@@ -209,14 +253,20 @@ export const browserOperation = z
       case 'wait':
         return (
           (!o.state || !!o.locator) &&
-          [o.waitFor, o.locator, o.url, o.loadState, o.delayMs].filter(Boolean).length === 1 &&
+          [o.waitFor, o.locator, o.url ?? o.loadState, o.delayMs].filter(Boolean).length === 1 &&
           !(o.delayMs && o.timeoutMs && o.delayMs > o.timeoutMs)
         )
       case 'read':
         return (element || atPoint) && (o.property === 'attribute') === !!o.attribute
+      case 'downloadMedia':
+        return !!o.locator
+      case 'evaluate':
+      case 'evaluateAll':
+        return !!o.expression && (o.action === 'evaluate' || !!o.locator)
       case 'fill':
         return element && o.text !== undefined
       case 'append':
+      case 'pressSequentially':
         return element && !!o.text
       case 'type':
         return !!o.text
@@ -245,3 +295,7 @@ export const browserOperation = z
   })
 
 export type Operation = z.infer<typeof browserOperation>
+
+export function isBrowserInput(action: keyof typeof argumentsFor): boolean {
+  return !['read', 'evaluate', 'evaluateAll', 'snapshot', 'screenshot', 'wait'].includes(action)
+}

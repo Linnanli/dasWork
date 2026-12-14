@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events'
 import { readFile, rm } from 'node:fs/promises'
 import { basename, dirname } from 'node:path'
 import { runInNewContext } from 'node:vm'
@@ -35,7 +36,7 @@ function fixture(url: string): {
     getTitle: () => 'A/B - Google Docs',
     session: { fetch },
     isDestroyed: () => false,
-    debugger: {
+    debugger: Object.assign(new EventEmitter(), {
       attach: () => {
         attached = true
       },
@@ -51,14 +52,16 @@ function fixture(url: string): {
         if (method === 'Page.getFrameTree')
           return { frameTree: { frame: { id: 'main', loaderId: 'doc' } } }
         if (method === 'Page.createIsolatedWorld') return { executionContextId: 4 }
+        if (method === 'DOM.describeNode') return { node: { backendNodeId: 1 } }
         if (method === 'Runtime.evaluate' && params) {
+          if (params.expression === 'document') return { result: { objectId: 'root' } }
           if (params.contextId === 4 && params.expression === safeForCapture)
             return { result: { value: true } }
           return { result: { value: await evaluate(params.expression) } }
         }
         throw new Error('Unexpected command')
       }
-    }
+    })
   } as unknown as WebContents
   const controller = new AbortController()
   const features = new BrowserPageFeatures()

@@ -3,11 +3,23 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { WebContents } from 'electron'
 import { z } from 'zod'
-import { BrowserOperationError, safeForCapture } from '../../../vendors/browser-use'
+import {
+  BrowserOperationError,
+  checkCaptureRoots,
+  safeForCapture
+} from '../../../vendors/browser-use'
+import {
+  browserFeatureEnabled,
+  type BrowserFeaturePolicy,
+  type FeatureRequest
+} from './BrowserFeaturePolicy'
+import { BrowserDiagnostics, diagnosticAction } from './BrowserDiagnostics'
+import { BrowserWebMcp, webMcpAction } from './BrowserWebMcp'
 import { exportPageContent, pageContentExportAction } from './pageContentExport'
 import {
   inventoryOf,
   pageAssetsExpression,
+  retryAsset,
   svgFunction,
   type Inventory,
   type InventoryFile,
@@ -17,6 +29,8 @@ import {
 const size = z.number().int().positive()
 const fileKind = z.enum(['font', 'image', 'stylesheet', 'video'])
 export const browserPageFeatureAction = z.union([
+  ...diagnosticAction.options,
+  ...webMcpAction.options,
   ...pageContentExportAction.options,
   z.strictObject({
     action: z.literal('viewport'),
@@ -38,6 +52,20 @@ export const browserPageFeatureAction = z.union([
   })
 ])
 export type BrowserPageFeatureAction = z.infer<typeof browserPageFeatureAction>
+
+// Dynamic tools are a creation-time snapshot. Never publish a disabled method
+// or accept an unadvertised argument. Main still rechecks at invocation.
+export function publishedPageFeatures(
+  env: NodeJS.ProcessEnv,
+  build: string | undefined
+): z.ZodType<BrowserPageFeatureAction> {
+  return z.union(
+    browserPageFeatureAction.options.filter((schema) => {
+      const id = schema.shape.action.value
+      return (id !== 'webmcp' && id !== 'cdp') || browserFeatureEnabled(id, env, build)
+    })
+  )
+}
 type Bundle = Extract<BrowserPageFeatureAction, { method: 'bundle' }>
 type Send = <T>(command: string, params?: object) => Promise<T>
 type Resource = { url: string; type: string; mimeType: string; contentSize?: number }
@@ -111,7 +139,8 @@ async function bundle(
   { frame, resources }: Tree['frameTree'],
   executionContextId: number,
   send: Send,
-  check: () => void
+  check: () => void,
+  approveRetry: (url: string) => Promise<void>
 ): Promise<string> {
   const started = performance.now()
   const loaded = new Map(resources.map((resource) => [resource.url, resource]))
@@ -122,26 +151,22 @@ async function bundle(
   try {
     directoryPath = await mkdtemp(join(tmpdir(), 'daswork-browser-assets-'))
     const manifestPath = join(directoryPath, 'manifest.json')
-    for (const { asset, kind, markup, resource } of selected) {
+    for (const { asset, kind, markup, resource, allowRetry } of selected) {
       check()
       const { id, url, name } = asset
       const cached = resource ? loaded.get(resource) : undefined
-      const contentType = markup
+      let contentType = markup
         ? 'image/svg+xml'
         : cached?.mimeType.split(';')[0].trim().toLowerCase()
       const fail = (reason: string): void => {
         failures.push({ id, url, name, reason, contentType: contentType ?? null })
       }
       const format = formats[kind]
-      const extension =
-        contentType && Object.hasOwn(format.extensions, contentType)
-          ? format.extensions[contentType]
-          : undefined
-      if (!markup && (!cached || cached.type !== format.type)) {
+      if (cached && cached.type !== format.type) {
         fail('resource_unavailable')
         continue
       }
-      if (!extension || !contentType) {
+      if (contentType && !Object.hasOwn(format.extensions, contentType)) {
         fail('content_type_mismatch')
         continue
       }
@@ -149,17 +174,59 @@ async function bundle(
         fail('size_limit')
         continue
       }
-      let bytes: Buffer
-      if (markup) bytes = Buffer.from(markup)
-      else {
-        // Only read a typed, already-loaded main-frame resource. No navigation,
-        // fallback network requests or pass-through browser credentials.
+      let bytes = markup ? Buffer.from(markup) : undefined
+      if (cached) {
         try {
           const data = await send<{ content: string; base64Encoded: boolean }>(
             'Page.getResourceContent',
             { frameId: frame.id, url: resource }
           )
           bytes = Buffer.from(data.content, data.base64Encoded ? 'base64' : 'utf8')
+        } catch (error) {
+          check()
+          if (error instanceof BrowserOperationError) throw error
+          // Chromium no longer retains the body. Only observed GET file loads
+          // may use the explicitly authorized fallback below.
+        }
+      }
+      if (!bytes?.length && resource && allowRetry) {
+        await approveRetry(resource)
+        try {
+          const response = await send<Evaluation<Awaited<ReturnType<typeof retryAsset>>>>(
+            'Runtime.callFunctionOn',
+            {
+              executionContextId,
+              functionDeclaration: retryAsset.toString(),
+              arguments: [{ value: resource }, { value: remaining }],
+              awaitPromise: true,
+              returnByValue: true
+            }
+          )
+          const value = response.result.value
+          if (!value || 'failure' in value) {
+            fail(value?.failure ?? 'resource_unavailable')
+            continue
+          }
+          contentType = value.contentType
+          bytes = Buffer.from(value.base64, 'base64')
+        } catch (error) {
+          check()
+          if (error instanceof BrowserOperationError) throw error
+          fail('resource_unavailable')
+          continue
+        }
+      }
+      if (!bytes?.length) {
+        fail('resource_unavailable')
+        continue
+      }
+      if (!contentType || !Object.hasOwn(format.extensions, contentType)) {
+        fail('content_type_mismatch')
+        continue
+      }
+      const extension = format.extensions[contentType]
+      if (!markup) {
+        try {
           // A signed URL hidden from the inventory must not be reintroduced
           // through a stylesheet that embeds it.
           if (
@@ -232,7 +299,27 @@ async function bundle(
 export class BrowserPageFeatures {
   private readonly inventories = new Map<string, Inventory>()
   private readonly stop = new AbortController()
+  private readonly tools = new BrowserWebMcp()
+  private readonly diagnostics = new BrowserDiagnostics()
+  private document = new AbortController()
   private viewport?: WebContents
+
+  constructor(
+    private readonly policy?: BrowserFeaturePolicy,
+    private readonly allowed?: (url: string) => boolean
+  ) {}
+
+  releaseDiagnostics(): void {
+    this.diagnostics.release()
+  }
+
+  resetDocument(): void {
+    this.document.abort()
+    this.document = new AbortController()
+    this.inventories.clear()
+    this.tools.clear()
+    this.diagnostics.reset()
+  }
 
   get hasViewport(): boolean {
     return !!this.viewport
@@ -245,7 +332,7 @@ export class BrowserPageFeatures {
 
   dispose(): void {
     this.stop.abort()
-    this.inventories.clear()
+    this.resetDocument()
     try {
       this.resetViewport()
     } catch {
@@ -259,9 +346,11 @@ export class BrowserPageFeatures {
     current: () => WebContents,
     signal: AbortSignal
   ): Promise<string> {
-    const active = AbortSignal.any([signal, this.stop.signal, AbortSignal.timeout(30000)])
+    const document = this.document.signal
+    const active = AbortSignal.any([signal, this.stop.signal, document, AbortSignal.timeout(30000)])
     if (active.aborted) throw new BrowserOperationError('cancelled')
     const contents = current()
+    if (op.action !== 'cdp') this.releaseDiagnostics()
     if (op.action === 'viewport') {
       try {
         if (op.method === 'reset') this.resetViewport()
@@ -290,30 +379,64 @@ export class BrowserPageFeatures {
 
     const pageUrl = contents.getURL()
     const cdp = contents.debugger
-    if (cdp.isAttached()) throw new BrowserOperationError('browser_unavailable: debugger in use.')
-    let attached = false
+    let attachment: 'pending' | 'owned' | 'lost' = this.diagnostics.owns(contents)
+      ? 'owned'
+      : 'pending'
+    const detached = (): void => {
+      attachment = 'lost'
+    }
+    let observing = false
     let checkpoint = 'attach'
     const check = (): void => {
+      if (document.aborted && !this.stop.signal.aborted)
+        throw new BrowserOperationError('document_changed')
       if (active.aborted)
         throw new BrowserOperationError(
           signal.aborted || this.stop.signal.aborted ? 'cancelled' : 'browser_timeout: ' + op.action
         )
       if (current() !== contents || contents.getURL() !== pageUrl)
         throw new BrowserOperationError('document_changed')
+      if (this.allowed && !this.allowed(pageUrl))
+        throw new BrowserOperationError('navigation_denied')
+      if (op.action === 'webmcp' || op.action === 'cdp') {
+        if (!this.allowed || !this.policy?.enabled(op.action) || !/^https?:\/\//.test(pageUrl))
+          throw new BrowserOperationError('capability_unavailable: ' + op.action)
+      }
+      if (attachment === 'lost')
+        throw new BrowserOperationError('browser_unavailable: debugger detached.')
     }
-    const { promise: interrupted, reject } = Promise.withResolvers<never>()
-    const interrupt = (): void => reject(active.reason)
+    const approve = async (request: FeatureRequest): Promise<void> => {
+      check()
+      checkpoint = 'approval'
+      const approved = await this.policy?.confirm(request, active)
+      check()
+      if (!approved) throw new BrowserOperationError('permission_denied: ' + request.action)
+    }
     const send: Send = async <T>(method: string, params?: object): Promise<T> => {
       check()
       checkpoint = method
-      const value = await Promise.race([cdp.sendCommand(method, params), interrupted])
-      check()
-      return value as T
+      const { promise: interrupted, reject } = Promise.withResolvers<never>()
+      const interrupt = (): void => reject(active.reason)
+      active.addEventListener('abort', interrupt, { once: true })
+      try {
+        const value = await Promise.race([cdp.sendCommand(method, params), interrupted])
+        check()
+        return value as T
+      } finally {
+        active.removeEventListener('abort', interrupt)
+      }
     }
     try {
-      cdp.attach('1.3')
-      attached = true
-      active.addEventListener('abort', interrupt, { once: true })
+      if (attachment === 'owned') cdp.once('detach', detached)
+      check()
+      if (op.action === 'cdp') await approve({ action: 'cdp', origin: new URL(pageUrl).origin })
+      if (attachment === 'pending') {
+        if (cdp.isAttached())
+          throw new BrowserOperationError('browser_unavailable: debugger in use.')
+        cdp.attach('1.3')
+        attachment = 'owned'
+        cdp.once('detach', detached)
+      }
       await send('Page.enable')
       const { frameTree } = await send<Tree>(
         op.action === 'pageAssets' && op.method === 'bundle'
@@ -336,8 +459,29 @@ export class BrowserPageFeatures {
         })
         return result.value
       }
-      if ((await evaluate(safeForCapture)) !== true)
-        throw new BrowserOperationError('user_required: cannot read content on this page.')
+      const requireReadablePage = async (): Promise<void> => {
+        if ((await evaluate(safeForCapture)) !== true)
+          throw new BrowserOperationError('user_required: cannot read content on this page.')
+        await checkCaptureRoots(send, executionContextId)
+      }
+      const approveOnPage = async (request: FeatureRequest): Promise<void> => {
+        await approve(request)
+        await requireReadablePage()
+      }
+      await requireReadablePage()
+      if (op.action === 'cdp') {
+        if (op.method === 'send') {
+          if (op.command === 'Performance.getMetrics') await send('Performance.enable')
+          return JSON.stringify(await send(op.command))
+        }
+        this.diagnostics.listen(contents)
+        const result = await this.diagnostics.read(op, active)
+        check()
+        observing = true
+        return result
+      }
+      if (op.action === 'webmcp')
+        return await this.tools.execute(op, pageUrl, loaderId, send, approveOnPage)
       if (op.action !== 'pageAssets') {
         const evaluatePlayer = async (expression: string): Promise<unknown> => {
           const { result } = await send<Evaluation<unknown>>('Runtime.evaluate', {
@@ -362,16 +506,35 @@ export class BrowserPageFeatures {
       if (!inventory || inventory.pageUrl !== pageUrl || inventory.loaderId !== loaderId)
         throw new BrowserOperationError('stale_inventory: list assets again on this tab.')
       const files = selectAssets(inventory, op)
-      return await bundle(files, frameTree, executionContextId, send, check)
+      const origin = new URL(pageUrl).origin
+      await approveOnPage({ action: 'pageAssets', origin })
+      const approved = new Set([origin])
+      const approveRetry = async (url: string): Promise<void> => {
+        const resourceOrigin = new URL(url).origin
+        if (!approved.has(resourceOrigin)) {
+          if (!this.allowed?.(url))
+            throw new BrowserOperationError('navigation_denied: resource origin')
+          await approveOnPage({ action: 'pageAssets', origin, resourceOrigin })
+          approved.add(resourceOrigin)
+        }
+        if (resourceOrigin !== origin && !this.allowed?.(url))
+          throw new BrowserOperationError('navigation_denied: resource origin')
+      }
+      return await bundle(files, frameTree, executionContextId, send, check, approveRetry)
     } catch (error) {
       if (error instanceof BrowserOperationError) throw error
       check()
+      if (op.action === 'webmcp' || op.action === 'cdp')
+        throw new BrowserOperationError(op.action + '_unavailable: ' + checkpoint)
       throw new BrowserOperationError(
         (op.action === 'pageAssets' ? 'assets_unavailable: ' : 'export_unavailable: ') + checkpoint
       )
     } finally {
-      active.removeEventListener('abort', interrupt)
-      if (attached && !contents.isDestroyed() && cdp.isAttached()) cdp.detach()
+      cdp.off('detach', detached)
+      if (attachment === 'owned' && !observing) {
+        if (this.diagnostics.owns(contents)) this.releaseDiagnostics()
+        else if (!contents.isDestroyed() && cdp.isAttached()) cdp.detach()
+      }
     }
   }
 }

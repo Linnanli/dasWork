@@ -29,7 +29,8 @@ function setup(): {
           { nodeId: '1', role: { value: 'button' }, name: { value: 'Submit' }, backendDOMNodeId: 7 }
         ]
       }
-    if (method === 'Runtime.evaluate') return { result: { value: true } }
+    if (method === 'Runtime.evaluate') return { result: { value: true, objectId: 'root' } }
+    if (method === 'DOM.describeNode') return { node: { backendNodeId: 1 } }
     if (method === 'DOM.resolveNode') return { object: { objectId: 'node-7' } }
     if (method === 'Runtime.callFunctionOn') return { result: { value: 'clicked' } }
     throw new Error('unexpected operation')
@@ -97,6 +98,53 @@ describe('native browser turn', () => {
     expect(
       sendCommand.mock.calls.filter(([method]) => method === 'Runtime.callFunctionOn')
     ).toHaveLength(1)
+  })
+
+  it('checks a large public tree once and never expands a closed component', async () => {
+    const { sendCommand, invoke } = setup()
+    const original = sendCommand.getMockImplementation()!
+    sendCommand.mockImplementation(async (method) => {
+      if (method === 'DOM.describeNode')
+        return {
+          node: {
+            backendNodeId: 1,
+            children: [
+              ...Array.from({ length: 10000 }, (_, i) => ({ backendNodeId: i + 10 })),
+              { backendNodeId: 2, shadowRoots: [{ backendNodeId: 3, shadowRootType: 'closed' }] }
+            ]
+          }
+        }
+      if (method === 'Accessibility.getFullAXTree')
+        return {
+          nodes: [
+            {
+              nodeId: '1',
+              role: { value: 'RootWebArea' },
+              backendDOMNodeId: 1,
+              childIds: ['2', '3']
+            },
+            {
+              nodeId: '2',
+              role: { value: 'button' },
+              name: { value: 'Visible' },
+              backendDOMNodeId: 10
+            },
+            {
+              nodeId: '3',
+              role: { value: 'button' },
+              name: { value: 'Private' },
+              backendDOMNodeId: 4
+            }
+          ]
+        }
+      return original(method)
+    })
+    const snapshot = await invoke({ action: 'snapshot' })
+    expect(JSON.stringify(snapshot.contentItems)).toContain('Visible')
+    expect(JSON.stringify(snapshot.contentItems)).not.toContain('Private')
+    expect(sendCommand.mock.calls.filter(([method]) => method === 'DOM.describeNode')).toHaveLength(
+      1
+    )
   })
 
   it('rejects a collapsed capture, restores throttling and leaves the previous edit alone', async () => {

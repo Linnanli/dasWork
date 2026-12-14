@@ -1,7 +1,6 @@
 import {
   BrowserWindow,
   dialog,
-  WebContentsView,
   session,
   type Session,
   type IpcMain,
@@ -20,8 +19,7 @@ import {
 import {
   browserWorkspaceIpcChannels,
   browserControlSchema,
-  browserManageSchema,
-  isBrowserWorkspaceUrl
+  browserManageSchema
 } from '../../shared/browserWorkspaceApi'
 import {
   fileWorkspaceListDirectoryRequestSchema,
@@ -60,10 +58,12 @@ import { TerminalBackendFactory } from '../terminal/TerminalBackendFactory'
 import { TerminalSessionManager } from '../terminal/TerminalSessionManager'
 import { commandForTerminalAction } from '../terminal/terminalCommand'
 import { terminalEnvironment } from '../terminal/terminalEnvironment'
+import { browserNativeViews } from './browserNativeViews'
+import type { BrowserPolicyReader } from '../browserUse/BrowserSitePolicy'
+import { windowFeaturePolicy } from '../browserUse/BrowserFeaturePolicy'
 import {
   BrowserWorkspaceService,
-  type BrowserWorkspaceHostAdapter,
-  type BrowserWorkspaceViewAdapter
+  type BrowserWorkspaceHostAdapter
 } from './BrowserWorkspaceService'
 import {
   FileWorkspaceService,
@@ -109,6 +109,7 @@ export function registerRightWorkspaceIpc({
   issueArtifactComposerAttachment,
   artifactPreviewManifest,
   loadPrimaryRuntimeDependencies,
+  readBrowserPolicy,
   fileSearchProvider,
   terminalBackendFactory,
   terminalCommand,
@@ -131,6 +132,7 @@ export function registerRightWorkspaceIpc({
     label: string
   }): import('../../shared/artifactPreviewApi').ArtifactPreviewComposerAttachment
   artifactPreviewManifest?: ArtifactPreviewSourceManifest
+  readBrowserPolicy?: BrowserPolicyReader
   loadPrimaryRuntimeDependencies(): Promise<WorkspaceDependencyLoadResult>
   fileSearchProvider: FileWorkspacePathSearchProviderLike
   terminalBackendFactory?: Pick<TerminalBackendFactory, 'create'>
@@ -420,7 +422,8 @@ export function registerRightWorkspaceIpc({
           redeemAuthorizedLocalPreview,
           issueArtifactComposerAttachment,
           artifactPreviewManifest,
-          loadPrimaryRuntimeDependencies
+          loadPrimaryRuntimeDependencies,
+          readBrowserPolicy
         )
       )
     },
@@ -519,7 +522,8 @@ function createWindowServices(
     label: string
   }) => import('../../shared/artifactPreviewApi').ArtifactPreviewComposerAttachment,
   artifactPreviewManifest: ArtifactPreviewSourceManifest | undefined,
-  loadPrimaryRuntimeDependencies: () => Promise<WorkspaceDependencyLoadResult>
+  loadPrimaryRuntimeDependencies: () => Promise<WorkspaceDependencyLoadResult>,
+  readBrowserPolicy?: BrowserPolicyReader
 ): WindowWorkspaceServices {
   const roots = new Map<string, WorkspaceRoot>()
   const rootWatchers = new Map<string, FSWatcher>()
@@ -560,7 +564,10 @@ function createWindowServices(
     artifacts,
     loadDependencies: loadPrimaryRuntimeDependencies
   })
-  const browser = new BrowserWorkspaceService({ host: createBrowserHost(window, browserSession) })
+  const browser = new BrowserWorkspaceService({
+    host: createBrowserHost(window, browserSession),
+    readBrowserPolicy
+  })
   const dismissPrompts = (): void => browser.dismissPrompts()
   window.on('hide', dismissPrompts)
   window.on('minimize', dismissPrompts)
@@ -652,7 +659,6 @@ function createBrowserHost(
   window: BrowserWindow,
   browserSession: Session
 ): BrowserWorkspaceHostAdapter {
-  const nativeViews = new WeakMap<BrowserWorkspaceViewAdapter, WebContentsView>()
   return {
     async confirmHistory(query, signal) {
       const answer = await dialog.showMessageBox(window, {
@@ -671,120 +677,22 @@ function createBrowserHost(
       })
       return answer.response === 0
     },
-    async confirmSite(origin, signal) {
+    async confirmSite(origin, signal, turnOnly) {
       signal.throwIfAborted()
       const answer = await dialog.showMessageBox(window, {
         type: 'question',
         title: '浏览器站点授权',
-        message: '允许 AI 在当前对话中访问此站点？',
+        message: turnOnly ? '允许 AI 在本轮访问此站点？' : '允许 AI 在当前对话中访问此站点？',
         detail: origin,
-        buttons: ['允许此对话', '拒绝'],
+        buttons: [turnOnly ? '仅允许本轮' : '允许此对话', '拒绝'],
         cancelId: 1,
         defaultId: 1,
         signal
       })
       return answer.response === 0
     },
-    createView: ({ bounds, canNavigate, openPopup }) => {
-      const nativeView = new WebContentsView({
-        webPreferences: {
-          contextIsolation: true,
-          nodeIntegration: false,
-          sandbox: true,
-          webSecurity: true,
-          webviewTag: false,
-          session: browserSession
-        }
-      })
-      const webContents = nativeView.webContents
-      nativeView.setBounds(bounds)
-      webContents.setWindowOpenHandler(({ url, postBody }) => {
-        // Never resubmit a form when opening a background GET in our own session.
-        if (!postBody) openPopup(url)
-        return { action: 'deny' }
-      })
-      webContents.on('will-navigate', (event) => {
-        if (!canNavigate(event.url)) event.preventDefault()
-      })
-      webContents.on('will-redirect', (event) => {
-        if (!(event.isMainFrame ? canNavigate(event.url) : isBrowserWorkspaceUrl(event.url)))
-          event.preventDefault()
-      })
-      webContents.on('certificate-error', (event, _url, _error, _certificate, callback) => {
-        event.preventDefault()
-        callback(false)
-      })
-      const adapter: BrowserWorkspaceViewAdapter = {
-        loadURL: (url: string) => webContents.loadURL(url),
-        mountForCapture: () => {
-          // Windows and Linux won't paint a detached view. Mount after navigation so a
-          // first background capture doesn't take focus from the current tab.
-          if (process.platform === 'darwin' || window.contentView.children.includes(nativeView))
-            return
-          nativeView.setVisible(false)
-          window.contentView.addChildView(nativeView)
-          return () => {
-            if (!window.isDestroyed() && !webContents.isDestroyed() && !nativeView.getVisible())
-              window.contentView.removeChildView(nativeView)
-          }
-        },
-        setBounds: (nextBounds) => {
-          // A zero-height layout hides the surface. Resizing Chromium to zero
-          // also collapses the document and can yield a 1 × 1 capture on macOS.
-          if (!nextBounds.height) {
-            nativeView.setVisible(false)
-            return
-          }
-          nativeView.setBounds(nextBounds)
-          nativeView.setVisible(true)
-        },
-        goBack: () => webContents.navigationHistory.goBack(),
-        goForward: () => webContents.navigationHistory.goForward(),
-        reload: () => webContents.reload(),
-        stop: () => webContents.stop(),
-        destroy: () => {
-          if (!webContents.isDestroyed()) webContents.close()
-        },
-        isDestroyed: () => webContents.isDestroyed(),
-        canGoBack: () => webContents.navigationHistory.canGoBack(),
-        canGoForward: () => webContents.navigationHistory.canGoForward(),
-        contents: webContents,
-        getURL: () => webContents.getURL(),
-        getTitle: () => webContents.getTitle(),
-        onPageMetadataChanged: (listener) => {
-          webContents.on('page-title-updated', listener)
-          webContents.on('did-navigate-in-page', (_event, _url, mainFrame) => {
-            if (mainFrame) listener()
-          })
-        },
-        onDidStartLoading: (listener) =>
-          webContents.on('did-start-navigation', (event) => {
-            if (event.isMainFrame && !event.isSameDocument) listener()
-          }),
-        onDidFinishLoad: (listener: () => void) => webContents.on('did-finish-load', listener),
-        onDidFailLoad: (listener: (error?: string) => void) =>
-          webContents.on(
-            'did-fail-load',
-            (_event, errorCode, errorDescription, _url, mainFrame) => {
-              if (mainFrame && errorCode !== -3) listener(`${errorDescription} (${errorCode})`)
-            }
-          ),
-        onFaviconUpdated: (listener: (faviconUrls: string[]) => void) =>
-          webContents.on('page-favicon-updated', (_event, faviconUrls) => listener(faviconUrls))
-      }
-      nativeViews.set(adapter, nativeView)
-      return adapter
-    },
-    attachView: (view: BrowserWorkspaceViewAdapter) => {
-      const nativeView = nativeViews.get(view)
-      if (!nativeView) throw new Error('Browser view is unavailable')
-      window.contentView.addChildView(nativeView)
-    },
-    detachView: (view: BrowserWorkspaceViewAdapter) => {
-      const nativeView = nativeViews.get(view)
-      if (!nativeView) return
-      window.contentView.removeChildView(nativeView)
-    },
+    features: windowFeaturePolicy(window, dialog),
+    ...browserNativeViews(window, browserSession),
     openExternal: (url: string) => shell.openExternal(url)
   }
 }

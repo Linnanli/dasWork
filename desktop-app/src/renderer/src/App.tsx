@@ -560,6 +560,7 @@ function App(): React.JSX.Element {
     setActiveDraft,
     setActiveDraftAttachments,
     setActiveBrowserReference,
+    saveBrowserAnnotations,
     sendBrowserAnnotation,
     setActiveComposerModeKind,
     setActiveApprovalModeKind,
@@ -859,6 +860,8 @@ function App(): React.JSX.Element {
         <RightWorkspaceProvider
           browserAttachment={{
             selected: activeEntry.browserReference,
+            saved: activeEntry.savedBrowserAnnotations,
+            save: saveBrowserAnnotations,
             annotations: activeEntry.browserAnnotations,
             select: setActiveBrowserReference,
             sendAnnotation: sendBrowserAnnotation,
