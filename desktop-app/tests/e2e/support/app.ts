@@ -325,7 +325,10 @@ function isMissingPathError(error: unknown): boolean {
 async function terminateElectronApp(app: ElectronApplication): Promise<void> {
   const process = app.process()
   try {
-    if (process.exitCode !== null || process.signalCode !== null) return
+    if (hasElectronExited(process)) {
+      if (globalThis.process.platform === 'win32') releaseElectronPipes(process)
+      return
+    }
 
     const processClosed = observeChildProcessClose(process)
     await Promise.race([
@@ -366,30 +369,38 @@ async function killElectronProcessTree(
   timeoutMessage: string,
   processClosed = observeChildProcessClose(process)
 ): Promise<void> {
+  if (globalThis.process.platform === 'win32') {
+    // Descendants can retain the test's pipes after Main exits. Release our
+    // ends once the child process has actually exited so Playwright can close.
+    const releasePipes = (): void => releaseElectronPipes(process)
+    process.once('exit', releasePipes)
+    if (hasElectronExited(process)) releasePipes()
+    try {
+      let taskkillError: unknown
+      if (process.pid && !hasElectronExited(process)) {
+        await exec('taskkill.exe', ['/PID', String(process.pid), '/T', '/F'], {
+          timeout: 5_000,
+          windowsHide: true
+        }).catch((error: unknown) => {
+          taskkillError = error
+        })
+      }
+      await waitForChildProcessClose(processClosed.closed, timeoutMessage).catch(
+        (error: unknown) => {
+          throw taskkillError ?? error
+        }
+      )
+    } finally {
+      process.off('exit', releasePipes)
+    }
+    return
+  }
+
   if (process.pid && !processClosed.hasClosed()) {
     try {
-      // Descendants can retain the Electron pipes and lock the workspace and
-      // installer files after the main process exits.
-      if (globalThis.process.platform === 'win32') {
-        if (process.exitCode === null && process.signalCode === null) {
-          await exec('taskkill.exe', ['/PID', String(process.pid), '/T', '/F'], {
-            timeout: 5_000,
-            windowsHide: true
-          })
-        }
-      } else {
-        // Playwright launches the Unix Electron process as a group leader.
-        globalThis.process.kill(-process.pid, 'SIGKILL')
-      }
+      // Playwright launches the Unix Electron process as a group leader.
+      globalThis.process.kill(-process.pid, 'SIGKILL')
     } catch (error) {
-      if (globalThis.process.platform === 'win32') {
-        // The PID can disappear before taskkill runs. Require closure of the
-        // process and its pipes before accepting that race as a clean exit.
-        await waitForChildProcessClose(processClosed.closed, timeoutMessage).catch(() => {
-          throw error
-        })
-        return
-      }
       if (
         !processClosed.hasClosed() &&
         (!(error instanceof Error) || !('code' in error) || error.code !== 'ESRCH')
@@ -400,6 +411,16 @@ async function killElectronProcessTree(
   }
 
   await waitForChildProcessClose(processClosed.closed, timeoutMessage)
+}
+
+function hasElectronExited(process: ReturnType<ElectronApplication['process']>): boolean {
+  return process.exitCode !== null || process.signalCode !== null
+}
+
+function releaseElectronPipes(process: ReturnType<ElectronApplication['process']>): void {
+  process.stdin?.destroy()
+  process.stdout?.destroy()
+  process.stderr?.destroy()
 }
 
 async function waitForChildProcessClose(
