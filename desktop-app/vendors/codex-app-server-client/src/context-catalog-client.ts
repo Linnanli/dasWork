@@ -15,6 +15,7 @@ import type { AppsReadParams } from './protocol/app-server-protocol/v2/AppsReadP
 import type { AppsReadResponse } from './protocol/app-server-protocol/v2/AppsReadResponse'
 import type { ConfigBatchWriteParams } from './protocol/app-server-protocol/v2/ConfigBatchWriteParams'
 import type { ConfigReadResponse } from './protocol/app-server-protocol/v2/ConfigReadResponse'
+import type { ConfigRequirementsReadResponse } from './protocol/app-server-protocol/v2/ConfigRequirementsReadResponse'
 import type { ConfigWriteResponse } from './protocol/app-server-protocol/v2/ConfigWriteResponse'
 import type { ConnectorMetadata } from './protocol/app-server-protocol/v2/ConnectorMetadata'
 import type { FsReadFileParams } from './protocol/app-server-protocol/v2/FsReadFileParams'
@@ -545,6 +546,15 @@ export class CodexContextCatalogClient {
   ): Promise<CodexAppsManagementPage> {
     return this.withClient(
       (client) => this.requestAppsManagementPage(client, params, params.cursor),
+      context
+    )
+  }
+
+  async readConfigRequirements(
+    context: Readonly<TransportContext> = {}
+  ): Promise<ConfigRequirementsReadResponse> {
+    return this.withClient(
+      (client) => client.request<ConfigRequirementsReadResponse>('configRequirements/read'),
       context
     )
   }

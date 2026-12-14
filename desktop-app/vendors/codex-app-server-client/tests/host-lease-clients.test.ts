@@ -53,6 +53,19 @@ describe('host-owned client leases', () => {
     expect(release).toHaveBeenCalledOnce()
   })
 
+  it('reads managed requirements on a host lease with no second initialization', async () => {
+    const requirements = { browserUse: { allowHistoryAccess: false } }
+    const request = vi.fn().mockResolvedValue({ requirements })
+    const release = vi.fn().mockResolvedValue(undefined)
+    const acquireClient = vi.fn().mockResolvedValue({ client: { request }, release })
+    const catalog = createCodexContextCatalogClient({ acquireClient })
+    const { signal } = new AbortController()
+    await expect(catalog.readConfigRequirements({ signal })).resolves.toEqual({ requirements })
+    expect(acquireClient).toHaveBeenCalledWith({ signal })
+    expect(request).toHaveBeenCalledWith('configRequirements/read')
+    expect(release).toHaveBeenCalledOnce()
+  })
+
   it('passes the caller signal into an acquired catalog lease', async () => {
     const client = {
       connect: vi.fn(),

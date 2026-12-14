@@ -16,6 +16,8 @@ import {
   workspaceContainerReducer
 } from './workspaceReducer'
 import { loadWorkspaceContainerState, persistWorkspaceContainerState } from './workspacePersistence'
+import type { BrowserWorkspaceEvent } from '../../../../shared/browserWorkspaceApi'
+import { browserActivityFor, syncBrowserTab, type BrowserActivity } from './workspaceBrowser'
 import { WorkspaceTabDragProvider } from './WorkspaceTabDragProvider'
 import type {
   WorkspaceContainerAction,
@@ -29,6 +31,7 @@ type WorkspaceContainerContextValue = {
   state: WorkspaceContainerState
   liveScope: string
   storageScope: string
+  browserActivity?: BrowserActivity
   dispatch(action: WorkspaceContainerAction): void
   panelTabs(panelId: WorkspacePanelId): readonly WorkspaceTabRecord[]
   activeTab(panelId: WorkspacePanelId): WorkspaceTabRecord | undefined
@@ -41,10 +44,12 @@ type ScopedWorkspaceState = {
   projectScope: string
   liveScope: string
   workspace: WorkspaceContainerState
+  browserActivity?: BrowserActivity
 }
 
 type ScopedWorkspaceAction =
   | { type: 'dispatch'; action: WorkspaceContainerAction }
+  | { type: 'browser'; event: BrowserWorkspaceEvent }
   | { type: 'switch-scope'; next: ScopedWorkspaceState }
 
 function scopedWorkspaceReducer(
@@ -53,6 +58,13 @@ function scopedWorkspaceReducer(
 ): ScopedWorkspaceState {
   if (action.type === 'switch-scope') {
     return action.next
+  }
+  if (action.type === 'browser') {
+    if (action.event.view.workspaceId !== 'conversation:' + state.projectScope) return state
+    const workspace = syncBrowserTab(state.workspace, action.event)
+    const browserActivity = browserActivityFor(state.browserActivity, action.event)
+    if (workspace === state.workspace && browserActivity === state.browserActivity) return state
+    return { ...state, workspace, browserActivity }
   }
   return { ...state, workspace: workspaceContainerReducer(state.workspace, action.action) }
 }
@@ -99,7 +111,8 @@ export function WorkspaceContainerProvider({
         liveScope: sameWorkspace ? scopedState.liveScope : projectScope,
         workspace: sameWorkspace
           ? scopedState.workspace
-          : loadWorkspaceContainerState(browserStorage(), projectScope, fallbackProjectScopes)
+          : loadWorkspaceContainerState(browserStorage(), projectScope, fallbackProjectScopes),
+        browserActivity: sameWorkspace ? scopedState.browserActivity : undefined
       }
     })
   }, [fallbackProjectScopes, projectScope, scopedState])
@@ -108,11 +121,61 @@ export function WorkspaceContainerProvider({
     persistWorkspaceContainerState(browserStorage(), scopedState.projectScope, state)
   }, [scopedState.projectScope, state])
 
+  useEffect(() => {
+    const browser = window.desktopApp?.workspace?.browser
+    if (!browser) return
+    const workspaceId = 'conversation:' + scopedState.projectScope
+    let active = true
+    // A newer event can beat the initial list response, including a close.
+    let pending: Map<string, BrowserWorkspaceEvent> | undefined = new Map()
+    const unsubscribe = browser.onEvent?.((event) => {
+      if (event.view.workspaceId !== workspaceId) {
+        // A background turn may close an existing tab after the user leaves.
+        // Drop its saved descriptor before returning can reload the initial URL.
+        if (
+          event.type === 'destroyed' &&
+          event.view.tabId &&
+          event.view.workspaceId.startsWith('conversation:')
+        ) {
+          const scope = event.view.workspaceId.slice('conversation:'.length)
+          const saved = loadWorkspaceContainerState(browserStorage(), scope)
+          const next = syncBrowserTab(saved, event)
+          if (next !== saved) persistWorkspaceContainerState(browserStorage(), scope, next)
+        }
+        return
+      }
+      pending?.set(event.view.viewId, event)
+      dispatchScoped({ type: 'browser', event })
+    })
+    // The renderer drops native handles when switching conversations. Reuse
+    // only the owning window's live records, without reopening the panel.
+    void browser
+      .list?.({ version: 1, workspaceId })
+      .then(({ views }) => {
+        if (!active) return
+        for (const listed of views) {
+          const latest = pending?.get(listed.viewId)
+          const view = latest?.view ?? listed
+          if (latest?.type === 'destroyed' || view.state === 'destroyed') continue
+          dispatchScoped({ type: 'browser', event: { version: 1, type: 'retained', view } })
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        pending = undefined
+      })
+    return () => {
+      active = false
+      unsubscribe?.()
+    }
+  }, [scopedState.projectScope])
+
   const value = useMemo<WorkspaceContainerContextValue>(
     () => ({
       state,
       liveScope: scopedState.liveScope,
       storageScope: scopedState.projectScope,
+      browserActivity: scopedState.browserActivity,
       dispatch,
       panelTabs: (panelId) => panelTabs(state, panelId),
       activeTab: (panelId) => {
@@ -121,7 +184,7 @@ export function WorkspaceContainerProvider({
       },
       tabRuntime: (tabId) => state.runtime[tabId]
     }),
-    [dispatch, scopedState.liveScope, scopedState.projectScope, state]
+    [dispatch, scopedState.liveScope, scopedState.projectScope, scopedState.browserActivity, state]
   )
 
   return (

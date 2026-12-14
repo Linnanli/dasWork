@@ -32,6 +32,47 @@ async function assertPlanEvidence(
 }
 
 describe('ElectronIpcChatTransport', () => {
+  it('accepts only the selected tab for one direct submission, never for replay, retry or queued sends', async () => {
+    const reference = {
+      viewId: 'browser-2',
+      documentId: '63c92a64-b905-4ebc-9ba8-e38a52190926',
+      url: 'https://example.org/'
+    }
+    const takeBrowserReference = vi.fn().mockReturnValueOnce(reference)
+    const startChatStream = vi
+      .fn<DesktopCodexChatApi['startChatStream']>()
+      .mockReturnValue('stream-1')
+    const transport = new ElectronIpcChatTransport({
+      chatBridge: { startChatStream, abortChatStream: vi.fn() },
+      takeBrowserReference,
+      getSelectedModelId: () => 'model'
+    })
+    const submit = {
+      chatId: 'draft',
+      trigger: 'submit-message' as const,
+      messages: [],
+      messageId: undefined,
+      abortSignal: undefined
+    }
+    const browserReference = { ...reference, viewId: 'browser-1' }
+    await transport.sendMessages({
+      ...submit,
+      trigger: 'regenerate-message',
+      body: { browserReference }
+    })
+    await transport.sendMessages({ ...submit, body: { browserReference, retryTerminalTurn: true } })
+    await transport.sendMessages({ ...submit, body: { browserReference, followUpRequest: {} } })
+    await transport.sendMessages({ ...submit, body: { browserReference } })
+    await transport.sendMessages(submit)
+    expect(startChatStream.mock.calls.map(([r]) => r.body?.browserReference)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      reference,
+      undefined
+    ])
+  })
+
   it('returns a stream that yields chunks from the desktop bridge', async () => {
     let callbacks: Parameters<DesktopCodexChatApi['startChatStream']>[1] | undefined
     const bridge: DesktopCodexChatApi = {

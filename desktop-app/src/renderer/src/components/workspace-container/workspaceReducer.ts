@@ -40,7 +40,8 @@ export function workspaceContainerReducer(
         action.panelId,
         action.tab,
         action.insertAfterTabId,
-        action.insertAtStart
+        action.insertAtStart,
+        action.background
       )
     case 'activate-tab':
       return activateTab(state, action.panelId, action.tabId)
@@ -143,10 +144,12 @@ function openTab(
   panelId: WorkspacePanelId,
   tab: WorkspaceTabRecord,
   insertAfterTabId: string | undefined,
-  insertAtStart: boolean | undefined
+  insertAtStart: boolean | undefined,
+  background = false
 ): WorkspaceContainerState {
   const owner = tabPanelId(state, tab.id)
   if (owner) {
+    if (background) return state
     const current = state.tabs[tab.id]
     const updated = {
       ...tab,
@@ -167,18 +170,15 @@ function openTab(
     insertAfterTabId ?? panel.activeTabId,
     insertAtStart === true
   )
-  return activateTab(
-    {
-      ...withoutPreview,
-      tabs: { ...withoutPreview.tabs, [tab.id]: tab },
-      panels: {
-        ...withoutPreview.panels,
-        [panelId]: { ...panel, tabIds, isOpen: true }
-      }
-    },
-    panelId,
-    tab.id
-  )
+  const next = {
+    ...withoutPreview,
+    tabs: { ...withoutPreview.tabs, [tab.id]: tab },
+    panels: {
+      ...withoutPreview.panels,
+      [panelId]: { ...panel, tabIds }
+    }
+  }
+  return background ? next : activateTab(next, panelId, tab.id)
 }
 
 function activateTab(

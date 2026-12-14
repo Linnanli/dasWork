@@ -42,6 +42,8 @@ import {
   artifactPreviewSourceChangeEventSchema
 } from '../shared/artifactPreviewApi'
 import {
+  browserControlSchema,
+  browserManageSchema,
   browserWorkspaceCreateRequestSchema,
   browserWorkspaceEventSchema,
   browserWorkspaceIpcChannels,
@@ -717,6 +719,16 @@ const desktopRightWorkspace: DesktopRightWorkspaceApi = {
       )
   },
   browser: {
+    control: (input) =>
+      ipcRenderer.invoke(
+        browserWorkspaceIpcChannels.control,
+        parseWorkspacePayload(browserControlSchema, input)
+      ),
+    manage: (input) =>
+      ipcRenderer.invoke(
+        browserWorkspaceIpcChannels.manage,
+        parseWorkspacePayload(browserManageSchema, input)
+      ),
     create: (input) =>
       ipcRenderer.invoke(
         browserWorkspaceIpcChannels.create,
