@@ -73,6 +73,7 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
   // through the generic JSON argument branch.
   const styles = new WeakMap<object, CSSStyleDeclaration>()
   const ranges = new WeakMap<object, Range>()
+  const rangeRoots = new WeakMap<Range, Element>()
   const token = (source: CSSStyleDeclaration | Range): object => {
     const key = Object.create(null)
     if ('selectNodeContents' in source) ranges.set(key, source)
@@ -96,7 +97,7 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
     charge(list.length)
     return Array.from(list, (rect) => rect.toJSON())
   }
-  const rangeCall = (range: Range, key: string, arg: unknown): unknown => {
+  const rangeCall = (range: Range, key: string, arg: unknown, offset: unknown): unknown => {
     if (key === 'selectNodeContents') {
       if (!isElement(arg)) return fail()
       if (
@@ -107,7 +108,26 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
       )
         return fail('user_required')
       range.selectNodeContents(arg)
+      rangeRoots.set(range, arg)
       return undefined
+    }
+    if (key === 'intersectsNode') return isElement(arg) && range.intersectsNode(arg)
+    if (key === 'compareBoundaryPoints') {
+      const other = offset && typeof offset === 'object' ? ranges.get(offset) : undefined
+      if (!other || typeof arg !== 'number') return fail()
+      return range.compareBoundaryPoints(arg, other)
+    }
+    // Moving an endpoint outside the validated subtree could include text
+    // from unrelated controls. Only adjust private ranges inside that root.
+    if (
+      key === 'setStart' ||
+      key === 'setEnd' ||
+      key === 'comparePoint' ||
+      key === 'isPointInRange'
+    ) {
+      if (!isElement(arg) || !rangeRoots.get(range)?.contains(arg)) return fail('user_required')
+      if (typeof offset !== 'number' || !Number.isSafeInteger(offset) || offset < 0) return fail()
+      return range[key](arg, offset)
     }
     if (key === 'toString') return range.toString()
     if (key === 'getBoundingClientRect') return range.getBoundingClientRect().toJSON()
@@ -219,9 +239,12 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
     if (typeof result === 'string') charge(result.length)
     return result
   }
+  // An optional chain short-circuits through following calls and fields,
+  // but not through parentheses or a new chain.
+  const absent = Symbol()
   const member = (expr: MemberExpression, env: Env): [unknown, string] => {
     const obj = run(expr.object, env)
-    if (expr.optional && obj == null) return [undefined, '']
+    if (obj === absent || (expr.optional && obj == null)) return [absent, '']
     const key = expr.computed
       ? scalar(run(expr.property, env))
       : expr.property.type === 'Identifier'
@@ -234,7 +257,7 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
     env: Env,
     params: unknown[]
   ): unknown => {
-    if (fn.async) return fail()
+    if (fn.async && fn !== tree) return fail()
     const child = new Map(env)
     fn.params.forEach((param, i) => {
       if (param.type !== 'Identifier') return fail()
@@ -268,11 +291,17 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
         return expr.value
       case 'Identifier':
         return env.has(expr.name) ? env.get(expr.name) : fail()
-      case 'ChainExpression':
-        return run(expr.expression, env)
+      case 'ChainExpression': {
+        const value = run(expr.expression, env)
+        return value === absent ? undefined : value
+      }
+      case 'AwaitExpression':
+        // This interpreter can produce only local values, no promises,
+        // timers or I/O. Async callbacks are rejected by the array methods.
+        return run(expr.argument, env)
       case 'MemberExpression': {
         const [obj, key] = member(expr, env)
-        return expr.optional && obj == null ? undefined : field(obj, key)
+        return obj === absent ? absent : field(obj, key)
       }
       case 'ObjectExpression': {
         const out: Record<string, unknown> = Object.create(null)
@@ -392,13 +421,13 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
           callee.property.name === 'from'
         const [obj, key] = from ? ([get(0), 'map'] as const) : member(callee, env)
         if (from && !Array.isArray(obj)) return fail()
-        if (obj == null && callee.optional) return undefined
+        if (obj === absent) return absent
         if (obj && typeof obj === 'object') {
           const style = styles.get(obj)
           if (style)
             return key === 'getPropertyValue' ? styleValue(style, String(scalar(get(0)))) : fail()
           const range = ranges.get(obj)
-          if (range) return rangeCall(range, key, get(0))
+          if (range) return rangeCall(range, key, get(0), get(1))
         }
         if (isElement(obj) || obj === doc) {
           if (key === 'createRange' && obj === doc) return token(doc.createRange())
@@ -411,6 +440,12 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
           if (key === 'getElementById' && obj === doc) return wrap(doc.getElementById(name))
           if (!name || name.length > 512 || selector.test(name)) return fail()
           switch (key) {
+            case 'getElementsByTagName':
+              return list(target.getElementsByTagName(name))
+            case 'getElementsByClassName':
+              return list(target.getElementsByClassName(name))
+            case 'getElementsByName':
+              return obj === doc ? list(doc.getElementsByName(name)) : fail()
             case 'querySelector':
               return wrap(target.querySelector(name))
             case 'querySelectorAll':
@@ -478,7 +513,11 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
   // Bound the projection before stringifying, including repeated subtrees.
   const seen = new WeakSet<object>()
   const project = (value: unknown, depth: number): unknown => {
-    charge(typeof value === 'string' ? value.length : 1)
+    if (typeof value === 'string') {
+      charge(Math.min(value.length, 200000))
+      return value.length > 200000 ? value.slice(0, 200000) + '[Truncated]' : value
+    }
+    charge()
     if (!value || typeof value !== 'object') return value
     if (depth > 8) return '[MaxDepth]'
     if (seen.has(value)) return '[Circular]'
@@ -500,7 +539,7 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
         depth
       )
     if (styles.has(value)) return fail()
-    if (value === doc) return { title: doc.title }
+    if (value === doc) return project({ title: doc.title }, depth)
     if (Array.isArray(value)) return value.slice(0, 2000).map((v) => project(v, depth + 1))
     const out: Record<string, unknown> = Object.create(null)
     for (const key of Object.keys(value).slice(0, 200)) {
@@ -522,6 +561,8 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
         )
       : run(tree, root)
   const text = JSON.stringify(project(result, 0)) ?? 'null'
-  if (text.length > 16000) return fail('read_limit')
+  // Preserve valid JSON even when several individually bounded strings
+  // or escaped control characters exhaust the overall response budget.
+  if (text.length > 500000) return fail('read_limit')
   return text
 }

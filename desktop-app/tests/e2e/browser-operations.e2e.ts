@@ -151,6 +151,32 @@ test('BROWSER-P1-OPERATIONS follows live results, edits controls and operates th
         { arg: '#products' }
       )
     ).toBe(String(rows.length))
+    const longText = rows[0].sku.repeat(5556)
+    await view.evaluate((text) => {
+      const extra = document.createElement('div')
+      extra.id = 'projection'
+      extra.hidden = true
+      extra.textContent = text
+      document.body.append(extra)
+    }, longText)
+    expect(
+      JSON.parse(String(await query('document.getElementById("projection").textContent')))
+    ).toBe(longText.slice(0, 200000) + '[Truncated]')
+    await view.locator('#projection').evaluate((el) => el.remove())
+    expect(await query('document.getElementById("absent")?.textContent.trim() ?? "none"')).toBe(
+      '"none"'
+    )
+    expect(
+      await query(
+        'async () => (await document.getElementById("products")).getElementsByTagName("tr").length'
+      )
+    ).toBe(String(rows.length))
+    expect(
+      await query(
+        '() => { const rows = document.getElementsByTagName("tr"); return [rows[0],rows[0]] }'
+      )
+    ).toContain('[Circular]')
+    await expect(query('async () => await fetch("/blocked")')).rejects.toThrow('readonly_violation')
     const product = { css: '#products tr' }
     const firstRow = { locator: { ...product, nth: 0 } }
     expect(await query('row => getComputedStyle(row).getPropertyValue("color")', firstRow)).toBe(
@@ -169,6 +195,17 @@ test('BROWSER-P1-OPERATIONS follows live results, edits controls and operates th
       firstRow
     )
     expect(JSON.parse(String(measured))).toEqual([rows[0].name, true, false])
+    const rangeCheck = await query(
+      'row => { const range = document.createRange(); range.selectNodeContents(row); range.setEnd(row,1); return [range.toString(),range.endOffset,range.intersectsNode(row.lastElementChild),range.isPointInRange(row, 1)] }',
+      firstRow
+    )
+    expect(JSON.parse(String(rangeCheck))).toEqual([rows[0].name, 1, false, true])
+    await expect(
+      query(
+        'row => { const r = document.createRange(); r.selectNodeContents(row); r.setEnd(document.body,1); return r.toString() }',
+        firstRow
+      )
+    ).rejects.toThrow('user_required')
     expect(await view.evaluate(() => window.getSelection()?.toString())).toBe(selection)
     await expect(
       query(
