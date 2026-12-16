@@ -1,4 +1,5 @@
 import {
+  app,
   BrowserWindow,
   dialog,
   session,
@@ -7,6 +8,8 @@ import {
   type IpcMainInvokeEvent,
   shell
 } from 'electron'
+import { configuredSiteStatus, type BrowserSiteStatus } from '../browserUse/BrowserSiteStatus'
+import { BrowserPermissionStore } from './BrowserPermissionStore'
 import { randomUUID } from 'node:crypto'
 import { watch, type FSWatcher } from 'node:fs'
 import { basename, sep, join } from 'node:path'
@@ -60,7 +63,7 @@ import { TerminalSessionManager } from '../terminal/TerminalSessionManager'
 import { commandForTerminalAction } from '../terminal/terminalCommand'
 import { terminalEnvironment } from '../terminal/terminalEnvironment'
 import { browserNativeViews } from './browserNativeViews'
-import type { BrowserPolicyReader } from '../browserUse/BrowserSitePolicy'
+import { BrowserSitePolicy, type BrowserPolicyReader } from '../browserUse/BrowserSitePolicy'
 import { windowFeaturePolicy } from '../browserUse/BrowserFeaturePolicy'
 import {
   BrowserWorkspaceService,
@@ -145,6 +148,11 @@ export function registerRightWorkspaceIpc({
   const servicesByOwner = new Map<number, WindowWorkspaceServices>()
   // A single persistent Chromium partition per workbench account. Register
   // session hooks once, not once per view. Non-workspace contents fail closed.
+  const permissions = new BrowserPermissionStore(accountRoot)
+  const siteStatus = configuredSiteStatus(
+    process.env.DASWORK_BROWSER_RESTRICTED_HOSTS,
+    (host) => permissions.current?.ai.restricted.includes(host) === true
+  )
   const browserSession = session.fromPath(join(accountRoot, 'browser'))
   const visibleOwners = (): WindowWorkspaceServices[] =>
     [...servicesByOwner.values()].filter(
@@ -427,9 +435,90 @@ export function registerRightWorkspaceIpc({
   ipcMain.handle(browserWorkspaceIpcChannels.control, (event, payload: unknown) =>
     requireServices(event).browser.control(browserControlSchema.parse(payload))
   )
-  ipcMain.handle(browserWorkspaceIpcChannels.manage, (event, payload: unknown) =>
-    requireServices(event).browser.activity.manage(browserManageSchema.parse(payload))
-  )
+  ipcMain.handle(browserWorkspaceIpcChannels.manage, async (event, payload: unknown) => {
+    const { browser, window } = requireServices(event)
+    const input = browserManageSchema.parse(payload)
+    const { command } = input
+    const clearFailures: string[] = []
+    // Ordinary startup and manual navigation only read local preferences.
+    const inspectPolicy =
+      (command.action === 'preferences' && command.includePolicy) ||
+      (command.action === 'preference' && command.patch.enabled !== undefined) ||
+      command.action === 'historyAccess' ||
+      command.action === 'aiDefault' ||
+      command.action === 'aiException' ||
+      command.action === 'restricted'
+    const policy = inspectPolicy ? new BrowserSitePolicy(readBrowserPolicy) : undefined
+    if (policy) {
+      try {
+        await policy.load(AbortSignal.timeout(5000))
+      } catch {
+        // Keep manual preferences available. The failed snapshot exposes only locked choices.
+        console.warn('browser_settings: policy_unavailable')
+      }
+      requireServices(event)
+    }
+    const previous = await permissions.read()
+    const rejected = previous && policy?.changeLock(command, previous, siteStatus?.mandatory)
+    if (!rejected)
+      switch (command.action) {
+        case 'directory': {
+          let path: string | undefined
+          if (!command.reset) {
+            const selection = await dialog.showOpenDialog(window, {
+              title: '选择下载目录',
+              properties: ['openDirectory', 'createDirectory'],
+              defaultPath: permissions.directory ?? app.getPath('downloads')
+            })
+            if (selection.canceled || !selection.filePaths[0]) break
+            path = selection.filePaths[0]
+            requireServices(event)
+          }
+          await permissions.update({ action: 'directory', path })
+          break
+        }
+        case 'preference':
+        case 'siteDefault':
+        case 'siteException':
+        case 'aiDefault':
+        case 'aiException':
+        case 'restricted':
+          await permissions.update(command)
+          break
+        case 'clearData':
+          for (const category of new Set(command.categories)) {
+            try {
+              if (category === 'sites') await browserSession.clearStorageData()
+              if (category === 'cache') await browserSession.clearCache()
+            } catch {
+              clearFailures.push(category === 'sites' ? '站点数据' : '缓存')
+            }
+          }
+          break
+      }
+    const siteRules = permissions.current
+    if (siteRules !== previous) {
+      for (const owner of servicesByOwner.values()) {
+        owner.browser.applyPermissionRules(previous)
+        if (owner.window !== window && !owner.window.isDestroyed())
+          sendToActiveRenderer(
+            owner.window.webContents,
+            browserWorkspaceIpcChannels.settingsChanged,
+            'changed'
+          )
+      }
+    }
+    return {
+      ...browser.activity.manage(
+        rejected ? { version: input.version, command: { action: 'preferences' } } : input
+      ),
+      siteRules,
+      rejected,
+      policy: siteRules && policy?.settings(siteRules, siteStatus?.mandatory),
+      directoryName: permissions.directory ? basename(permissions.directory) : undefined,
+      clearFailures
+    }
+  })
 
   return {
     archiveConversation(conversationId) {
@@ -450,6 +539,8 @@ export function registerRightWorkspaceIpc({
           issueArtifactComposerAttachment,
           artifactPreviewManifest,
           loadPrimaryRuntimeDependencies,
+          permissions,
+          siteStatus,
           readBrowserPolicy
         )
       )
@@ -550,6 +641,8 @@ function createWindowServices(
   }) => import('../../shared/artifactPreviewApi').ArtifactPreviewComposerAttachment,
   artifactPreviewManifest: ArtifactPreviewSourceManifest | undefined,
   loadPrimaryRuntimeDependencies: () => Promise<WorkspaceDependencyLoadResult>,
+  permissions: BrowserPermissionStore,
+  siteStatus: BrowserSiteStatus | undefined,
   readBrowserPolicy?: BrowserPolicyReader
 ): WindowWorkspaceServices {
   const roots = new Map<string, WorkspaceRoot>()
@@ -594,6 +687,9 @@ function createWindowServices(
   })
   const browser = new BrowserWorkspaceService({
     host: createBrowserHost(window, browserSession),
+    permissions,
+    defaultDownloads: () => app.getPath('downloads'),
+    siteStatus,
     readBrowserPolicy
   })
   const dismissPrompts = (): void => browser.dismissPrompts()
@@ -713,6 +809,7 @@ function createBrowserHost(
           '结果可能包含其他对话访问过的网页标题、网址和时间，最多 ' +
           (query.limit ?? 100) +
           ' 条。' +
+          (query.offset ? '\n跳过前 ' + query.offset + ' 条匹配结果。' : '') +
           (query.queries?.length ? '\n搜索词：' + JSON.stringify(query.queries) : ''),
         buttons: ['仅允许这次', '拒绝'],
         cancelId: 1,
@@ -721,12 +818,18 @@ function createBrowserHost(
       })
       return answer.response === 0
     },
-    async confirmSite(origin, signal, turnOnly) {
+    async confirmSite(origin, signal, turnOnly, transfer) {
       signal.throwIfAborted()
       const answer = await dialog.showMessageBox(window, {
         type: 'question',
         title: '浏览器站点授权',
-        message: turnOnly ? '允许 AI 在本轮访问此站点？' : '允许 AI 在当前对话中访问此站点？',
+        message: transfer
+          ? transfer === 'downloads'
+            ? '允许 AI 本次从此站点下载文件？'
+            : '允许 AI 本次向此站点上传文件？'
+          : turnOnly
+            ? '允许 AI 在本轮访问此站点？'
+            : '允许 AI 在当前对话中访问此站点？',
         detail: origin,
         buttons: [turnOnly ? '仅允许本轮' : '允许此对话', '拒绝'],
         cancelId: 1,

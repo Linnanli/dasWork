@@ -45,6 +45,93 @@ class MemoryTransport implements CodexTransport {
 }
 
 describe('CodexAppServerConnection', () => {
+  it.each(['v1', 'v2'])(
+    'only dispatches the live %s child turn to its creating owner',
+    async (mode) => {
+      const physical = new MemoryTransport()
+      const connection = new CodexAppServerConnection({ transportFactory: () => physical })
+      const client = new AppServerClient(connection.createTransport({ threadId: 'p' }))
+      await client.connect()
+      const signals: AbortSignal[] = []
+      client.onChildToolCall((params, parent) => {
+        expect(parent).toMatchObject({ threadId: 'p', turnId: 'pt' })
+        signals.push(parent.signal)
+        return Promise.resolve(params.turnId)
+      })
+      const start = (threadId: string, id: string): void =>
+        physical.emit({
+          method: 'turn/started',
+          params: { threadId, turn: { id, status: 'inProgress' } }
+        })
+      const end = (threadId: string, id: string): void =>
+        physical.emit({
+          method: 'turn/completed',
+          params: { threadId, turn: { id, status: 'completed' } }
+        })
+      const spawn = (child: string, turnId = 'pt'): void =>
+        physical.emit({
+          method: 'item/completed',
+          params: {
+            threadId: 'p',
+            turnId,
+            item:
+              mode === 'v1'
+                ? {
+                    id: 'spawn',
+                    type: 'collabAgentToolCall',
+                    tool: 'spawnAgent',
+                    status: 'completed',
+                    receiverThreadIds: [child]
+                  }
+                : { id: 'spawn', type: 'subAgentActivity', kind: 'started', agentThreadId: child }
+          }
+        })
+      const call = async (threadId: string, turnId: string, id: number): Promise<void> => {
+        physical.emit({
+          id,
+          method: 'item/tool/call',
+          params: { threadId, turnId, callId: 'c' + id, tool: 'test' }
+        })
+        await new Promise<void>((resolve) => setImmediate(resolve))
+      }
+      start('p', 'pt')
+      start('a', 'a1')
+      spawn('a', 'wrong')
+      await call('a', 'a1', 1)
+      spawn('a')
+      spawn('b')
+      start('b', 'b1')
+      await call('a', 'b1', 2)
+      await call('a', 'a1', 3)
+      await call('b', 'b1', 4)
+      end('a', 'a1')
+      expect(signals.map((s) => s.aborted)).toEqual([true, false])
+      spawn('a')
+      start('a', 'a2')
+      await call('a', 'a2', 5)
+      start('late', 'retired')
+      end('late', 'retired')
+      spawn('late')
+      start('late', 'another')
+      await call('late', 'another', 7)
+      end('p', 'pt')
+      await call('b', 'b1', 6)
+      expect(signals.map((s) => s.aborted)).toEqual([true, true])
+      const denied = { error: { code: -32001 } }
+      expect(physical.sentMessages).toMatchObject([
+        denied,
+        denied,
+        { id: 3, result: 'a1' },
+        { id: 4, result: 'b1' },
+        denied,
+        denied,
+        denied
+      ])
+      await client.disconnect()
+      await connection.shutdown()
+    }
+  )
+
   it('G08 isolates five concurrent logical channels and one cancelled request', async () => {
     const assertG08 = planAssertionsForTest('G08')
     const physical = new MemoryTransport()

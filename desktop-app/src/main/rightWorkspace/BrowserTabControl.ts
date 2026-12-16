@@ -36,7 +36,10 @@ export class BrowserTabControl {
     private readonly present: () => void,
     release: (retention: Retention) => void
   ) {
-    this.data = new BrowserTabData(turn.clipboard)
+    this.data = new BrowserTabData(
+      turn.clipboard,
+      (url) => !turn.stop.signal.aborted && turn.allows(url)
+    )
     this.initialLoad = record.background
     this.features = new BrowserPageFeatures(turn.features, (url) => turn.allows(url))
     this.documentId = record.documentId
@@ -105,7 +108,9 @@ export class BrowserTabControl {
   allowsNavigation(url: string): boolean {
     return (
       !!this.waiting ||
-      (this.turn.policy.permits(url) && (!this.restrictOrigin || this.turn.allows(url)))
+      (!this.turn.siteStatus?.isRestricted(url) &&
+        this.turn.policy.permits(url) &&
+        (!this.restrictOrigin || this.turn.allows(url)))
     )
   }
 
@@ -121,6 +126,7 @@ export class BrowserTabControl {
   async start(signal: AbortSignal): Promise<void> {
     if (!this.initialLoad) return
     this.turn.policy.assert(this.record.url)
+    if (this.turn.siteStatus) await this.turn.siteStatus.assertTool(this.record.url, signal)
     this.initialLoad = false
     await this.navigate('navigate', signal, this.record.url)
   }
@@ -210,13 +216,51 @@ export class BrowserTabControl {
       if (!this.documentId || tab.documentId !== this.documentId) this.acceptDocument()
     }
     signal.throwIfAborted()
-    if (op.action !== 'info' && op.action !== 'retain' && op.action !== 'show') {
+    // A destination is checked below by the navigation policy. Bind the current
+    // page decision to the actual document, including same-document URL changes.
+    const status = tab.state === 'ready' ? this.turn.siteStatus : undefined
+    const url = tab.url
+    const document = tab.documentId
+    const revision = tab.navigation
+    const requireSamePage = (): void => {
+      signal.throwIfAborted()
+      if (
+        tab.control !== this ||
+        tab.documentId !== document ||
+        tab.navigation !== revision ||
+        tab.view.isDestroyed() ||
+        tab.state !== 'ready' ||
+        (tab.view.getURL && tab.view.getURL() !== url) ||
+        tab.url !== url
+      )
+        throw new BrowserOperationError('document_changed: request a fresh snapshot.')
+    }
+    if (status) {
+      requireSamePage()
+      await status.assertTool(url, signal)
+      requireSamePage()
+    }
+    if (op.action === 'info') this.turn.policy.assert(url)
+    else if (op.action !== 'retain' && op.action !== 'show') {
       const site = op.action === 'navigate' ? op.url : tab.url
       this.turn.policy.assert(site, op)
+      if (op.action === 'navigate' && site !== url && this.turn.siteStatus) {
+        await this.turn.siteStatus.assertTool(site, signal)
+        if (status) requireSamePage()
+      }
       if (!this.turn.allows(site)) {
         await this.turn.authorize(site, signal, tab)
+        if (status) requireSamePage()
         this.turn.policy.assert(site, op)
       }
+    }
+    if (op.action === 'setFiles' || (op.action === 'waitForEvent' && op.event === 'download')) {
+      await this.turn.approveTransfer(
+        url,
+        op.action === 'setFiles' ? 'uploads' : 'downloads',
+        signal
+      )
+      requireSamePage()
     }
     if (
       op.action === 'navigate' &&
@@ -330,6 +374,7 @@ export class BrowserTabControl {
           this.turn.writes,
           this.events.dialogs,
           {
+            check: (url, signal) => this.turn.siteStatus?.assertTool(url, signal),
             allowed: (url) => this.turn.allows(url),
             request: (url, signal) => this.turn.authorize(url, signal, tab)
           }
@@ -347,7 +392,16 @@ export class BrowserTabControl {
               op.action === 'waitForEvent' ? { action: 'click', ref: op.ref } : op,
               active,
               callId,
-              options
+              {
+                ...options,
+                approveMedia: async (origin, active) => {
+                  if (this.turn.siteStatus && origin !== new URL(url).origin)
+                    await this.turn.siteStatus.assertTool(origin, active)
+                  if (!this.turn.allows(origin)) await this.turn.authorize(origin, active, tab)
+                  await this.turn.approveTransfer(origin, 'downloads', active)
+                  requireSamePage()
+                }
+              }
             )
           )
         }

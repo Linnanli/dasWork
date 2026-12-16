@@ -314,7 +314,14 @@ describe('private native resources through the unified driver', () => {
       expect.objectContaining({
         config: {
           plugins: { 'demo@local': { enabled: true } },
-          features: { plugins: true }
+          features: {
+            goals: true,
+            apps: true,
+            multi_agent: true,
+            multi_agent_v2: true,
+            multi_agent_v2_dynamic_tools: true,
+            plugins: true
+          }
         }
       })
     )
@@ -338,7 +345,14 @@ describe('private native resources through the unified driver', () => {
       expect.objectContaining({
         config: {
           plugins: { 'demo@local': { enabled: true } },
-          features: { plugins: false }
+          features: {
+            goals: true,
+            apps: true,
+            multi_agent: true,
+            multi_agent_v2: true,
+            multi_agent_v2_dynamic_tools: true,
+            plugins: false
+          }
         }
       })
     )

@@ -1,5 +1,6 @@
 import type { CodexToolCallResult } from '../protocol/types'
 import { CodexRequestCancelledError } from '../errors'
+import type { ChildToolCallHandler } from './child-turns'
 import { stripUndefined } from '../utils/object'
 import type { BrokerLogicalChannel, CodexAppServerConnectionBroker } from './connection-broker'
 import type { CodexTransport, CodexTransportEventMap, JsonRpcMessage } from './transport'
@@ -58,6 +59,10 @@ export class PersistentTransport implements CodexTransport, BrokerLogicalChannel
     this.boundThreadId = settings.threadId
     this.onLeaseRequested = settings.onLeaseRequested
     this.onLeaseReleased = settings.onLeaseReleased
+  }
+
+  onChildToolCall(handler: ChildToolCallHandler): () => void {
+    return this.broker?.registerChildToolHandler(this, handler) ?? (() => {})
   }
 
   async connect(): Promise<void> {

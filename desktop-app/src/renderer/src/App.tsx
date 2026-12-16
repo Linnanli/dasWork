@@ -1,4 +1,13 @@
-import { browserAnnotations } from '../../shared/browserWorkspaceApi'
+import { BrowserSettingsPage } from './components/right-workspace/browser/BrowserSettingsPage'
+import {
+  BrowserPreferencesContext,
+  useBrowserSettings
+} from './components/right-workspace/browser/useBrowserSettings'
+import {
+  defaultBrowserPreferences,
+  linkTarget,
+  browserAnnotations
+} from '../../shared/browserWorkspaceApi'
 import { BrowserReferenceContext } from './components/right-workspace/browser/browserReferenceContext'
 import { BrowserComposerContext } from './components/right-workspace/browser/BrowserComposerContext'
 import { readMigratedStorageValue } from './runtime/storageMigration'
@@ -606,6 +615,20 @@ function App(): React.JSX.Element {
     syncConversationMetadata
   })
   const attemptedConversationRestore = useRef(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [visit, setVisit] = useState<string>()
+  const browserSettings = useBrowserSettings(settingsOpen)
+  const { setSettings: setBrowserSettings } = browserSettings
+  const preferences = browserSettings.settings?.siteRules?.preferences ?? defaultBrowserPreferences
+  const preferencesContext = useMemo(
+    () => ({
+      open: settingsOpen,
+      setOpen: setSettingsOpen,
+      preferences,
+      changed: setBrowserSettings
+    }),
+    [settingsOpen, preferences, setBrowserSettings]
+  )
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [surface, setSurface] = useState<AppSurface>({ kind: 'conversation' })
   const nativeBackdrop = useNativeBackdrop()
@@ -806,125 +829,149 @@ function App(): React.JSX.Element {
   }, [pluginCenterCwd])
 
   return (
-    <main
-      className={cn(
-        'relative flex h-screen w-full text-foreground',
-        nativeBackdrop ? 'bg-background/10 dark:bg-background/10' : 'bg-muted/30'
-      )}
-    >
-      <SidebarHeaderSlot collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
-      <CodexSidebar
-        collapsed={sidebarCollapsed}
-        nativeBackdrop={nativeBackdrop}
-        projectState={projectState}
-        conversationState={conversationState}
-        conversationIndicators={conversationIndicators}
-        onNewChat={handleStartNewConversation}
-        onOpenConversation={handleOpenConversation}
-        onOpenPlugins={() => setSurface({ kind: 'pluginCenter', page: 'browse', tab: 'plugins' })}
-        pluginsActive={surface.kind === 'pluginCenter'}
-      />
-      {surface.kind === 'pluginCenter' ? (
-        <section
-          data-slot="app-main-section"
-          className={cn(
-            'relative flex min-w-0 flex-1 overflow-hidden',
-            nativeBackdrop && nativeBackdropSurfaceClass
-          )}
-        >
-          <PluginCenterPage
-            headerActions={accountSession?.accountControl}
-            surface={surface}
-            onSurfaceChange={(nextSurface) => setSurface({ kind: 'pluginCenter', ...nextSurface })}
-            cwd={pluginCenterCwd}
-            threadId={activeConversation?.threadId ?? activeEntry.context.threadId}
-            onActivatePluginPrompt={handleActivatePluginPrompt}
-            onTryApp={handleTryApp}
-            onTrySkill={handleTrySkill}
+    <BrowserPreferencesContext.Provider value={preferencesContext}>
+      <main
+        className={cn(
+          'relative flex h-screen w-full text-foreground',
+          nativeBackdrop ? 'bg-background/10 dark:bg-background/10' : 'bg-muted/30'
+        )}
+      >
+        {settingsOpen && (
+          <BrowserSettingsPage
+            {...browserSettings}
+            onReturn={() => setSettingsOpen(false)}
+            onNavigate={(url) => {
+              setSettingsOpen(false)
+              setSurface({ kind: 'conversation' })
+              setVisit(url)
+            }}
           />
-        </section>
-      ) : (
-        <RightWorkspaceProvider
-          browserAttachment={{
-            selected: activeEntry.browserReference,
-            saved: activeEntry.savedBrowserAnnotations,
-            save: saveBrowserAnnotations,
-            annotations: activeEntry.browserAnnotations,
-            select: setActiveBrowserReference,
-            sendAnnotation: sendBrowserAnnotation,
-            disabled:
-              !activeEntry.loaded ||
-              !!activeEntry.executionRecovery ||
-              activeEntry.status === 'streaming' ||
-              activeEntry.status === 'submitted' ||
-              activeEntry.goalEditorActive
-          }}
-          projectScope={workspaceProjectScope}
-          fallbackProjectScopes={fallbackWorkspaceProjectScopes}
-        >
-          <ArtifactConversationBridgeProvider>
-            <GitRepositoryProvider
-              identity={gitRepositoryIdentity}
-              preSendProjectKey={preSendProjectKey}
-            >
-              <LocalGitReviewProvider>
-                <CommitOrPushControlProvider>
-                  <section
-                    data-slot="app-main-section"
-                    className={cn(
-                      'relative flex min-w-0 flex-1 overflow-hidden',
-                      nativeBackdrop && nativeBackdropSurfaceClass
-                    )}
-                  >
-                    <ConversationWorkspaceLayout target={gitRepositoryIdentity}>
-                      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border border-border/50 bg-background shadow-[0_18px_60px_-48px_rgba(15,23,42,0.75)]">
-                        <ActiveConversationPane
-                          key={activeEntry.localId}
-                          activeConversation={activeConversation}
-                          entry={activeEntry}
-                          approvalRequests={visibleApprovalRequests}
-                          hasBlockingRequest={visibleApprovalRequests.length > 0}
-                          models={models}
-                          selectedModelId={selectedModelId}
-                          modelSelectionError={modelSelectionError}
-                          modelCatalogRefreshing={modelCatalogRefreshing}
-                          onRefreshModelCatalog={refreshModelCatalog}
-                          onDraftChange={setActiveDraft}
-                          onDraftAttachmentsChange={setActiveDraftAttachments}
-                          onComposerModeKindChange={setActiveComposerModeKind}
-                          onApprovalModeKindChange={setActiveApprovalModeKind}
-                          onGoalEditorActiveChange={setActiveGoalEditorActive}
-                          onThreadGoalChange={setActiveThreadGoal}
-                          onGoalOperationChange={setActiveGoalOperation}
-                          onRetryLoad={() => {
-                            void openConversation({ conversationId: activeEntry.localId })
-                          }}
-                          onRefreshExecution={() =>
-                            refreshConversation({
-                              conversationId: activeEntry.context.threadId ?? activeEntry.localId
-                            })
-                          }
-                          onOpenConversation={handleOpenConversation}
-                          onScrollSnapshotChange={setActiveScroll}
-                          onSelectedModelChange={handleSelectedModelChange}
-                          onCreateNewTask={handleStartNewConversation}
-                          onRejectApproval={rejectServerRequest}
-                          onSnoozeApproval={snoozeServerRequest}
-                          onRespondApproval={respondToServerRequest}
-                          projectState={projectState}
-                          sidebarCollapsed={sidebarCollapsed}
-                        />
-                      </div>
-                    </ConversationWorkspaceLayout>
-                  </section>
-                </CommitOrPushControlProvider>
-              </LocalGitReviewProvider>
-            </GitRepositoryProvider>
-          </ArtifactConversationBridgeProvider>
-        </RightWorkspaceProvider>
-      )}
-    </main>
+        )}
+        <SidebarHeaderSlot collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
+        <CodexSidebar
+          collapsed={sidebarCollapsed}
+          nativeBackdrop={nativeBackdrop}
+          projectState={projectState}
+          conversationState={conversationState}
+          conversationIndicators={conversationIndicators}
+          onNewChat={handleStartNewConversation}
+          onOpenConversation={handleOpenConversation}
+          onOpenPlugins={() => setSurface({ kind: 'pluginCenter', page: 'browse', tab: 'plugins' })}
+          pluginsActive={surface.kind === 'pluginCenter'}
+        />
+        {surface.kind === 'pluginCenter' ? (
+          <section
+            data-slot="app-main-section"
+            className={cn(
+              'relative flex min-w-0 flex-1 overflow-hidden',
+              nativeBackdrop && nativeBackdropSurfaceClass
+            )}
+          >
+            <PluginCenterPage
+              headerActions={accountSession?.accountControl}
+              surface={surface}
+              onSurfaceChange={(nextSurface) =>
+                setSurface({ kind: 'pluginCenter', ...nextSurface })
+              }
+              cwd={pluginCenterCwd}
+              threadId={activeConversation?.threadId ?? activeEntry.context.threadId}
+              onActivatePluginPrompt={handleActivatePluginPrompt}
+              onTryApp={handleTryApp}
+              onTrySkill={handleTrySkill}
+            />
+          </section>
+        ) : (
+          <RightWorkspaceProvider
+            browserAttachment={{
+              selected: activeEntry.browserReference,
+              saved: activeEntry.savedBrowserAnnotations,
+              save: saveBrowserAnnotations,
+              annotations: activeEntry.browserAnnotations,
+              select: setActiveBrowserReference,
+              sendAnnotation: sendBrowserAnnotation,
+              disabled:
+                !activeEntry.loaded ||
+                !!activeEntry.executionRecovery ||
+                activeEntry.status === 'streaming' ||
+                activeEntry.status === 'submitted' ||
+                activeEntry.goalEditorActive
+            }}
+            projectScope={workspaceProjectScope}
+            fallbackProjectScopes={fallbackWorkspaceProjectScopes}
+          >
+            {visit && <OpenHistory url={visit} done={setVisit} />}
+            <ArtifactConversationBridgeProvider>
+              <GitRepositoryProvider
+                identity={gitRepositoryIdentity}
+                preSendProjectKey={preSendProjectKey}
+              >
+                <LocalGitReviewProvider>
+                  <CommitOrPushControlProvider>
+                    <section
+                      data-slot="app-main-section"
+                      className={cn(
+                        'relative flex min-w-0 flex-1 overflow-hidden',
+                        nativeBackdrop && nativeBackdropSurfaceClass
+                      )}
+                    >
+                      <ConversationWorkspaceLayout target={gitRepositoryIdentity}>
+                        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border border-border/50 bg-background shadow-[0_18px_60px_-48px_rgba(15,23,42,0.75)]">
+                          <ActiveConversationPane
+                            key={activeEntry.localId}
+                            activeConversation={activeConversation}
+                            entry={activeEntry}
+                            approvalRequests={visibleApprovalRequests}
+                            hasBlockingRequest={visibleApprovalRequests.length > 0}
+                            models={models}
+                            selectedModelId={selectedModelId}
+                            modelSelectionError={modelSelectionError}
+                            modelCatalogRefreshing={modelCatalogRefreshing}
+                            onRefreshModelCatalog={refreshModelCatalog}
+                            onDraftChange={setActiveDraft}
+                            onDraftAttachmentsChange={setActiveDraftAttachments}
+                            onComposerModeKindChange={setActiveComposerModeKind}
+                            onApprovalModeKindChange={setActiveApprovalModeKind}
+                            onGoalEditorActiveChange={setActiveGoalEditorActive}
+                            onThreadGoalChange={setActiveThreadGoal}
+                            onGoalOperationChange={setActiveGoalOperation}
+                            onRetryLoad={() => {
+                              void openConversation({ conversationId: activeEntry.localId })
+                            }}
+                            onRefreshExecution={() =>
+                              refreshConversation({
+                                conversationId: activeEntry.context.threadId ?? activeEntry.localId
+                              })
+                            }
+                            onOpenConversation={handleOpenConversation}
+                            onScrollSnapshotChange={setActiveScroll}
+                            onSelectedModelChange={handleSelectedModelChange}
+                            onCreateNewTask={handleStartNewConversation}
+                            onRejectApproval={rejectServerRequest}
+                            onSnoozeApproval={snoozeServerRequest}
+                            onRespondApproval={respondToServerRequest}
+                            projectState={projectState}
+                            sidebarCollapsed={sidebarCollapsed}
+                          />
+                        </div>
+                      </ConversationWorkspaceLayout>
+                    </section>
+                  </CommitOrPushControlProvider>
+                </LocalGitReviewProvider>
+              </GitRepositoryProvider>
+            </ArtifactConversationBridgeProvider>
+          </RightWorkspaceProvider>
+        )}
+      </main>
+    </BrowserPreferencesContext.Provider>
   )
+}
+function OpenHistory({ url, done }: { url: string; done: (url: undefined) => void }): null {
+  const workspace = useRightWorkspace()
+  useEffect(() => {
+    workspace.openBrowser(url)
+    done(undefined)
+  }, [url, workspace, done])
+  return null
 }
 
 function ActiveConversationPane({
@@ -3022,6 +3069,7 @@ function AssistantText({
   onOpenConversation: OpenSubagentConversation
 }): React.JSX.Element {
   const workspace = useRightWorkspace()
+  const { preferences } = useContext(BrowserPreferencesContext)
   const identityIndex = useComposerContextIdentityIndex()
   const semanticTargets = useMemo(
     () => inlineReferenceSemanticTargetsFromIdentityIndex(identityIndex),
@@ -3068,7 +3116,9 @@ function AssistantText({
             workspace.openFile('', 'Files', { mode: 'pinned', revealPath: action.relativePath })
             return
           case 'workspace-browser':
-            workspace.openBrowser(action.url)
+            if (linkTarget(action.url, preferences) === 'internal')
+              workspace.openBrowser(action.url)
+            else void window.desktopApp.codex.openExternalHttpUrl(action.url).catch(() => undefined)
             return
           case 'conversation':
             onOpenConversation(action.conversationId)
@@ -3090,7 +3140,7 @@ function AssistantText({
         }
       }
     }),
-    [canOpenLocalPaths, onOpenConversation, semanticTargets, workspace, workspaceCwd]
+    [canOpenLocalPaths, onOpenConversation, semanticTargets, workspace, workspaceCwd, preferences]
   )
 
   return (

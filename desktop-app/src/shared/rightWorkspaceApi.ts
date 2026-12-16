@@ -165,6 +165,7 @@ export type DesktopRightWorkspaceApi = {
   }
   browser: {
     control(input: BrowserControl): Promise<BrowserSelection | undefined>
+    onSettingsChanged?(callback: () => void): () => void
     manage(input: BrowserManage): Promise<BrowserSettings>
     create(input: BrowserWorkspaceCreateRequest): Promise<BrowserWorkspaceViewSnapshot>
     navigate(input: BrowserWorkspaceNavigateRequest): Promise<BrowserWorkspaceViewSnapshot>

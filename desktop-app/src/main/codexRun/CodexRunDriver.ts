@@ -4,6 +4,7 @@ import {
   CodexProviderError,
   isCodedCodexProviderError,
   type CollaborationMode,
+  type ChildToolCallHandler,
   type CodexExistingTurnRecoveryState
 } from '@daswork/codex-app-server-client'
 
@@ -40,6 +41,7 @@ export type CodexRunApprovalSettings = {
 export type CodexRunDriverInput = {
   request: CodexChatRequest
   additionalContext?: NativeCodexRunDriverInput['additionalContext']
+  browserComments?: readonly string[]
   modelId: string
   abortSignal: AbortSignal
   clientModel?: LocalClientModel
@@ -67,6 +69,7 @@ export type CodexRunDriverInput = {
     goal: ThreadGoalSummary | null
   }): void | Promise<void>
   onSessionCreated?(session: CodexRunSession): void | Promise<void>
+  onChildToolCall?: ChildToolCallHandler
   onDynamicToolCall?(params: unknown, signal?: AbortSignal): Promise<unknown>
   /** Immutable host-tool directory selected before this new thread starts. */
   dynamicTools?: readonly NativeDynamicToolSpec[]
@@ -132,6 +135,7 @@ export function createNativeCodexRunDriver(
         context,
         messages: input.request.messages,
         additionalContext: input.additionalContext,
+        browserComments: input.browserComments,
         modelId: context?.settings.modelId ?? input.modelId,
         clientUserMessageId:
           input.request.messageId ??
@@ -170,6 +174,7 @@ export function createNativeCodexRunDriver(
         onThreadGoalUpdated: input.onThreadGoalUpdated,
         onSessionCreated: input.onSessionCreated,
         onExistingTurnRecoveryState: input.onExistingTurnRecoveryState,
+        onChildToolCall: input.onChildToolCall,
         onDynamicToolCall: input.onDynamicToolCall,
         dynamicTools: input.dynamicTools,
         threadConfig: input.threadConfig,

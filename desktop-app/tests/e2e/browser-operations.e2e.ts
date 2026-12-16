@@ -151,6 +151,16 @@ test('BROWSER-P1-OPERATIONS follows live results, edits controls and operates th
         { arg: '#products' }
       )
     ).toBe(String(rows.length))
+    const largeArray = Array.from({ length: 2001 }, (_, i) => i)
+    const manyKeys = Object.fromEntries(largeArray.slice(0, 201).map((i) => ['item' + i, i]))
+    expect(JSON.parse(String(await query('arg', { arg: largeArray })))).toEqual(
+      largeArray.slice(0, 2000)
+    )
+    expect(Object.keys(JSON.parse(String(await query('arg', { arg: manyKeys }))))).toHaveLength(200)
+    const depthSample = Array.from({ length: 10 }).reduce<unknown>((value) => [value], 'leaf')
+    expect(await query('arg', { arg: depthSample })).toBe(
+      '['.repeat(9) + '"[MaxDepth]"' + ']'.repeat(9)
+    )
     const longText = rows[0].sku.repeat(5556)
     await view.evaluate((text) => {
       const extra = document.createElement('div')
@@ -162,6 +172,9 @@ test('BROWSER-P1-OPERATIONS follows live results, edits controls and operates th
     expect(
       JSON.parse(String(await query('document.getElementById("projection").textContent')))
     ).toBe(longText.slice(0, 200000) + '[Truncated]')
+    await expect(
+      query('() => { const t=document.getElementById("projection").textContent;return [t,t,t] }')
+    ).rejects.toThrow('read_limit')
     await view.locator('#projection').evaluate((el) => el.remove())
     expect(await query('document.getElementById("absent")?.textContent.trim() ?? "none"')).toBe(
       '"none"'
@@ -189,7 +202,25 @@ test('BROWSER-P1-OPERATIONS follows live results, edits controls and operates th
       tagName: 'TD',
       textContent: rows[0].name
     })
+    await view
+      .locator('#products td')
+      .first()
+      .evaluate((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        window.getSelection()!.removeAllRanges()
+        window.getSelection()!.addRange(range)
+      })
     const selection = await view.evaluate(() => window.getSelection()?.toString())
+    expect(selection).toBe(rows[0].name)
+    expect(JSON.parse(String(await query('document.getSelection()')))).toEqual({
+      rangeCount: 1,
+      isCollapsed: false,
+      text: selection
+    })
+    expect(await query('getSelection().getRangeAt(0).toString()')).toBe(JSON.stringify(selection))
+    await expect(query('getSelection().removeAllRanges()')).rejects.toThrow('readonly_violation')
+    expect(await query('[9007199254740993n,-0xffn]')).toBe('["9007199254740993","-255"]')
     const measured = await query(
       'row => { const range = document.createRange(); range.selectNodeContents(row.firstElementChild); return [range.toString(), range.getBoundingClientRect().width > 0, range.collapsed] }',
       firstRow
@@ -207,6 +238,16 @@ test('BROWSER-P1-OPERATIONS follows live results, edits controls and operates th
       )
     ).rejects.toThrow('user_required')
     expect(await view.evaluate(() => window.getSelection()?.toString())).toBe(selection)
+    await view.evaluate(() => {
+      const input = document.createElement('textarea')
+      input.id = 'private-selection'
+      input.value = 'private'
+      document.body.append(input)
+      input.focus()
+      input.select()
+    })
+    await expect(query('getSelection().toString()')).rejects.toThrow('user_required')
+    await view.locator('#private-selection').evaluate((el) => el.remove())
     await expect(
       query(
         'row => { const r = document.createRange(); r.selectNodeContents(row); r.deleteContents() }',

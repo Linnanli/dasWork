@@ -5,6 +5,40 @@ import { describe, expect, it, vi } from 'vitest'
 import { BrowserActivity } from './BrowserActivity'
 
 describe('browser activity', () => {
+  it('separates retention from paging and cancels pending sharing on deletion', async () => {
+    const activity = new BrowserActivity()
+    activity.manage({ version: 1, command: { action: 'historyLimit', limit: 500 } })
+    for (let i = 0; i < 132; i++) activity.visit('https://example.test/' + i + '?token=private')
+    activity.visit('https://example.test/131#again')
+    const list = activity.manage({
+      version: 1,
+      command: { action: 'historyAccess', enabled: true }
+    })
+    expect(list.history).toHaveLength(132)
+    const signal = new AbortController().signal
+    const read = async (offset: number): Promise<{ url: string }[]> =>
+      JSON.parse(
+        await activity.queryHistory(
+          { action: 'history', limit: 125, offset },
+          signal,
+          async () => true
+        )
+      )
+    expect(await read(0)).toHaveLength(125)
+    expect(await read(125)).toHaveLength(7)
+    const pending = activity.queryHistory({ action: 'history' }, signal, async () => true)
+    const next = activity.manage({
+      version: 1,
+      command: { action: 'removeHistory', url: 'https://example.test/131' }
+    })
+    await expect(pending).rejects.toThrow('history_denied')
+    expect(next.history).toHaveLength(131)
+    expect((await read(0))[0].url).toBe('https://example.test/130')
+    expect(
+      activity.manage({ version: 1, command: { action: 'historyLimit', limit: 100 } }).history
+    ).toHaveLength(100)
+  })
+
   it('bounds recent visible visits, omits query and fragment, and forgets cleared history', () => {
     const activity = new BrowserActivity()
     const list = (): BrowserSettings['history'] =>
@@ -90,7 +124,7 @@ describe('browser activity', () => {
       vi.useRealTimers()
     }
     expect(windowA.manage(enable).history).toEqual([
-      { title: 'second visit', url: 'https://example.test/same' }
+      { title: 'second visit', url: 'https://example.test/same', dateVisited: expect.any(String) }
     ])
     await expect(windowB.queryHistory(q, signal, confirm)).rejects.toThrow('history_unavailable')
     expect(windowB.manage(enable).history).toHaveLength(1)
@@ -118,6 +152,38 @@ describe('browser activity', () => {
     const reopened = new BrowserActivity()
     expect(reopened.canRequestHistory).toBe(false)
     expect(reopened.manage(enable).history).toEqual([])
+  })
+  it('reserves automatic names across live windows and clears only finished records', () => {
+    const windows = [new BrowserActivity(), new BrowserActivity()]
+    const dir = process.cwd()
+    const items = windows.map((activity) => {
+      const item = Object.assign(new EventEmitter(), {
+        getFilename: () => 'concurrent-fixture.dat',
+        setSavePath: vi.fn(),
+        setSaveDialogOptions: vi.fn(),
+        getReceivedBytes: () => 4,
+        getTotalBytes: () => 4,
+        cancel: vi.fn()
+      })
+      expect(activity.download(item as unknown as DownloadItem, dir)).toBe(true)
+      expect(item.setSaveDialogOptions).not.toHaveBeenCalled()
+      return item
+    })
+    expect(items[0].setSavePath.mock.calls[0][0]).toMatch(/concurrent-fixture\.dat$/)
+    expect(items[1].setSavePath.mock.calls[0][0]).toMatch(/concurrent-fixture \(1\)\.dat$/)
+    items[0].emit('done', {}, 'completed')
+    const clear = (): number[] =>
+      windows.map(
+        (activity) =>
+          activity.manage({
+            version: 1,
+            command: { action: 'clearData', categories: ['downloads'] }
+          }).downloads.length
+      )
+    expect(clear()).toEqual([0, 1])
+    expect(items[1].cancel).not.toHaveBeenCalled()
+    items[1].emit('done', {}, 'interrupted')
+    expect(clear()).toEqual([0, 0])
   })
   it('cancels only the requested download and reports interruption separately', () => {
     const activity = new BrowserActivity()

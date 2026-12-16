@@ -1,3 +1,4 @@
+import type { ChildToolCallHandler } from './child-turns'
 export type JsonRpcId = string | number;
 
 export interface JsonRpcRequest {
@@ -50,6 +51,7 @@ export interface CodexTransport {
     sendNotification(method: string, params?: unknown): Promise<void>;
     /** Releases local routing state for a request that will no longer consume a response. */
     cancelRequest?(id: JsonRpcId): void;
+    onChildToolCall?(handler: ChildToolCallHandler): () => void;
     on<K extends keyof CodexTransportEventMap>(
         event: K,
         listener: CodexTransportEventMap[K],

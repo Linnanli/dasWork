@@ -142,6 +142,15 @@ function configuration(
   if (!value.receipt) throw unavailable()
   return value.receipt
 }
+// thread/start replaces the entire features table when overriding plugins.
+const nativeFeatures = {
+  goals: true,
+  apps: true,
+  multi_agent: true,
+  multi_agent_v2: true,
+  multi_agent_v2_dynamic_tools: true
+} as const
+
 function workbenchConfig(
   context: NativeWorkbenchContext | undefined
 ): NonNullable<ThreadStartParams['config']> | undefined {
@@ -344,12 +353,10 @@ export async function nativeCreationLaunch(
   const launch = resolveCodexAppServerLaunchOptions({ env })
   // Keep existing creation files immutable; native launch overrides also apply on cold resume.
   launch.args.push(
-    '-c',
-    'features.goals=true',
-    '-c',
-    'features.apps=true',
-    '-c',
-    'features.multi_agent=true',
+    ...Object.entries(nativeFeatures).flatMap(([name, enabled]) => [
+      '-c',
+      `features.${name}=${enabled}`
+    ]),
     '-c',
     'web_search="cached"'
   )
@@ -508,7 +515,7 @@ export class NativeCreation {
           }
         }
         config.plugins = plugins.settings
-        config.features = { plugins: enabled }
+        config.features = { ...nativeFeatures, plugins: enabled }
       }
       stage = 'CREDENTIAL_CHANNEL'
       const authority = {

@@ -1,4 +1,15 @@
 import type { CodexContextCatalogClient } from '@daswork/codex-app-server-client'
+import {
+  browserRuleOrigin,
+  type BrowserSiteRules,
+  type BrowserRuleLock,
+  type BrowserRuleCell,
+  type BrowserRuleCells,
+  type BrowserSettingsPolicy,
+  type BrowserManage,
+  type AiPermission,
+  type AiDecision
+} from '../../shared/browserWorkspaceApi'
 import type { BrowserAction } from './browserTool'
 import { BrowserOperationError } from '../../../vendors/browser-use'
 
@@ -102,13 +113,8 @@ function domainMatches(domain: string, host: string): boolean {
 }
 
 function originKey(pattern: string, url: URL): string | undefined {
-  if (!/^https?:\/\/[^/?#@%\\\s]+$/iu.test(pattern) || pattern.endsWith(':')) return
-  let rule: URL
-  try {
-    rule = new URL(pattern)
-  } catch {
-    return
-  }
+  const rule = browserRuleOrigin(pattern)
+  if (!rule) return
   if (rule.protocol !== url.protocol || rule.port !== url.port) return
   const domain = canonicalHost(rule.hostname)
   return domainMatches(domain, canonicalHost(url.hostname)) ? domain : undefined
@@ -116,26 +122,28 @@ function originKey(pattern: string, url: URL): string | undefined {
 
 // Network domain globs do not include a port. In contrast, browser grants
 // bind to the normalized scheme, host and port of the actual URL.
-function networkDenied({ managed, profile }: PolicyInput, url: URL): boolean {
-  const host = canonicalHost(url.hostname)
+function networkLock({ managed, profile }: PolicyInput, url?: URL): BrowserRuleLock | undefined {
+  const host = url && canonicalHost(url.hostname)
   const match = (entry: string): boolean =>
+    !!host &&
     domainMatches(canonicalHost(entry.trim().replace(/^(\[[^\]]+\]|[^:]+):\d+$/u, '$1')), host)
-  if (profile?.enabled === false || profile?.denied.some(match)) return true
+  if (profile?.enabled === false || profile?.denied.some(match)) return 'network'
   const network = managed?.network
-  if (!network) return false
-  if (network.enabled === false) return true
+  if (!network) return
+  if (network.enabled === false) return 'managed'
   let allowed = false
   if (network.domains) {
     for (const [domain, permission] of Object.entries(network.domains)) {
       if (!match(domain)) continue
-      if (permission === 'deny') return true
+      if (permission === 'deny') return 'managed'
       if (permission === 'allow') allowed = true
     }
   } else {
-    if (network.deniedDomains?.some(match)) return true
+    if (network.deniedDomains?.some(match)) return 'managed'
     allowed = !!network.allowedDomains?.some(match)
   }
-  return !!network.managedAllowedDomainsOnly && !allowed
+  if (network.managedAllowedDomainsOnly && !allowed) return 'managed'
+  return undefined
 }
 
 // Match once per source and origin. Duplicate normalized entries cannot
@@ -143,8 +151,9 @@ function networkDenied({ managed, profile }: PolicyInput, url: URL): boolean {
 function restrictions<T extends object>(
   rules: Record<string, T | undefined> | null | undefined,
   defaults: T | null | undefined,
-  url: URL
+  url?: URL
 ): <K extends keyof T>(field: K, restriction: T[K]) => boolean {
+  if (!url) return (field, restriction) => defaults?.[field] === restriction
   const unique = new Map<string, T>()
   const duplicates = new Set<string>()
   const applicable: T[] = []
@@ -163,16 +172,60 @@ function restrictions<T extends object>(
   }
 }
 
+function matchingDecision(
+  rules: BrowserSiteRules,
+  url: URL,
+  field: AiPermission
+): AiDecision | undefined {
+  let decision: AiDecision | undefined
+  for (const rule of rules.ai.exceptions) {
+    if (rule.permission !== field || !originKey(rule.origin, url)) continue
+    if (rule.decision === 'block') return 'block'
+    if (decision !== 'ask') decision = rule.decision
+  }
+  return decision
+}
+
+function userDecision(
+  rules: BrowserSiteRules,
+  url: URL,
+  field: AiPermission,
+  allowGlobal: boolean
+): AiDecision {
+  const decision = matchingDecision(rules, url, field)
+  const fallback = rules.ai.defaults[field]
+  return decision ?? (!allowGlobal && fallback === 'allow' ? 'ask' : fallback)
+}
+// Thread grants can outlive their turn's managed snapshot. Distinguish an
+// explicit site approval from an inherited approval even when both say allow.
+export function accessRuleChanged(
+  previous: BrowserSiteRules,
+  next: BrowserSiteRules,
+  origin: string
+): boolean {
+  const url = new URL(origin)
+  const host = url.hostname.replace(/\.+$/, '')
+  if (previous.ai.restricted.includes(host) !== next.ai.restricted.includes(host)) return true
+  const before = matchingDecision(previous, url, 'access')
+  const after = matchingDecision(next, url, 'access')
+  return before !== after || (!after && previous.ai.defaults.access !== next.ai.defaults.access)
+}
+
 export class BrowserSitePolicy {
   private input: PolicyInput = { managed: null, configured: null }
   private loaded: boolean
+  // A refresh after a prompt must retain the other origins of the same transfer.
+  private readonly origins = new Set<string>()
   private readonly decisions = new Map<string, ReturnType<BrowserSitePolicy['resolve']>>()
 
-  constructor(readonly read?: BrowserPolicyReader) {
+  constructor(
+    readonly read?: BrowserPolicyReader,
+    private readonly local?: () => BrowserSiteRules | undefined
+  ) {
     this.loaded = !read
   }
 
-  async refresh(signal: AbortSignal): Promise<void> {
+  async load(signal: AbortSignal): Promise<void> {
     if (!this.read) return
     this.loaded = false
     this.decisions.clear()
@@ -186,20 +239,54 @@ export class BrowserSitePolicy {
         'policy_unavailable: browser configuration could not be read.'
       )
     }
+  }
+
+  async refresh(signal: AbortSignal): Promise<void> {
+    await this.load(signal)
     if (this.input.managed?.allowBrowserAndComputerUse === false)
       throw new BrowserOperationError('navigation_denied: browser disabled by policy.')
   }
 
+  checkEnabled(): void {
+    if (this.local && !this.local()?.preferences.enabled)
+      throw new BrowserOperationError('browser_disabled: AI 浏览器控制已关闭或设置不可用。')
+  }
+
+  // Compare the same managed snapshot on both sides. A global approval can
+  // be disabled even when a per-site approval is still permitted.
+  invalidatePermissions(previous: BrowserSiteRules, next: BrowserSiteRules): boolean {
+    const changed = [...this.origins].some((origin) => {
+      const before = this.decisions.get(origin) ?? this.resolve(origin, previous)
+      const after = this.resolve(origin, next)
+      if (before.denied || after.denied) return before.denied !== after.denied
+      return (
+        before.saved.access !== after.saved.access ||
+        before.saved.uploads !== after.saved.uploads ||
+        before.saved.downloads !== after.saved.downloads
+      )
+    })
+    if (changed) this.decisions.clear()
+    return changed
+  }
   get ready(): boolean {
     return this.loaded && this.input.managed?.allowBrowserAndComputerUse !== false
   }
 
+  private get controlLock(): BrowserRuleLock | undefined {
+    if (!this.loaded) return 'unavailable'
+    if (this.input.managed?.allowBrowserAndComputerUse === false) return 'managed'
+    return undefined
+  }
+
+  private get historyLock(): BrowserRuleLock | undefined {
+    if (this.controlLock) return this.controlLock
+    if (this.input.managed?.browserUse?.allowHistoryAccess === false) return 'managed'
+    if (this.input.configured?.allow_history_access === false) return 'configured'
+    return undefined
+  }
+
   get history(): boolean {
-    return (
-      this.ready &&
-      this.input.managed?.browserUse?.allowHistoryAccess !== false &&
-      this.input.configured?.allow_history_access !== false
-    )
+    return !this.historyLock
   }
 
   enabled(feature: 'webmcp' | 'cdp'): boolean {
@@ -212,39 +299,145 @@ export class BrowserSitePolicy {
     )
   }
 
-  private resolve(origin: string): {
+  private evaluate(
+    prefs?: BrowserSiteRules,
+    origin?: string,
+    mandatoryHosts?: ReadonlySet<string>
+  ): {
+    fields: BrowserRuleCells
+    turnOnly: boolean
+    cdp: boolean
+  } {
+    const url = origin ? new URL(origin) : undefined
+    const { managed, configured } = this.input
+    const rules = managed?.browserUse
+    const enterprise = restrictions(rules?.origins, rules?.defaultOriginPolicy, url)
+    const local = restrictions(configured?.origins, configured?.default_origin_policy, url)
+    const host = url?.hostname.replace(/\.+$/, '')
+    const lock =
+      this.controlLock ??
+      networkLock(this.input, url) ??
+      (host && mandatoryHosts?.has(host)
+        ? 'managed'
+        : host && prefs?.ai.restricted.includes(host)
+          ? 'restricted'
+          : undefined)
+    const turnOnly = enterprise('accessApprovalLifetime', 'turn')
+    const allowGlobal = rules?.allowGlobalPersistentApproval !== false
+    const noPersistent =
+      turnOnly || enterprise('persistentApproval', false) || (!origin && !allowGlobal)
+    const field = (key: AiPermission): BrowserRuleCell => {
+      const reason =
+        lock ??
+        (enterprise(key, 'deny') ? 'managed' : local(key, 'deny') ? 'configured' : undefined)
+      if (reason) return { value: 'block', lock: reason, noPersistent }
+      const saved =
+        url && prefs
+          ? userDecision(prefs, url, key, allowGlobal)
+          : (prefs?.ai.defaults[key] ?? 'ask')
+      const value = noPersistent && saved === 'allow' ? 'ask' : saved
+      return { value, noPersistent }
+    }
+    const access = field('access')
+    const transfer = (key: 'uploads' | 'downloads'): BrowserRuleCell =>
+      access.value === 'block' ? { value: 'block', lock: 'access', noPersistent } : field(key)
+    return {
+      fields: { access, downloads: transfer('downloads'), uploads: transfer('uploads') },
+      turnOnly,
+      cdp: !enterprise('fullCdpAccess', 'deny') && !local('full_cdp_access', 'deny')
+    }
+  }
+
+  settings(
+    prefs: BrowserSiteRules,
+    mandatoryHosts: ReadonlySet<string> = new Set()
+  ): BrowserSettingsPolicy {
+    const origins = new Set(prefs.ai.exceptions.map((entry) => entry.origin))
+    for (const layer of [this.input.managed?.browserUse?.origins, this.input.configured?.origins]) {
+      for (const key of Object.keys(layer ?? {})) {
+        const origin = browserRuleOrigin(key)?.origin
+        if (origin) origins.add(origin)
+      }
+    }
+    const sites = [...origins].map((origin) => {
+      const { fields } = this.evaluate(prefs, origin, mandatoryHosts)
+      for (const entry of prefs.ai.exceptions) {
+        if (entry.origin !== origin) continue
+        const cell = fields[entry.permission]
+        if (!cell.lock && cell.value === 'block' && entry.decision !== 'block')
+          cell.lock = 'otherRule'
+      }
+      return { origin, fields }
+    })
+    return {
+      control: this.controlLock,
+      history: this.historyLock,
+      defaults: this.evaluate(prefs).fields,
+      sites,
+      mandatoryHosts: [...mandatoryHosts]
+    }
+  }
+
+  // Reuse the runtime decision for newly typed sites, which might not yet
+  // have an entry in the settings view (e.g. a managed wildcard).
+  changeLock(
+    command: BrowserManage['command'],
+    prefs: BrowserSiteRules,
+    mandatoryHosts?: ReadonlySet<string>
+  ): BrowserRuleLock | undefined {
+    if (command.action === 'historyAccess' && command.enabled) return this.historyLock
+    if (command.action === 'preference' && command.patch.enabled) return this.controlLock
+    if (command.action === 'restricted' && mandatoryHosts?.has(command.host)) return 'managed'
+    if (command.action !== 'aiDefault' && command.action !== 'aiException') return
+    const origin = command.action === 'aiException' ? command.origin : undefined
+    const cell = this.evaluate(prefs, origin, mandatoryHosts).fields[command.permission]
+    if (cell.lock) return cell.lock
+    if (cell.noPersistent && command.decision === 'allow') return 'managed'
+    return undefined
+  }
+
+  private resolve(
+    origin: string,
+    prefs = this.local?.()
+  ): {
+    saved: Record<AiPermission, AiDecision>
     denied: boolean
     turnOnly: boolean
     uploads: boolean
     downloads: boolean
     cdp: boolean
   } {
-    const url = new URL(origin)
-    const { managed, configured } = this.input
-    const rules = managed?.browserUse
-    const enterprise = restrictions(rules?.origins, rules?.defaultOriginPolicy, url)
-    const local = restrictions(configured?.origins, configured?.default_origin_policy, url)
-    const blocked = (field: 'access' | 'uploads' | 'downloads' | 'fullCdpAccess'): boolean =>
-      enterprise(field, 'deny') ||
-      local(field === 'fullCdpAccess' ? 'full_cdp_access' : field, 'deny')
+    const { fields, turnOnly, cdp } = this.evaluate(prefs, origin)
+    const saved = {
+      access: fields.access.value,
+      uploads: fields.uploads.value,
+      downloads: fields.downloads.value
+    }
     return {
-      denied:
-        managed?.allowBrowserAndComputerUse === false ||
-        networkDenied(this.input, url) ||
-        blocked('access'),
-      turnOnly: enterprise('accessApprovalLifetime', 'turn'),
-      uploads: !blocked('uploads'),
-      downloads: !blocked('downloads'),
-      cdp: !blocked('fullCdpAccess')
+      saved,
+      denied: (this.local !== undefined && !prefs?.preferences.enabled) || saved.access === 'block',
+      turnOnly,
+      uploads: saved.uploads !== 'block',
+      downloads: saved.downloads !== 'block',
+      cdp
     }
   }
 
   site(origin: string): ReturnType<BrowserSitePolicy['resolve']> {
     const cached = this.decisions.get(origin)
     if (cached) return cached
+    this.origins.add(origin)
     const value = this.resolve(origin)
     this.decisions.set(origin, value)
     return value
+  }
+
+  // Tab discovery does not grant access or make this origin part of the task.
+  canDescribe(url: string): boolean {
+    if (url === 'about:blank') return true
+    if (!this.ready || !/^https?:\/\//i.test(url)) return false
+    const origin = new URL(url).origin
+    return !(this.decisions.get(origin) ?? this.resolve(origin)).denied
   }
 
   permits(url: string): boolean {

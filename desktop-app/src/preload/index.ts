@@ -47,6 +47,7 @@ import {
   browserWorkspaceCreateRequestSchema,
   browserWorkspaceEventSchema,
   browserWorkspaceIpcChannels,
+  browserSettingsChangedSchema,
   browserWorkspaceListRequestSchema,
   browserWorkspaceNavigateRequestSchema,
   browserWorkspaceSetBoundsRequestSchema,
@@ -723,6 +724,12 @@ const desktopRightWorkspace: DesktopRightWorkspaceApi = {
       ipcRenderer.invoke(
         browserWorkspaceIpcChannels.control,
         parseWorkspacePayload(browserControlSchema, input)
+      ),
+    onSettingsChanged: (callback) =>
+      subscribeWorkspaceEvent(
+        browserWorkspaceIpcChannels.settingsChanged,
+        browserSettingsChangedSchema,
+        callback
       ),
     manage: (input) =>
       ipcRenderer.invoke(

@@ -1,8 +1,10 @@
+import { isAbsolute } from 'node:path'
 import type { DownloadItem, WebContents } from 'electron'
 import { z } from 'zod'
 import { BrowserTabFiles } from './BrowserTabFiles'
 import {
   type BrowserPage,
+  type MediaGrant,
   browserOperation,
   BrowserOperationError,
   BrowserDialogs
@@ -19,9 +21,23 @@ export const browserTabEventAction = z.strictObject({
 export type BrowserTabEventAction = z.infer<typeof browserTabEventAction>
 
 type Pending = {
+  media?: boolean
   stop: AbortController
   download?: (item: DownloadItem, save: () => boolean) => boolean
   fileChooser?: (backendNodeId: number, isMultiple: boolean) => void
+}
+
+function matchesGrant(item: DownloadItem, grant: MediaGrant): boolean {
+  const chain = item.getURLChain()
+  if ('blob' in grant) return chain.length === 1 && chain[0] === grant.blob
+  if (
+    !chain.length ||
+    grant.chain.length !== chain.length ||
+    chain.some((url, i) => url.split('#')[0] !== grant.chain[i])
+  )
+    return false
+  const header = item.getContentDisposition()
+  return header === grant.disposition || header.startsWith(grant.disposition + ';')
 }
 
 // The native tool serializes calls. Subscribe and click in the same operation so
@@ -30,6 +46,10 @@ export class BrowserTabEvents {
   readonly dialogs = new BrowserDialogs()
   readonly files = new BrowserTabFiles()
   private pending?: Pending
+
+  get mediaPending(): boolean {
+    return !!this.pending?.media
+  }
 
   reset(): void {
     this.dialogs.reset()
@@ -147,16 +167,19 @@ export class BrowserTabEvents {
     const interrupt = (message: string): void =>
       pending.stop.abort(new BrowserOperationError(message))
     let detachItem: (() => void) | undefined
-    let media: string | undefined
+    const accepted = Promise.withResolvers<void>()
+    pending.media = op.action === 'downloadMedia'
+    let media: MediaGrant | undefined
+    let expiry: ReturnType<typeof setTimeout> | undefined
     let chooser: { backendNodeId: number; isMultiple: boolean } | undefined
     if (event === 'download') {
       pending.download = (item, save) => {
         if (active.aborted) return false
-        if (
-          op.action === 'downloadMedia' &&
-          (!media || item.getURLChain()[0]?.split('#')[0] !== media.split('#')[0])
-        )
-          return false
+        if (pending.media) {
+          if (!media || !matchesGrant(item, media)) return false
+          clearTimeout(expiry)
+          media = undefined
+        }
         pending.download = undefined
         const done = (_event: unknown, state: 'completed' | 'cancelled' | 'interrupted'): void => {
           detachItem = undefined
@@ -166,9 +189,11 @@ export class BrowserTabEvents {
             return
           }
           try {
-            const downloadId = this.files.saved(item.getSavePath())
+            const path = item.getSavePath()
+            if (!isAbsolute(path)) throw new Error('invalid_path')
+            const receipt = pending.media ? { path } : { downloadId: this.files.saved(path) }
             result.resolve(
-              JSON.stringify({ event, state, downloadId, bytes: item.getReceivedBytes() })
+              JSON.stringify({ event, state, ...receipt, bytes: item.getReceivedBytes() })
             )
           } catch {
             interrupt('download_unavailable: no completion details. Inspect downloads.')
@@ -176,8 +201,24 @@ export class BrowserTabEvents {
         }
         try {
           item.once('done', done)
-          detachItem = () => item.off('done', done)
-          if (save()) return true
+          let owned = false
+          detachItem = () => {
+            item.off('done', done)
+            // Only this accepted tool request owns the native download. Completed
+            // items have already cleared detachItem and manual saves never enter it.
+            if (owned) {
+              try {
+                item.cancel()
+              } catch {
+                console.warn('download_unavailable: cancel')
+              }
+            }
+          }
+          owned = save()
+          if (owned) {
+            accepted.resolve()
+            return true
+          }
           interrupt('download_unavailable: no free download slot.')
         } catch {
           interrupt('download_unavailable: could not request the native save dialog.')
@@ -197,8 +238,13 @@ export class BrowserTabEvents {
       await this.observe(contents, active, (running) =>
         click(running, {
           chooserOpened: event === 'filechooser' ? result.promise : undefined,
-          onMedia: (url) => {
-            media = url
+          mediaAccepted: accepted.promise,
+          onMedia: (grant) => {
+            media = grant
+            expiry = setTimeout(() => {
+              media = undefined
+              interrupt('download_denied: offer expired.')
+            }, 10000)
           }
         })
       )
@@ -222,6 +268,7 @@ export class BrowserTabEvents {
         throw new BrowserOperationError('event_timeout: check the tab before repeating the click.')
       throw error
     } finally {
+      clearTimeout(expiry)
       this.pending = undefined
       active.removeEventListener('abort', interrupted)
       detachItem?.()

@@ -185,6 +185,13 @@ test('BROWSER-P1-FEATURES restores dimensions, bundles cached assets and exports
     expect(JSON.parse(await run(layout)).cssLayoutViewport.clientWidth).toBe((await metrics())[0])
     const performance = JSON.parse(await run({ ...layout, command: 'Performance.getMetrics' }))
     expect(performance.metrics).toContainEqual(expect.objectContaining({ name: 'Nodes' }))
+    const counters = JSON.parse(await run({ ...layout, command: 'Memory.getDOMCounters' }))
+    expect(counters).toEqual({
+      documents: expect.any(Number),
+      nodes: expect.any(Number),
+      jsEventListeners: expect.any(Number)
+    })
+    expect(counters.nodes).toBeGreaterThan(0)
     const { cursor } = JSON.parse(await run(readEvents))
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].setContentSize(830, 615)

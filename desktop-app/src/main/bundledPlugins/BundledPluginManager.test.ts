@@ -709,7 +709,6 @@ function plugin(
   }>
 ): PluginSummary {
   return {
-    extensions: null,
     id: 'daswork-app-tools@daswork-bundled',
     remotePluginId: null,
     version: '0.1.0',

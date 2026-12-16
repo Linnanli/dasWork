@@ -4,6 +4,7 @@ import {
   CodexRequestDeadlineExceededError
 } from '../errors'
 import type { CodexToolCallRequestParams, CodexToolCallResult } from '../protocol/types'
+import type { ChildToolCallHandler } from './child-turns'
 import { stripUndefined } from '../utils/object'
 import type {
   CodexPacketObserver,
@@ -260,6 +261,10 @@ export class AppServerClient {
         this.notificationHandlers.delete(method)
       }
     }
+  }
+
+  onChildToolCall(handler: ChildToolCallHandler): () => void {
+    return this.transport.onChildToolCall?.(handler) ?? (() => {})
   }
 
   onAnyNotification(handler: AnyNotificationHandler): () => void {

@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { Checkbox } from '@/components/ui/checkbox'
+import { SiteRuleFields } from './BrowserRuleFields'
+import { BrowserPreferencesContext, lockMessages, mergeSettings } from './useBrowserSettings'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type {
@@ -21,6 +24,7 @@ type Props = {
 }
 
 export function BrowserSettingsPanel({
+  records,
   view,
   canAttach,
   onBackground,
@@ -28,28 +32,42 @@ export function BrowserSettingsPanel({
   onNavigate,
   onRevoke,
   onRevokeSite
-}: Props): React.JSX.Element {
-  const [section, setSection] = useState<'设置' | '历史' | '下载'>('设置')
+}:
+  | (Props & { records?: never })
+  | (Partial<Props> & {
+      records: '历史' | '下载'
+      onNavigate: (url: string) => void
+    })): React.JSX.Element {
+  const { changed, open: settingsOpen } = useContext(BrowserPreferencesContext)
+  const [selected, setSelected] = useState<string[]>([])
+  const [section, setSection] = useState<'设置' | '历史' | '下载'>(records ?? '设置')
   const [settings, setSettings] = useState<BrowserSettings>()
+  const [page, setPage] = useState(0)
   const [query, setQuery] = useState('')
-  const [screenshot, setScreenshot] = useState(false)
+  const [screenshot, setScreenshot] = useState(true)
   const [error, setError] = useState(false)
   const latestRequest = useRef(0)
-  const manage = (command: BrowserManage['command'], rollback?: BrowserSettings): void => {
-    const request = ++latestRequest.current
-    void window.desktopApp.workspace.browser.manage({ version: 1, command }).then(
-      (result) => {
-        if (request !== latestRequest.current) return
-        setError(false)
-        setSettings(result)
-      },
-      () => {
-        if (request !== latestRequest.current) return
-        setError(true)
-        if (rollback) setSettings(rollback)
-      }
-    )
-  }
+  const manage = useCallback(
+    (command: BrowserManage['command'], rollback?: BrowserSettings): void => {
+      const request = ++latestRequest.current
+      void window.desktopApp.workspace.browser.manage({ version: 1, command }).then(
+        (result) => {
+          if (request !== latestRequest.current) return
+          setError(false)
+          setSettings((previous) => mergeSettings(previous, result))
+          if (command.action !== 'list') changed(result)
+          if (command.action === 'removeVisits' || command.action === 'clearHistory')
+            setSelected([])
+        },
+        () => {
+          if (request !== latestRequest.current) return
+          setError(true)
+          if (rollback) setSettings(rollback)
+        }
+      )
+    },
+    [changed]
+  )
   const changeHistory = (action: 'history' | 'historyAccess', enabled: boolean): void => {
     if (!settings) return
     setSettings(
@@ -60,30 +78,48 @@ export function BrowserSettingsPanel({
     manage({ action, enabled }, settings)
   }
   useEffect(() => {
-    manage({ action: 'list' })
-  }, [section])
+    if (settingsOpen && !records) return
+    const load = (): void =>
+      manage(
+        section === '设置' ? { action: 'preferences', includePolicy: true } : { action: 'list' }
+      )
+    load()
+    return window.desktopApp.workspace.browser.onSettingsChanged?.(load)
+  }, [section, manage, settingsOpen, records])
   const history = settings?.history.filter((item) =>
     (item.title + ' ' + item.url).toLowerCase().includes(query.trim().toLowerCase())
   )
+  const rules = settings?.siteRules
+  const currentOrigin =
+    view?.url && view.url !== 'about:blank' ? new URL(view.url).origin : undefined
+  const pageSize = 20
+  const lastPage = Math.max(0, Math.ceil((history?.length ?? 0) / pageSize) - 1)
+  const currentPage = Math.min(page, lastPage)
   return (
     <section
       aria-label="浏览器管理"
-      className="max-h-[55%] shrink-0 space-y-2 overflow-auto border-b bg-background p-3 text-xs"
+      className={
+        records
+          ? 'space-y-3 text-sm'
+          : 'max-h-[55%] shrink-0 space-y-2 overflow-auto border-b bg-background p-3 text-xs'
+      }
     >
-      <div className="flex gap-1">
-        {(['设置', '历史', '下载'] as const).map((label) => (
-          <Button
-            type="button"
-            key={label}
-            size="sm"
-            variant={label === section ? 'secondary' : 'ghost'}
-            aria-pressed={section === label}
-            onClick={() => setSection(label)}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+      {!records && (
+        <div className="flex gap-1">
+          {(['设置', '历史', '下载'] as const).map((label) => (
+            <Button
+              type="button"
+              key={label}
+              size="sm"
+              variant={label === section ? 'secondary' : 'ghost'}
+              aria-pressed={section === label}
+              onClick={() => setSection(label)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      )}
       {error && <p role="alert">浏览器记录暂不可用。</p>}
       {section === '设置' && (
         <>
@@ -102,21 +138,28 @@ export function BrowserSettingsPanel({
               variant="outline"
               size="sm"
               disabled={
-                !canAttach || !view?.documentId || view.controlled || view.url === 'about:blank'
+                !canAttach ||
+                !view?.documentId ||
+                view.controlled ||
+                view.annotationBlocked ||
+                view.url === 'about:blank'
               }
-              onClick={() => onAnnotate(screenshot)}
+              onClick={() => onAnnotate?.(screenshot)}
             >
-              批注网页
+              {view?.annotationBlocked ? '此站点不支持批注' : '批注网页'}
             </Button>
           </div>
           <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={screenshot}
               disabled={
-                !canAttach || !view?.documentId || view.controlled || view.url === 'about:blank'
+                !canAttach ||
+                !view?.documentId ||
+                view.controlled ||
+                view.annotationBlocked ||
+                view.url === 'about:blank'
               }
-              onChange={(event) => setScreenshot(event.target.checked)}
+              onCheckedChange={(checked) => setScreenshot(checked === true)}
             />
             这次批注附上选区截图，发送前预览
           </label>
@@ -134,25 +177,49 @@ export function BrowserSettingsPanel({
           )}
           {settings && (
             <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={settings.historyEnabled}
-                onChange={(e) => changeHistory('history', e.target.checked)}
+                onCheckedChange={(checked) => changeHistory('history', checked === true)}
               />
-              记录浏览历史（最近 100 条）
+              记录浏览历史（最近 {settings.historyLimit} 条）
             </label>
           )}
           {settings && (
             <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={settings.historyAccess}
+              <Checkbox
+                checked={settings.historyLimit === 500}
                 disabled={!settings.historyEnabled}
-                onChange={(e) => changeHistory('historyAccess', e.target.checked)}
+                onCheckedChange={(checked) =>
+                  manage({ action: 'historyLimit', limit: checked ? 500 : 100 })
+                }
               />
-              允许 AI 申请查询本窗口的浏览历史（每次确认）
+              保留最近 500 条记录，关闭后仅保留最近 100 条
             </label>
           )}
+          {settings && (
+            <label className="flex items-center gap-2">
+              <Checkbox
+                checked={
+                  settings.historyAccess &&
+                  !settings.policy?.history &&
+                  !!rules?.preferences.enabled
+                }
+                disabled={
+                  !settings.historyEnabled ||
+                  !!settings.policy?.history ||
+                  !rules?.preferences.enabled
+                }
+                onCheckedChange={(checked) => changeHistory('historyAccess', checked === true)}
+              />
+              允许 AI 申请查询本窗口的浏览历史（每次确认）
+              {settings.policy?.history && (
+                <span className="text-muted-foreground">
+                  {lockMessages[settings.policy.history]}
+                </span>
+              )}
+            </label>
+          )}
+          {rules && <SiteRuleFields rules={rules} currentOrigin={currentOrigin} manage={manage} />}
           <div className="flex flex-wrap items-center gap-1">
             <span>当前页面权限</span>
             {!view?.permissions?.length && <span className="text-muted-foreground">未授权</span>}
@@ -162,7 +229,7 @@ export function BrowserSettingsPanel({
                 key={permission}
                 size="sm"
                 variant="outline"
-                onClick={() => onRevoke(permission)}
+                onClick={() => onRevoke?.(permission)}
               >
                 撤销{permissionNames[permission]}
               </Button>
@@ -183,7 +250,10 @@ export function BrowserSettingsPanel({
               placeholder="搜索历史"
               aria-label="搜索历史"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setPage(0)
+                setQuery(e.target.value)
+              }}
             />
             <Button
               type="button"
@@ -194,18 +264,78 @@ export function BrowserSettingsPanel({
               清除历史
             </Button>
           </div>
-          {!history?.length && <p className="text-muted-foreground">没有匹配的历史记录</p>}
-          {history?.map((item) => (
-            <button
-              type="button"
-              key={item.url}
-              className="block w-full rounded p-1 text-left hover:bg-muted"
-              onClick={() => onNavigate(item.url)}
+          {selected.length > 0 && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => manage({ action: 'removeVisits', urls: selected })}
             >
-              <span className="block truncate">{item.title}</span>
-              <span className="block truncate text-muted-foreground">{item.url}</span>
-            </button>
+              删除所选（{selected.length}）
+            </Button>
+          )}
+          {!history?.length && <p className="text-muted-foreground">没有匹配的历史记录</p>}
+          {history?.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map((item) => (
+            <div key={item.url} className="flex items-center gap-2">
+              <Checkbox
+                aria-label={'选择 ' + item.url}
+                checked={selected.includes(item.url)}
+                onCheckedChange={(value) =>
+                  setSelected((prev) =>
+                    value ? [...prev, item.url] : prev.filter((url) => url !== item.url)
+                  )
+                }
+              />
+              <Button
+                variant="ghost"
+                type="button"
+                className="grid h-auto min-w-0 flex-1 justify-stretch gap-0 rounded p-1 text-left"
+                onClick={() => onNavigate(item.url)}
+              >
+                <span className="block truncate">{item.title}</span>
+                <span className="block truncate text-muted-foreground">{item.url}</span>
+                {item.dateVisited && (
+                  <span className="text-xs text-muted-foreground">
+                    {new Date(item.dateVisited).toLocaleString()}
+                  </span>
+                )}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                aria-label="删除这条历史记录"
+                title={item.url}
+                onClick={() => manage({ action: 'removeHistory', url: item.url })}
+              >
+                删除
+              </Button>
+            </div>
           ))}
+          {lastPage > 0 && (
+            <div className="flex items-center justify-between">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!currentPage}
+                onClick={() => setPage(currentPage - 1)}
+              >
+                上一页
+              </Button>
+              <span>
+                {currentPage + 1} / {lastPage + 1}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={currentPage === lastPage}
+                onClick={() => setPage(currentPage + 1)}
+              >
+                下一页
+              </Button>
+            </div>
+          )}
         </>
       )}
       {section === '下载' && (
@@ -217,6 +347,14 @@ export function BrowserSettingsPanel({
             onClick={() => manage({ action: 'list' })}
           >
             刷新下载列表
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => manage({ action: 'clearData', categories: ['downloads'] })}
+          >
+            清空下载记录
           </Button>
           {!settings?.downloads.length && <p className="text-muted-foreground">暂无下载</p>}
           {settings?.downloads.map((item) => (

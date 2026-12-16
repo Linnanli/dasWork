@@ -429,7 +429,12 @@ export class BrowserPageFeatures {
     try {
       if (attachment === 'owned') cdp.once('detach', detached)
       check()
-      if (op.action === 'cdp') await approve({ action: 'cdp', origin: new URL(pageUrl).origin })
+      if (op.action === 'cdp')
+        await approve({
+          action: 'cdp',
+          origin: new URL(pageUrl).origin,
+          command: op.method === 'send' ? op.command : op.method
+        })
       if (attachment === 'pending') {
         if (cdp.isAttached())
           throw new BrowserOperationError('browser_unavailable: debugger in use.')
@@ -472,7 +477,14 @@ export class BrowserPageFeatures {
       if (op.action === 'cdp') {
         if (op.method === 'send') {
           if (op.command === 'Performance.getMetrics') await send('Performance.enable')
-          return JSON.stringify(await send(op.command))
+          const result = await send(op.command)
+          if (op.command === 'Memory.getDOMCounters') {
+            const count = z.int().nonnegative()
+            return JSON.stringify(
+              z.object({ documents: count, nodes: count, jsEventListeners: count }).parse(result)
+            )
+          }
+          return JSON.stringify(result)
         }
         this.diagnostics.listen(contents)
         const result = await this.diagnostics.read(op, active)

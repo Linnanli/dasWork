@@ -14,7 +14,7 @@ import {
 } from './support/app'
 import { installAppServerFixture } from './support/appServerFixture'
 import { sendComposerMessage, sendMessage } from './support/chatActions'
-import { expectTerminalScenario } from './support/terminalScenario'
+import { countProtocolNotifications, expectTerminalScenario } from './support/terminalScenario'
 import { planAssert } from '../../scripts/lib/test-plan-assertions.mjs'
 import {
   assistantMessageResponse,
@@ -209,11 +209,15 @@ test('M01/A03/A08/A11/A13/B11/E05 steers one of two identical non-head queue ite
         beforeEvent: (_event, index) =>
           index === activeResponse.events.length - 1 ? releaseTurn.promise : undefined
       },
-      assistantMessageResponse(
-        'resp-steer-continuation',
-        'msg-steer-continuation',
-        'Steer continuation completed'
-      ),
+      {
+        ...assistantMessageResponse(
+          'resp-steer-continuation',
+          'msg-steer-continuation',
+          'Steer continuation completed'
+        ),
+        // A steer can start another model request within the same turn.
+        beforeResponse: () => releaseTurn.promise
+      },
       assistantMessageResponse(
         'resp-remaining-queue',
         'msg-remaining-queue',
@@ -284,8 +288,6 @@ test('M01/A03/A08/A11/A13/B11/E05 steers one of two identical non-head queue ite
           .poll(() => logs.filter((line) => line.includes('"method":"turn/steer"')).length)
           .toBe(1)
     })
-    expect(providerResponseBodies(backend)).toHaveLength(1)
-
     const sidebar = page.locator('[data-slot="codex-sidebar"]')
     const activeConversation = sidebar.getByRole('button', {
       name: /^Start a turn that accepts a steer\., running/u
@@ -300,7 +302,6 @@ test('M01/A03/A08/A11/A13/B11/E05 steers one of two identical non-head queue ite
       page.locator('[data-role="user"]').filter({ hasText: identicalFollowUp })
     ).toHaveCount(1)
     await expect(firstRow).toHaveCount(1)
-    expect(providerResponseBodies(backend)).toHaveLength(1)
     await recordPlanAssertions(['A03', 'A08', 'A11', 'A13'], '已显示回答保持不变', () =>
       expect(
         page.locator('[data-role="assistant"]').filter({ hasText: 'Steered turn completed' })
@@ -310,7 +311,7 @@ test('M01/A03/A08/A11/A13/B11/E05 steers one of two identical non-head queue ite
       ['A03', 'A08', 'A11', 'A13'],
       '复用原 turn，不能额外启动 turn',
       async () => {
-        expect(providerResponseBodies(backend)).toHaveLength(1)
+        expect(countProtocolNotifications(logs, 'turn/started')).toBe(1)
         await expect
           .poll(() => logs.filter((line) => line.includes('"method":"turn/steer"')).length)
           .toBe(1)
@@ -329,7 +330,7 @@ test('M01/A03/A08/A11/A13/B11/E05 steers one of two identical non-head queue ite
       expect(firstRow).toHaveCount(1)
     )
     await recordPlanAssertions(['E05'], '不能重复 claim 或自动重发', async () => {
-      expect(providerResponseBodies(backend)).toHaveLength(1)
+      expect(countProtocolNotifications(logs, 'turn/started')).toBe(1)
       await expect
         .poll(() => logs.filter((line) => line.includes('"method":"turn/steer"')).length)
         .toBe(1)
@@ -442,7 +443,8 @@ test('A14 steers two concurrent conversations independently without starting ext
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  const releaseFirstTurn = deferred()
+  const releaseFirstInitialResponse = deferred()
+  const releaseFirstContinuation = deferred()
   const releaseSecondTurn = deferred()
   const firstInitialResponse = assistantMessageResponse(
     'resp-concurrent-first',
@@ -459,23 +461,31 @@ test('A14 steers two concurrent conversations independently without starting ext
       {
         ...firstInitialResponse,
         beforeEvent: (_event, index) =>
-          index === firstInitialResponse.events.length - 1 ? releaseFirstTurn.promise : undefined
+          index === firstInitialResponse.events.length - 1
+            ? releaseFirstInitialResponse.promise
+            : undefined
+      },
+      {
+        ...assistantMessageResponse(
+          'resp-concurrent-first-continuation',
+          'msg-concurrent-first-continuation',
+          'First steer continuation completed'
+        ),
+        beforeResponse: () => releaseFirstContinuation.promise
       },
       {
         ...secondInitialResponse,
         beforeEvent: (_event, index) =>
           index === secondInitialResponse.events.length - 1 ? releaseSecondTurn.promise : undefined
       },
-      assistantMessageResponse(
-        'resp-concurrent-first-continuation',
-        'msg-concurrent-first-continuation',
-        'First steer continuation completed'
-      ),
-      assistantMessageResponse(
-        'resp-concurrent-second-continuation',
-        'msg-concurrent-second-continuation',
-        'Second steer continuation completed'
-      )
+      {
+        ...assistantMessageResponse(
+          'resp-concurrent-second-continuation',
+          'msg-concurrent-second-continuation',
+          'Second steer continuation completed'
+        ),
+        beforeResponse: () => releaseSecondTurn.promise
+      }
     ]
   })
   const logs: string[] = []
@@ -510,7 +520,10 @@ test('A14 steers two concurrent conversations independently without starting ext
     await expect
       .poll(() => logs.filter((line) => line.includes('"method":"turn/steer"')).length)
       .toBe(1)
-    expect(providerResponseBodies(backend)).toHaveLength(1)
+    // Let the first continuation take its scripted response, holding its output
+    // so the first turn stays active while the second conversation starts.
+    releaseFirstInitialResponse.resolve()
+    await expect.poll(() => providerResponseBodies(backend).length).toBe(2)
 
     const firstConversation = sidebar.getByRole('button', {
       name: /^Keep the first conversation running\., running/u
@@ -533,7 +546,6 @@ test('A14 steers two concurrent conversations independently without starting ext
     await expect
       .poll(() => logs.filter((line) => line.includes('"method":"turn/steer"')).length)
       .toBe(2)
-    expect(providerResponseBodies(backend)).toHaveLength(2)
     await expect(page.locator('[data-role="user"]').filter({ hasText: secondSteer })).toHaveCount(1)
     await expect(page.locator('[data-role="user"]').filter({ hasText: firstSteer })).toHaveCount(0)
 
@@ -548,7 +560,7 @@ test('A14 steers two concurrent conversations independently without starting ext
       ).toHaveCount(1)
     )
     await recordPlanAssertions(['A14'], '复用原 turn，不能额外启动 turn', async () => {
-      expect(providerResponseBodies(backend)).toHaveLength(2)
+      expect(countProtocolNotifications(logs, 'turn/started')).toBe(2)
       await expect
         .poll(() => logs.filter((line) => line.includes('"method":"turn/steer"')).length)
         .toBe(2)
@@ -561,7 +573,7 @@ test('A14 steers two concurrent conversations independently without starting ext
         0
       )
     })
-    releaseFirstTurn.resolve()
+    releaseFirstContinuation.resolve()
     await expect(
       page
         .locator('[data-role="assistant"]')
@@ -587,7 +599,8 @@ test('A14 steers two concurrent conversations independently without starting ext
       pendingApprovalCount: 0
     })
   } finally {
-    releaseFirstTurn.resolve()
+    releaseFirstInitialResponse.resolve()
+    releaseFirstContinuation.resolve()
     releaseSecondTurn.resolve()
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)
@@ -626,11 +639,14 @@ test('A12 steers text, image, file, folder, and a context directive on one activ
         beforeEvent: (_event, index) =>
           index === activeResponse.events.length - 1 ? releaseTurn.promise : undefined
       },
-      assistantMessageResponse(
-        'resp-rich-steer-continuation',
-        'msg-rich-steer-continuation',
-        'Rich steer continuation completed'
-      )
+      {
+        ...assistantMessageResponse(
+          'resp-rich-steer-continuation',
+          'msg-rich-steer-continuation',
+          'Rich steer continuation completed'
+        ),
+        beforeResponse: () => releaseTurn.promise
+      }
     ]
   })
   const logs: string[] = []
@@ -730,8 +746,6 @@ test('A12 steers text, image, file, folder, and a context directive on one activ
     await expect
       .poll(() => logs.filter((line) => line.includes('"method":"turn/steer"')).length)
       .toBe(1)
-    expect(providerResponseBodies(backend)).toHaveLength(1)
-    expect(logs.filter((line) => line.includes('"method":"turn/started"'))).toHaveLength(1)
     await recordPlanAssertions(['A12'], '已显示回答保持不变', () =>
       expect(
         page
@@ -740,8 +754,7 @@ test('A12 steers text, image, file, folder, and a context directive on one activ
       ).toHaveCount(1)
     )
     await recordPlanAssertions(['A12'], '复用原 turn，不能额外启动 turn', () => {
-      expect(providerResponseBodies(backend)).toHaveLength(1)
-      expect(logs.filter((line) => line.includes('"method":"turn/started"'))).toHaveLength(1)
+      expect(countProtocolNotifications(logs, 'turn/started')).toBe(1)
     })
     await recordPlanAssertions(['A12'], '队列顺序与对话隔离正确', async () => {
       await expect(richSteerRow).toHaveCount(0)

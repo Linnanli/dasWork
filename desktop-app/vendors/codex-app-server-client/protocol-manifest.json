@@ -1,21 +1,23 @@
 {
   "schemaGenerator": {
     "package": "@openai/codex",
-    "version": "0.158.0-alpha.2.1",
+    "version": "0.162.0",
     "command": ["app-server", "generate-ts", "--experimental"]
   },
   "generatedTree": {
     "root": "src/protocol/app-server-protocol",
-    "sha256": "66579d82043106642c5d43041a2c52071c61cb82764b274faef6d62781775451"
+    "sha256": "2dee6d1a10b60042563d4cccc07b8d3a434d3c4644d78102d36868b63b36a690"
   },
-  "supportedAppServerVersions": ["0.158.0-alpha.2.1"],
+  "supportedAppServerVersions": ["0.162.0"],
   "initialize": {
     "clientInfo": {
       "name": "daswork_desktop",
       "version": "1.0.0",
       "title": "DasWork Desktop"
     },
-    "capabilities": { "experimentalApi": true },
+    "capabilities": {
+      "experimentalApi": true
+    },
     "requiredMethods": [
       "initialize",
       "initialized",
@@ -36,7 +38,7 @@
     "capture": "version"
   },
   "runtimeVersionEvidence": {
-    "commandOutputSha256": "cdfae75a4ea1a6ca8bfd876fa9422186f87b39bcff01e7a3157d1dbc4895bd1b",
-    "description": "desktop-app/node_modules/.bin/codex --version emitted codex-cli 0.158.0-alpha.2.1 on 2026-09-30"
+    "commandOutputSha256": "5d4c1112975bb88dbccfdca34b664979b2fffe4c1bdf61ae7f3faccd10d4a051",
+    "description": "@openai/codex 0.162.0 (darwin-x64) --version emitted codex-cli 0.162.0 on 2026-12-15"
   }
 }

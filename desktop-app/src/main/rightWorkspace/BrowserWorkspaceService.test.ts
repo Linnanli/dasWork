@@ -4,11 +4,13 @@ import {
   type BrowserPolicyReader
 } from '../browserUse/BrowserSitePolicy'
 import { EventEmitter } from 'node:events'
+import { BrowserSiteStatus, configuredSiteStatus } from '../browserUse/BrowserSiteStatus'
 import type { WebContents } from 'electron'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
   BROWSER_WORKSPACE_API_VERSION,
+  browserSiteRulesSchema,
   type BrowserReference,
   type BrowserWorkspaceBounds
 } from '../../shared/browserWorkspaceApi'
@@ -123,6 +125,7 @@ function rules(lifetime: 'turn' | 'thread', access: 'allow' | 'deny' = 'allow'):
       network: null,
       featureRequirements: null,
       browserUse: {
+        extension: null,
         allowHistoryAccess: false,
         allowWebmcp: false,
         allowGlobalPersistentApproval: null,
@@ -133,6 +136,286 @@ function rules(lifetime: 'turn' | 'thread', access: 'allow' | 'deny' = 'allow'):
     }
   }
 }
+
+const makeRules = (): ReturnType<typeof browserSiteRulesSchema.parse> =>
+  browserSiteRulesSchema.parse({
+    defaults: { notifications: 'ask', geolocation: 'ask' },
+    exceptions: []
+  })
+
+describe('local browser policy', () => {
+  it('keeps new accounts independent when creating the default AI rules', () => {
+    const first = makeRules()
+    first.ai.defaults.downloads = 'block'
+    first.ai.restricted.push('example.com')
+    const second = makeRules()
+    expect(second.ai.defaults.downloads).toBe('ask')
+    expect(second.ai.restricted).toEqual([])
+  })
+  it.each(['access', 'uploads', 'downloads'] as const)(
+    'revokes a %s exception even when a saved global approval is suppressed',
+    async (permission) => {
+      const current = makeRules()
+      const origin = 'https://example.com'
+      current.ai.defaults[permission] = 'allow'
+      current.ai.exceptions.push({ origin, permission, decision: 'allow' })
+      const managed = rules('thread')
+      managed.managed!.browserUse!.allowGlobalPersistentApproval = false
+      const permissions = { current, canAsk: () => true }
+      const service = new BrowserWorkspaceService({
+        host: createHost(new FakeBrowserView()),
+        permissions,
+        readBrowserPolicy: async () => managed
+      })
+      const start = async (id: string): Promise<ReturnType<typeof service.beginTurn>> => {
+        const turn = service.beginTurn(id)
+        await turn.execute({ action: 'list' }, turn.stop.signal, id)
+        return turn
+      }
+      const turn = await start('affected')
+      const other = await start('unrelated')
+      expect(turn.policy.site(origin).saved[permission]).toBe('allow')
+      expect(other.policy.site('https://elsewhere.test').saved[permission]).toBe('ask')
+      permissions.current = structuredClone(current)
+      permissions.current.ai.exceptions = []
+      service.applyPermissionRules(current)
+      expect(turn.stop.signal.aborted).toBe(true)
+      expect(turn.allows(origin)).toBe(false)
+      expect(turn.policy.site(origin).saved[permission]).toBe('ask')
+      expect(other.stop.signal.aborted).toBe(false)
+      expect((await start('fresh')).policy.site(origin).saved[permission]).toBe('ask')
+      service.dispose()
+    }
+  )
+
+  it('does not revive an old thread grant when an explicit site approval is removed', async () => {
+    const current = makeRules()
+    current.ai.defaults.access = 'allow'
+    const managed = rules('thread')
+    managed.managed!.browserUse!.allowGlobalPersistentApproval = false
+    const origin = 'https://example.com'
+    const permissions = { current, canAsk: () => true }
+    const service = new BrowserWorkspaceService({
+      host: createHost(new FakeBrowserView()),
+      permissions,
+      readBrowserPolicy: async () => managed
+    })
+    const turn = service.beginTurn('thread')
+    await turn.execute({ action: 'list' }, turn.stop.signal, 'list')
+    await turn.authorize(origin, turn.stop.signal)
+    expect(turn.allows(origin)).toBe(true)
+    turn.stop.abort()
+    const explicitlyAllowed = structuredClone(current)
+    explicitlyAllowed.ai.exceptions.push({ origin, permission: 'access', decision: 'allow' })
+    permissions.current = explicitlyAllowed
+    service.applyPermissionRules(current)
+    permissions.current = current
+    service.applyPermissionRules(explicitlyAllowed)
+    const next = service.beginTurn('thread')
+    await next.execute({ action: 'list' }, next.stop.signal, 'list')
+    expect(next.allows(origin)).toBe(false)
+    service.dispose()
+  })
+
+  it('projects and enforces only the locked fields without exposing the full configuration', async () => {
+    const current = makeRules()
+    const origin = 'https://example.com'
+    const other = 'https://offline.test'
+    const mandatory = new Set(['managed.test'])
+    current.ai.defaults.access = 'allow'
+    current.ai.exceptions.push(
+      ...[origin, other].map(
+        (site) => ({ origin: site, permission: 'access', decision: 'allow' }) as const
+      )
+    )
+    const input = rules('thread')
+    input.managed!.browserUse!.allowGlobalPersistentApproval = false
+    input.managed!.browserUse!.origins!['https://**.example.com']!.downloads = 'deny'
+    input.profile = { denied: ['offline.test', 'unrelated.private'] }
+    const policy = new BrowserSitePolicy(
+      async () => input,
+      () => current
+    )
+    await policy.load(new AbortController().signal)
+    const view = policy.settings(current, mandatory)
+    expect(view.history).toBe('managed')
+    expect(view.control).toBeUndefined()
+    expect(view.defaults.access).toEqual({ value: 'ask', noPersistent: true })
+    expect(view.mandatoryHosts).toEqual(['managed.test'])
+    const site = view.sites.find((entry) => entry.origin === origin)!.fields
+    expect(site.access).toEqual({ value: 'allow', noPersistent: false })
+    expect(site.downloads).toMatchObject({ value: 'block', lock: 'managed' })
+    expect(site.uploads.value).toBe('ask')
+    expect(policy.site(origin).downloads).toBe(false)
+    expect(view.sites.find((entry) => entry.origin === other)?.fields).toMatchObject({
+      access: { value: 'block', lock: 'network' },
+      uploads: { lock: 'access' },
+      downloads: { lock: 'access' }
+    })
+    expect(JSON.stringify(view)).not.toContain('unrelated.private')
+    const change = { action: 'aiDefault', permission: 'access', decision: 'allow' } as const
+    expect(policy.changeLock(change, current)).toBe('managed')
+    expect(policy.changeLock({ ...change, decision: 'ask' }, current)).toBeUndefined()
+    expect(policy.changeLock({ ...change, action: 'aiException', origin }, current)).toBeUndefined()
+    expect(
+      policy.changeLock(
+        {
+          ...change,
+          action: 'aiException',
+          origin: 'https://new.example.com',
+          permission: 'downloads'
+        },
+        current
+      )
+    ).toBe('managed')
+    expect(
+      policy.changeLock(
+        { action: 'restricted', host: 'managed.test', remove: true },
+        current,
+        mandatory
+      )
+    ).toBe('managed')
+    expect(policy.changeLock({ action: 'historyAccess', enabled: true }, current)).toBe('managed')
+    input.managed!.allowBrowserAndComputerUse = false
+    await policy.load(new AbortController().signal)
+    expect(policy.settings(current).control).toBe('managed')
+    expect(policy.changeLock({ action: 'preference', patch: { enabled: true } }, current)).toBe(
+      'managed'
+    )
+    expect(current.ai.defaults.access).toBe('allow')
+  })
+
+  it('filters restricted visits before pagination while keeping them visible to the user', async () => {
+    const current = makeRules()
+    current.ai.restricted.push('private.test')
+    const host = { ...createHost(new FakeBrowserView()), confirmHistory: async () => true }
+    const service = new BrowserWorkspaceService({
+      host,
+      permissions: { current, canAsk: () => true },
+      siteStatus: configuredSiteStatus('managed.test')
+    })
+    service.activity.visit('https://public.test/page')
+    service.activity.visit('https://private.test/page', 'Private')
+    service.activity.visit('https://managed.test/page', 'Hidden')
+    const list = service.activity.manage({
+      version: 1,
+      command: { action: 'historyAccess', enabled: true }
+    })
+    expect(list.history).toHaveLength(3)
+    const turn = service.beginTurn('thread')
+    const history = await turn.execute({ action: 'history', limit: 1 }, turn.stop.signal, 'read')
+    expect(JSON.parse(String(history))).toEqual([
+      expect.objectContaining({ url: 'https://public.test/page' })
+    ])
+    service.dispose()
+  })
+
+  it('keeps overlapping denials ahead of exact approvals across aliases', () => {
+    const current = makeRules()
+    current.ai.exceptions.push(
+      { origin: 'https://a.example.com', permission: 'access', decision: 'allow' },
+      { origin: 'https://*.example.com.', permission: 'access', decision: 'block' }
+    )
+    const policy = new BrowserSitePolicy(undefined, () => current)
+    expect(policy.permits('https://a.example.com..')).toBe(false)
+    expect(policy.permits('https://example.com')).toBe(true)
+    expect(policy.permits('https://a.example.com:8000')).toBe(true)
+  })
+
+  it('shares only persistent approval with independent children and stops affected routes on revocation', async () => {
+    const current = makeRules()
+    current.ai.exceptions.push(
+      { permission: 'access', origin: 'https://*.example.com:8443', decision: 'allow' },
+      { permission: 'access', origin: 'https://no.example.com:8443', decision: 'block' }
+    )
+    const permissions = { current, canAsk: () => true }
+    const host = createHost(new FakeBrowserView())
+    const service = new BrowserWorkspaceService({ host, permissions })
+    const turn = service.beginTurn('left')
+    const saved = 'https://a.example.com:8443'
+    const origin = 'https://example.com'
+    const signal = new AbortController().signal
+    expect(turn.allows(saved)).toBe(true)
+    expect(turn.allows('http://a.example.com:8443')).toBe(false)
+    expect(turn.allows('https://a.example.com')).toBe(false)
+    expect(turn.allows('https://example.com:8443')).toBe(false)
+    expect(turn.policy.permits('https://no.example.com:8443')).toBe(false)
+    await turn.authorize(origin, signal)
+    const children = [1, 2].map(() => service.childTurn(new AbortController().signal, signal))
+    for (const child of children) {
+      expect(child.allows(origin)).toBe(false)
+      expect(child.allows(saved)).toBe(true)
+    }
+    const other = service.beginTurn('other')
+    expect(other.allows('https://other.test')).toBe(false)
+    permissions.current = structuredClone(current)
+    permissions.current.ai.restricted.push('a.example.com')
+    service.applyPermissionRules(current)
+    for (const route of [turn, ...children]) expect(route.stop.signal.aborted).toBe(true)
+    expect(other.stop.signal.aborted).toBe(false)
+    expect(service.beginTurn('left').allows(saved)).toBe(false)
+    service.dispose()
+  })
+  it('ends a pending prompt when control is disabled and keeps manual browsing available', async () => {
+    const current = makeRules()
+    const permissions = { current, canAsk: () => true }
+    const host = createHost(new FakeBrowserView())
+    const reply = Promise.withResolvers<boolean>()
+    vi.mocked(host.confirmSite!).mockReturnValueOnce(reply.promise)
+    const service = new BrowserWorkspaceService({ host, permissions })
+    const turn = service.beginTurn('left')
+    const signal = new AbortController().signal
+    const url = 'https://example.com'
+    const pending = turn.authorize(url, signal)
+    permissions.current = structuredClone(current)
+    permissions.current.preferences.enabled = false
+    service.applyPermissionRules(current)
+    reply.resolve(true)
+    await expect(pending).rejects.toBeDefined()
+    expect(turn.stop.signal.aborted).toBe(true)
+    const ordinary = service.beginTurn('ordinary')
+    await expect(ordinary.execute({ action: 'list' }, signal, 'list')).rejects.toThrow(
+      'browser_disabled'
+    )
+    expect(service.create({ version: 1, workspaceId: 'conversation:left', url, bounds }).url).toBe(
+      url
+    )
+    const old = permissions.current
+    permissions.current = current
+    service.applyPermissionRules(old)
+    expect(service.beginTurn('left').allows(url)).toBe(false)
+    service.dispose()
+  })
+  it('keeps file transfer approval independent and never overrides managed restrictions', async () => {
+    const current = makeRules()
+    current.ai.defaults = { access: 'allow', downloads: 'allow', uploads: 'block' }
+    const url = 'https://example.com'
+    const managed = rules('thread')
+    managed.managed!.browserUse!.allowGlobalPersistentApproval = false
+    const policy = new BrowserSitePolicy(
+      async () => managed,
+      () => current
+    )
+    await policy.refresh(new AbortController().signal)
+    expect(policy.site(url).saved.access).toBe('ask')
+    current.ai.exceptions.push({ origin: url, permission: 'access', decision: 'allow' })
+    await policy.refresh(new AbortController().signal)
+    expect(policy.site(url).saved.access).toBe('allow')
+    expect(policy.site(url).uploads).toBe(false)
+    const blocked = new BrowserSitePolicy(
+      async () => rules('thread', 'deny'),
+      () => current
+    )
+    await blocked.refresh(new AbortController().signal)
+    expect(blocked.permits(url)).toBe(false)
+    const temporary = new BrowserSitePolicy(
+      async () => rules('turn'),
+      () => current
+    )
+    await temporary.refresh(new AbortController().signal)
+    expect(temporary.site(url).saved.access).toBe('ask')
+  })
+})
 
 describe('browser site policy', () => {
   const url = 'https://example.com/draft'
@@ -338,13 +621,15 @@ describe('browser site policy', () => {
 })
 
 describe('BrowserWorkspaceService', () => {
-  function openDraft(): {
+  function openDraft(
+    options: Omit<ConstructorParameters<typeof BrowserWorkspaceService>[0], 'host'> = {}
+  ): {
     workspace: BrowserWorkspaceService
     view: FakeBrowserView
     reference: BrowserReference
   } {
     const view = new FakeBrowserView()
-    const workspace = new BrowserWorkspaceService({ host: createHost(view) })
+    const workspace = new BrowserWorkspaceService({ host: createHost(view), ...options })
     const url = 'https://example.com/draft'
     const { viewId } = workspace.create({
       version: 1,
@@ -787,6 +1072,98 @@ describe('BrowserWorkspaceService', () => {
     }
   )
 
+  it('isolates child site consent and blocks early or deferred panel control even on interruption', async () => {
+    const view = new FakeBrowserView()
+    view.loadURL.mockImplementation(() => view.emitFinishLoad())
+    const host = createHost(view)
+    host.confirmSite = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    const workspace = new BrowserWorkspaceService({ host })
+    const parent = new AbortController(),
+      a = new AbortController(),
+      b = new AbortController()
+    const first = workspace.childTurn(a.signal, parent.signal)
+    const second = workspace.childTurn(b.signal, parent.signal)
+    const create = { action: 'new' as const, url: 'https://example.com/' }
+    await expect(first.execute(create, a.signal, 'deny')).rejects.toThrow('navigation_denied')
+    await expect(second.execute({ action: 'show' }, b.signal, 'early')).rejects.toThrow(
+      'permission_denied'
+    )
+    await second.execute(create, b.signal, 'open')
+    expect(host.confirmSite).toHaveBeenCalledTimes(2)
+    expect(host.confirmSite).toHaveBeenLastCalledWith(
+      'https://example.com',
+      expect.any(AbortSignal),
+      true
+    )
+    expect(workspace.childTurn(b.signal, parent.signal)).toBe(second)
+    expect(await second.execute({ action: 'capabilities' }, b.signal, 'cap')).not.toMatch(
+      /visibility|history/
+    )
+    for (const action of ['show', 'hide', 'handoff', 'history'] as const)
+      await expect(second.execute({ action }, b.signal, action)).rejects.toThrow(
+        'permission_denied'
+      )
+    await expect(
+      second.execute({ action: 'retain', status: 'deliverable' }, b.signal, 'deliver')
+    ).rejects.toThrow('permission_denied')
+    a.abort()
+    expect(first.stop.signal.aborted).toBe(true)
+    expect(second.stop.signal.aborted).toBe(false)
+    parent.abort('interrupted')
+    expect(view.destroy).toHaveBeenCalledOnce()
+    expect(workspace.list({ version: 1 }).views).toEqual([])
+    await expect(second.execute({ action: 'list' }, b.signal, 'late')).rejects.toThrow()
+  })
+
+  it('removes one interrupted child page while its sibling and parent continue on same-name tabs', async () => {
+    const host = createHost(new FakeBrowserView())
+    const pages: FakeBrowserView[] = []
+    vi.mocked(host.createView).mockImplementation(() => {
+      const view = new FakeBrowserView()
+      pages.push(view)
+      view.loadURL.mockImplementation(() => view.emitFinishLoad())
+      return view
+    })
+    const workspace = new BrowserWorkspaceService({ host })
+    const parent = workspace.beginTurn('parent')
+    const lifetime = new AbortController()
+    const first = workspace.childTurn(lifetime.signal, parent.stop.signal)
+    const second = workspace.childTurn(new AbortController().signal, parent.stop.signal)
+    const create = { action: 'new' as const, url: 'https://example.com/draft' }
+    const tabs = await Promise.all(
+      [parent, first, second].map(async (turn) =>
+        JSON.parse(String(await turn.execute(create, turn.stop.signal, 'open')))
+      )
+    )
+    expect(host.confirmSite).toHaveBeenCalledTimes(3)
+    expect(new Set(tabs.map((tab) => tab.tabId)).size).toBe(3)
+    expect(tabs.map((tab) => tab.title)).toEqual(['Example', 'Example', 'Example'])
+    for (const [turn, target] of [
+      [parent, 1],
+      [first, 2],
+      [second, 0]
+    ] as const) {
+      await expect(
+        turn.execute({ action: 'selectTab', tabId: tabs[target].tabId }, turn.stop.signal, 'pick')
+      ).rejects.toThrow('tab_not_found')
+    }
+    lifetime.abort('interrupted')
+    expect(pages.filter((page) => page.isDestroyed())).toHaveLength(1)
+    expect(workspace.list({ version: 1 }).views).toHaveLength(2)
+    await expect(first.execute({ action: 'list' }, parent.stop.signal, 'late')).rejects.toThrow()
+    for (const [turn, index] of [
+      [parent, 0],
+      [second, 2]
+    ] as const) {
+      const selected = await turn.execute({ action: 'info' }, turn.stop.signal, 'read')
+      expect(JSON.parse(String(selected)).tabId).toBe(tabs[index].tabId)
+    }
+    parent.stop.abort()
+    expect(workspace.list({ version: 1 }).views).toHaveLength(0)
+    expect(pages.every((page) => page.isDestroyed())).toBe(true)
+    workspace.dispose()
+  })
+
   it('releases only the ending task and invalidates the parent on archive', async () => {
     const parent = new FakeBrowserView()
     const child = new FakeBrowserView()
@@ -943,10 +1320,18 @@ describe('BrowserWorkspaceService', () => {
   })
 
   it('only serves a captured crop to the explicitly selected note in its original turn', async () => {
-    const { workspace, view, reference } = openDraft()
+    const current = makeRules()
+    current.preferences.screenshots = 'drag'
+    const { workspace, view, reference } = openDraft({
+      permissions: { current, canAsk: () => true }
+    })
     const clip = { x: 12, y: 30, width: 48, height: 38 }
     let captured: unknown
-    const picked = vi.fn().mockResolvedValueOnce('区域 (12, 30, 48, 38)').mockResolvedValue(clip)
+    const picked = vi
+      .fn()
+      .mockResolvedValueOnce({ label: 'button', dragged: false })
+      .mockResolvedValueOnce({ label: '区域 (12, 30, 48, 38)', dragged: true })
+      .mockResolvedValue(clip)
     Object.assign(view.contents, {
       executeJavaScriptInIsolatedWorld: picked,
       getBackgroundThrottling: () => true,
@@ -984,10 +1369,12 @@ describe('BrowserWorkspaceService', () => {
       viewId: reference.viewId,
       documentId: reference.documentId
     }
-    const selection = await workspace.control({
-      ...input,
-      command: { action: 'annotate', screenshot: true }
-    })
+    const command = { action: 'annotate', screenshot: true } as const
+    const clicked = await workspace.control({ ...input, command })
+    expect(clicked?.label).toBe('button')
+    expect(clicked?.previewUrl).toBeUndefined()
+    expect(picked).toHaveBeenCalledTimes(1)
+    const selection = await workspace.control({ ...input, command })
     expect(selection?.previewUrl).toBe('data:image/jpeg;base64,AAAA')
     expect(captured).toMatchObject({ clip: { x: 15, y: 37.5, width: 60, height: 47.5, scale: 1 } })
     expect(JSON.stringify(workspace.list({ version: 1 }))).not.toContain('image/jpeg')
@@ -1020,6 +1407,125 @@ describe('BrowserWorkspaceService', () => {
     ).rejects.toThrow('失效')
   })
 
+  it('hides restricted metadata in every tab response and rejects a pre-approved restricted frame', async () => {
+    const current = makeRules()
+    current.ai.defaults.access = 'allow'
+    const { workspace, reference } = openDraft({
+      siteStatus: configuredSiteStatus('EXAMPLE.COM.,restricted.test'),
+      permissions: { current, canAsk: () => true }
+    })
+    const turn = workspace.beginTurn('draft')
+    const signal = turn.stop.signal
+    const { tabs } = JSON.parse(String(await turn.execute({ action: 'list' }, signal, 'list')))
+    const tabId = tabs[0].tabId
+    expect(tabId).toBeTruthy()
+    expect(tabs).toEqual([{ tabId, active: true }])
+    expect(
+      JSON.parse(String(await turn.execute({ action: 'selected' }, signal, 'selected')))
+    ).toEqual({ tabId })
+    expect(
+      JSON.parse(String(await turn.execute({ action: 'selectTab', tabId }, signal, 'select')))
+    ).toEqual({ tabId })
+    expect(turn.allows('https://restricted.test../frame')).toBe(false)
+    await expect(turn.authorize('https://restricted.test/frame', signal)).rejects.toThrow(
+      'site_status_blocked'
+    )
+    expect(turn.allows('https://allowed.test/frame')).toBe(true)
+    expect(workspace.list({ version: 1 }).views[0].url).toBe(reference.url)
+    workspace.dispose()
+  })
+
+  it('rejects restricted pages before a tool write or annotation, without bypassing local denial', async () => {
+    const lookup = vi.fn(() => Promise.resolve(true))
+    const { workspace, view, reference } = openDraft({ siteStatus: new BrowserSiteStatus(lookup) })
+    const pick = vi.fn()
+    Object.assign(view.contents, { executeJavaScriptInIsolatedWorld: pick })
+    const input = {
+      version: 1,
+      viewId: reference.viewId,
+      documentId: reference.documentId,
+      command: { action: 'annotate' }
+    } as const
+    await expect(workspace.control(input)).rejects.toThrow('site_status_blocked')
+    expect(pick).not.toHaveBeenCalled()
+    const turn = workspace.beginTurn('draft', reference)
+    await expect(turn.execute({ action: 'reload' }, turn.stop.signal, 'write')).rejects.toThrow(
+      'site_status_blocked'
+    )
+    expect(view.reload).not.toHaveBeenCalled()
+    expect(lookup).toHaveBeenCalledTimes(2)
+    workspace.dispose()
+    const local = openDraft({
+      siteStatus: new BrowserSiteStatus(() => Promise.resolve(false)),
+      readBrowserPolicy: () => Promise.resolve(rules('thread', 'deny'))
+    })
+    await expect(
+      local.workspace.control({
+        ...input,
+        viewId: local.reference.viewId,
+        documentId: local.reference.documentId
+      })
+    ).rejects.toThrow('navigation_denied')
+    local.workspace.dispose()
+  })
+
+  it('cancels an open picker when a refreshed site decision restricts the document', async () => {
+    const lookup = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true)
+    const { workspace, view, reference } = openDraft({ siteStatus: new BrowserSiteStatus(lookup) })
+    const pending = Promise.withResolvers<null>()
+    const run = vi.fn((_world: number, [{ code }]: [{ code: string }]) => {
+      if (code === 'globalThis.cancelPick?.()') pending.resolve(null)
+      return pending.promise
+    })
+    Object.assign(view.contents, { executeJavaScriptInIsolatedWorld: run })
+    const input = {
+      version: 1,
+      viewId: reference.viewId,
+      documentId: reference.documentId,
+      command: { action: 'annotate' }
+    } as const
+    const selecting = expect(workspace.control(input)).rejects.toThrow('site_status_blocked')
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1))
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 86400001)
+    try {
+      await expect(workspace.control(input)).rejects.toThrow('site_status_blocked')
+      await selecting
+      expect(run).toHaveBeenCalledTimes(2)
+      expect(workspace.list({ version: 1 }).views[0].annotationBlocked).toBe(true)
+    } finally {
+      clock.mockRestore()
+      workspace.dispose()
+    }
+  })
+
+  it('does not apply stale annotation or action decisions to another document', async () => {
+    const response = Promise.withResolvers<boolean>()
+    const { workspace, view, reference } = openDraft({
+      siteStatus: new BrowserSiteStatus((host) =>
+        host === 'example.com' ? response.promise : Promise.resolve(false)
+      )
+    })
+    const pick = vi.fn()
+    Object.assign(view.contents, { executeJavaScriptInIsolatedWorld: pick })
+    const request = workspace.control({
+      version: 1,
+      viewId: reference.viewId,
+      documentId: reference.documentId,
+      command: { action: 'annotate' }
+    })
+    const turn = workspace.beginTurn('draft', reference)
+    const writing = turn.execute({ action: 'reload' }, turn.stop.signal, 'write')
+    Object.assign(view, { getURL: () => 'https://other.test/' })
+    view.emitFinishLoad()
+    response.resolve(false)
+    await expect(request).rejects.toThrow(/已切换|失效/)
+    await expect(writing).rejects.toThrow('document_changed')
+    expect(view.reload).not.toHaveBeenCalled()
+    expect(pick).not.toHaveBeenCalled()
+    expect(workspace.list({ version: 1 }).views[0].annotationBlocked).toBeFalsy()
+    workspace.dispose()
+  })
+
   it('rejects an annotation if the owner or tab control changes while selecting', async () => {
     for (const change of ['bind', 'agent', 'navigate']) {
       const { workspace, view, reference } = openDraft()
@@ -1038,6 +1544,36 @@ describe('BrowserWorkspaceService', () => {
       await expect(request).rejects.toThrow(/已切换|失效/)
       workspace.dispose()
     }
+  })
+
+  it('revokes grants and resolves pending prompts in every window when a rule changes', async () => {
+    let allow = true
+    const permissions = { canAsk: () => allow }
+    const a = openDraft({ permissions })
+    const b = openDraft({ permissions })
+    const origin = new URL(a.reference.url).origin
+    const done = vi.fn()
+    for (const { workspace, view } of [a, b])
+      expect(workspace.requestPermission(view.contents, origin, 'geolocation', done)).toBe(true)
+    await a.workspace.control({
+      version: 1,
+      viewId: a.reference.viewId,
+      documentId: a.reference.documentId,
+      command: {
+        action: 'permission',
+        id: a.workspace.list({ version: 1 }).views[0].prompt!.id,
+        allow: true
+      }
+    })
+    expect(done).toHaveBeenCalledWith(true)
+    allow = false
+    for (const { workspace } of [a, b]) workspace.applyPermissionRules()
+    expect(done).toHaveBeenLastCalledWith(false)
+    b.workspace.requestPermission(b.view.contents, origin, 'geolocation', done)
+    expect(done.mock.calls).toEqual([[true], [false], [false]])
+    allow = true
+    expect(a.workspace.checkPermission(a.view.contents, origin, 'geolocation')).toBe(false)
+    for (const { workspace } of [a, b]) workspace.dispose()
   })
 
   it('rejects stale prompts, clears grants on navigation and denies unanswered prompts', async () => {

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import type { ElectronApplication } from '@playwright/test'
 
+import type { ConversationFollowUpState } from '../../src/shared/codexFollowUpApi'
 import {
   appRoot,
   attachDiagnostics,
@@ -161,12 +162,16 @@ async function runCompletedToolAndAcceptedSteerRecoveryScenario(
         beforeEvent: (_event, index) =>
           index === initialResponse.events.length - 1 ? releaseInitialResponse.promise : undefined
       },
-      execCommandResponse('resp-follow-up-failure-tool', 'call-follow-up-failure-pwd', {
-        cmd: 'pwd',
-        yield_time_ms: 5_000,
-        sandbox_permissions: 'require_escalated',
-        justification: 'E2E executes the recovery fixture command outside the Linux runner sandbox'
-      }),
+      {
+        ...execCommandResponse('resp-follow-up-failure-tool', 'call-follow-up-failure-pwd', {
+          cmd: 'pwd',
+          yield_time_ms: 5_000,
+          sandbox_permissions: 'require_escalated',
+          justification:
+            'E2E executes the recovery fixture command outside the Linux runner sandbox'
+        }),
+        beforeResponse: () => releaseInitialResponse.promise
+      },
       disconnectingResponse('resp-follow-up-failure-final'),
       assistantMessageResponse(
         'resp-follow-up-failure-retry',
@@ -217,30 +222,27 @@ async function runCompletedToolAndAcceptedSteerRecoveryScenario(
         lease: null
       }
     ])
+    // Observe the committed lease before the server can accept and consume it.
+    const claimEvent = await page.evaluateHandle((conversationKey) => {
+      const claimed = new Promise<ConversationFollowUpState>((resolve) => {
+        const unsubscribe = window.desktopApp.followUps.subscribe(({ state }) => {
+          if (state.conversationKey !== conversationKey) return
+          if (!state.items.some((item) => item.status === 'steering')) return
+          unsubscribe()
+          resolve(state)
+        })
+      })
+      return { claimed }
+    }, queuedStateBeforeSteer.conversationKey)
     await queuedSteer.getByRole('button', { name: /引导第 \d+ 条排队消息/u }).click()
 
     await expect(queuedSteer).toHaveCount(0)
     await expect(page.locator('[data-role="user"]').filter({ hasText: followUp })).toHaveCount(1)
-    const claimedQueueState = await readFollowUpQueueState(
-      page,
-      queuedStateBeforeSteer.conversationKey
-    )
-    expect(claimedQueueState).toEqual({
-      conversationKey: queuedStateBeforeSteer.conversationKey,
-      revision: queuedStateBeforeSteer.revision + 1,
-      items: [
-        {
-          id: queuedItemId,
-          status: 'steering',
-          text: followUp,
-          lease: { operation: 'turn-steer', owner: 'main' }
-        }
-      ]
-    })
+    const claimedQueueState = await claimEvent.evaluate(({ claimed }) => claimed)
+    await claimEvent.dispose()
     await expect
       .poll(() => logs.filter((line) => line.includes('"method":"turn/steer"')).length)
       .toBe(1)
-    expect(providerResponseBodies(backend)).toHaveLength(1)
 
     releaseInitialResponse.resolve()
 
@@ -362,14 +364,14 @@ async function runCompletedToolAndAcceptedSteerRecoveryScenario(
           lease: null
         }
       ])
-      expect(claimedQueueState).toEqual({
+      expect(claimedQueueState).toMatchObject({
         conversationKey: queuedStateBeforeSteer.conversationKey,
         revision: queuedStateBeforeSteer.revision + 1,
         items: [
           {
             id: queuedItemId,
             status: 'steering',
-            text: followUp,
+            message: { text: followUp },
             lease: { operation: 'turn-steer', owner: 'main' }
           }
         ]

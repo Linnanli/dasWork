@@ -12,6 +12,7 @@ import {
   type CollaborationMode
 } from '@daswork/codex-app-server-client'
 
+import { browserAnnotations } from '../shared/browserWorkspaceApi'
 import { withBrowserTurn, type BrowserTurn } from './browserUse/browserTool'
 import type { BrowserWorkspaceService } from './rightWorkspace/BrowserWorkspaceService'
 import { CodexApprovalBroker, type CodexApprovalRequestInput } from './codexApprovalBroker'
@@ -829,6 +830,12 @@ export class CodexChatRuntimeService {
       ): CodexRunDriverResult | Promise<CodexRunDriverResult> =>
         this.runDriver({
           request: modelInputRequest,
+          // Only deliberately submitted text belongs in the durable user message.
+          // Page IDs, labels, images and all unsent notes remain with the live tab.
+          browserComments:
+            reference && 'viewId' in reference && reference.annotation
+              ? browserAnnotations(reference).map((note) => note.comment)
+              : undefined,
           // app-server merges identical context entries across turns. Scope the
           // hint to this submission and keep the native tab identity in Main.
           additionalContext: reference
@@ -872,6 +879,25 @@ export class CodexChatRuntimeService {
           },
           dynamicTools: capabilitySnapshot.dynamicTools,
           threadConfig: capabilitySnapshot.threadConfig,
+          onChildToolCall: async (call, parent) => {
+            const workspace = callbacks?.browserWorkspace
+            if (
+              !workspace ||
+              !activeRun.browser ||
+              activeRun.threadId !== parent.threadId ||
+              activeRun.turnId !== parent.turnId ||
+              activeRun.interruptReason ||
+              activeRun.turnOutcome ||
+              activeRun.abortController.signal.aborted ||
+              call.namespace !== 'daswork_app' ||
+              call.tool !== 'browser_use'
+            )
+              throw new Error('child_tool_unavailable')
+            const grant = workspace.childTurn(parent.signal, activeRun.browser.stop.signal)
+            return withBrowserTurn(grant, () =>
+              this.hostCapabilities.dispatch(call, grant.stop.signal)
+            )
+          },
           onDynamicToolCall: async (params: unknown, signal?: AbortSignal) => {
             const call = withDynamicToolCallThread(params, activeRun.threadId)
             const grant =

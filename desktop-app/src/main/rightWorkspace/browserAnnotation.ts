@@ -78,19 +78,27 @@ const picker = (id: string): string => `new Promise(resolve => {
       setTimeout(() => box.remove(),2000)
       return true
     })
-    finish(label)
+    finish({label,dragged:!node})
   }
 })`
 
+export function cancelBrowserSelection(contents: WebContents): void {
+  if (!contents.isDestroyed())
+    void contents
+      .executeJavaScriptInIsolatedWorld(world, [{ code: 'globalThis.cancelPick?.()' }])
+      .catch(() => {
+        if (!contents.isDestroyed()) console.warn('browser_annotation: cancel_failed')
+      })
+}
+
 export async function pickBrowserSelection(
   contents: WebContents
-): Promise<BrowserSelection | undefined> {
+): Promise<(BrowserSelection & { dragged: boolean }) | undefined> {
   const id = randomUUID()
-  const label: unknown = await contents.executeJavaScriptInIsolatedWorld(world, [
-    { code: picker(id) }
-  ])
+  const pick = await contents.executeJavaScriptInIsolatedWorld(world, [{ code: picker(id) }])
+  const label: unknown = pick?.label
   if (typeof label !== 'string' || !label || label.length > 256) return
-  return { id, label }
+  return { id, label, dragged: pick.dragged === true }
 }
 
 export async function reopenBrowserSelection(contents: WebContents, id: string): Promise<void> {

@@ -103,6 +103,48 @@ async function assertPlanEvidence(
   }
 }
 
+it('keeps unsent note when switching but reopens the exact same thread without its note or page handle, preserving text draft', async () => {
+  const storage = new MemoryStorage()
+  const fixture = (): ReturnType<typeof registryFixture> =>
+    registryFixture({ draftStore: new ConversationDraftStore(storage) })
+  const old = fixture()
+  const threadId = 'saved-thread-A'
+  const load = async (): Promise<SidebarConversationOpenResult> => ({
+    conversationId: threadId,
+    threadId,
+    title: 'source',
+    messages: []
+  })
+  const a = await old.registry.openConversation(threadId, load)
+  const page = {
+    viewId: 'same-test-page',
+    documentId: crypto.randomUUID(),
+    url: 'https://test.example/'
+  }
+  const note = {
+    ...page,
+    annotation: { id: crypto.randomUUID(), label: 'region', comment: 'note-not-sent' }
+  }
+  old.registry.saveBrowserAnnotations(a, note)
+  old.registry.setBrowserReference(a, note)
+  old.registry.setDraft(a, 'plain-composer-text')
+  const b = old.registry.startNewConversation()
+  expect(b.savedBrowserAnnotations).toBeUndefined()
+  old.registry.activateConversation(a)
+  expect(a.savedBrowserAnnotations?.get(page.viewId)).toEqual(note)
+  expect(a.browserReference).toEqual(note)
+  expect(old.bridge.startChatStream).not.toHaveBeenCalled()
+  expect(a.draft).toBe('plain-composer-text')
+  old.registry.destroy()
+  const reset = fixture()
+  const restored = await reset.registry.openConversation(threadId, load)
+  expect(restored.savedBrowserAnnotations?.get(page.viewId)).toBeUndefined()
+  expect(restored.browserReference).toBeUndefined()
+  expect(restored.draft).toBe('plain-composer-text')
+  expect(reset.bridge.startChatStream).not.toHaveBeenCalled()
+  reset.registry.destroy()
+})
+
 class MemoryStorage {
   private readonly values = new Map<string, string>()
   getItem(key: string): string | null {

@@ -1,9 +1,11 @@
 import type { BrowserWindow, Dialog } from 'electron'
 
+import type { DiagnosticCommand } from './BrowserDiagnostics'
+
 export type OptionalFeature = 'webmcp' | 'cdp'
 export type FeatureRequest =
   | { action: 'webmcp'; origin: string; name: string; input: string }
-  | { action: 'cdp'; origin: string }
+  | { action: 'cdp'; origin: string; command: DiagnosticCommand | 'readEvents' }
   | { action: 'pageAssets'; origin: string; resourceOrigin?: string }
 
 export interface BrowserFeaturePolicy {
@@ -13,21 +15,26 @@ export interface BrowserFeaturePolicy {
 
 export function describeCapabilities(
   policy: BrowserFeaturePolicy | undefined,
-  history: boolean
+  history: boolean,
+  scope: 'child' | 'conversation' = 'conversation'
 ): string {
-  const browser = ['visibility', 'viewport']
+  const browser = ['viewport']
   const tab = ['pageAssets']
   const documentation: Record<string, string> = {
-    visibility: 'Check info.visible on the selected tab. Use show or hide to change it.',
     viewport:
       'Use viewport set with width and height or reset. With no tab it applies on selection.',
     pageAssets:
       'Use pageAssets list, then bundle with inventoryId and optional assetIds or kinds. Downloads need approval.'
   }
-  if (history) {
+  if (scope === 'conversation') {
+    browser.unshift('visibility')
+    documentation.visibility =
+      'Check info.visible on the selected tab. Use show or hide to change it.'
+  }
+  if (scope === 'conversation' && history) {
     browser.push('history')
     documentation.history =
-      'Use history with optional queries, from, to and limit. Each query needs approval.'
+      'Use history with optional queries, from, to, offset (after deduplication) and limit (default 100, maximum 200). Each query needs approval.'
   }
   if (policy?.enabled('webmcp')) {
     tab.push('webmcp')
@@ -37,7 +44,7 @@ export function describeCapabilities(
   if (policy?.enabled('cdp')) {
     tab.push('cdp')
     documentation.cdp =
-      'Use cdp send for Page.getLayoutMetrics or Performance.getMetrics. readEvents starts at the current cursor. Continue with afterSequence, use limit and check hasMore and truncated.'
+      'Use cdp send for Page.getLayoutMetrics, Performance.getMetrics or Memory.getDOMCounters. readEvents starts at the current cursor. Continue with afterSequence, use limit and check hasMore and truncated.'
   }
   return JSON.stringify({ browser, tab, documentation })
 }
@@ -85,7 +92,18 @@ export function windowFeaturePolicy(window: BrowserWindow, dialog: Dialog): Brow
         break
       case 'cdp':
         message = '允许 AI 本次读取网页调试信息？'
-        detail += '\n仅读取页面尺寸、性能指标或加载与缩放事件。'
+        detail +=
+          '\n' +
+          request.command +
+          ' · ' +
+          (
+            {
+              'Memory.getDOMCounters': '读取文档、节点和事件监听器的数量',
+              'Performance.getMetrics': '读取性能指标',
+              'Page.getLayoutMetrics': '读取页面尺寸',
+              readEvents: '读取加载与缩放事件'
+            } as const
+          )[request.command]
         break
       case 'pageAssets':
         message = request.resourceOrigin

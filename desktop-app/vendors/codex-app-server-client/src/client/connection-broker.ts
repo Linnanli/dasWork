@@ -1,3 +1,5 @@
+import { ChildTurns, type ChildToolCallHandler } from './child-turns'
+import type { DynamicToolCallParams } from '../protocol/app-server-protocol/v2/DynamicToolCallParams'
 import { CodexProviderError } from '../errors'
 import type { CodexToolCallResult } from '../protocol/types'
 import type {
@@ -111,6 +113,7 @@ export class CodexAppServerConnectionBroker {
   private generation = 0
   private cancelledRequestCount = 0
   private lateResponseCount = 0
+  private readonly childTurns = new ChildTurns(this.threadOwners)
   private readonly hostRequestHandlers = new Map<string, HostRequestHandler>()
 
   constructor(settings: { transportFactory: () => CodexTransport }) {
@@ -139,6 +142,7 @@ export class CodexAppServerConnectionBroker {
 
   detach(channel: BrokerLogicalChannel): void {
     const threadId = this.threadIdFor(channel)
+    this.childTurns.detach(channel)
     this.channels.delete(channel)
     this.releasePendingRequests(channel)
     this.releaseInitializeWaiters(channel)
@@ -163,6 +167,14 @@ export class CodexAppServerConnectionBroker {
       this.initializeWaiters.splice(waiterIndex, 1)
       this.cancelledRequestCount += 1
     }
+  }
+
+  registerChildToolHandler(
+    channel: BrokerLogicalChannel,
+    handler: ChildToolCallHandler
+  ): () => void {
+    this.assertAttached(channel)
+    return this.childTurns.register(channel, handler)
   }
 
   registerHostRequestHandler(method: string, handler: HostRequestHandler): () => void {
@@ -227,6 +239,7 @@ export class CodexAppServerConnectionBroker {
     if (!threadId) {
       return
     }
+    this.childTurns.bind(threadId, channel)
     channel.bindThread(threadId)
     this.channelThreadIds.set(channel, threadId)
     this.threadOwners.set(threadId, channel)
@@ -418,6 +431,15 @@ export class CodexAppServerConnectionBroker {
 
     if (isNotification(message)) {
       this.observeNotificationBinding(message)
+      if (
+        message.method === 'turn/started' ||
+        message.method === 'turn/completed' ||
+        message.method === 'item/completed'
+      ) {
+        const { threadId, turnId } = requestTarget(message.params)
+        if (threadId && turnId)
+          this.childTurns.observe(message, threadId, turnId, this.threadOwners.get(threadId))
+      }
       this.fanOutNotification(message)
     }
   }
@@ -472,6 +494,24 @@ export class CodexAppServerConnectionBroker {
     if (channel && this.channels.has(channel)) {
       channel.receiveMessage(request)
       return
+    }
+
+    if (request.method === 'item/tool/call' && target.threadId && target.turnId) {
+      const result = this.childTurns.dispatch(request.params as DynamicToolCallParams)
+      if (result) {
+        const generation = this.generation
+        void result.then(
+          (value) => {
+            if (this.generation === generation)
+              this.respondToServerRequest(request.id, { result: value })
+          },
+          () => {
+            if (this.generation === generation)
+              this.respondToServerRequest(request.id, { error: NO_OWNER_ERROR })
+          }
+        )
+        return
+      }
     }
 
     void this.transport
@@ -597,6 +637,7 @@ export class CodexAppServerConnectionBroker {
     this.initializeResult = undefined
     this.initializeWireId = undefined
     this.initializedNotificationSent = false
+    this.childTurns.reset()
     this.threadOwners.clear()
     this.turnOwners.clear()
     this.continuations.clear()

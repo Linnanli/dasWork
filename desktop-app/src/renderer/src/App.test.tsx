@@ -4351,9 +4351,10 @@ describe('App composer', () => {
       await Promise.resolve()
       await Promise.resolve()
     })
-    expect(window.desktopApp.workspace.browser.create).toHaveBeenCalledWith(
-      expect.objectContaining({ url: 'https://drive.example/doc' })
+    expect(window.desktopApp.codex.openExternalHttpUrl).toHaveBeenCalledWith(
+      'https://drive.example/doc'
     )
+    expect(window.desktopApp.workspace.browser.create).not.toHaveBeenCalled()
     expect(container.querySelector('[data-slot="review-comments-entry-unit"]')).not.toBeNull()
     expect(container.textContent).toContain('First')
     expect(container.textContent).toContain('/repo/b.ts:10')
