@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="DasWork">
+  <title>DasWork</title>
+  <defs>
+    <linearGradient id="surface" x1="0.15" y1="0" x2="0.8" y2="1">
+      <stop stop-color="#233954"/>
+      <stop offset="0.56" stop-color="#111F35"/>
+      <stop offset="1" stop-color="#0A1426"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#FFFFFF" stop-opacity="0.23"/>
+      <stop offset="0.56" stop-color="#FFFFFF" stop-opacity="0.03"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.14"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#surface)" stroke="url(#rim)" stroke-width="3" d="M 315 2 H 709 C 811 2 862 2 917 32 C 949 49 975 75 992 107 C 1022 162 1022 213 1022 315 V 709 C 1022 811 1022 862 992 917 C 975 949 949 975 917 992 C 862 1022 811 1022 709 1022 H 315 C 213 1022 162 1022 107 992 C 75 975 49 949 32 917 C 2 862 2 811 2 709 V 315 C 2 213 2 162 32 107 C 49 75 75 49 107 32 C 162 2 213 2 315 2 Z"/>
+  <g transform="translate(222 192) scale(6.4)">
+    <path fill="#F3F9FF" d="M0 11 A11 11 0 0 1 11 0 H50 A50 50 0 0 1 92.733 24.041 L61.031 66.02 L50.818 46.795 C47.557 40.657 38.865 40.374 35.212 46.288 L23.061 65.961 L15.567 48.831 C13.751 44.681 9.652 42 5.122 42 L0 42 Z"/>
+    <path fill="#6EE2CA" d="M0 49 L5.122 49 C6.87 49 8.453 50.035 9.153 51.636 L21.388 79.602 C21.647 80.193 22.463 80.251 22.802 79.702 L41.168 49.966 C41.98 48.652 43.911 48.715 44.636 50.079 L59.411 77.892 C59.686 78.408 60.404 78.465 60.756 77.999 L96.249 31 A50 50 0 0 1 53.276 99.893 A5 5 0 0 1 48.537 97.256 L42 85 L32.798 97.548 C31.668 99.089 29.871 100 27.96 100 L11 100 C4.925 100 0 95.075 0 89 L0 49 Z"/>
+  </g>
+</svg>

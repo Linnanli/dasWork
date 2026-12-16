@@ -57,6 +57,7 @@ mac:
     - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
     - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
 linux:
+  icon: src/main/assets/DasWork-app-icon.png
   target:
     - AppImage
     - snap

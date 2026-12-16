@@ -49,15 +49,17 @@ describe('main window options', () => {
     expect(options.transparent).toBeUndefined()
   })
 
-  it('keeps the Linux icon override without applying it to other platforms', () => {
+  it.each(['linux', 'win32'] as const)('uses the DasWork window icon on %s', (platform) => {
     expect(
       createMainWindowOptions({
         preloadPath: '/app/preload/index.js',
         icon: '/app/icon.png',
-        platform: 'linux'
+        platform
       }).icon
     ).toBe('/app/icon.png')
+  })
 
+  it('leaves the macOS application icon to the Dock', () => {
     expect(
       createMainWindowOptions({
         preloadPath: '/app/preload/index.js',

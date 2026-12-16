@@ -43,7 +43,7 @@ export function createMainWindowOptions({
     show: false,
     autoHideMenuBar: true,
     ...createNativeBackdropWindowOptions(platform),
-    ...(platform === 'linux' ? { icon } : {}),
+    ...(platform === 'linux' || platform === 'win32' ? { icon } : {}),
     webPreferences: {
       preload: preloadPath,
       sandbox: false

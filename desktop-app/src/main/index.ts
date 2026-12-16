@@ -21,7 +21,7 @@ import {
   createCodexHistoryClient,
   type CodexContextCatalogClient
 } from '@daswork/codex-app-server-client'
-import icon from '../../resources/icon.png?asset'
+import icon from './assets/DasWork-app-icon.png?asset'
 import { createBeforeQuitHandler } from './appShutdown'
 import {
   appDataEncryptionName,
@@ -1100,6 +1100,7 @@ app.whenReady().then(async () => {
     return
   }
   app.setName('DasWork')
+  if (!app.isPackaged) app.dock?.setIcon(icon)
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
   registerAppProtocol({
     protocol,
