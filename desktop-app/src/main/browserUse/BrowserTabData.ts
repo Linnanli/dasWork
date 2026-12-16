@@ -82,7 +82,8 @@ class PageClipboard {
   constructor(
     private readonly contents: WebContents,
     readonly origin: string,
-    private readonly session: BrowserSessionClipboard
+    private readonly session: BrowserSessionClipboard,
+    private readonly allowed: (url: string) => boolean
   ) {
     this.frame = contents.mainFrame
   }
@@ -95,9 +96,14 @@ class PageClipboard {
       URL.parse(this.contents.getURL())?.origin !== this.origin
     )
       throw new BrowserOperationError('document_changed: clipboard')
+    if (!this.allowed(this.contents.getURL())) {
+      this.dispose()
+      throw new BrowserOperationError('permission_denied: clipboard')
+    }
   }
 
   async install(signal: AbortSignal): Promise<void> {
+    this.assertLive()
     const interrupted = Promise.withResolvers<never>()
     const abort = (): void => interrupted.reject(signal.reason)
     signal.addEventListener('abort', abort, { once: true })
@@ -193,7 +199,10 @@ class PageClipboard {
 export class BrowserTabData {
   private observation?: Observation
 
-  constructor(private readonly clipboard: BrowserSessionClipboard) {}
+  constructor(
+    private readonly clipboard: BrowserSessionClipboard,
+    private readonly allowed: (url: string) => boolean
+  ) {}
 
   observe(contents: WebContents, approvedUrl = contents.getURL()): void {
     const origin = new URL(approvedUrl).origin
@@ -227,7 +236,7 @@ export class BrowserTabData {
       if (!observation.bridge) {
         if (!['https:', 'http:'].includes(url.protocol))
           throw new BrowserOperationError('clipboard_unavailable: site required')
-        const bridge = new PageClipboard(contents, origin, this.clipboard)
+        const bridge = new PageClipboard(contents, origin, this.clipboard, this.allowed)
         observation.bridge = bridge
         try {
           await bridge.install(active)

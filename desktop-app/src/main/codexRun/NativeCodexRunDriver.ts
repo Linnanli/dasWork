@@ -14,6 +14,7 @@ import type { UIMessage } from 'ai'
 import {
   agentLifecycleEvents,
   type AppServerClient,
+  type ChildToolCallHandler,
   type JsonRpcId,
   type CollaborationMode,
   type CodexExistingTurnRecoveryState,
@@ -50,6 +51,7 @@ export type NativeCodexRunDriverInput = {
   context?: NativeRunContext
   messages: readonly UIMessage[]
   additionalContext?: TurnStartParams['additionalContext']
+  browserComments?: readonly string[]
   modelId: string
   clientUserMessageId?: string
   clientModel?: LocalClientModel
@@ -89,6 +91,7 @@ export type NativeCodexRunDriverInput = {
   onSessionCreated?(session: NativeCodexRunSession): void | Promise<void>
   onExistingTurnRecoveryState?(state: CodexExistingTurnRecoveryState): void
   onApprovalRequest?(kind: NativeApprovalKind, params: unknown): Promise<unknown>
+  onChildToolCall?: ChildToolCallHandler
   onDynamicToolCall?(params: unknown): Promise<unknown>
   /** Published only with thread/start; thread/resume has no matching protocol field. */
   dynamicTools?: readonly NativeDynamicToolSpec[]
@@ -369,6 +372,24 @@ export class NativeCodexRunDriver {
           })
         })
       )
+      const childHandler = input.onChildToolCall
+      if (childHandler && !input.ephemeral) {
+        unsubscribers.push(
+          attached.onChildToolCall(async (params, parent) => {
+            await observations
+            current()
+            if (
+              parent.threadId !== threadId ||
+              parent.turnId !== nativeSession?.turnId ||
+              parent.signal.aborted ||
+              ending ||
+              latestTerminal
+            )
+              throw new Error('foreign_server_request')
+            return childHandler(params, parent)
+          })
+        )
+      }
       unsubscribers.push(
         registerNativeServerRequestHandlers(
           attached,
@@ -605,6 +626,7 @@ export class NativeCodexRunDriver {
         const resolved = await inputAdapter!.resolve(input.messages, {
           developerInstructions: input.developerInstructions,
           activeThreadId: threadId,
+          browserComments: input.browserComments,
           goalFirstTurnObjective: input.goalFirstTurnObjective
         })
         await nativeSession!.beforeExecution()

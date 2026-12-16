@@ -32,6 +32,7 @@ export const browserWorkspaceIpcChannels = {
   hide: 'right-workspace:browser:hide',
   destroy: 'right-workspace:browser:destroy',
   list: 'right-workspace:browser:list',
+  settingsChanged: 'right-workspace:browser:settings-changed',
   manage: 'right-workspace:browser:manage',
   control: 'right-workspace:browser:control',
   event: 'right-workspace:browser:event'
@@ -183,12 +184,169 @@ export type BrowserSelection = Pick<BrowserAnnotation, 'id' | 'label'> & {
   previewError?: 'protected' | 'stale' | 'large' | 'unavailable'
 }
 
+const siteDecision = z.enum(['ask', 'block'])
+const siteOrigin = httpUrlSchema.max(2048).refine((value) => URL.parse(value)?.origin === value)
+export const browserSettingsChangedSchema = z.literal('changed')
+const aiPermission = z.enum(['access', 'downloads', 'uploads'])
+const aiDecision = z.enum(['ask', 'allow', 'block'])
+// Origin rules and their storage keys share the same URL normalization.
+export function browserRuleOrigin(value: string): URL | null {
+  if (!/^https?:\/\/[^/?#@%\\\s]+$/iu.test(value) || value.endsWith(':')) return null
+  const url = URL.parse(value)
+  if (!url || url.hostname.endsWith('..')) return null
+  if (url.hostname.endsWith('.')) url.hostname = url.hostname.slice(0, -1)
+  return url.hostname.split('.').includes('') ? null : url
+}
+const aiOrigin = z
+  .string()
+  .max(2048)
+  .transform((value, ctx) => {
+    const url = browserRuleOrigin(value)
+    if (!url || (url.hostname.includes('*') && !/^\*{1,2}\.[^*]+$/.test(url.hostname))) {
+      ctx.addIssue({ code: 'custom', message: '无效的网站来源。' })
+      return z.NEVER
+    }
+    return url.origin
+  })
+export const restrictedHostSchema = z
+  .string()
+  .trim()
+  .max(253)
+  .refine((host) => {
+    const url = URL.parse('https://' + host)
+    return (
+      !!url &&
+      !/[\s/@?#*%\\]/.test(host) &&
+      (host.startsWith('[') ? host.endsWith(']') : !host.includes(':')) &&
+      !url.hostname.replace(/\.$/, '').split('.').includes('')
+    )
+  })
+  .transform((host) => new URL('https://' + host).hostname.replace(/\.$/, ''))
+const target = z.enum(['system', 'internal'])
+const general = z.strictObject({
+  enabled: z.boolean(),
+  webTarget: target,
+  localTarget: target,
+  fullUrl: z.boolean(),
+  screenshots: z.enum(['always', 'drag']),
+  askLocation: z.boolean()
+})
+export const defaultBrowserPreferences: z.infer<typeof general> = {
+  enabled: true,
+  webTarget: 'system',
+  localTarget: 'internal',
+  fullUrl: false,
+  screenshots: 'always',
+  askLocation: false
+}
+export function linkTarget(
+  address: string,
+  preferences = defaultBrowserPreferences
+): 'system' | 'internal' {
+  const host = new URL(address).hostname.replace(/\.$/, '')
+  return host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    (/^127\./.test(host) && /^[\d.]+$/.test(host)) ||
+    host === '[::1]' ||
+    host === '0.0.0.0'
+    ? preferences.localTarget
+    : preferences.webTarget
+}
+const aiRules = z.strictObject({
+  defaults: z.strictObject({ access: aiDecision, downloads: aiDecision, uploads: aiDecision }),
+  exceptions: z
+    .array(z.strictObject({ origin: aiOrigin, permission: aiPermission, decision: aiDecision }))
+    .max(128)
+    .transform((entries) => {
+      // Old account files can contain aliases. Only a denial survives a
+      // canonical-key collision, otherwise inherit the default.
+      const unique = new Map<string, (typeof entries)[number] | undefined>()
+      for (const entry of entries) {
+        const key = entry.permission + ':' + entry.origin
+        if (!unique.has(key) || entry.decision === 'block') unique.set(key, entry)
+        else if (unique.get(key)?.decision !== 'block') unique.set(key, undefined)
+      }
+      return [...unique.values()].filter((entry) => entry !== undefined)
+    }),
+  restricted: z.array(restrictedHostSchema).max(512)
+})
+export type AiPermission = z.infer<typeof aiPermission>
+export type AiDecision = z.infer<typeof aiDecision>
+export const browserSiteRulesSchema = z.strictObject({
+  preferences: general.default(defaultBrowserPreferences),
+  ai: aiRules.default(
+    (): z.infer<typeof aiRules> => ({
+      defaults: { access: 'ask', downloads: 'ask', uploads: 'ask' },
+      exceptions: [],
+      restricted: []
+    })
+  ),
+  defaults: z.strictObject({ notifications: siteDecision, geolocation: siteDecision }),
+  exceptions: z
+    .array(
+      z.strictObject({ origin: siteOrigin, permission: permissionSchema, decision: siteDecision })
+    )
+    .max(128)
+})
+export type BrowserSiteRules = z.infer<typeof browserSiteRulesSchema>
+
 export const browserManageSchema = z.strictObject({
   version: z.literal(BROWSER_WORKSPACE_API_VERSION),
   command: z.discriminatedUnion('action', [
     z.strictObject({ action: z.literal('list') }),
+    z.strictObject({ action: z.literal('preferences'), includePolicy: z.literal(true).optional() }),
+    z.strictObject({
+      action: z.literal('preference'),
+      patch: general
+        .partial()
+        .refine((value) => Object.keys(value).length === 1 && Object.values(value)[0] !== undefined)
+    }),
+    z.strictObject({ action: z.literal('directory'), reset: z.boolean() }),
+    z.strictObject({
+      action: z.literal('aiDefault'),
+      permission: aiPermission,
+      decision: aiDecision
+    }),
+    z.strictObject({
+      action: z.literal('aiException'),
+      origin: aiOrigin,
+      permission: aiPermission,
+      decision: z.enum(['ask', 'allow', 'block', 'default'])
+    }),
+    z.strictObject({
+      action: z.literal('restricted'),
+      host: restrictedHostSchema,
+      remove: z.boolean()
+    }),
+    z.strictObject({
+      action: z.literal('clearData'),
+      categories: z
+        .array(z.enum(['history', 'downloads', 'sites', 'cache']))
+        .min(1)
+        .max(4)
+    }),
+    z.strictObject({
+      action: z.literal('removeVisits'),
+      urls: z.array(httpUrlSchema).min(1).max(500)
+    }),
+    z.strictObject({
+      action: z.literal('siteDefault'),
+      permission: permissionSchema,
+      decision: siteDecision
+    }),
+    z.strictObject({
+      action: z.literal('siteException'),
+      permission: permissionSchema,
+      origin: siteOrigin,
+      decision: z.enum(['ask', 'block', 'default'])
+    }),
     z.strictObject({ action: z.enum(['history', 'historyAccess']), enabled: z.boolean() }),
     z.strictObject({ action: z.literal('clearHistory') }),
+    z.strictObject({ action: z.literal('removeHistory'), url: browserWorkspaceUrlSchema }),
+    z.strictObject({
+      action: z.literal('historyLimit'),
+      limit: z.union([z.literal(100), z.literal(500)])
+    }),
     z.strictObject({ action: z.literal('cancelDownload'), id: z.string().uuid() })
   ])
 })
@@ -201,10 +359,34 @@ export type BrowserDownload = {
   state: 'progressing' | 'completed' | 'cancelled' | 'interrupted'
   reason?: string
 }
+// Only effective choices and display reasons cross IPC, never the app-server config.
+export type BrowserRuleLock =
+  | 'managed'
+  | 'network'
+  | 'configured'
+  | 'restricted'
+  | 'otherRule'
+  | 'access'
+  | 'unavailable'
+export type BrowserRuleCell = { value: AiDecision; lock?: BrowserRuleLock; noPersistent: boolean }
+export type BrowserRuleCells = Record<AiPermission, BrowserRuleCell>
+export type BrowserSettingsPolicy = {
+  control?: BrowserRuleLock
+  history?: BrowserRuleLock
+  defaults: BrowserRuleCells
+  sites: { origin: string; fields: BrowserRuleCells }[]
+  mandatoryHosts: string[]
+}
 export type BrowserSettings = {
+  policy?: BrowserSettingsPolicy
+  rejected?: BrowserRuleLock
+  siteRules?: BrowserSiteRules
+  directoryName?: string
+  clearFailures?: string[]
   historyEnabled: boolean
+  historyLimit: 100 | 500
   historyAccess: boolean
-  history: { url: string; title: string }[]
+  history: { url: string; title: string; dateVisited?: string }[]
   downloads: BrowserDownload[]
 }
 
@@ -218,6 +400,7 @@ export const browserWorkspaceViewSnapshotSchema = z
     siteAllowed: z.boolean().optional(),
     handoffId: z.string().uuid().optional(),
     prompt: promptSchema.optional(),
+    annotationBlocked: z.boolean().optional(),
     permissions: z.array(permissionSchema).optional(),
     tabId: z.string().startsWith('browser:').max(256).optional(),
     url: browserWorkspaceUrlSchema,

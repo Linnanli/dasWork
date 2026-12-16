@@ -105,10 +105,10 @@ describe('BrowserTabData', () => {
 
   it('shares rich items across approved same-origin tabs only for their turn', async () => {
     const clipboard = new Map()
-    const a = new BrowserTabData(clipboard)
-    const b = new BrowserTabData(clipboard)
-    const outside = new BrowserTabData(clipboard)
-    const other = new BrowserTabData(new Map())
+    const a = new BrowserTabData(clipboard, () => true)
+    const b = new BrowserTabData(clipboard, () => true)
+    const outside = new BrowserTabData(clipboard, () => true)
+    const other = new BrowserTabData(new Map(), () => true)
     const page = createPage()
     a.observe(page.contents)
     a.observe(page.contents)
@@ -142,11 +142,28 @@ describe('BrowserTabData', () => {
     outside.dispose()
   })
 
+  it('rejects a write that lost permission during installation and removes the bridge', async () => {
+    const pending = Promise.withResolvers<boolean>()
+    const page = createPage()
+    page.run.mockImplementationOnce(() => pending.promise)
+    let allowed = true
+    const clipboard = new Map()
+    const data = new BrowserTabData(clipboard, () => allowed)
+    data.observe(page.contents)
+    const writing = data.execute({ action: 'clipboardWrite', text: 'stale' }, signal)
+    allowed = false
+    pending.resolve(true)
+    await expect(writing).rejects.toThrow('permission_denied')
+    expect(clipboard.size).toBe(0)
+    expect(page.run).toHaveBeenCalledWith(expect.stringContaining('?.dispose()'))
+    data.dispose()
+  })
+
   it('disposes an in-flight installation and rejects late writes when the page changes', async () => {
     const pending = Promise.withResolvers<boolean>()
     const first = createPage()
     first.run.mockImplementationOnce(() => pending.promise)
-    const data = new BrowserTabData(new Map())
+    const data = new BrowserTabData(new Map(), () => true)
     data.observe(first.contents)
     const write = data.execute({ action: 'clipboardWrite', text: 'late' }, signal)
     data.observe(createPage().contents)
@@ -158,7 +175,7 @@ describe('BrowserTabData', () => {
   })
 
   it('rejects a changed origin before contacting the document or debugger', async () => {
-    const data = new BrowserTabData(new Map())
+    const data = new BrowserTabData(new Map(), () => true)
     const page = createPage('https://example.test:8443/redirect')
     data.observe(page.contents, 'https://example.test/draft')
     await expect(data.execute({ action: 'clipboardRead' }, signal)).rejects.toThrow(
@@ -172,7 +189,7 @@ describe('BrowserTabData', () => {
   it('does not touch the system clipboard if the page cannot be bound', async () => {
     const page = createPage()
     page.run.mockRejectedValueOnce(new Error('untrusted message'))
-    const data = new BrowserTabData(new Map())
+    const data = new BrowserTabData(new Map(), () => true)
     data.observe(page.contents)
     await expect(
       data.execute({ action: 'clipboardWrite', text: 'failed' }, signal)
@@ -182,7 +199,7 @@ describe('BrowserTabData', () => {
   })
 
   it('distinguishes log/info, canonicalizes warning and keeps one replay in order', async () => {
-    const data = new BrowserTabData(new Map())
+    const data = new BrowserTabData(new Map(), () => true)
     const page = createPage()
     data.observe(page.contents)
     page.emit('first warning', 'warning')
@@ -208,7 +225,7 @@ describe('BrowserTabData', () => {
   })
 
   it('omits prior controls, other frames, overlong and sensitive messages before filtering', async () => {
-    const data = new BrowserTabData(new Map())
+    const data = new BrowserTabData(new Map(), () => true)
     const page = createPage()
     data.observe(page.contents)
     page.emit('old')
@@ -239,7 +256,7 @@ describe('BrowserTabData', () => {
   })
 
   it('applies the 500 entry buffer before filtering and defaults to 100 latest entries', async () => {
-    const data = new BrowserTabData(new Map())
+    const data = new BrowserTabData(new Map(), () => true)
     const page = createPage()
     data.observe(page.contents)
     for (let i = 0; i < 501; i++) page.emit(String(i))

@@ -7,19 +7,30 @@ export function parseQuery(expression: string, arg: unknown): Expression {
   try {
     const [first, ...rest] = parse('(' + expression + '\n)', { ecmaVersion: 2022 }).body
     if (rest.length || first?.type !== 'ExpressionStatement') throw new Error()
-    const encoded = JSON.stringify({ arg, tree: first.expression }, (_key, value) => {
-      if (
-        typeof value === 'bigint' ||
-        value instanceof RegExp ||
-        typeof value === 'function' ||
-        typeof value === 'symbol' ||
-        (typeof value === 'number' && !Number.isFinite(value))
-      )
-        throw new Error()
-      return value
-    })
-    if (encoded.length > 100000) throw new BrowserOperationError('read_limit')
-    return first.expression
+    let hasBigInt = false
+    // Acorn retains the bigint marker on literals. Convert only syntax-tree
+    // values for CDP transport. The separate argument must remain valid JSON.
+    const encode = (input: unknown, syntax: boolean): string =>
+      JSON.stringify(input, (_key, value) => {
+        if (syntax && typeof value === 'bigint') {
+          hasBigInt = true
+          return String(value)
+        }
+        if (
+          typeof value === 'bigint' ||
+          value instanceof RegExp ||
+          typeof value === 'function' ||
+          typeof value === 'symbol' ||
+          (typeof value === 'number' && !Number.isFinite(value))
+        )
+          throw new Error()
+        return value
+      })
+    const encoded = encode(first.expression, true)
+    const argLength = encode({ arg }, false).length
+    if (encoded.length + argLength + (arg === undefined ? 7 : 8) > 100000)
+      throw new BrowserOperationError('read_limit')
+    return hasBigInt ? JSON.parse(encoded) : first.expression
   } catch (error) {
     if (error instanceof BrowserOperationError) throw error
     throw new BrowserOperationError(
@@ -97,17 +108,45 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
     charge(list.length)
     return Array.from(list, (rect) => rect.toJSON())
   }
+  const privateRoot = (el: Element): Element => {
+    const excluded =
+      'script,style,noscript,template,head,input,textarea,select,[contenteditable],[role=textbox]'
+    if (
+      el.getRootNode() !== doc ||
+      scope.sensitive(el) ||
+      el.closest(excluded) ||
+      el.querySelector(excluded) ||
+      el.textContent !== scope.text(el)
+    )
+      return fail('user_required')
+    return el
+  }
+  const selections = new WeakMap<object, Range[]>()
+  const selection = (): object | null => {
+    const live = doc.getSelection()
+    if (!live) return null
+    if (doc.activeElement?.closest('input,textarea,select,[contenteditable],[role=textbox]'))
+      return fail('user_required')
+    const snapshots: Range[] = []
+    for (let i = 0; i < live.rangeCount; i++) {
+      charge()
+      const range = live.getRangeAt(i).cloneRange()
+      const node = range.commonAncestorContainer
+      const el = node.nodeType === 1 ? (node as Element) : node.parentElement
+      if (!el) return fail('user_required')
+      rangeRoots.set(range, privateRoot(el))
+      snapshots.push(range)
+    }
+    const key = Object.create(null)
+    selections.set(key, snapshots)
+    return key
+  }
+  // A page selection can refer to a focused control. Only read the checked copies.
+  const selectedText = (copies: Range[]): string => copies.map((r) => r.toString()).join('')
   const rangeCall = (range: Range, key: string, arg: unknown, offset: unknown): unknown => {
     if (key === 'selectNodeContents') {
       if (!isElement(arg)) return fail()
-      if (
-        arg.querySelector(
-          'script,style,noscript,template,input,textarea,select,[contenteditable],[role=textbox]'
-        ) ||
-        arg.textContent !== scope.text(arg)
-      )
-        return fail('user_required')
-      range.selectNodeContents(arg)
+      range.selectNodeContents(privateRoot(arg))
       rangeRoots.set(range, arg)
       return undefined
     }
@@ -156,6 +195,12 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
   const field = (obj: unknown, key: string): unknown => {
     if (['__proto__', 'constructor', 'prototype'].includes(key)) return fail()
     if (obj && typeof obj === 'object') {
+      const copies = selections.get(obj)
+      if (copies) {
+        if (key === 'rangeCount') return copies.length
+        if (key === 'isCollapsed') return copies.every((r) => r.collapsed)
+        return fail()
+      }
       const style = styles.get(obj)
       if (style) return styleValue(style, key)
       const range = ranges.get(obj)
@@ -288,7 +333,7 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
   const visit = (expr: Expression, env: Env): unknown => {
     switch (expr.type) {
       case 'Literal':
-        return expr.value
+        return 'bigint' in expr ? BigInt(String(expr.value)) : expr.value
       case 'Identifier':
         return env.has(expr.name) ? env.get(expr.name) : fail()
       case 'ChainExpression': {
@@ -332,7 +377,9 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
         return values
       }
       case 'UnaryExpression': {
-        const a = scalar(run(expr.argument, env))
+        const operand = run(expr.argument, env)
+        if (typeof operand === 'bigint' && expr.operator === '-') return -operand
+        const a = scalar(operand)
         switch (expr.operator) {
           case '!':
             return !a
@@ -390,6 +437,7 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
         const args = expr.arguments
         const get = (index: number): unknown => (args[index] ? run(args[index], env) : undefined)
         if (expr.callee.type === 'Identifier') {
+          if (expr.callee.name === 'getSelection' && !args.length) return selection()
           if (expr.callee.name === 'getComputedStyle') {
             const el = get(0)
             if (!isElement(el) || args.length !== 1) return fail()
@@ -423,6 +471,16 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
         if (from && !Array.isArray(obj)) return fail()
         if (obj === absent) return absent
         if (obj && typeof obj === 'object') {
+          const copies = selections.get(obj)
+          if (copies) {
+            if (key === 'toString' && !args.length) return selectedText(copies)
+            if (key !== 'getRangeAt' || args.length !== 1) return fail()
+            const i = get(0)
+            if (typeof i !== 'number' || !Number.isInteger(i) || !copies[i]) return fail()
+            const range = copies[i].cloneRange()
+            rangeRoots.set(range, rangeRoots.get(copies[i])!)
+            return token(range)
+          }
           const style = styles.get(obj)
           if (style)
             return key === 'getPropertyValue' ? styleValue(style, String(scalar(get(0)))) : fail()
@@ -430,6 +488,7 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
           if (range) return rangeCall(range, key, get(0), get(1))
         }
         if (isElement(obj) || obj === doc) {
+          if (obj === doc && key === 'getSelection' && !args.length) return selection()
           if (key === 'createRange' && obj === doc) return token(doc.createRange())
           if (key === 'getClientRects' && isElement(obj)) return rects(obj)
           const target = obj as Document | Element
@@ -513,6 +572,7 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
   // Bound the projection before stringifying, including repeated subtrees.
   const seen = new WeakSet<object>()
   const project = (value: unknown, depth: number): unknown => {
+    if (typeof value === 'bigint') return project(String(value), depth)
     if (typeof value === 'string') {
       charge(Math.min(value.length, 200000))
       return value.length > 200000 ? value.slice(0, 200000) + '[Truncated]' : value
@@ -525,6 +585,16 @@ export function readQuery(tree: Expression, scope: QueryScope): string {
     if (isElement(value))
       return project(
         { id: value.id, tagName: value.tagName, textContent: scope.text(value) },
+        depth
+      )
+    const copies = selections.get(value)
+    if (copies)
+      return project(
+        {
+          rangeCount: copies.length,
+          isCollapsed: copies.every((r) => r.collapsed),
+          text: selectedText(copies)
+        },
         depth
       )
     const range = ranges.get(value)

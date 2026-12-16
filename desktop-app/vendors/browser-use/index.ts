@@ -2,6 +2,7 @@
 // adapted for the existing DasWork WebContentsView and Zod boundary. See LICENSE.
 import { setTimeout as delay } from 'node:timers/promises'
 import type { WebContents } from 'electron'
+import { requestMedia, type MediaRequest } from './media'
 import { FrameRoute, type FrameAccess, type SendToFrame } from './frameRoute'
 import { captureViewport, type PageImage } from './capture'
 import { elementOperation, type ElementRequest, type ElementResult } from './element'
@@ -17,6 +18,7 @@ import {
 } from './operation'
 import type { BrowserDialogs } from './dialog'
 export { BrowserDialogs, browserDialogAction } from './dialog'
+export type { MediaGrant } from './media'
 import { documentRefs } from './refs'
 import { accessibilitySnapshot } from './snapshot'
 import { checkInputRoot, publicAXNodes } from './componentBoundary'
@@ -91,10 +93,11 @@ export class BrowserPage {
     callId: string,
     {
       chooserOpened,
-      onMedia
-    }: {
+      onMedia,
+      approveMedia,
+      mediaAccepted
+    }: Partial<MediaRequest> & {
       chooserOpened?: Promise<unknown>
-      onMedia?: (url: string) => void
     } = {}
   ): Promise<string | PageImage> {
     signal.throwIfAborted()
@@ -431,21 +434,22 @@ export class BrowserPage {
         }
         if ('text' in result) return result.text
         if ('media' in result) {
-          if (!onMedia) throw new BrowserOperationError('download_unavailable')
-          onMedia(result.media)
-          // Trigger a single same-origin download in the isolated world. A
-          // detached anchor avoids firing handlers attached to the page.
-          const { exceptionDetails } = await send<{ exceptionDetails?: unknown }>(
-            'Runtime.callFunctionOn',
+          if (!onMedia || !approveMedia || !mediaAccepted)
+            throw new BrowserOperationError('download_unavailable')
+          await requestMedia(
+            cdp,
+            send,
+            active,
             {
-              executionContextId,
-              functionDeclaration:
-                'function(url, name) { const a = document.createElement("a"); a.href = url; a.download = name; a.rel = "noopener"; a.click() }',
-              arguments: [{ value: result.media }, { value: result.filename }],
-              userGesture: true
-            }
+              context: inputContext,
+              session: inputSession,
+              frameId: route?.current.frame.id ?? frameTree.frame.id,
+              origins: route?.origins ?? [frameTree.frame.url]
+            },
+            result,
+            { onMedia, approveMedia, mediaAccepted }
           )
-          if (exceptionDetails) throw new BrowserOperationError('download_unavailable')
+          check()
           return 'requested'
         }
         if ('clip' in result) {

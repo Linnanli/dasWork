@@ -566,11 +566,10 @@ export function elementOperation(
     const url = src && URL.parse(src, doc.baseURI)
     if (
       !url ||
-      url.origin !== location.origin ||
+      (url.protocol === 'blob:' && (window !== window.top || url.origin !== location.origin)) ||
       !/^(https?|blob):$/.test(url.protocol) ||
       url.username ||
-      url.password ||
-      window !== window.top
+      url.password
     )
       return error('download_denied')
     const filename =

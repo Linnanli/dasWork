@@ -4,6 +4,7 @@ import { checkCaptureRoots } from './componentBoundary'
 import { elementOperation, type Point, type Rect } from './element'
 
 export type FrameAccess = {
+  check?(url: string, signal: AbortSignal): Promise<void> | undefined
   allowed(url: string): boolean
   request(url: string, signal: AbortSignal): Promise<void>
 }
@@ -136,6 +137,16 @@ export class FrameRoute {
     }
   }
 
+  get origins(): string[] {
+    return [
+      ...new Set(
+        this.levels
+          .filter(({ frame }) => /^https?:/.test(frame.url))
+          .map(({ frame }) => frame.securityOrigin)
+      )
+    ]
+  }
+
   get current(): Level {
     return this.levels[this.levels.length - 1]
   }
@@ -201,6 +212,7 @@ export class FrameRoute {
       if (!frame.loaderId) missing()
       if (/^https?:\/\//.test(frame.url)) {
         if (frame.securityOrigin !== new URL(frame.url).origin) missing()
+        await this.access.check?.(frame.url, signal)
         if (!this.access.allowed(frame.url)) await this.access.request(frame.url, signal)
         if (!this.access.allowed(frame.url))
           throw new BrowserOperationError('navigation_denied: frame origin.')

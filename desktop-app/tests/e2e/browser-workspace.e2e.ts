@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
+import { conversationDraftStorageKey } from '../../src/renderer/src/runtime/ConversationDraftStore'
 import { cleanupTempDirs, closeApp, launchApp } from './support/app'
 import { browserCall, browserLaunchOptions, openBrowserPair } from './support/browserFixture'
 import { ensureLocalProjectSelected, sendComposerMessage } from './support/chatActions'
@@ -15,11 +16,218 @@ import {
 } from './support/mockBackend'
 
 test.use({ trace: 'off', screenshot: 'off' })
+async function choose(page: Page, trigger: Locator, label: string): Promise<void> {
+  await trigger.click()
+  await page.getByRole('option', { name: label, exact: true }).click()
+}
 const settings = (page: Page): Locator =>
   page.getByRole('button', { name: '浏览器设置、历史和下载' })
 const button = (page: Page, name: string): Locator =>
   page.getByRole('button', { name, exact: true })
 type Pair = Awaited<ReturnType<typeof openBrowserPair>>
+
+test('BROWSER-SETTINGS opens from the account, applies preferences, and restores live tabs', async () => {
+  const backend = await startMockBackend({ responses: [] })
+  let app: ElectronApplication | undefined
+  let pair: Pair | undefined
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'dw-settings-')))
+  try {
+    app = await launchApp(backend, [], browserLaunchOptions)
+    const page = await app.firstWindow()
+    await ensureLocalProjectSelected(page)
+    const trigger = page.getByRole('button', { name: /用户菜单/ })
+    const open = async (): Promise<void> => {
+      await trigger.click()
+      await page.getByRole('menuitem', { name: '设置' }).click()
+      await expect(page.getByRole('heading', { name: '浏览器', exact: true })).toBeVisible()
+    }
+    await trigger.focus()
+    await trigger.press('Enter')
+    await expect(page.getByRole('menuitem', { name: '设置' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+    await open()
+    const ai = page.getByRole('switch', { name: '允许 AI 控制内置浏览器' })
+    await expect(ai).toBeChecked()
+    await expect(page.getByRole('combobox', { name: '批注截图' })).toHaveText('始终包含')
+    await ai.click()
+    await expect(ai).not.toBeChecked()
+    await ai.click()
+    await expect(ai).toBeChecked()
+    const search = page.getByRole('textbox', { name: '搜索设置' })
+    await search.fill('密码')
+    await expect(page.getByText('没有匹配的设置')).toBeVisible()
+    await search.fill('浏览器')
+    await expect(page.getByRole('navigation', { name: '设置导航' })).toContainText('浏览器')
+    const web = page.getByRole('combobox', { name: '网页 URL 和链接打开位置' })
+    await expect(web).toHaveText('默认浏览器')
+    await choose(page, web, 'DasWork')
+    await expect(web).toHaveText('DasWork')
+    const location = page.getByRole('combobox', { name: '默认位置' })
+    await choose(page, location, '阻止')
+    await expect(location).toHaveText('阻止')
+    const full = page.getByRole('switch', { name: '显示完整 URL' })
+    await full.click()
+    await expect(full).toBeChecked()
+    await app.evaluate(({ dialog }, folder) => {
+      dialog.showOpenDialog = (async () => ({
+        canceled: false,
+        filePaths: [folder]
+      })) as typeof dialog.showOpenDialog
+    }, dir)
+    await button(page, '更改').click()
+    await expect(button(page, '恢复默认')).toBeVisible()
+    await button(page, '返回应用').click()
+    pair = await openBrowserPair(app, page)
+    await button(page, '移除标签页引用').click()
+    const address = page.getByRole('textbox', { name: 'Browser address' })
+    await expect(address).toHaveValue(pair.url)
+    await settings(page).click()
+    await expect(location).toHaveText('阻止')
+    await settings(page).click()
+    await pair.evaluateB(
+      "Object.assign(document.createElement('a'),{href:'/file',download:'result.txt'}).click()"
+    )
+    await expect
+      .poll(() => readFile(join(dir, 'result.txt'), 'utf8').catch(() => null))
+      .toBe('browser-download')
+    await open()
+    await full.click()
+    await expect(full).not.toBeChecked()
+    await page.getByRole('textbox', { name: '受限主机名' }).fill('127.0.0.1')
+    await button(page, '添加限制').click()
+    await expect(button(page, '移除限制 127.0.0.1')).toBeVisible()
+    await pair.evaluateB("document.cookie='preview=active; Path=/'")
+    await button(page, '清除浏览数据').click()
+    await page.getByRole('checkbox', { name: /网站数据与 Cookie/ }).check()
+    await button(page, '取消').click()
+    expect(await pair.evaluateB('document.cookie')).toContain('preview=active')
+    await button(page, '清除浏览数据').click()
+    await page.getByRole('checkbox', { name: /网站数据与 Cookie/ }).check()
+    await page.getByRole('checkbox', { name: /本窗口的下载记录/ }).check()
+    await button(page, '确认清除').click()
+    await expect.poll(() => pair!.evaluateB('document.cookie')).not.toContain('preview=active')
+    await button(page, '查看下载').click()
+    await expect(page.getByText('暂无下载')).toBeVisible()
+    expect(await readFile(join(dir, 'result.txt'), 'utf8')).toBe('browser-download')
+    await button(page, '返回应用').click()
+    await expect(address).toHaveValue(new URL(pair.url).host)
+    await address.focus()
+    await expect(address).toHaveValue(pair.url)
+    await settings(page).click()
+    await expect(button(page, '此站点不支持批注')).toBeDisabled()
+    expect(pair.loads()).toBe(2)
+  } finally {
+    if (app) await closeApp(app)
+    pair?.close()
+    await backend.close()
+    await cleanupTempDirs([dir])
+  }
+})
+
+test('BROWSER-P2-06a blocks a restricted page before a write or annotation', async () => {
+  const backend = await startMockBackend({
+    responses: [
+      browserCall('restricted-list', { action: 'list' }),
+      browserCall('restricted-current', { action: 'selected' }),
+      browserCall('blocked', { action: 'click', locator: { css: 'button' } }),
+      assistantMessageResponse('resp-blocked', 'msg-blocked', '操作已拒绝')
+    ]
+  })
+  let app: ElectronApplication | undefined
+  let pair: Pair | undefined
+  try {
+    app = await launchApp(backend, [], {
+      ...browserLaunchOptions,
+      environment: {
+        ...browserLaunchOptions.environment,
+        DASWORK_BROWSER_RESTRICTED_HOSTS: '127.0.0.1'
+      }
+    })
+    const page = await app.firstWindow()
+    await ensureLocalProjectSelected(page)
+    pair = await openBrowserPair(app, page)
+    await settings(page).click()
+    await expect(button(page, '此站点不支持批注')).toBeDisabled()
+    await settings(page).click()
+    await sendComposerMessage(page, '核对按钮')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('操作已拒绝')
+    const results = providerResponseBodies(backend)
+    for (const [step, call] of [
+      [1, 'restricted-list'],
+      [2, 'restricted-current']
+    ] as const) {
+      const output = functionCallOutputText(results[step], 'browser-' + call)
+      expect(output).toContain('tabId')
+      expect(output).not.toContain('同名草稿')
+      expect(output).not.toContain('127.0.0.1')
+    }
+    expect(functionCallOutputText(results[3], 'browser-blocked')).toContain('site_status_blocked')
+    expect((await pair.inspect())[1].clicks).toBe('0')
+  } finally {
+    pair?.close()
+    await closeApp(app)
+    await backend.close()
+  }
+})
+
+test('BROWSER-P2-06b locks mandatory hosts and blocks a cross-origin frame despite global approval', async () => {
+  const backend = await startMockBackend({
+    responses: [
+      browserCall('blocked-frame', {
+        action: 'read',
+        frame: ['#blocked'],
+        locator: { css: 'h1' },
+        property: 'innerText'
+      }),
+      assistantMessageResponse('resp-frame', 'msg-frame', '框架访问已拒绝')
+    ]
+  })
+  let app: ElectronApplication | undefined
+  let pair: Pair | undefined
+  try {
+    app = await launchApp(backend, [], {
+      ...browserLaunchOptions,
+      environment: {
+        ...browserLaunchOptions.environment,
+        DASWORK_BROWSER_RESTRICTED_HOSTS: 'LOCALHOST.'
+      }
+    })
+    const page = await app.firstWindow()
+    await ensureLocalProjectSelected(page)
+    await page.getByRole('button', { name: /用户菜单/ }).click()
+    await page.getByRole('menuitem', { name: '设置' }).click()
+    await expect(page.getByText('localhost', { exact: true })).toBeVisible()
+    await expect(page.getByText('由你的组织管理', { exact: true }).first()).toBeVisible()
+    await expect(button(page, '移除限制 localhost')).toHaveCount(0)
+    const access = page.getByRole('combobox', { name: '浏览网站', exact: true })
+    await choose(page, access, '始终允许')
+    await expect(access).toHaveText('始终允许')
+    await button(page, '返回应用').click()
+    pair = await openBrowserPair(app, page)
+    const frameUrl = new URL('/search', pair.url)
+    frameUrl.hostname = 'localhost'
+    await pair.evaluateB(`new Promise(resolve => {
+      const frame = document.createElement('iframe')
+      frame.id='blocked'
+      frame.onload=()=>resolve(true)
+      frame.src=${JSON.stringify(frameUrl.href)}
+      document.body.append(frame)
+    })`)
+    await sendComposerMessage(page, '检查框架标题')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('框架访问已拒绝')
+    const output = functionCallOutputText(
+      providerResponseBodies(backend)[1],
+      'browser-blocked-frame'
+    )
+    expect(output).toContain('site_status_blocked')
+    expect(output).not.toContain('搜索')
+  } finally {
+    pair?.close()
+    await closeApp(app)
+    await backend.close()
+  }
+})
 
 test('BROWSER-P3-LOGIN suspends access, resumes only after return, shares site data on new tabs and restart', async () => {
   const userDataDir = await mkdtemp(join(tmpdir(), 'dw-browser-user-'))
@@ -89,7 +297,9 @@ test('BROWSER-P3-LOGIN suspends access, resumes only after return, shares site d
     // create that visit again. Consent and history belong to this window.
     const go = async (destination: string): Promise<void> => {
       const address = page.getByRole('textbox', { name: 'Browser address' })
+      await address.focus()
       await address.fill(destination)
+      await expect(address).toHaveValue(destination)
       await address.press('Enter')
       await expect
         .poll(() =>
@@ -104,6 +314,12 @@ test('BROWSER-P3-LOGIN suspends access, resumes only after return, shares site d
     await go(new URL('/search', url).href)
     await settings(page).click()
     const optIn = (): Locator => page.getByRole('checkbox', { name: /允许 AI 申请查询/ })
+    const locationDefault = (): Locator => page.getByRole('combobox', { name: '默认位置' })
+    const noticeRule = (): Locator => page.getByRole('combobox', { name: '此站点的通知' })
+    await choose(page, locationDefault(), '阻止')
+    await expect(locationDefault()).toHaveText('阻止')
+    await choose(page, noticeRule(), '阻止')
+    await expect(noticeRule()).toHaveText('阻止')
     await optIn().check()
     await expect(optIn()).toBeChecked()
     await button(page, '历史').click()
@@ -119,6 +335,10 @@ test('BROWSER-P3-LOGIN suspends access, resumes only after return, shares site d
     await verifyNewTab()
     await settings(page).click()
     await expect(optIn()).not.toBeChecked()
+    await expect(locationDefault()).toHaveText('阻止')
+    await expect(noticeRule()).toHaveText('阻止')
+    await choose(page, noticeRule(), '使用默认设置')
+    await expect(noticeRule()).toHaveText('使用默认设置')
     await button(page, '历史').click()
     await expect(page.getByRole('button', { name: /http.*\/draft/ })).toBeVisible()
     await page.getByRole('textbox', { name: '搜索历史' }).fill('/search')
@@ -213,6 +433,14 @@ test('BROWSER-P3-CLIENT enforces site permissions, history settings and file tra
     await settings(page).click()
     await button(page, '撤销通知').click()
     await expect(button(page, '撤销通知')).toHaveCount(0)
+    const notify = page.getByRole('combobox', { name: '默认通知' })
+    await choose(page, notify, '阻止')
+    await expect(notify).toHaveText('阻止')
+    await ask()
+    await expect.poll(() => pair!.evaluateB('document.body.dataset.permission')).toBe('denied')
+    await expect(button(page, '允许此页')).toHaveCount(0)
+    await choose(page, page.getByRole('combobox', { name: '此站点的通知' }), '询问')
+    await expect(page.getByRole('combobox', { name: '此站点的通知' })).toHaveText('询问')
     await ask()
     await button(page, '拒绝').click()
     await expect.poll(() => pair!.evaluateB('document.body.dataset.permission')).toBe('denied')
@@ -365,7 +593,11 @@ test('BROWSER-P3-EVENT waits for a single authorized download and revokes the or
           window: Electron.BrowserWindow,
           options: Electron.MessageBoxOptions
         ) => {
-          if (options?.title === '浏览器站点授权') return { response: 1, checkboxChecked: false }
+          if (options?.title === '浏览器站点授权')
+            return {
+              response: options.message.includes('下载文件') ? 0 : 1,
+              checkboxChecked: false
+            }
           return original(window, options)
         }) as typeof dialog.showMessageBox
       },
@@ -397,6 +629,107 @@ test('BROWSER-P3-EVENT waits for a single authorized download and revokes the or
   }
 })
 
+async function pickNote(
+  app: ElectronApplication,
+  page: Page,
+  pair: Pair,
+  drag: boolean,
+  screenshot = false
+): Promise<void> {
+  await settings(page).click()
+  const optIn = page.getByRole('checkbox', { name: /这次批注附上选区截图/ })
+  await expect(optIn).toBeChecked()
+  if (!screenshot) await optIn.uncheck()
+  await button(page, '批注网页').click()
+  await expect
+    .poll(() => pair.evaluateB('document.documentElement.lastElementChild.style.cursor'))
+    .toBe('crosshair')
+  await app.evaluate(
+    async ({ webContents }, { url, drag }) => {
+      const wc = webContents
+        .getAllWebContents()
+        .filter((w) => w.getURL() === url)
+        .sort((a, b) => b.id - a.id)[0]
+      const point = await wc.executeJavaScript(
+        '(()=>{const r=document.querySelector("button").getBoundingClientRect();return {x:Math.round(r.left)+5,y:Math.round(r.top)+5}})()'
+      )
+      wc.focus()
+      wc.sendInputEvent({ type: 'mouseDown', button: 'left', clickCount: 1, ...point })
+      if (drag) {
+        point.x += 48
+        point.y += 38
+        wc.sendInputEvent({ type: 'mouseMove', modifiers: ['leftButtonDown'], ...point })
+      }
+      wc.sendInputEvent({ type: 'mouseUp', button: 'left', clickCount: 1, ...point })
+    },
+    { url: pair.url, drag }
+  )
+}
+
+test('BROWSER-P3-06b keeps sent notes and plain draft but drops unsent notes on restart', async () => {
+  const userDataDir = await mkdtemp(join(tmpdir(), 'dw-note-user-'))
+  const codexHomeDir = await mkdtemp(join(tmpdir(), 'dw-note-home-'))
+  const options = {
+    ...browserLaunchOptions,
+    userDataDir,
+    codexHomeDir,
+    preserveDataDirectories: true
+  }
+  const backend = await startMockBackend({
+    responses: [assistantMessageResponse('sent-response', 'sent-message', '收到已发批注')]
+  })
+  let app: ElectronApplication | undefined
+  let pair: Pair | undefined
+  const title = 'browser-note-restart'
+  try {
+    app = await launchApp(backend, [], options)
+    let page = await app.firstWindow()
+    await ensureLocalProjectSelected(page)
+    pair = await openBrowserPair(app, page)
+    const save = async (comment: string, action: string): Promise<void> => {
+      await pickNote(app!, page, pair!, false)
+      await page.getByRole('textbox', { name: '网页批注' }).fill(comment)
+      await button(page, action).click()
+    }
+    await save('已发送样例', '添加到聊天')
+    await sendComposerMessage(page, title)
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('收到已发批注')
+    await expect(button(page, '网页批注 · 已发送样例')).toBeVisible()
+    await save('仅保存到页面', '保存到本页')
+    await save('只加入输入框', '添加到聊天')
+    await expect(page.getByRole('checkbox', { name: '加入聊天 · 仅保存到页面' })).not.toBeChecked()
+    await expect(page.getByRole('checkbox', { name: '加入聊天 · 只加入输入框' })).toBeChecked()
+    const input = (): Locator => page.locator('.aui-lexical-input[contenteditable="true"]').last()
+    await input().fill('保留普通文字草稿')
+    await expect
+      .poll(() => page.evaluate((key) => localStorage.getItem(key), conversationDraftStorageKey))
+      .toContain('保留普通文字草稿')
+    await closeApp(app)
+    app = undefined
+    app = await launchApp(backend, [], options)
+    page = await app.firstWindow()
+    await page
+      .locator('[data-slot="codex-sidebar"]')
+      .getByRole('button', { name: new RegExp(title) })
+      .first()
+      .click()
+    await expect(input()).toHaveText('保留普通文字草稿')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('收到已发批注')
+    await expect(page.locator('[data-role="user"]').last()).toContainText('网页批注 · 已发送样例')
+    await expect(button(page, '网页批注 · 已发送样例')).toHaveCount(0)
+    await expect(page.getByText(/仅保存到页面|只加入输入框/)).toHaveCount(0)
+    await expect(button(page, '移除标签页引用')).toHaveCount(0)
+    expect(JSON.stringify(providerResponseBodies(backend))).not.toMatch(
+      /仅保存到页面|只加入输入框|保留普通文字草稿/
+    )
+  } finally {
+    pair?.close()
+    await closeApp(app)
+    await backend.close()
+    await cleanupTempDirs([userDataDir, codexHomeDir])
+  }
+})
+
 test('BROWSER-P3-NOTE sends a page selection, rejects stale annotations and degrades when tools are busy', async () => {
   const backend = await startMockBackend({
     responses: [
@@ -424,36 +757,8 @@ test('BROWSER-P3-NOTE sends a page selection, rejects stale annotations and degr
     await pair.evaluateB(
       'document.body.style.minHeight="2800px";document.querySelector("button").style.cssText="width:100px;height:64px;background:lime;border:none"'
     )
-    const pick = async (drag: boolean, screenshot = false): Promise<void> => {
-      await settings(page).click()
-      const optIn = page.getByRole('checkbox', { name: /这次批注附上选区截图/ })
-      await expect(optIn).not.toBeChecked()
-      if (screenshot) await optIn.check()
-      await button(page, '批注网页').click()
-      await expect
-        .poll(() => pair!.evaluateB('document.documentElement.lastElementChild.style.cursor'))
-        .toBe('crosshair')
-      await app.evaluate(
-        async ({ webContents }, { url, drag }) => {
-          const wc = webContents
-            .getAllWebContents()
-            .filter((w) => w.getURL() === url)
-            .sort((a, b) => b.id - a.id)[0]
-          const point = await wc.executeJavaScript(
-            '(()=>{const r=document.querySelector("button").getBoundingClientRect();return {x:Math.round(r.left)+5,y:Math.round(r.top)+5}})()'
-          )
-          wc.focus()
-          wc.sendInputEvent({ type: 'mouseDown', button: 'left', clickCount: 1, ...point })
-          if (drag) {
-            point.x += 48
-            point.y += 38
-            wc.sendInputEvent({ type: 'mouseMove', modifiers: ['leftButtonDown'], ...point })
-          }
-          wc.sendInputEvent({ type: 'mouseUp', button: 'left', clickCount: 1, ...point })
-        },
-        { url: pair!.url, drag }
-      )
-    }
+    const pick = (drag: boolean, screenshot = false): Promise<void> =>
+      pickNote(app!, page, pair!, drag, screenshot)
     await pick(true)
     await expect(page.getByText(/^区域 \(.*48, 38\)$/)).toBeVisible()
     await button(page, '取消').click()
@@ -582,6 +887,12 @@ test('BROWSER-DIALOG opens the native chooser and save panel for user files', as
     await ensureLocalProjectSelected(page)
     pair = await openBrowserPair(app, page)
     await button(page, '移除标签页引用').click()
+    await page.evaluate(() =>
+      window.desktopApp.workspace.browser.manage({
+        version: 1,
+        command: { action: 'preference', patch: { askLocation: true } }
+      })
+    )
     const appPid = await app.evaluate(({ app, BrowserWindow }, activate) => {
       if (activate) {
         app.focus({ steal: true })

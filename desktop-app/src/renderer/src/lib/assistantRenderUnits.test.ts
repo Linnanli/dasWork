@@ -2727,6 +2727,8 @@ function subagentActivityPart(
     type: 'subAgentActivity',
     id,
     kind,
+    model: null,
+    reasoningEffort: null,
     agentThreadId,
     agentPath
   })

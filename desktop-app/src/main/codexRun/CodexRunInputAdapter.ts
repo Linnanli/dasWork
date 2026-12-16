@@ -49,13 +49,15 @@ export class CodexRunInputAdapter {
     options: {
       developerInstructions?: string
       activeThreadId?: string
+      browserComments?: readonly string[]
       goalFirstTurnObjective?: string
     } = {}
   ): Promise<CodexRunInput> {
     const input = await this.resolveLatestUserMessage(
       messages,
       options.activeThreadId,
-      options.goalFirstTurnObjective
+      options.goalFirstTurnObjective,
+      options.browserComments
     )
     return {
       input,
@@ -76,13 +78,26 @@ export class CodexRunInputAdapter {
   private async resolveLatestUserMessage(
     messages: readonly UIMessage[],
     activeThreadId: string | undefined,
-    goalFirstTurnObjective: string | undefined
+    goalFirstTurnObjective: string | undefined,
+    browserComments: readonly string[] | undefined
   ): Promise<CodexTurnInputItem[]> {
     const framedGoal = goalFirstTurnObjective?.trim()
       ? goalFirstTurnText(goalFirstTurnObjective.trim())
       : undefined
     const message = messages.findLast((candidate) => candidate.role === 'user')
     if (!message) return [textInput(framedGoal ?? '')]
+
+    // A direct send puts the comment in the only text part. Do not interpret
+    // directive-like text from a comment as a request to attach local context.
+    const [first] = message.parts
+    if (
+      !framedGoal &&
+      browserComments?.length === 1 &&
+      message.parts.length === 1 &&
+      first?.type === 'text' &&
+      first.text === browserComments[0]
+    )
+      return [textInput(first.text)]
 
     const textChunks: string[] = []
     const contextInputs: CodexTurnInputItem[] = []
@@ -144,7 +159,13 @@ export class CodexRunInputAdapter {
       throw new Error('thread_reference_limit_exceeded: each message can reference at most 3 tasks')
     }
     const referencedTasks = await this.loadReferencedTasks(taskThreadIds)
-    const requestText = framedGoal ?? textChunks.join('\n\n')
+    // Add attached comments only after parsing the composer's own directives.
+    const body = framedGoal ?? textChunks.join('\n\n')
+    const requestText = browserComments?.length
+      ? [body, ...browserComments.map((comment) => '网页批注 · ' + comment)]
+          .filter(Boolean)
+          .join('\n\n')
+      : body
     const filesText = buildFilesMentionedContext(localReferences, requestText)
     const text = buildReferencedTasksContext(referencedTasks, filesText, localReferences.length > 0)
     return [textInput(text), ...contextInputs, ...attachments]

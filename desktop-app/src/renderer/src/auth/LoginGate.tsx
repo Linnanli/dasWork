@@ -172,6 +172,7 @@ export function LoginGate({ children }: { children: ReactNode }): React.JSX.Elem
               value={{
                 busy,
                 invalidateSession,
+                displayName: state?.user?.name,
                 accountControl: (
                   <button
                     className={`${buttonClass} shrink-0 bg-background [-webkit-app-region:no-drag]`}

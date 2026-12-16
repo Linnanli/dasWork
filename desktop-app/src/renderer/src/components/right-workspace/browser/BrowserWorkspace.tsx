@@ -25,6 +25,7 @@ import {
   type BrowserWorkspaceViewSnapshot
 } from '../../../../../shared/browserWorkspaceApi'
 import type { RightWorkspaceTab } from '../workspaceState'
+import { BrowserPreferencesContext } from './useBrowserSettings'
 import { BrowserSettingsPanel } from './BrowserSettingsPanel'
 import { BrowserReferenceContext, permissionNames } from './browserReferenceContext'
 import { browserWorkspaceBounds } from './browserWorkspaceMove'
@@ -60,6 +61,8 @@ export function BrowserWorkspace({
   draft,
   onRuntimeChange
 }: Props): React.JSX.Element {
+  const { open: settingsOpen, preferences } = useContext(BrowserPreferencesContext)
+  const [focused, setFocused] = useState(false)
   const attachment = useContext(BrowserReferenceContext)
   const [view, setView] = useState<BrowserWorkspaceViewSnapshot>()
   const [managing, setManaging] = useState(false)
@@ -119,8 +122,10 @@ export function BrowserWorkspace({
   const receiveView = useEffectEvent((event: BrowserWorkspaceEvent) => {
     if (!belongsToTab(event, tab.browserViewId)) return
     const next = event.type === 'destroyed' ? undefined : event.view
-    if (picked && next?.documentId !== picked.documentId) setPicked(undefined)
-    if (saved && next?.documentId !== saved.documentId)
+    if (next?.annotationBlocked && selectedHere?.annotation) attachment?.select(undefined)
+    if (picked && (next?.annotationBlocked || next?.documentId !== picked.documentId))
+      setPicked(undefined)
+    if (saved && (next?.annotationBlocked || next?.documentId !== saved.documentId))
       attachment?.save({ ...saved, annotation: undefined })
     setView(next)
   })
@@ -129,7 +134,7 @@ export function BrowserWorkspace({
   useEffect(() => {
     const viewId = tab.browserViewId
     const surface = surfaceRef.current
-    if (!viewId || !surface) return
+    if (!viewId || !surface || settingsOpen) return
     let active = true
     let revealGeneration = 0
     const reveal = async (): Promise<void> => {
@@ -166,7 +171,7 @@ export function BrowserWorkspace({
         })
         .catch(() => undefined)
     }
-  }, [tab.browserViewId, updateBounds])
+  }, [tab.browserViewId, updateBounds, settingsOpen])
 
   const createBrowserView = useCallback(
     (url: string): void => {
@@ -360,7 +365,17 @@ export function BrowserWorkspace({
               <Globe2Icon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             )}
             <Input
-              value={address}
+              value={
+                focused || preferences.fullUrl || draftUrl !== undefined
+                  ? address
+                  : (URL.parse(address)?.host ?? address)
+              }
+              onFocus={(event) => {
+                const input = event.currentTarget
+                setFocused(true)
+                if (draftUrl === undefined) queueMicrotask(() => input.select())
+              }}
+              onBlur={() => setFocused(false)}
               onChange={(event) => setDraftUrl(event.target.value)}
               className="h-8 border-transparent bg-muted/70 pl-8 text-sm focus-visible:bg-background"
               placeholder="输入 HTTP 或 HTTPS 地址"
@@ -391,6 +406,7 @@ export function BrowserWorkspace({
             aria-label="引用此标签页"
             title="在下一条消息中指定此标签页"
             disabled={
+              !preferences.enabled ||
               attachment.disabled ||
               !view?.documentId ||
               view.viewId !== tab.browserViewId ||
@@ -470,7 +486,9 @@ export function BrowserWorkspace({
         <BrowserSettingsPanel
           key={view?.documentId}
           view={view}
-          canAttach={!!attachment && !attachment.disabled && !picking && !selection}
+          canAttach={
+            preferences.enabled && !!attachment && !attachment.disabled && !picking && !selection
+          }
           onNavigate={navigate}
           onRevokeSite={() => void control({ action: 'revokeSite' })}
           onRevoke={(permission) => void control({ action: 'revoke', permission })}

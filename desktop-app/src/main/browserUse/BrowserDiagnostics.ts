@@ -3,12 +3,18 @@ import { z } from 'zod'
 
 // These methods accept no target, URL, source text or arbitrary parameters.
 // Keep the whitelist narrower than the reference's privileged raw connection.
+const diagnosticCommand = z.enum([
+  'Page.getLayoutMetrics',
+  'Performance.getMetrics',
+  'Memory.getDOMCounters'
+])
+export type DiagnosticCommand = z.infer<typeof diagnosticCommand>
 const eventName = z.enum(['Page.frameResized', 'Page.domContentEventFired', 'Page.loadEventFired'])
 export const diagnosticAction = z.union([
   z.strictObject({
     action: z.literal('cdp'),
     method: z.literal('send'),
-    command: z.enum(['Page.getLayoutMetrics', 'Performance.getMetrics'])
+    command: diagnosticCommand
   }),
   z.strictObject({
     action: z.literal('cdp'),

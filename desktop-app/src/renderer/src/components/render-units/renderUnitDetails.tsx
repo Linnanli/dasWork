@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { BrowserPreferencesContext } from '@/components/right-workspace/browser/useBrowserSettings'
+import { linkTarget } from '../../../../shared/browserWorkspaceApi'
+import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
@@ -1234,6 +1236,7 @@ function ResourceCard({
 }): React.JSX.Element {
   const Icon = resource.icon
   const workspace = useOptionalRightWorkspace()
+  const { preferences } = useContext(BrowserPreferencesContext)
   const descriptor = resourceReferenceDescriptor(resource)
   const action =
     descriptor &&
@@ -1318,6 +1321,10 @@ function ResourceCard({
   }
   const handleOpen = (): void => {
     if (!action || actionsDisabled) return
+    if (action.type === 'workspace-browser' && linkTarget(action.url, preferences) === 'system') {
+      executeAction({ type: 'external-browser', url: action.url })
+      return
+    }
     executeAction(action)
   }
   const revealInFileManager = (): void => {

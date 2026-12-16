@@ -68,6 +68,15 @@ export async function openBrowserPair(app: ElectronApplication, page: Page): Pro
       return
     }
 
+    if (request.url === '/child-a' || request.url === '/child-b') {
+      response.writeHead(200, {
+        'Content-Type': 'text/html;charset=utf-8',
+        'Cache-Control': 'no-store'
+      })
+      response.end(`<!doctype html><title>同名草稿</title>
+        <h1>${request.url === '/child-a' ? '甲页正文' : '乙页正文'}</h1>`)
+      return
+    }
     if (request.url === '/search' || request.url === '/next') {
       response.writeHead(200, {
         'Content-Type': 'text/html;charset=utf-8',

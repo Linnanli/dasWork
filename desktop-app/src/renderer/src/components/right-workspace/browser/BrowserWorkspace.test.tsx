@@ -4,7 +4,12 @@ import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 
-import type { BrowserReference, BrowserSelection } from '../../../../../shared/browserWorkspaceApi'
+import { AiRuleFields } from './BrowserRuleFields'
+import {
+  browserSiteRulesSchema,
+  type BrowserReference,
+  type BrowserSelection
+} from '../../../../../shared/browserWorkspaceApi'
 import { BrowserWorkspace, type BrowserWorkspaceDraft } from './BrowserWorkspace'
 import { BrowserReferenceContext, type BrowserAttachment } from './browserReferenceContext'
 import { repositionBrowserWorkspaceView } from './browserWorkspaceMove'
@@ -56,6 +61,11 @@ async function readyWorkspace(
         },
         manage: async () => ({
           historyEnabled: true,
+          historyLimit: 100,
+          siteRules: browserSiteRulesSchema.parse({
+            defaults: { notifications: 'ask', geolocation: 'block' },
+            exceptions: []
+          }),
           historyAccess: false,
           history: [],
           downloads: []
@@ -174,10 +184,39 @@ describe('BrowserWorkspace', () => {
     expect(control).toHaveBeenNthCalledWith(2, { ...document, command: { action: 'release' } })
   })
 
+  it('shows effective AI permissions and distinguishes a managed lock from a disabled persistent choice', async () => {
+    const rules = browserSiteRulesSchema.parse({
+      defaults: { notifications: 'ask', geolocation: 'ask' },
+      exceptions: []
+    })
+    rules.ai.defaults.access = 'allow'
+    rules.ai.restricted.push('managed.test')
+    const field = { value: 'ask', noPersistent: true } as const
+    const defaults = {
+      access: field,
+      uploads: field,
+      downloads: { ...field, value: 'block', lock: 'managed' }
+    } as const
+    const policy = { defaults, sites: [], mandatoryHosts: ['managed.test'] }
+    await act(async () =>
+      root.render(<AiRuleFields rules={rules} policy={policy} manage={vi.fn()} />)
+    )
+    const find = (name: string): HTMLButtonElement | null =>
+      container.querySelector('button[aria-label="' + name + '"]')
+    expect(find('浏览网站')?.disabled).toBe(false)
+    expect(find('浏览网站')?.textContent).toBe('询问')
+    expect(find('下载文件')?.disabled).toBe(true)
+    expect(find('下载文件')?.textContent).toBe('阻止')
+    expect(find('移除限制 managed.test')).toBeNull()
+    expect(container.textContent).toContain('由你的组织管理')
+    expect(container.textContent).toContain('始终允许')
+  })
   it('only offers acquired page permissions and supported settings providers', async () => {
     const { page, control } = await readyWorkspace(undefined, ['notifications'])
     await click('浏览器设置、历史和下载')
     expect(container.textContent).toContain('https://example.test 的通知和位置权限只对当前页面生效')
+    expect(container.textContent).toContain('默认通知')
+    expect(container.textContent).toContain('此站点的位置')
     expect(container.textContent).not.toMatch(/撤销位置|联系人|密码管理|扩展程序/)
     await click('撤销通知')
     expect(control).toHaveBeenCalledWith({
@@ -219,9 +258,7 @@ describe('BrowserWorkspace', () => {
     const previewUrl = 'data:image/jpeg;base64,AAAA'
     control.mockResolvedValueOnce({ ...selection, previewUrl })
     await click('浏览器设置、历史和下载')
-    const optIn = container.querySelector<HTMLInputElement>('input[type=checkbox]')!
-    expect(optIn.checked).toBe(false)
-    act(() => optIn.click())
+    expect(container.querySelector('[role=checkbox]')?.getAttribute('aria-checked')).toBe('true')
     await click('批注网页')
     expect(control).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -257,7 +294,6 @@ describe('BrowserWorkspace', () => {
       .mockResolvedValueOnce({ ...selection, previewUrl: 'data:image/jpeg;base64,AAAA' })
       .mockResolvedValueOnce(text)
     await click('浏览器设置、历史和下载')
-    act(() => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click())
     await click('批注网页')
     writeInput('网页批注', '仅保存')
     await click('保存到本页')
@@ -282,7 +318,6 @@ describe('BrowserWorkspace', () => {
     const { page, selection, sendAnnotation, control } = await readyWorkspace()
     control.mockResolvedValueOnce({ ...selection, previewError: 'protected' })
     await click('浏览器设置、历史和下载')
-    act(() => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click())
     await click('批注网页')
     expect(container.textContent).toContain('为保护登录或支付信息，此页不提供截图')
     writeInput('网页批注', '只发文字')
@@ -301,7 +336,6 @@ describe('BrowserWorkspace', () => {
     await click('保存到本页')
     expect(saved.size).toBe(1)
     await click('浏览器设置、历史和下载')
-    act(() => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click())
     control.mockResolvedValueOnce({
       ...selection,
       id: crypto.randomUUID(),

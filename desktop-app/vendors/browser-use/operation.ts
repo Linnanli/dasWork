@@ -90,7 +90,7 @@ const argumentsFor = {
   snapshot: ['text', 'depth', 'interactive'],
   wait: ['locator', 'frame', 'state', 'url', 'loadState', 'delayMs'],
   read: [...pointer, 'property', 'attribute', 'includeNonInteractable'],
-  downloadMedia: ['locator'],
+  downloadMedia: ['locator', 'frame'],
   evaluate: [...targets, 'expression', 'arg'],
   evaluateAll: ['locator', 'frame', 'expression', 'arg'],
   click: [...pointer, 'button', 'modifiers'],

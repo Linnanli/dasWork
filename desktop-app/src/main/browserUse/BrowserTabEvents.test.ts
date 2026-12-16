@@ -12,6 +12,7 @@ function page(): WebContents {
 
 const download = { action: 'waitForEvent', event: 'download', ref: '@e1' } as const
 const chooser = { ...download, event: 'filechooser' } as const
+const disposition = 'attachment; daswork-id=one-off'
 
 describe('BrowserTabEvents', () => {
   it('permits a checked control and refuses arbitrary paths, scripts and dialog answers', () => {
@@ -115,6 +116,91 @@ describe('BrowserTabEvents', () => {
       expect(item.listenerCount('done')).toBe(0)
     }
   )
+
+  it('rejects a different redirect chain and expires an unused media offer after ten seconds', async () => {
+    vi.useFakeTimers()
+    try {
+      const events = new BrowserTabEvents()
+      const url = 'https://example.test/a'
+      const item = { getURLChain: () => [url, 'https://elsewhere.test/file'] } as DownloadItem
+      const save = vi.fn(() => true)
+      await expect(
+        events.execute(
+          { action: 'downloadMedia' },
+          page(),
+          new AbortController().signal,
+          async (_signal, options) => {
+            options.onMedia?.({ chain: [url, 'https://allowed.test/file'], disposition })
+            expect(events.download(item, save)).toBe(false)
+            vi.advanceTimersByTime(10001)
+            expect(events.download(item, save)).toBe(false)
+          }
+        )
+      ).rejects.toThrow('offer expired')
+      expect(save).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('refuses same-chain manual downloads and only cancels the marked native item', async () => {
+    const events = new BrowserTabEvents()
+    const item = (first: string, header = disposition): DownloadItem =>
+      Object.assign(new EventEmitter(), {
+        getURLChain: () => [first, 'https://example.test/final'],
+        getContentDisposition: () => header + '; filename="file.txt"',
+        cancel: vi.fn()
+      }) as unknown as DownloadItem
+    const url = 'https://example.test/original'
+    const unrelated = item('https://example.test/wrong')
+    const manual = item(url, 'attachment')
+    const expired = item(url, 'attachment; daswork-id=expired')
+    const partial = item(url, disposition + '-other')
+    const accepted = item(url)
+    const duplicate = item(url)
+    const save = vi.fn(() => true)
+    const stop = new AbortController()
+    await expect(
+      events.execute({ action: 'downloadMedia' }, page(), stop.signal, async (_signal, options) => {
+        options.onMedia?.({ chain: [url, 'https://example.test/final'], disposition })
+        expect(events.download(unrelated, save)).toBe(false)
+        expect(events.download(manual, save)).toBe(false)
+        expect(events.download(expired, save)).toBe(false)
+        expect(events.download(partial, save)).toBe(false)
+        expect(events.download(accepted, save)).toBe(true)
+        expect(events.download(duplicate, save)).toBe(false)
+        stop.abort()
+      })
+    ).rejects.toThrow('cancelled')
+    expect(save).toHaveBeenCalledOnce()
+    expect(accepted.cancel).toHaveBeenCalledOnce()
+    expect(unrelated.cancel).not.toHaveBeenCalled()
+    expect(manual.cancel).not.toHaveBeenCalled()
+    expect(expired.cancel).not.toHaveBeenCalled()
+    expect(duplicate.cancel).not.toHaveBeenCalled()
+  })
+
+  it('requires the exact private fragment even for a simultaneous download of the same blob', async () => {
+    const events = new BrowserTabEvents()
+    const url = 'blob:https://example.test/sample'
+    const blob = url + '#one-off'
+    const item = (address: string): DownloadItem =>
+      Object.assign(new EventEmitter(), {
+        getURLChain: () => [address],
+        cancel: vi.fn()
+      }) as unknown as DownloadItem
+    const save = vi.fn(() => true)
+    const controller = new AbortController()
+    await expect(
+      events.execute({ action: 'downloadMedia' }, page(), controller.signal, async (_, options) => {
+        options.onMedia?.({ blob })
+        expect(events.download(item(url), save)).toBe(false)
+        expect(events.download(item(url + '#other'), save)).toBe(false)
+        expect(events.download(item(blob), save)).toBe(true)
+        controller.abort()
+      })
+    ).rejects.toThrow('cancelled')
+    expect(save).toHaveBeenCalledOnce()
+  })
 
   it('detaches on a failed native prompt and never reflects local errors', async () => {
     const events = new BrowserTabEvents()
@@ -322,7 +408,7 @@ describe('BrowserTabEvents', () => {
   it('releases subscriptions on navigation, cancellation, timeout and rejected clicks', async () => {
     const events = new BrowserTabEvents()
     const contents = page()
-    const item = new EventEmitter() as DownloadItem
+    const item = Object.assign(new EventEmitter(), { cancel: vi.fn() }) as unknown as DownloadItem
     const controller = new AbortController()
     const click = async (): Promise<void> => {
       expect(events.download(item, () => true)).toBe(true)
@@ -343,6 +429,7 @@ describe('BrowserTabEvents', () => {
     controller.abort()
     expect(events.download(item, () => true)).toBe(false)
     await expect(cancelled).rejects.toThrow('cancelled')
+    expect(item.cancel).toHaveBeenCalledTimes(3)
     expect(contents.debugger.listenerCount('message')).toBe(0)
     expect(item.listenerCount('done')).toBe(0)
   })

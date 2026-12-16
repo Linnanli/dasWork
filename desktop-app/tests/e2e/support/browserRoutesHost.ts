@@ -5,6 +5,7 @@ import { browserTool, withBrowserTurn } from '../../../src/main/browserUse/brows
 import { browserFeaturePolicy } from '../../../src/main/browserUse/BrowserFeaturePolicy'
 import type { BrowserConversation } from '../../../src/main/rightWorkspace/BrowserConversation'
 import { BrowserWorkspaceService } from '../../../src/main/rightWorkspace/BrowserWorkspaceService'
+import { BrowserPermissionStore } from '../../../src/main/rightWorkspace/BrowserPermissionStore'
 import { browserNativeViews } from '../../../src/main/rightWorkspace/browserNativeViews'
 
 type Role = 'parent' | 'other'
@@ -21,7 +22,13 @@ void app.whenReady().then(async () => {
   const window = new BrowserWindow({ width: 960, height: 720, show: false })
   const urls: string[] = JSON.parse(process.env.DASWORK_ROUTES_URLS!)
   const origins = new Set(urls.map((url) => new URL(url).origin))
+  if (process.env.DASWORK_MEDIA_ORIGIN) origins.add(process.env.DASWORK_MEDIA_ORIGIN)
+  const permissions = new BrowserPermissionStore(app.getPath('userData'))
+  if (process.env.DASWORK_MEDIA_ORIGIN)
+    await permissions.update({ action: 'preference', patch: { askLocation: true } })
   const workspace = new BrowserWorkspaceService({
+    permissions: process.env.DASWORK_MEDIA_ORIGIN ? permissions : undefined,
+    defaultDownloads: () => app.getPath('downloads'),
     host: {
       ...browserNativeViews(window, session.fromPartition('browser-routes')),
       features: browserFeaturePolicy(process.env, process.versions.electron, async (request) =>

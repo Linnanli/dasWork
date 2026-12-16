@@ -74,7 +74,9 @@ test('BROWSER-P1 references the original B, stops a pending edit and never repla
     const prompt = '读出标记，点核对，在草稿末尾加已核对，然后等第二步。'
     await sendComposerMessage(page, prompt)
     await pair.tabs.nth(0).click()
-    await expect(page.getByRole('textbox', { name: 'Browser address' })).toHaveValue(pair.url)
+    const address = page.getByRole('textbox', { name: 'Browser address' })
+    await address.focus()
+    await expect(address).toHaveValue(pair.url)
     start.resolve()
     await expect.poll(() => snapshot).not.toBe('')
     expect(snapshot).toContain(pair.marker)
@@ -912,9 +914,9 @@ test('BROWSER-P2-BACKGROUND loads privately, reveals the same view and reclaims 
     show.resolve()
     await expect(page.locator('[data-role="assistant"]').last()).toContainText('已展示原页')
     await expect(pair.tabs).toHaveCount(3)
-    await expect(page.getByRole('textbox', { name: 'Browser address' })).toHaveValue(
-      address + '/next'
-    )
+    const addressBar = page.getByRole('textbox', { name: 'Browser address' })
+    await addressBar.focus()
+    await expect(addressBar).toHaveValue(address + '/next')
     // The detached layout must give way to the user's actual workspace width.
     const width = await page
       .locator('[data-workspace-browser-surface]')

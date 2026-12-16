@@ -9,12 +9,17 @@ import type { BrowserRecord } from './BrowserWorkspaceService'
 
 import type { BrowserSitePolicy } from '../browserUse/BrowserSitePolicy'
 
+import type { BrowserSiteStatus } from '../browserUse/BrowserSiteStatus'
+
 type Host = {
+  siteStatus?: BrowserSiteStatus
+  scope: 'child' | 'conversation'
   policy: BrowserSitePolicy
   activate(): void
   features?: BrowserFeaturePolicy
   canRequestHistory(): boolean
   history(query: HistoryRequest, signal: AbortSignal): Promise<string>
+  transfer?(origin: string, kind: 'uploads' | 'downloads', signal: AbortSignal): Promise<boolean>
   allowed(origin: string): boolean
   request(origin: string, signal: AbortSignal, source?: BrowserRecord): Promise<boolean>
   records(refresh?: boolean): BrowserRecord[]
@@ -54,6 +59,10 @@ export class BrowserConversation implements BrowserTurn {
     )
   }
 
+  get siteStatus(): BrowserSiteStatus | undefined {
+    return this.host.siteStatus
+  }
+
   get features(): BrowserFeaturePolicy | undefined {
     const features = this.host.features
     if (!features) return undefined
@@ -70,11 +79,13 @@ export class BrowserConversation implements BrowserTurn {
             ? (request.resourceOrigin ?? request.origin)
             : request.origin
         if (!this.host.policy.permits(origin)) return false
+        await this.siteStatus?.assertTool(origin, signal)
         if (request.action === 'pageAssets' && !this.host.policy.site(origin).downloads)
           return false
         if (!(await features.confirm(request, signal))) return false
         await this.refreshPolicy(signal)
         return (
+          !this.siteStatus?.isRestricted(origin) &&
           this.policy.permits(origin) &&
           (request.action !== 'pageAssets' ||
             (this.policy.site(origin).downloads && this.policy.site(request.origin).downloads))
@@ -97,12 +108,18 @@ export class BrowserConversation implements BrowserTurn {
 
   allows(url: string): boolean {
     return (
-      url === 'about:blank' || (this.policy.permits(url) && this.host.allowed(new URL(url).origin))
+      !this.stop.signal.aborted &&
+      (url === 'about:blank' ||
+        (!this.siteStatus?.isRestricted(url) &&
+          this.policy.permits(url) &&
+          this.host.allowed(new URL(url).origin)))
     )
   }
 
   async authorize(url: string, signal: AbortSignal, source?: BrowserRecord): Promise<void> {
     this.policy.assert(url)
+    if (this.siteStatus?.isRestricted(url))
+      throw new BrowserOperationError('site_status_blocked: restricted site.')
     const origin = new URL(url).origin
     const active = AbortSignal.any([this.stop.signal, signal])
     active.throwIfAborted()
@@ -111,6 +128,26 @@ export class BrowserConversation implements BrowserTurn {
       throw new BrowserOperationError('navigation_denied: site access was not approved.')
     }
     active.throwIfAborted()
+  }
+
+  async approveTransfer(
+    url: string,
+    kind: 'uploads' | 'downloads',
+    signal: AbortSignal
+  ): Promise<void> {
+    this.policy.assert(url)
+    if (this.siteStatus?.isRestricted(url))
+      throw new BrowserOperationError('site_status_blocked: restricted site.')
+    const origin = new URL(url).origin
+    const site = this.policy.site(origin)
+    if (!site[kind]) throw new BrowserOperationError('permission_denied: ' + kind)
+    if (site.saved[kind] === 'allow') return
+    if (!(await this.host.transfer?.(origin, kind, signal)))
+      throw new BrowserOperationError('permission_denied: ' + kind)
+    signal.throwIfAborted()
+    await this.refreshPolicy(signal)
+    if (!this.allows(url) || !this.policy.site(origin)[kind])
+      throw new BrowserOperationError('permission_denied: ' + kind)
   }
 
   private available(): BrowserRecord[] {
@@ -147,11 +184,23 @@ export class BrowserConversation implements BrowserTurn {
     return tabs.find((tab) => tab === this.selected) ?? active ?? tabs[0]
   }
 
-  private describe(tab: BrowserRecord): object {
+  private async describe(tab: BrowserRecord, signal: AbortSignal): Promise<object> {
+    const { url, documentId } = tab
+    const status = await this.siteStatus?.check(url, 'tool')
+    signal.throwIfAborted()
+    this.stop.signal.throwIfAborted()
+    if (
+      status === 'restricted' ||
+      url !== tab.url ||
+      documentId !== tab.documentId ||
+      this.siteStatus?.isRestricted(url) ||
+      !this.policy.canDescribe(url)
+    )
+      return { tabId: tab.agentId }
     return {
       tabId: tab.agentId,
       title: tab.title,
-      url: tab.url,
+      url,
       state: tab.state,
       selected: this.selected === tab,
       visible: tab.view.detached?.visible ?? tab.visible,
@@ -182,8 +231,9 @@ export class BrowserConversation implements BrowserTurn {
         if (tab.background || tab.continuation) {
           const interrupted = this.stop.signal.reason === 'interrupted'
           if (
-            status === 'temporary' &&
-            (!interrupted || (tab.background && !tab.documentId && !tab.visible))
+            this.host.scope === 'child' ||
+            (status === 'temporary' &&
+              (!interrupted || (tab.background && !tab.documentId && !tab.visible)))
           ) {
             this.host.remove(tab)
             return
@@ -234,12 +284,20 @@ export class BrowserConversation implements BrowserTurn {
   ): ReturnType<BrowserPage['execute']> {
     signal.throwIfAborted()
     this.stop.signal.throwIfAborted()
+    if (
+      this.host.scope === 'child' &&
+      ['show', 'hide', 'handoff', 'retain', 'history'].includes(op.action)
+    )
+      throw new BrowserOperationError(
+        'permission_denied: child tasks may only work in the background.'
+      )
     if (this.busy) throw new BrowserOperationError('browser_busy: wait for the current action.')
     if (this.writes.has(callId)) throw new BrowserOperationError('duplicate_call: do not replay.')
     this.busy = true
     try {
       // Load only when the first native browser call arrives. Ordinary chat
       // and manual browsing do not require a policy transport.
+      this.policy.checkEnabled()
       if (!this.policy.ready) await this.refreshPolicy(signal)
       signal.throwIfAborted()
       this.stop.signal.throwIfAborted()
@@ -247,7 +305,8 @@ export class BrowserConversation implements BrowserTurn {
         case 'capabilities':
           return describeCapabilities(
             this.features,
-            this.policy.history && this.host.canRequestHistory()
+            this.policy.history && this.host.canRequestHistory(),
+            this.host.scope
           )
         // IAB validates the current route and trimmed name, with no persisted rename.
         case 'nameSession':
@@ -260,15 +319,22 @@ export class BrowserConversation implements BrowserTurn {
           const tabs = this.available()
           const active = this.preferredTab(tabs)
           return JSON.stringify({
-            tabs: tabs.map((tab) => ({ ...this.describe(tab), active: tab === active }))
+            tabs: await Promise.all(
+              tabs.map(async (tab) => ({
+                ...(await this.describe(tab, signal)),
+                active: tab === active
+              }))
+            )
           })
         }
         case 'selected': {
           const tab = this.preferredTab(this.available())
-          return tab ? JSON.stringify(this.describe(tab)) : 'null'
+          return tab ? JSON.stringify(await this.describe(tab, signal)) : 'null'
         }
         case 'new': {
           this.writes.add(callId)
+          if (op.url && this.siteStatus)
+            await this.siteStatus.assertTool(op.url, AbortSignal.any([signal, this.stop.signal]))
           if (op.url && !this.allows(op.url)) await this.authorize(op.url, signal)
           signal.throwIfAborted()
           this.stop.signal.throwIfAborted()
@@ -277,7 +343,7 @@ export class BrowserConversation implements BrowserTurn {
           const control = this.select(tab)
           await control.start(signal)
           await this.applyPending(control, signal, callId)
-          return JSON.stringify(this.describe(tab))
+          return JSON.stringify(await this.describe(tab, signal))
         }
         case 'selectTab': {
           const tab = this.available().find((record) => record.agentId === op.tabId)
@@ -285,7 +351,7 @@ export class BrowserConversation implements BrowserTurn {
           this.writes.add(callId)
           const control = this.select(tab)
           await this.applyPending(control, signal, callId)
-          return JSON.stringify(this.describe(tab))
+          return JSON.stringify(await this.describe(tab, signal))
         }
       }
       const tab = this.selected

@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react'
 
 export type AccountSessionState = {
+  displayName?: string
   busy: boolean
   invalidateSession(): void
   accountControl?: ReactNode
