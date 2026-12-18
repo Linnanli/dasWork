@@ -264,6 +264,8 @@ export class ConversationFollowUpQueueService {
       const item = requireItem(queue, itemId)
       requireEditReservation(item)
       const previousMessage = item.message
+      // Editing the queued text must not pick up a different live page selection.
+      snapshot.pluginContext = previousMessage.pluginContext
       const persisted = await this.persistSnapshot(conversationKey, snapshot, previousMessage)
 
       let result: ConversationFollowUpState

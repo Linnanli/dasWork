@@ -1,5 +1,6 @@
 import { defaultRehypePlugins, type StreamdownProps } from 'streamdown'
 
+import { pullRequestUrl } from '../composer/pluginReview'
 import { inlineCodeReference } from './referenceInlineCode'
 import { classifyReferenceTarget, isMarkdownChatImageSource } from './referenceInlineTarget'
 
@@ -82,7 +83,10 @@ function restoreChatImageSources(): (tree: unknown) => void {
 function protectInlineReferenceLinkNodes(node: HastNode): void {
   if (node.type === 'element' && node.tagName === 'a') {
     const href = stringProperty(node.properties?.href)
-    if (href && isInlineReferenceHref(href, hastTextContent(node))) {
+    if (href?.startsWith('codex://review?') && node.properties) {
+      const review = pullRequestUrl(href)
+      if (review) node.properties.href = review
+    } else if (href && isInlineReferenceHref(href, hastTextContent(node))) {
       node.properties = {
         ...node.properties,
         href: protectedReferenceHref,

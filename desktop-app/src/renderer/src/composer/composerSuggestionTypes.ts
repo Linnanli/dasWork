@@ -28,7 +28,10 @@ export type ComposerSuggestionSession =
       view: ComposerSuggestionView
     }
 
+export const pluginMentionPrefix = 'plugin-mention:'
+
 export type ComposerSuggestionSelection =
+  | { type: 'insert-text'; value: string }
   | { type: 'insert-context'; reference: ComposerContextReference }
   | { type: 'action'; run: () => void | Promise<void> }
   | { type: 'query-completion'; value: string }

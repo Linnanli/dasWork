@@ -13,6 +13,7 @@ import { createCodexNativeSharedConnection } from './codexNativeConnection'
 
 const CANONICAL_CAPABILITIES = {
   experimentalApi: true,
+  extensions: { 'openai/form': {} },
   requestAttestation: false
 } satisfies InitializeCapabilities
 

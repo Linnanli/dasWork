@@ -1,3 +1,5 @@
+import { desktopModules } from './modules/desktopModules'
+import { ModuleBoundary } from './modules/ModuleBoundary'
 import { browserAnnotations } from '../../shared/browserWorkspaceApi'
 import { BrowserReferenceContext } from './components/right-workspace/browser/browserReferenceContext'
 import { BrowserComposerContext } from './components/right-workspace/browser/BrowserComposerContext'
@@ -40,6 +42,9 @@ import {
   type ComposerModePresentation
 } from '@/components/assistant-ui/composer-mode-indicator'
 import { ComposerSuggestionSurface } from '@/components/assistant-ui/composer-suggestion-surface'
+import { useOpenPluginPage } from './components/plugin-pages/useOpenPluginPage'
+import { openPluginReview, pullRequestUrl } from './composer/pluginReview'
+import { PluginConversationBridge } from './composer/PluginConversationBridge'
 import { ComposerTurnStatusCard } from '@/components/assistant-ui/composer-turn-status-card'
 import {
   GitRepositoryProvider,
@@ -68,7 +73,9 @@ import {
   adjacentWorkspaceTabId,
   artifactPreviewFormat,
   createWorkspaceContentRegistry,
+  createWorkspaceDescriptor,
   isWorkspaceEditableTarget,
+  tabPanelId,
   useWorkspaceContainer,
   WorkspacePanelController,
   WorkspacePanelShell,
@@ -86,6 +93,7 @@ import { ConversationRecoveryStatus } from '@/components/conversation/Conversati
 import { WorkspaceRecoveryBanner } from '@/components/conversation/WorkspaceRecoveryBanner'
 import {
   ChatImageConversationProvider,
+  useChatImageConversation,
   ChatImageMessageRootProvider
 } from '@/components/conversation/chatImageConversationContext'
 import { ImagePreviewProvider } from '@/components/images'
@@ -156,7 +164,6 @@ import { ModelSelector } from './components/assistant-ui'
 import { ServerRequestPanel } from './components/assistant-ui/server-request-panel'
 import { QueuedFollowUpList, QueuedFollowUpPausedBanner } from './components/queued-follow-ups'
 import {
-  PluginCenterPage,
   prefetchPluginCenterData,
   subscribePluginCenterData,
   type PluginCenterSurface
@@ -240,6 +247,10 @@ import type {
   QueuedUserMessageSnapshotInput
 } from '../../shared/codexFollowUpApi'
 import type { ProjectSelection, ProjectState } from '../../shared/projects/projectTypes'
+import { openPluginFilePaths } from './components/plugin-pages/PluginFrames'
+import { PluginPageProvider } from './components/plugin-pages/PluginPages'
+import { WorkbenchPlugins, type GlobalPluginPage } from './components/plugin-pages/WorkbenchPlugins'
+import { workbenchPluginThread } from '../../shared/pluginPages'
 import type { GitConversationTarget } from '../../shared/localGitApi'
 import { extractVisibleUserRequest } from '../../shared/userRequestEnvelope'
 import type { ModelOption } from './components/assistant-ui'
@@ -281,7 +292,13 @@ type CodexSidebarProps = {
   pluginsActive: boolean
 }
 
-type AppSurface = { kind: 'conversation' } | ({ kind: 'pluginCenter' } & PluginCenterSurface)
+const pluginNavigation = desktopModules.navigation.get('pluginCenter')
+const PluginCenterPage = pluginNavigation?.Page
+
+type AppSurface =
+  | { kind: 'conversation' }
+  | ({ kind: 'pluginCenter' } & PluginCenterSurface)
+  | GlobalPluginPage
 
 type HeaderProps = {
   activeConversation?: ActiveConversationContext
@@ -332,6 +349,7 @@ type ComposerProps = {
 }
 
 type ChatThreadProps = ComposerProps & {
+  entry: ConversationChatEntry
   approvalRequests: readonly CodexApprovalRequest[]
   onRespondApproval: (
     request: CodexApprovalRequest,
@@ -805,6 +823,19 @@ function App(): React.JSX.Element {
     }
   }, [pluginCenterCwd])
 
+  const workbenchRequests = serverRequests.filter(
+    (request) => request.context?.threadId === workbenchPluginThread
+  )
+  const pendingPluginRequests = workbenchRequests.length > 0 && (
+    <footer className="mx-auto w-full max-w-3xl shrink-0 px-6 pb-4">
+      <ServerRequestPanel
+        requests={workbenchRequests}
+        onInteraction={snoozeServerRequest}
+        onReject={rejectServerRequest}
+        onRespond={respondToServerRequest}
+      />
+    </footer>
+  )
   return (
     <main
       className={cn(
@@ -813,116 +844,135 @@ function App(): React.JSX.Element {
       )}
     >
       <SidebarHeaderSlot collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
-      <CodexSidebar
-        collapsed={sidebarCollapsed}
-        nativeBackdrop={nativeBackdrop}
-        projectState={projectState}
-        conversationState={conversationState}
-        conversationIndicators={conversationIndicators}
-        onNewChat={handleStartNewConversation}
-        onOpenConversation={handleOpenConversation}
-        onOpenPlugins={() => setSurface({ kind: 'pluginCenter', page: 'browse', tab: 'plugins' })}
-        pluginsActive={surface.kind === 'pluginCenter'}
-      />
-      {surface.kind === 'pluginCenter' ? (
-        <section
-          data-slot="app-main-section"
-          className={cn(
-            'relative flex min-w-0 flex-1 overflow-hidden',
-            nativeBackdrop && nativeBackdropSurfaceClass
-          )}
-        >
-          <PluginCenterPage
-            headerActions={accountSession?.accountControl}
-            surface={surface}
-            onSurfaceChange={(nextSurface) => setSurface({ kind: 'pluginCenter', ...nextSurface })}
-            cwd={pluginCenterCwd}
-            threadId={activeConversation?.threadId ?? activeEntry.context.threadId}
-            onActivatePluginPrompt={handleActivatePluginPrompt}
-            onTryApp={handleTryApp}
-            onTrySkill={handleTrySkill}
-          />
-        </section>
-      ) : (
-        <RightWorkspaceProvider
-          browserAttachment={{
-            selected: activeEntry.browserReference,
-            saved: activeEntry.savedBrowserAnnotations,
-            save: saveBrowserAnnotations,
-            annotations: activeEntry.browserAnnotations,
-            select: setActiveBrowserReference,
-            sendAnnotation: sendBrowserAnnotation,
-            disabled:
-              !activeEntry.loaded ||
-              !!activeEntry.executionRecovery ||
-              activeEntry.status === 'streaming' ||
-              activeEntry.status === 'submitted' ||
-              activeEntry.goalEditorActive
-          }}
-          projectScope={workspaceProjectScope}
-          fallbackProjectScopes={fallbackWorkspaceProjectScopes}
-        >
-          <ArtifactConversationBridgeProvider>
-            <GitRepositoryProvider
-              identity={gitRepositoryIdentity}
-              preSendProjectKey={preSendProjectKey}
-            >
-              <LocalGitReviewProvider>
-                <CommitOrPushControlProvider>
-                  <section
-                    data-slot="app-main-section"
-                    className={cn(
-                      'relative flex min-w-0 flex-1 overflow-hidden',
-                      nativeBackdrop && nativeBackdropSurfaceClass
-                    )}
+      <WorkbenchPlugins
+        active={surface.kind === 'globalPlugin' ? surface : undefined}
+        onOpen={setSurface}
+        onClose={() => setSurface({ kind: 'conversation' })}
+        headerActions={accountSession?.accountControl}
+        pendingRequests={pendingPluginRequests}
+      >
+        <CodexSidebar
+          collapsed={sidebarCollapsed}
+          nativeBackdrop={nativeBackdrop}
+          projectState={projectState}
+          conversationState={conversationState}
+          conversationIndicators={conversationIndicators}
+          onNewChat={handleStartNewConversation}
+          onOpenConversation={handleOpenConversation}
+          onOpenPlugins={() => setSurface({ kind: 'pluginCenter', page: 'browse', tab: 'plugins' })}
+          pluginsActive={surface.kind === 'pluginCenter'}
+        />
+        {surface.kind === 'pluginCenter' && PluginCenterPage && (
+          <section
+            data-slot="app-main-section"
+            className={cn(
+              'relative flex min-w-0 flex-1 flex-col overflow-hidden',
+              nativeBackdrop && nativeBackdropSurfaceClass
+            )}
+          >
+            <ModuleBoundary name="插件中心">
+              <PluginCenterPage
+                headerActions={accountSession?.accountControl}
+                surface={surface}
+                onSurfaceChange={(nextSurface) =>
+                  setSurface({ kind: 'pluginCenter', ...nextSurface })
+                }
+                cwd={pluginCenterCwd}
+                threadId={activeConversation?.threadId ?? activeEntry.context.threadId}
+                onActivatePluginPrompt={handleActivatePluginPrompt}
+                onTryApp={handleTryApp}
+                onTrySkill={handleTrySkill}
+              />
+            </ModuleBoundary>
+            {pendingPluginRequests}
+          </section>
+        )}
+      </WorkbenchPlugins>
+      <RightWorkspaceProvider
+        browserAttachment={{
+          selected: activeEntry.browserReference,
+          saved: activeEntry.savedBrowserAnnotations,
+          save: saveBrowserAnnotations,
+          annotations: activeEntry.browserAnnotations,
+          select: setActiveBrowserReference,
+          sendAnnotation: sendBrowserAnnotation,
+          disabled:
+            !activeEntry.loaded ||
+            !!activeEntry.executionRecovery ||
+            activeEntry.status === 'streaming' ||
+            activeEntry.status === 'submitted' ||
+            activeEntry.goalEditorActive
+        }}
+        projectScope={workspaceProjectScope}
+        fallbackProjectScopes={fallbackWorkspaceProjectScopes}
+      >
+        <ArtifactConversationBridgeProvider>
+          <GitRepositoryProvider
+            identity={gitRepositoryIdentity}
+            preSendProjectKey={preSendProjectKey}
+          >
+            <LocalGitReviewProvider>
+              <CommitOrPushControlProvider>
+                <section
+                  hidden={surface.kind !== 'conversation'}
+                  style={surface.kind === 'conversation' ? undefined : { display: 'none' }}
+                  data-slot={
+                    surface.kind === 'conversation' ? 'app-main-section' : 'hidden-conversation'
+                  }
+                  className={cn(
+                    'relative flex min-w-0 flex-1 overflow-hidden',
+                    nativeBackdrop && nativeBackdropSurfaceClass
+                  )}
+                >
+                  <ConversationWorkspaceLayout
+                    target={gitRepositoryIdentity}
+                    visible={surface.kind === 'conversation'}
                   >
-                    <ConversationWorkspaceLayout target={gitRepositoryIdentity}>
-                      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border border-border/50 bg-background shadow-[0_18px_60px_-48px_rgba(15,23,42,0.75)]">
-                        <ActiveConversationPane
-                          key={activeEntry.localId}
-                          activeConversation={activeConversation}
-                          entry={activeEntry}
-                          approvalRequests={visibleApprovalRequests}
-                          hasBlockingRequest={visibleApprovalRequests.length > 0}
-                          models={models}
-                          selectedModelId={selectedModelId}
-                          modelSelectionError={modelSelectionError}
-                          modelCatalogRefreshing={modelCatalogRefreshing}
-                          onRefreshModelCatalog={refreshModelCatalog}
-                          onDraftChange={setActiveDraft}
-                          onDraftAttachmentsChange={setActiveDraftAttachments}
-                          onComposerModeKindChange={setActiveComposerModeKind}
-                          onApprovalModeKindChange={setActiveApprovalModeKind}
-                          onGoalEditorActiveChange={setActiveGoalEditorActive}
-                          onThreadGoalChange={setActiveThreadGoal}
-                          onGoalOperationChange={setActiveGoalOperation}
-                          onRetryLoad={() => {
-                            void openConversation({ conversationId: activeEntry.localId })
-                          }}
-                          onRefreshExecution={() =>
-                            refreshConversation({
-                              conversationId: activeEntry.context.threadId ?? activeEntry.localId
-                            })
-                          }
-                          onOpenConversation={handleOpenConversation}
-                          onScrollSnapshotChange={setActiveScroll}
-                          onSelectedModelChange={handleSelectedModelChange}
-                          onCreateNewTask={handleStartNewConversation}
-                          onRejectApproval={rejectServerRequest}
-                          onSnoozeApproval={snoozeServerRequest}
-                          onRespondApproval={respondToServerRequest}
-                          projectState={projectState}
-                          sidebarCollapsed={sidebarCollapsed}
-                        />
-                      </div>
-                    </ConversationWorkspaceLayout>
-                  </section>
-                </CommitOrPushControlProvider>
-              </LocalGitReviewProvider>
-            </GitRepositoryProvider>
-          </ArtifactConversationBridgeProvider>
-        </RightWorkspaceProvider>
-      )}
+                    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border border-border/50 bg-background shadow-[0_18px_60px_-48px_rgba(15,23,42,0.75)]">
+                      <ActiveConversationPane
+                        key={activeEntry.localId}
+                        activeConversation={activeConversation}
+                        entry={activeEntry}
+                        approvalRequests={visibleApprovalRequests}
+                        hasBlockingRequest={visibleApprovalRequests.length > 0}
+                        models={models}
+                        selectedModelId={selectedModelId}
+                        modelSelectionError={modelSelectionError}
+                        modelCatalogRefreshing={modelCatalogRefreshing}
+                        onRefreshModelCatalog={refreshModelCatalog}
+                        onDraftChange={setActiveDraft}
+                        onDraftAttachmentsChange={setActiveDraftAttachments}
+                        onComposerModeKindChange={setActiveComposerModeKind}
+                        onApprovalModeKindChange={setActiveApprovalModeKind}
+                        onGoalEditorActiveChange={setActiveGoalEditorActive}
+                        onThreadGoalChange={setActiveThreadGoal}
+                        onGoalOperationChange={setActiveGoalOperation}
+                        onRetryLoad={() => {
+                          void openConversation({ conversationId: activeEntry.localId })
+                        }}
+                        onRefreshExecution={() =>
+                          refreshConversation({
+                            conversationId: activeEntry.context.threadId ?? activeEntry.localId
+                          })
+                        }
+                        onOpenConversation={handleOpenConversation}
+                        onScrollSnapshotChange={setActiveScroll}
+                        onSelectedModelChange={handleSelectedModelChange}
+                        onCreateNewTask={handleStartNewConversation}
+                        onRejectApproval={rejectServerRequest}
+                        onSnoozeApproval={snoozeServerRequest}
+                        onRespondApproval={respondToServerRequest}
+                        projectState={projectState}
+                        sidebarCollapsed={sidebarCollapsed}
+                      />
+                    </div>
+                  </ConversationWorkspaceLayout>
+                </section>
+              </CommitOrPushControlProvider>
+            </LocalGitReviewProvider>
+          </GitRepositoryProvider>
+        </ArtifactConversationBridgeProvider>
+      </RightWorkspaceProvider>
     </main>
   )
 }
@@ -1165,6 +1215,7 @@ function ActiveConversationPane({
         />
       )}
       <ChatThread
+        entry={entry}
         activeConversation={activeConversation}
         approvalRequests={approvalRequests}
         disabled={!entry.loaded || !!entry.executionRecovery}
@@ -1274,8 +1325,10 @@ function ArtifactConversationActionsRegistrar({ entry }: { entry: ConversationCh
 
 function ConversationWorkspaceLayout({
   children,
+  visible,
   target
 }: {
+  visible: boolean
   children: ReactNode
   target: GitConversationTarget
 }): React.JSX.Element {
@@ -1304,7 +1357,15 @@ function ConversationWorkspaceLayout({
     workspaceId,
     confirmTerminalClose: terminalCloseDialog.confirm
   })
-  useWorkspaceShortcuts(container, controller)
+  useWorkspaceShortcuts(container, controller, visible)
+  useLayoutEffect(() => {
+    if (!visible) clearActiveTerminalView()
+    void window.desktopApp.workspace?.setVisibility?.({
+      version: 1,
+      workspaceId: storageWorkspaceId,
+      visible
+    })
+  }, [storageWorkspaceId, visible])
 
   useEffect(() => {
     const clearFocusedTerminal = (): void => {
@@ -1352,20 +1413,24 @@ function ConversationWorkspaceLayout({
               tab={tab}
               onPin={() => container.dispatch({ type: 'pin-tab', tabId: tab.id })}
             >
-              {registry.render(tab, {
-                panelId,
-                panel,
-                storageWorkspaceId,
-                workspaceId,
-                target,
-                runtime: container.tabRuntime(tab.id),
-                openTarget: (openTarget: WorkspaceOpenTarget, options: WorkspaceOpenOptions = {}) =>
-                  void controller.open(openTarget, { ...options, panelId }),
-                setTabTitle: (tabId, title) =>
-                  container.dispatch({ type: 'set-tab-title', tabId, title }),
-                setRuntime: (tabId, runtime) =>
-                  container.dispatch({ type: 'set-tab-runtime', tabId, runtime })
-              })}
+              <ModuleBoundary key={tab.id} name={tab.title}>
+                {registry.render(tab, {
+                  panelId,
+                  panel,
+                  storageWorkspaceId,
+                  workspaceId,
+                  target,
+                  runtime: container.tabRuntime(tab.id),
+                  openTarget: (
+                    openTarget: WorkspaceOpenTarget,
+                    options: WorkspaceOpenOptions = {}
+                  ) => void controller.open(openTarget, { ...options, panelId }),
+                  setTabTitle: (tabId, title) =>
+                    container.dispatch({ type: 'set-tab-title', tabId, title }),
+                  setRuntime: (tabId, runtime) =>
+                    container.dispatch({ type: 'set-tab-runtime', tabId, runtime })
+                })}
+              </ModuleBoundary>
             </WorkspacePreviewBoundary>
           ) : null
         }
@@ -1391,32 +1456,51 @@ function ConversationWorkspaceLayout({
   }
 
   return (
-    <WorkspaceHeaderActionSlotContext.Provider value={workspaceHeaderActionSlot}>
-      <WorkspaceHeaderActions
-        onOpenBottomTerminal={() =>
-          void controller.open({ type: 'terminal' }, { panelId: 'bottom' })
-        }
-      />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <div data-slot="conversation-workspace-row" className="flex min-h-0 min-w-0 flex-1">
-          {children}
-          {renderPanel('right')}
+    <PluginPageProvider
+      visible={visible}
+      threadId={target.threadId}
+      openReferences={Object.values(container.state.tabs).flatMap((tab) =>
+        tab.kind === 'plugin' ? [tab.props.ref] : []
+      )}
+      openFilePaths={openPluginFilePaths(container.state.tabs)}
+      onClose={(ref) => {
+        const { id } = createWorkspaceDescriptor({ type: 'plugin', ref, title: '' })
+        const panelId = tabPanelId(container.state, id)
+        if (panelId) void controller.close(panelId, id)
+      }}
+      open={(ref, title) =>
+        void controller.open({ type: 'plugin', ref, title }, { panelId: 'right', mode: 'pinned' })
+      }
+    >
+      <WorkspaceHeaderActionSlotContext.Provider value={workspaceHeaderActionSlot}>
+        <WorkspaceHeaderActions
+          onOpenBottomTerminal={() =>
+            void controller.open({ type: 'terminal' }, { panelId: 'bottom' })
+          }
+        />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <div data-slot="conversation-workspace-row" className="flex min-h-0 min-w-0 flex-1">
+            {children}
+            {renderPanel('right')}
+          </div>
+          {renderPanel('bottom')}
         </div>
-        {renderPanel('bottom')}
-      </div>
-      <WorkspaceCloseGuardDialog
-        tabs={terminalCloseDialog.tabs}
-        onDecision={terminalCloseDialog.decide}
-      />
-    </WorkspaceHeaderActionSlotContext.Provider>
+        <WorkspaceCloseGuardDialog
+          tabs={terminalCloseDialog.tabs}
+          onDecision={terminalCloseDialog.decide}
+        />
+      </WorkspaceHeaderActionSlotContext.Provider>
+    </PluginPageProvider>
   )
 }
 
 function useWorkspaceShortcuts(
   container: ReturnType<typeof useWorkspaceContainer>,
-  controller: WorkspacePanelController
+  controller: WorkspacePanelController,
+  visible: boolean
 ): void {
   useEffect(() => {
+    if (!visible) return
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.defaultPrevented || isWorkspaceEditableTarget(event.target)) return
       const panelId = container.state.lastFocusedPanelId
@@ -1426,22 +1510,13 @@ function useWorkspaceShortcuts(
         void controller.open(target, { ...options, panelId: options.panelId ?? panelId })
       }
       if (event.metaKey && !event.ctrlKey && !event.altKey) {
-        switch (event.key.toLowerCase()) {
-          case 'r':
-            open({ type: 'review' })
-            return
-          case 't':
-            open({ type: 'terminal' }, { panelId: 'bottom' })
-            return
-          case 'b':
-            open({ type: 'browser' })
-            return
-          case 'w':
-            if (panel.activeTabId) {
-              event.preventDefault()
-              void controller.close(panelId, panel.activeTabId)
-            }
-            return
+        const key = event.key.toLowerCase()
+        const action = desktopModules.shortcuts.get(key)
+        if (action) return open(action.target, { panelId: action.shortcutPanel })
+        if (key === 'w' && panel.activeTabId) {
+          event.preventDefault()
+          void controller.close(panelId, panel.activeTabId)
+          return
         }
       }
       if (!event.ctrlKey || event.metaKey || event.altKey) return
@@ -1457,7 +1532,7 @@ function useWorkspaceShortcuts(
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [container, controller])
+  }, [container, controller, visible])
 }
 
 export function WorkspacePreviewBoundary({
@@ -1826,6 +1901,7 @@ function latestRunningAssistantMessage(
 }
 
 function ChatThread({
+  entry,
   activeConversation,
   approvalRequests,
   disabled,
@@ -2020,6 +2096,13 @@ function ChatThread({
                   onCreateNewTask={onCreateNewTask}
                 />
                 <ComposerTurnStatusCard status={composerTurnStatus} />
+                <PluginConversationBridge
+                  key={entry.context.threadId ?? entry.localId}
+                  entry={entry}
+                  followUps={followUps}
+                  workspaceRoots={projectState.state?.activeWorkspaceRoots}
+                  blocked={hasBlockingRequest || !!reservedEditingItem}
+                />
                 <div data-slot="composer-project-stack" className="flex w-full flex-col">
                   {reservedEditingItem && !editingFollowUp ? (
                     <div
@@ -3022,6 +3105,8 @@ function AssistantText({
   onOpenConversation: OpenSubagentConversation
 }): React.JSX.Element {
   const workspace = useRightWorkspace()
+  const { threadId } = useChatImageConversation()
+  const openPage = useOpenPluginPage()
   const identityIndex = useComposerContextIdentityIndex()
   const semanticTargets = useMemo(
     () => inlineReferenceSemanticTargetsFromIdentityIndex(identityIndex),
@@ -3068,7 +3153,13 @@ function AssistantText({
             workspace.openFile('', 'Files', { mode: 'pinned', revealPath: action.relativePath })
             return
           case 'workspace-browser':
-            workspace.openBrowser(action.url)
+            if (threadId && openPage && pullRequestUrl(action.url)) {
+              void openPluginReview(action.url, threadId, openPage).then((opened) => {
+                if (!opened) workspace.openBrowser(action.url)
+              })
+            } else {
+              workspace.openBrowser(action.url)
+            }
             return
           case 'conversation':
             onOpenConversation(action.conversationId)
@@ -3090,7 +3181,15 @@ function AssistantText({
         }
       }
     }),
-    [canOpenLocalPaths, onOpenConversation, semanticTargets, workspace, workspaceCwd]
+    [
+      canOpenLocalPaths,
+      onOpenConversation,
+      openPage,
+      semanticTargets,
+      threadId,
+      workspace,
+      workspaceCwd
+    ]
   )
 
   return (
@@ -3623,17 +3722,10 @@ function ComposerBody({
       run: composerModeKind === 'plan' ? exitPlanMode : enterPlanMode
     }
   })
-  useRegisterComposerCommand({
-    id: 'code-review',
-    title: 'Code review',
-    description: '审核当前 Git 工作区的改动',
-    group: 'Development',
-    searchAliases: ['review', '代码审查'],
-    triggers: ['/'],
-    requiresEmptyComposer: true,
-    enabled: !reviewCommandDisabledReason,
-    selection: { type: 'content', contentId: 'code-review', placement: 'panel' }
-  })
+  const reviewCommand = desktopModules.commands.get('code-review')
+  useRegisterComposerCommand(
+    reviewCommand && { ...reviewCommand, enabled: !reviewCommandDisabledReason }
+  )
   useRegisterComposerCommand({
     id: 'mcp',
     title: 'MCP',

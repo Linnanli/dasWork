@@ -263,7 +263,7 @@ export const browserWorkspaceEventSchema = z.discriminatedUnion('type', [
   z
     .object({
       version: z.literal(BROWSER_WORKSPACE_API_VERSION),
-      type: z.literal('destroyed'),
+      type: z.enum(['destroyed', 'suspended']),
       view: browserWorkspaceViewSnapshotSchema
     })
     .strict()

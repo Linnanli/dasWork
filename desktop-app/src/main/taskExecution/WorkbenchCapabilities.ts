@@ -1,10 +1,12 @@
-import { isAbsolute, join } from 'node:path'
+import { dirname, isAbsolute, join } from 'node:path'
 import { lstat, mkdir, realpath, symlink } from 'node:fs/promises'
 import { z } from 'zod'
 import type { CodexContextCatalogClient } from '@daswork/codex-app-server-client'
+import { bindWorkbenchMcpCredentials } from '../auth/workbenchMcpCredentials'
+import type { PluginPageSources, PluginSourceSnapshot } from '../codexRun/PluginPageSources'
 import { workbenchSkillsFromConfig, type WorkbenchSkills } from './WorkbenchSkills'
 
-const approvalMode = z.enum(['auto', 'prompt', 'approve'])
+const approvalMode = z.enum(['auto', 'prompt', 'writes', 'approve'])
 type Json = z.infer<ReturnType<typeof z.json>>
 
 // config/read serializes absent MCP options as null. Thread config uses TOML:
@@ -32,7 +34,10 @@ const pluginSettings = z.record(
           enabled_tools: z.array(z.string()).optional(),
           disabled_tools: z.array(z.string()).optional(),
           tools: z
-            .record(z.string(), z.object({ approval_mode: approvalMode.optional() }))
+            .record(
+              z.string(),
+              z.object({ enabled: z.boolean().optional(), approval_mode: approvalMode.optional() })
+            )
             .optional()
         })
       )
@@ -40,26 +45,47 @@ const pluginSettings = z.record(
   })
 )
 
+const hookPreferences = z.object({
+  state: z.record(
+    z.string().min(1),
+    z.object({ enabled: z.boolean().optional(), trusted_hash: z.string().optional() })
+  )
+})
+
 /** Main-only projection. Saved MCP secrets never cross the preload boundary. */
 export type WorkbenchCapabilities = {
   skills: WorkbenchSkills
-  plugins: { root: string; settings: z.infer<typeof pluginSettings>; enabled: boolean }
+  plugins: {
+    root: string
+    sources?: PluginSourceSnapshot
+    settings: z.infer<typeof pluginSettings>
+    enabled: boolean
+    hookState?: z.infer<typeof hookPreferences>['state']
+  }
   mcpServers: Record<string, z.infer<ReturnType<typeof z.json>>>
 }
 
 export function workbenchCapabilitiesReader(
   codexHome: string,
-  provider: Pick<CodexContextCatalogClient, 'readConfigForManagement'>
+  provider: Pick<CodexContextCatalogClient, 'readConfigForManagement'>,
+  pageSources?: PluginPageSources
 ): (cwd: string, signal: AbortSignal) => Promise<WorkbenchCapabilities> {
   if (!isAbsolute(codexHome)) throw new Error('工作台配置目录无效。')
   return async (cwd, signal) => {
-    const { config } = await provider.readConfigForManagement({ cwd }, { signal })
+    const sources = pageSources?.capture()
+    const { config, layers } = await provider.readConfigForManagement({ cwd }, { signal })
+    // Isolated thread homes use session overrides. Never promote a project-supplied grant
+    // from the merged config into that trusted layer.
+    const userConfig = layers?.find((layer) => layer.name.type === 'user')?.config
+    const preferences = z.object({ hooks: hookPreferences }).safeParse(userConfig)
     const features = z.object({ plugins: z.boolean().optional() }).parse(config.features ?? {})
     return {
       skills: workbenchSkillsFromConfig(codexHome, config.skills),
       plugins: {
         root: join(codexHome, 'plugins'),
+        sources,
         settings: pluginSettings.parse(config.plugins ?? {}),
+        ...(preferences.success ? { hookState: preferences.data.hooks.state } : {}),
         enabled: features.plugins !== false
       },
       mcpServers: z
@@ -69,9 +95,17 @@ export function workbenchCapabilitiesReader(
   }
 }
 
-/** Let the native plugin loader own package parsing and MCP expansion. No config/auth files are shared. */
-export async function bindWorkbenchPluginStore(home: string, root: string): Promise<void> {
+/** Standalone MCP servers also use this account's OAuth store, even when plugins are off. */
+export async function bindWorkbenchStores(
+  home: string,
+  { root, enabled }: Pick<WorkbenchCapabilities['plugins'], 'root' | 'enabled'>
+): Promise<void> {
   if (!isAbsolute(home) || !isAbsolute(root)) throw new Error('工作台插件目录无效。')
+  const accountHome = dirname(root)
+  await mkdir(accountHome, { recursive: true, mode: 0o700 })
+  await bindWorkbenchMcpCredentials(home, accountHome)
+  if (!enabled) return
+
   await mkdir(root, { recursive: true, mode: 0o700 })
   if (!(await lstat(root)).isDirectory()) throw new Error('工作台插件目录无效。')
   const target = await realpath(root)

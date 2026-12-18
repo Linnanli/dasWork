@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { loginWorkbenchMcpServer } from './mcp-oauth'
 import { AppServerClient, JsonRpcError } from './client/app-server-client'
 import { StdioTransport } from './client/transport-stdio'
 import { WebSocketTransport } from './client/transport-websocket'
@@ -21,6 +22,14 @@ import type { ConnectorMetadata } from './protocol/app-server-protocol/v2/Connec
 import type { FsReadFileParams } from './protocol/app-server-protocol/v2/FsReadFileParams'
 import type { FsReadFileResponse } from './protocol/app-server-protocol/v2/FsReadFileResponse'
 import type { ListMcpServerStatusResponse } from './protocol/app-server-protocol/v2/ListMcpServerStatusResponse'
+import type {
+  MarketplaceRemoveParams,
+  MarketplaceRemoveResponse,
+  MarketplaceUpgradeParams,
+  MarketplaceUpgradeResponse,
+  HooksListParams,
+  HooksListResponse
+} from './protocol/app-server-protocol/v2'
 import type { MarketplaceAddParams } from './protocol/app-server-protocol/v2/MarketplaceAddParams'
 import type { MarketplaceAddResponse } from './protocol/app-server-protocol/v2/MarketplaceAddResponse'
 import type { McpAuthStatus } from './protocol/app-server-protocol/v2/McpAuthStatus'
@@ -72,6 +81,7 @@ export interface CodexContextCatalogJsonRpcClientLike {
   disconnect(): Promise<void>
   notification(method: string, params?: unknown): Promise<void>
   onNotification(method: string, handler: (params: unknown) => void | Promise<void>): () => void
+  onTransportTermination?(handler: () => void): () => void
   request<T = unknown>(method: string, params?: unknown): Promise<T>
 }
 
@@ -181,6 +191,8 @@ export interface CodexMcpServerStatusListParams {
 }
 
 export interface CodexMcpServerStatusSummary {
+  pluginId?: string
+  httpOrigin?: string
   name: string
   connected: boolean
   authStatus: McpAuthStatus
@@ -251,6 +263,7 @@ export interface CodexRemotePluginSkillReadParams {
 export class CodexContextCatalogClient {
   private clientPromise: Promise<CodexContextCatalogJsonRpcClientLike> | undefined
   private readonly fuzzyFileSearchSessionStops = new Set<() => Promise<void>>()
+  private readonly pendingMcpLogins = new Set<string>()
   private readonly mcpServerStatusRequests = new Map<string, McpServerStatusRequestEntry>()
   private fuzzyFileSearchSessionSupport: 'unknown' | 'supported' | 'unsupported' = 'unknown'
 
@@ -624,7 +637,35 @@ export class CodexContextCatalogClient {
     )
   }
 
+  async loginMcpServer(
+    input: { name: string; openAuthorization: (url: string) => Promise<void> },
+    context: Readonly<TransportContext> = {}
+  ): Promise<'connected' | 'failed' | 'timeout' | 'unavailable' | 'pending'> {
+    if (this.pendingMcpLogins.has(input.name)) {
+      return 'pending'
+    }
+    this.pendingMcpLogins.add(input.name)
+    // Only the native operation owns the reservation. The UI may stop waiting earlier.
+    let onOpenFailed!: () => void
+    const openFailed = new Promise<'unavailable'>((resolve) => {
+      onOpenFailed = () => resolve('unavailable')
+    })
+    const login = this.withClient((client) =>
+      loginWorkbenchMcpServer(client, input, onOpenFailed, context.signal)
+    )
+      .then((result) => {
+        // A status read already in flight before the reload cannot confirm the new session.
+        if (result === 'connected') {
+          this.mcpServerStatusRequests.clear()
+        }
+        return result
+      })
+      .finally(() => this.pendingMcpLogins.delete(input.name))
+    return Promise.race([login, openFailed])
+  }
+
   async setMcpServerEnabled(params: {
+    pluginId?: string
     cwd?: string
     serverName: string
     enabled: boolean
@@ -633,7 +674,9 @@ export class CodexContextCatalogClient {
       const result = await this.writeConfigValueWithClient(
         client,
         params.cwd,
-        ['mcp_servers', params.serverName, 'enabled'],
+        params.pluginId
+          ? ['plugins', params.pluginId, 'mcp_servers', params.serverName, 'enabled']
+          : ['mcp_servers', params.serverName, 'enabled'],
         params.enabled,
         'upsert'
       )
@@ -687,6 +730,49 @@ export class CodexContextCatalogClient {
     return this.withClient((client) =>
       client.request<SkillsConfigWriteResponse>('skills/config/write', request)
     )
+  }
+
+  async removeMarketplace(params: MarketplaceRemoveParams): Promise<MarketplaceRemoveResponse> {
+    return this.withClient((client) =>
+      client.request<MarketplaceRemoveResponse>('marketplace/remove', params)
+    )
+  }
+
+  async upgradeMarketplace(params: MarketplaceUpgradeParams): Promise<MarketplaceUpgradeResponse> {
+    return this.withClient((client) =>
+      client.request<MarketplaceUpgradeResponse>('marketplace/upgrade', params)
+    )
+  }
+
+  async listPluginHooks(
+    params: HooksListParams,
+    context: Readonly<TransportContext> = {}
+  ): Promise<HooksListResponse> {
+    return this.withClient(
+      (client) => client.request<HooksListResponse>('hooks/list', params),
+      context
+    )
+  }
+
+  async trustPluginHooks(params: {
+    cwd?: string
+    hooks: ReadonlyArray<{ key: string; currentHash: string }>
+  }): Promise<ConfigWriteResponse> {
+    if (!params.hooks.length) {
+      throw new Error('No hooks selected')
+    }
+    return this.withClient(async (client) => {
+      const before = await this.readConfig(client, params.cwd)
+      return client.request<ConfigWriteResponse>('config/batchWrite', {
+        edits: params.hooks.map(({ key, currentHash }) => ({
+          keyPath: `hooks.state.${quoteConfigKeySegment(key)}.trusted_hash`,
+          value: currentHash,
+          mergeStrategy: 'upsert'
+        })),
+        expectedVersion: findUserConfigVersion(before),
+        reloadUserConfig: true
+      } satisfies ConfigBatchWriteParams)
+    })
   }
 
   async addMarketplace(params: MarketplaceAddParams): Promise<MarketplaceAddResponse> {
@@ -1470,6 +1556,8 @@ function normalizeMcpServerStatus(status: McpServerStatus): CodexMcpServerStatus
   const toolCount = countRecordKeys(status.tools)
   return {
     name: status.name,
+    ...(status.pluginId ? { pluginId: status.pluginId } : {}),
+    ...(status.httpOrigin ? { httpOrigin: status.httpOrigin } : {}),
     connected: status.serverInfo !== null || toolCount > 0,
     authStatus: status.authStatus,
     toolCount

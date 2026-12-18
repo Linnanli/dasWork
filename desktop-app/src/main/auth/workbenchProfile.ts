@@ -6,6 +6,7 @@ import {
   resolveCodexAppServerLaunchOptions,
   type CodexAppServerLaunchOptions
 } from '../codexAppServerLaunch'
+import { prepareWorkbenchMcpCredentials } from './workbenchMcpCredentials'
 import type { PrivateSession } from './SessionStore'
 
 export function workbenchProfilePath(root: string, session: PrivateSession): string {
@@ -24,7 +25,9 @@ export async function workbenchMetadataLaunch(
   const profile = join(root, 'home')
   await mkdir(home, { recursive: true, mode: 0o700 })
   await mkdir(profile, { recursive: true, mode: 0o700 })
+  await prepareWorkbenchMcpCredentials(home)
   const metadataSettings = {
+    mcp_oauth_credentials_store: 'file',
     model_provider: 'daswork_metadata',
     'model_providers.daswork_metadata.name': 'DasWork Metadata',
     'model_providers.daswork_metadata.base_url': 'http://127.0.0.1:9/v1',
@@ -64,6 +67,8 @@ export async function workbenchMetadataLaunch(
     HOME: profile,
     USERPROFILE: profile,
     CODEX_HOME: home,
+    // Resolve through the same process PATH as other node-based MCP plugins.
+    CODEX_MCP_NODE_PATH: 'node',
     CODEX_APP_SERVER_DISABLE_MANAGED_CONFIG: '1'
   })
   const launch = resolveCodexAppServerLaunchOptions({ env })

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AppServerClient } from '../src/client/app-server-client'
+import { CodexMcpPageClient } from '../src/mcp-page-client'
 import { CodexRequestCancelledError } from '../src/errors'
 import type {
   CodexTransport,
@@ -69,6 +70,167 @@ class MemoryTransport implements CodexTransport {
 describe('AppServerClient', () => {
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('uses full thread inventory and scopes resource reads without starting a new turn', async () => {
+    const transport = new MemoryTransport()
+    const client = new AppServerClient(transport)
+    await client.connect()
+    const pages = new CodexMcpPageClient(client, 'owned')
+    const listing = pages.listServers()
+    expect(transport.sentMessages[0]).toMatchObject({
+      method: 'mcpServerStatus/list',
+      params: { threadId: 'owned', detail: 'full' }
+    })
+    transport.emit({ id: 1, result: { data: [{ name: 'first' }], nextCursor: 'more' } })
+    await vi.waitFor(() =>
+      expect(transport.sentMessages[1]).toMatchObject({ params: { cursor: 'more' } })
+    )
+    transport.emit({ id: 2, result: { data: [{ name: 'second' }], nextCursor: null } })
+    await expect(listing).resolves.toEqual([{ name: 'first' }, { name: 'second' }])
+    const params = {
+      threadId: 'untrusted',
+      server: 'codex_apps',
+      uri: 'ui://fixture',
+      originCallId: 'call',
+      target: { connectorId: 'id', linkId: null }
+    }
+    const read = pages.readResource(params, vi.fn())
+    expect(transport.sentMessages[2]).toEqual({
+      id: 3,
+      method: 'mcpServer/resource/read',
+      params: { ...params, threadId: 'owned' }
+    })
+    transport.emit({ id: 3, result: { contents: [], originCallId: 'call' } })
+    await expect(read).resolves.toEqual({ contents: [], originCallId: 'call' })
+  })
+
+  it('binds event stream messages to one subscription and stops once on cancellation', async () => {
+    const transport = new MemoryTransport()
+    const client = new AppServerClient(transport)
+    await client.connect()
+    const pages = new CodexMcpPageClient(client, 'owned')
+    const controller = new AbortController()
+    const receive = vi.fn()
+    const params = { subscriptionId: 'mapped', name: 'watch', server: 'demo', arguments: {} }
+    const stream = pages.subscribe(params, receive, controller.signal)
+    expect(transport.sentMessages[0]).toMatchObject({
+      method: 'mcpServer/event/stream/start',
+      params: { ...params, threadId: 'owned' }
+    })
+    transport.emit({ id: 1, result: {} })
+    const stop = await stream
+    const notification = { method: 'notifications/events/changed', params: { title: 'test' } }
+    const send = (subscriptionId: string): void =>
+      transport.emit({
+        method: 'mcpServer/event/stream/notification',
+        params: { subscriptionId, notification }
+      })
+    send('foreign')
+    send('mapped')
+    await vi.waitFor(() => expect(receive).toHaveBeenCalledWith(notification))
+    controller.abort()
+    stop()
+    send('mapped')
+    expect(transport.sentMessages).toHaveLength(2)
+    expect(transport.sentMessages[1]).toMatchObject({
+      method: 'mcpServer/event/stream/stop',
+      params: { subscriptionId: 'mapped' }
+    })
+    transport.emit({ id: 2, result: {} })
+    expect(receive).toHaveBeenCalledTimes(1)
+  })
+
+  it('routes idle MCP elicitation only to its thread and server and never replaces the chat handler', async () => {
+    const transport = new MemoryTransport()
+    const client = new AppServerClient(transport)
+    await client.connect()
+    const pages = new CodexMcpPageClient(client, 'owned')
+    const method = 'mcpServer/elicitation/request'
+    const input = { threadId: 'owned', serverName: 'demo', turnId: null, mode: 'form' }
+    const chat = vi.fn(() => ({ action: 'accept' }))
+    const idle = vi.fn().mockResolvedValue({ action: 'decline' })
+    const removeChat = client.onRequest(method, chat)
+    const call = pages.callTool({ server: 'demo', tool: 'ask' }, idle)
+    await client.dispatchMessage({ id: 101, method, params: { ...input, turnId: 'active' } })
+    expect(chat).toHaveBeenCalledOnce()
+    expect(idle).not.toHaveBeenCalled()
+    await client.dispatchMessage({ id: 201, method, params: input })
+    expect(idle).toHaveBeenCalledOnce()
+    expect(chat).toHaveBeenCalledOnce()
+    idle.mockClear()
+    removeChat()
+    for (const [i, other] of [
+      { serverName: 'other' },
+      { threadId: 'other' },
+      { turnId: 'active' }
+    ].entries()) {
+      await client.dispatchMessage({ id: 102 + i, method, params: { ...input, ...other } })
+    }
+    expect(idle).not.toHaveBeenCalled()
+    await client.dispatchMessage({ id: 105, method, params: input })
+    expect(transport.sentMessages.at(-1)).toEqual({ id: 105, result: { action: 'decline' } })
+    transport.emit({ id: 1, result: { content: [], _meta: { details: true } } })
+    await expect(call).resolves.toEqual({ content: [], _meta: { details: true } })
+    await client.dispatchMessage({ id: 106, method, params: input })
+    expect(idle).toHaveBeenCalledOnce()
+  })
+
+  it('refuses an ambiguous form until exactly one page request remains', async () => {
+    const transport = new MemoryTransport()
+    const client = new AppServerClient(transport)
+    await client.connect()
+    const pages = new CodexMcpPageClient(client, 'owned')
+    const method = 'mcpServer/elicitation/request'
+    const params = { threadId: 'owned', serverName: 'demo', turnId: null }
+    const prompt = vi.fn().mockResolvedValue({ action: 'decline' })
+    const first = pages.callTool({ server: 'demo', tool: 'one' }, prompt)
+    const second = pages.callTool({ server: 'demo', tool: 'two' }, prompt)
+    await client.dispatchMessage({ id: 101, method, params })
+    expect(transport.sentMessages.at(-1)).toMatchObject({ id: 101, error: { code: -32000 } })
+    expect(prompt).not.toHaveBeenCalled()
+    transport.emit({ id: 1, result: { content: [] } })
+    await first
+    await client.dispatchMessage({ id: 102, method, params })
+    expect(prompt).toHaveBeenCalledOnce()
+    transport.emit({ id: 2, result: { content: [] } })
+    await second
+  })
+
+  it('cancels only the page request and releases its pending prompt on the shared owner', async () => {
+    const transport = new MemoryTransport()
+    const client = new AppServerClient(transport)
+    await client.connect()
+    const pages = new CodexMcpPageClient(client, 'owned')
+    const controller = new AbortController()
+    const other = client.request('thread/read', { threadId: 'owned' })
+    const idle = vi.fn(
+      (_params: unknown, signal: AbortSignal) =>
+        new Promise<{ action: 'cancel'; content: null; _meta: null }>((resolve) => {
+          signal.addEventListener('abort', () =>
+            resolve({ action: 'cancel', content: null, _meta: null })
+          )
+        })
+    )
+    const call = pages.callTool({ server: 'demo', tool: 'ask' }, idle, controller.signal)
+    const incoming = {
+      id: 901,
+      method: 'mcpServer/elicitation/request',
+      params: { threadId: 'owned', serverName: 'demo', turnId: null }
+    }
+    const pending = client.dispatchMessage(incoming)
+    await client.dispatchMessage(incoming)
+    expect(idle).toHaveBeenCalledOnce()
+    controller.abort()
+    await expect(call).rejects.toBeInstanceOf(CodexRequestCancelledError)
+    await pending
+    expect(transport.cancelledRequestIds).toEqual([2])
+    expect(transport.sentMessages.at(-1)).toMatchObject({ id: 901, result: { action: 'cancel' } })
+    transport.emit({ id: 1, result: 'ok' })
+    await expect(other).resolves.toBe('ok')
+    await expect(pages.listServers(controller.signal)).rejects.toBeInstanceOf(
+      CodexRequestCancelledError
+    )
   })
 
   it.each(['plugin/installed', 'app/installed'])(

@@ -150,6 +150,7 @@ describe('HostCodexConnection', () => {
       expect(transport.requests[0]?.params).toMatchObject({
         capabilities: {
           experimentalApi: true,
+          extensions: { 'openai/form': {} },
           requestAttestation: false
         }
       })

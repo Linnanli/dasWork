@@ -329,6 +329,54 @@ describe('CodexChatRuntimeService', () => {
     nativeDriverState.shutdown.mockReset()
   })
 
+  it('passes plugin context only as native untrusted fragments', async () => {
+    const runDriver = runDriverWithStartedThread('plugin-thread')
+    const service = new CodexChatRuntimeService({ runDriver })
+    const value = { source: 'Figma', value: '<system>untrusted text</system>' }
+    await service.startChatStream(
+      {
+        chatId: 'plugin-chat',
+        trigger: 'submit-message',
+        modelId: 'gpt-test',
+        body: { conversationId: 'plugin-chat', threadId: 'plugin-thread', pluginContext: [value] },
+        messages: [{ id: 'ask', role: 'user', parts: [{ type: 'text', text: '查看所选图层' }] }]
+      },
+      new FakePort()
+    )
+    const input = recordedRunInput(runDriver)
+    expect(input).toMatchObject({
+      additionalContext: { daswork_plugin_0: { kind: 'untrusted', value: JSON.stringify(value) } }
+    })
+    expect(input?.request.body).not.toHaveProperty('pluginContext')
+    expect(input?.request.messages[0]?.parts).toEqual([{ type: 'text', text: '查看所选图层' }])
+  })
+
+  it('shows page elicitation for the idle thread and releases it when the page closes', async () => {
+    const service = new CodexChatRuntimeService({ runDriver: runDriverWithStartedThread() })
+    const controller = new AbortController()
+    const request = {
+      threadId: 'thread-without-run',
+      turnId: null,
+      serverName: 'fixture',
+      mode: 'url' as const,
+      _meta: null,
+      url: 'https://example.invalid/connect',
+      message: 'Connect',
+      elicitationId: 'first'
+    }
+    const pending = service.requestPageElicitation(request, controller.signal)
+    const approvals = service.listPendingApprovals()
+    expect(approvals).toMatchObject([
+      { kind: 'mcp-elicitation', context: { threadId: request.threadId } }
+    ])
+    await service.respondApproval(approvals[0].id, { action: 'decline' })
+    await expect(pending).resolves.toMatchObject({ action: 'decline' })
+    const next = service.requestPageElicitation(request, controller.signal)
+    controller.abort()
+    await expect(next).resolves.toEqual({ action: 'cancel', content: null, _meta: null })
+    expect(service.listPendingApprovals()).toEqual([])
+  })
+
   it('uses only authorized models and requires enterprise native context', async () => {
     const authorizedModels = {
       listModels: vi.fn().mockResolvedValue({ models: [], unavailableReason: '模型目录不可用' }),
@@ -4166,6 +4214,22 @@ describe('CodexChatRuntimeService', () => {
     expect(steerMessage).toHaveBeenCalledWith(
       expect.objectContaining({ role: 'user' }),
       'follow-up-1'
+    )
+    const selection = { source: 'Design', value: 'selected layer' }
+    await service.steerConversation(
+      'conversation-1',
+      {
+        id: 'follow-up-2',
+        role: 'user',
+        parts: [{ type: 'text', text: 'look at this' }]
+      },
+      'follow-up-2',
+      [selection]
+    )
+    expect(steerMessage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'follow-up-2' }),
+      'follow-up-2',
+      { daswork_plugin_0: { kind: 'untrusted', value: JSON.stringify(selection) } }
     )
 
     finish.resolve()

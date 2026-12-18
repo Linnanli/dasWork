@@ -18,6 +18,15 @@ export type ArtifactTabDescriptor = {
   navigation?: ArtifactNavigationTarget
 }
 
+// Opening a viewer and keeping its frame alive require the same workspace file.
+export function artifactPluginFilePath(artifact: ArtifactTabDescriptor | undefined): string {
+  return artifact?.source.kind === 'workspace-file' &&
+    !artifact.attachmentPreview &&
+    !artifact.navigation
+    ? artifact.source.relativePath
+    : ''
+}
+
 export function artifactTabDescriptor(tab: WorkspaceTabRecord): ArtifactTabDescriptor | undefined {
   const { importKind } = tab.props
   if (

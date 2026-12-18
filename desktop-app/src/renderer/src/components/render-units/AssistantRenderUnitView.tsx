@@ -1,3 +1,5 @@
+import { PluginRecommendations } from './PluginRecommendations'
+import { PluginResultCards } from '../plugin-pages/PluginPages'
 import {
   createContext,
   useContext,
@@ -48,6 +50,11 @@ export function AssistantRenderUnitView(
   return (
     <RenderTextContext.Provider value={props.renderText}>
       <RenderUnit {...props} />
+      <PluginResultCards unit={props.unit} />
+      <PluginRecommendations
+        unit={props.unit}
+        cwd={props.canOpenLocalPaths ? props.workspaceCwd : undefined}
+      />
     </RenderTextContext.Provider>
   )
 }

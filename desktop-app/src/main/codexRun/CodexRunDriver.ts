@@ -90,7 +90,11 @@ export type CodexRunSession = {
   /** The session can persist a stop before a native turn has started. */
   readonly canInterruptBeforeTurn?: boolean
   isActive(): boolean
-  steerMessage(message: UIMessage, clientUserMessageId: string): Promise<{ turnId: string }>
+  steerMessage(
+    message: UIMessage,
+    clientUserMessageId: string,
+    additionalContext?: NativeCodexRunDriverInput['additionalContext']
+  ): Promise<{ turnId: string }>
   setThreadGoal(params: { objective: string; status: 'active' }): Promise<ThreadGoalSummary>
   clearThreadGoal(): Promise<boolean>
   interrupt(): Promise<void>

@@ -214,6 +214,108 @@ function createProvider(overrides: Partial<PluginCenterProvider> = {}): PluginCe
 }
 
 describe('PluginCenterService', () => {
+  it('upgrades only a configured user Git market, surfacing native partial results', async () => {
+    const upgradeMarketplace = vi
+      .fn()
+      .mockResolvedValueOnce({
+        selectedMarketplaces: ['demo'],
+        upgradedRoots: ['/root'],
+        errors: []
+      })
+      .mockResolvedValueOnce({
+        selectedMarketplaces: ['demo'],
+        upgradedRoots: [],
+        errors: [{ message: 'private-network-error' }]
+      })
+    const provider = createProvider({
+      listPluginCatalog: vi.fn(async () => ({
+        marketplaces: [
+          { name: 'demo', path: '/directory/manifest', plugins: [] },
+          { name: 'project', path: '/other', plugins: [] }
+        ]
+      })),
+      readConfigForManagement: vi.fn(async () => ({
+        layers: [
+          {
+            name: { type: 'user' },
+            config: {
+              marketplaces: { demo: { source_type: 'git', source: 'https://secret@server' } }
+            }
+          },
+          {
+            name: { type: 'project' },
+            config: { marketplaces: { project: { source_type: 'git' } } }
+          }
+        ]
+      })),
+      upgradeMarketplace
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+    const request = {
+      version: PLUGIN_CENTER_API_VERSION,
+      marketplaceId: 'demo',
+      action: 'upgrade' as const
+    }
+    const list = await service.getSnapshot({
+      version: PLUGIN_CENTER_API_VERSION,
+      sections: ['plugins']
+    })
+    expect(list.snapshot.marketplaces[0]).toMatchObject({ id: 'demo', management: 'git' })
+    expect(JSON.stringify(list.snapshot.marketplaces)).not.toContain('secret')
+    expect(await service.changeMarketplace({ ...request, marketplaceId: 'project' })).toMatchObject(
+      { status: 'partial' }
+    )
+    expect(upgradeMarketplace).not.toHaveBeenCalled()
+    expect(await service.changeMarketplace(request)).toMatchObject({
+      status: 'applied',
+      changedSections: ['catalog', 'installed']
+    })
+    expect(upgradeMarketplace).toHaveBeenCalledWith({ marketplaceName: 'demo' })
+    const partial = await service.changeMarketplace(request)
+    expect(partial.status).toBe('partial')
+    expect(JSON.stringify(partial)).not.toContain('private-network-error')
+  })
+
+  it('projects only accessible template apps for the current account', async () => {
+    const provider = createProvider({
+      readPluginDetailForManagement: vi.fn(async () => ({
+        summary: { id: 'git@official', name: 'git', installed: true, enabled: true },
+        appTemplates: [
+          {
+            templateId: 'first',
+            name: 'Repository',
+            materializedAppIds: ['ok', 'hidden', 'missing']
+          },
+          {
+            templateId: 'second',
+            name: 'Hosted',
+            materializedAppIds: [],
+            reason: 'NO_ACTIVE_WORKSPACE'
+          }
+        ]
+      })),
+      listAppsForManagement: vi.fn(async () => [
+        { id: 'ok', name: 'Available', isAccessible: true },
+        { id: 'hidden', name: 'Private', isAccessible: false }
+      ])
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+    const detail = await service.getPluginDetail({
+      version: PLUGIN_CENTER_API_VERSION,
+      plugin: { id: 'git@official' }
+    })
+    expect(detail).toMatchObject({
+      status: 'ready',
+      detail: {
+        appTemplates: [
+          { id: 'first', apps: [{ id: 'ok', name: 'Available' }] },
+          { id: 'second', apps: [], unavailable: '当前没有可用工作区' }
+        ]
+      }
+    })
+    expect(JSON.stringify(detail)).not.toContain('Private')
+  })
+
   it('hides internal bundled plugins and refuses direct user mutations', async () => {
     const internalPlugin = {
       id: 'daswork-app-tools@daswork-bundled',
@@ -1578,8 +1680,18 @@ describe('PluginCenterService', () => {
   })
 
   it('installs and uninstalls using the cached catalog locator without treating an asynchronous readback as failure', async () => {
-    const provider = createProvider()
-    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+    const provider = createProvider({
+      readPluginDetailForManagement: vi.fn(async () => ({
+        summary: { id: 'git@official' },
+        hooks: [],
+        mcpServers: []
+      }))
+    })
+    const service = new PluginCenterService({
+      provider,
+      defaultCwd: () => '/repo',
+      installPrompts: { pickDirectory: vi.fn(), confirm: vi.fn(async () => true) }
+    })
 
     await service.getSnapshot({
       version: PLUGIN_CENTER_API_VERSION,
@@ -1646,19 +1758,32 @@ describe('PluginCenterService', () => {
       })),
       readPluginDetailForManagement: vi.fn(async () => ({
         summary: remotePlugin,
+        hooks: [],
         skills: [],
         apps: [],
         mcpServers: []
       }))
     })
-    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+    const service = new PluginCenterService({
+      provider,
+      defaultCwd: () => '/repo',
+      installPrompts: { pickDirectory: vi.fn(), confirm: vi.fn(async () => true) }
+    })
     const input = {
       version: PLUGIN_CENTER_API_VERSION,
       plugin: { id: remotePlugin.id, marketplaceId: 'openai-curated-remote' }
     }
 
+    const recommendation = { ...input, plugin: { id: remotePlugin.remotePluginId } }
+    await expect(service.getPluginDetail(recommendation)).resolves.toMatchObject({
+      status: 'ready',
+      detail: { plugin: { id: remotePlugin.id } }
+    })
     await service.getPluginDetail(input)
-    await service.installPlugin(input)
+    await expect(service.installPlugin(recommendation)).resolves.toMatchObject({
+      status: 'applied',
+      changedItemId: remotePlugin.id
+    })
     await service.uninstallPlugin(input)
 
     expect(provider.readPluginDetailForManagement).toHaveBeenCalledWith(
@@ -1691,6 +1816,11 @@ describe('PluginCenterService', () => {
       interface: { displayName: 'Gmail' }
     }
     const provider = createProvider({
+      readPluginDetailForManagement: vi.fn(async () => ({
+        summary: remotePlugin,
+        hooks: [],
+        mcpServers: []
+      })),
       listPluginCatalog: vi.fn(async () => ({
         marketplaces: [{ name: 'openai-curated-remote', path: null, plugins: [remotePlugin] }],
         featuredPluginIds: [],
@@ -1702,7 +1832,11 @@ describe('PluginCenterService', () => {
         marketplaceLoadErrors: []
       }))
     })
-    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })
+    const service = new PluginCenterService({
+      provider,
+      defaultCwd: () => '/repo',
+      installPrompts: { pickDirectory: vi.fn(), confirm: vi.fn(async () => true) }
+    })
 
     const result = await service.installPlugin({
       version: PLUGIN_CENTER_API_VERSION,
@@ -1717,9 +1851,107 @@ describe('PluginCenterService', () => {
     expect(provider.listInstalledPluginsForManagement).not.toHaveBeenCalled()
   })
 
+  it('requires explicit consent for account-linked changes and blocks unverifiable market programs', async () => {
+    const confirm = vi.fn(async () => false)
+    const provider = createProvider({
+      readPluginDetailForManagement: vi.fn(async () => ({
+        summary: { id: 'git@official' },
+        hooks: [],
+        mcpServers: []
+      }))
+    })
+    const service = new PluginCenterService({
+      provider,
+      defaultCwd: () => undefined,
+      installPrompts: { pickDirectory: vi.fn(), confirm }
+    })
+    const input = { version: PLUGIN_CENTER_API_VERSION, plugin: { id: 'git@official' } }
+    expect(await service.installPlugin(input)).toMatchObject({ status: 'cancelled' })
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ accountLinked: true }))
+    expect(await service.uninstallPlugin(input)).toMatchObject({ status: 'cancelled' })
+    expect(provider.uninstallPlugin).not.toHaveBeenCalled()
+    vi.mocked(provider.readPluginDetailForManagement!).mockResolvedValueOnce({
+      summary: { id: 'git@official' },
+      hooks: [],
+      mcpServers: ['unknown-server']
+    })
+    expect(await service.installPlugin(input)).toMatchObject({
+      status: 'partial',
+      message: expect.stringContaining('本地目录')
+    })
+    expect(provider.installPlugin).not.toHaveBeenCalled()
+  })
+
+  it('does not mistake empty native Git previews for verified program-free packages', async () => {
+    const provider = createProvider({
+      listPluginCatalog: vi.fn(async () => ({
+        marketplaces: [
+          {
+            name: 'sources',
+            path: '/repo/.agents/plugins/marketplace.json',
+            plugins: [
+              {
+                id: 'git@sources',
+                name: 'git',
+                source: { type: 'git', url: 'https://example.com/repo.git' }
+              }
+            ]
+          }
+        ]
+      }))
+    })
+    const service = new PluginCenterService({ provider, defaultCwd: () => undefined })
+    expect(
+      await service.installPlugin({
+        version: PLUGIN_CENTER_API_VERSION,
+        plugin: { id: 'git@sources' }
+      })
+    ).toMatchObject({
+      status: 'partial',
+      message: expect.stringContaining('远程包地址')
+    })
+    expect(provider.installPlugin).not.toHaveBeenCalled()
+  })
+
+  it.each(['ON_USE', 'ON_INSTALL'])(
+    'projects %s app connection hints without forwarding credentials',
+    async (authPolicy) => {
+      const provider = createProvider({
+        readPluginDetailForManagement: vi.fn(async () => ({
+          summary: { id: 'git@official' },
+          hooks: [],
+          mcpServers: []
+        })),
+        installPlugin: vi.fn(async () => ({
+          authPolicy,
+          appsNeedingAuth: [{ name: 'GitHub', installUrl: 'https://example.test/?token=SECRET' }]
+        }))
+      })
+      const service = new PluginCenterService({
+        provider,
+        defaultCwd: () => undefined,
+        installPrompts: { pickDirectory: vi.fn(), confirm: vi.fn(async () => true) }
+      })
+      const result = await service.installPlugin({
+        version: PLUGIN_CENTER_API_VERSION,
+        plugin: { id: 'git@official' }
+      })
+      expect(result.message).toContain(authPolicy === 'ON_USE' ? '首次使用' : '插件详情')
+      expect(result.message).toContain('GitHub')
+      expect(result.needsAppConnection).toBe(authPolicy === 'ON_INSTALL')
+      expect(JSON.stringify(result)).not.toContain('SECRET')
+    }
+  )
+
   it('keeps a fresh main-process catalog locator after the renderer gc window', async () => {
     let nowMs = 0
-    const provider = createProvider()
+    const provider = createProvider({
+      readPluginDetailForManagement: vi.fn(async () => ({
+        summary: { id: 'git@official' },
+        hooks: [],
+        mcpServers: []
+      }))
+    })
     const service = new PluginCenterService({
       provider,
       defaultCwd: () => '/repo',
@@ -2750,3 +2982,137 @@ function deferred<T>(): { promise: Promise<T>; resolve(value: T): void } {
   })
   return { promise, resolve }
 }
+
+describe('MCP direct authorization', () => {
+  const input = {
+    version: PLUGIN_CENTER_API_VERSION,
+    server: { id: 'figma' },
+    pluginId: 'figma@official',
+    httpOrigin: 'https://mcp.figma.com'
+  }
+  function setup(): {
+    state: { httpOrigin: string; authStatus: string }
+    service: PluginCenterService
+    loginMcpServer: ReturnType<typeof vi.fn<NonNullable<PluginCenterProvider['loginMcpServer']>>>
+    openOAuthUrl: ReturnType<typeof vi.fn<() => Promise<void>>>
+    onMcpInvalidated: ReturnType<typeof vi.fn>
+    readMcpManagementSnapshot: ReturnType<typeof vi.fn>
+  } {
+    const state = {
+      name: 'figma',
+      connected: false,
+      authStatus: 'notLoggedIn',
+      toolCount: 0,
+      pluginId: input.pluginId,
+      httpOrigin: input.httpOrigin
+    }
+    const readMcpManagementSnapshot = vi.fn(async () => ({
+      config: { config: {} },
+      servers: [{ ...state }]
+    }))
+    const loginMcpServer = vi.fn<NonNullable<PluginCenterProvider['loginMcpServer']>>(
+      async ({ openAuthorization }) => {
+        await openAuthorization('https://oauth.example/authorize?state=private-state')
+        Object.assign(state, { connected: true, authStatus: 'oAuth', toolCount: 4 })
+        return 'connected'
+      }
+    )
+    const openOAuthUrl = vi.fn(async () => undefined)
+    const onMcpInvalidated = vi.fn()
+    const service = new PluginCenterService({
+      provider: createProvider({ readMcpManagementSnapshot, loginMcpServer }),
+      defaultCwd: () => '/workspace',
+      openOAuthUrl,
+      onMcpInvalidated
+    })
+    return {
+      state,
+      service,
+      loginMcpServer,
+      openOAuthUrl,
+      onMcpInvalidated,
+      readMcpManagementSnapshot
+    }
+  }
+
+  it('opens the native URL in Main, re-reads the tool catalog and revokes old pages', async () => {
+    const f = setup()
+    const result = await f.service.loginMcpServer(input)
+    expect(result).toMatchObject({
+      status: 'applied',
+      changedSections: ['mcp'],
+      snapshot: {
+        mcp: { pluginServers: [{ pluginId: input.pluginId, toolCount: 4, authStatus: 'oAuth' }] }
+      }
+    })
+    expect(f.readMcpManagementSnapshot).toHaveBeenCalledTimes(2)
+    expect(f.openOAuthUrl).toHaveBeenCalledWith(
+      'https://oauth.example/authorize?state=private-state'
+    )
+    expect(f.onMcpInvalidated).toHaveBeenCalledWith('figma')
+    expect(JSON.stringify(result)).not.toContain('private-state')
+    await f.service.setAppEnabled({ version: input.version, app: { id: 'app' }, enabled: false })
+    expect(f.onMcpInvalidated).toHaveBeenCalledWith('codex_apps')
+  })
+
+  it('rejects hosted connectors, wrong service ownership, unsupported auth and unsafe URLs', async () => {
+    const f = setup()
+    for (const request of [
+      { ...input, server: { id: 'codex_apps' } },
+      { ...input, pluginId: 'other' },
+      { ...input, httpOrigin: 'https://other.test' }
+    ])
+      expect((await f.service.loginMcpServer(request)).status).toBe('partial')
+    f.state.authStatus = 'bearerToken'
+    expect((await f.service.loginMcpServer(input)).status).toBe('partial')
+    expect(f.loginMcpServer).not.toHaveBeenCalled()
+    f.state.authStatus = 'notLoggedIn'
+    for (const url of ['javascript:alert(1)', 'https://user:pass@invalid.test/']) {
+      f.loginMcpServer.mockImplementationOnce(async ({ openAuthorization }) => {
+        await openAuthorization(url)
+        return 'connected'
+      })
+      expect((await f.service.loginMcpServer(input)).status).toBe('partial')
+    }
+    expect(f.openOAuthUrl).not.toHaveBeenCalled()
+  })
+
+  it('never continues on changed ownership, cancellation or account logout', async () => {
+    for (const mode of ['changed', 'cancelled', 'logout']) {
+      const f = setup()
+      const controller = new AbortController()
+      f.openOAuthUrl.mockImplementationOnce(async () => {
+        if (mode === 'changed') f.state.httpOrigin = 'https://other.test'
+        if (mode === 'cancelled') controller.abort()
+        if (mode === 'logout') f.service.dispose()
+      })
+      const result = await f.service.loginMcpServer(input, { signal: controller.signal })
+      expect(result.status).toBe('partial')
+      expect(result.snapshot).toBeUndefined()
+      if (mode === 'logout') expect(f.onMcpInvalidated).not.toHaveBeenCalled()
+      if (mode === 'cancelled') expect(f.onMcpInvalidated).toHaveBeenCalledWith('figma')
+    }
+  })
+
+  it('only projects the onboarding skill when the declared skill is available and enabled', async () => {
+    const provider = createProvider()
+    const detail = (await provider.readPluginDetailForManagement!({
+      pluginName: 'git',
+      marketplacePath: '/official'
+    })) as { skills: unknown[] }
+    provider.readPluginDetailForManagement = vi.fn(async () => ({
+      ...detail,
+      onboardingSkill: detail.skills[0]
+    }))
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/workspace' })
+    await expect(
+      service.getPluginDetail({
+        version: input.version,
+        plugin: { id: 'git@official', marketplaceId: 'official' }
+      })
+    ).resolves.toMatchObject({
+      status: 'ready',
+      detail: { onboardingSkillId: '/plugins/git/skills/review/SKILL.md' }
+    })
+  })
+})

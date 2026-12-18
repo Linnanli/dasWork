@@ -3,6 +3,7 @@ import type { Turn } from '@daswork/codex-app-server-client/protocol/app-server-
 import type { CodexRunDriverInput } from './CodexRunDriver'
 import type { NativeCodexRunDriverInput } from './NativeCodexRunDriver'
 import type { NativeTurnPosition } from '../taskExecution/NativeTurnPosition'
+import type { NativePluginOrigin } from './NativePluginPages'
 import type {
   WorkbenchActivitySettings,
   WorkbenchActivityScope
@@ -33,6 +34,7 @@ export type NativeRunConnection = {
     scope: WorkbenchActivityScope
   }
   reconnect?(threadId: string): Promise<NativeRunConnection>
+  recordMcpOrigin?(threadId: string, turnId: string, item: NativePluginOrigin): Promise<void>
   requireConnection(): void
   bindThread(threadId: string): void
   release(): Promise<void>

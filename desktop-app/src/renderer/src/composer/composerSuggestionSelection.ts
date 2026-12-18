@@ -1,6 +1,7 @@
 import type { ComposerContextReference } from '../../../shared/composerContext'
 import {
   closedComposerSuggestionSession,
+  pluginMentionPrefix,
   type ComposerSuggestionItem,
   type ComposerSuggestionRange,
   type ComposerSuggestionSession
@@ -56,6 +57,13 @@ export async function dispatchComposerSuggestionSelection({
       return { status: 'handled' }
     }
 
+    if (selection.type === 'insert-text') {
+      await assertSessionRangeMatches(session, rangeMatches)
+      closeSession()
+      if (session.range) await replaceRange(session.range, selection.value + ' ')
+      return { status: 'handled' }
+    }
+
     if (selection.type === 'action') {
       await assertSessionRangeMatches(session, rangeMatches)
       closeSession()
@@ -84,8 +92,15 @@ export async function dispatchComposerSuggestionSelection({
     }
 
     if (selection.type === 'submenu') {
+      let range = session.range
+      if (selection.submenuId.startsWith(pluginMentionPrefix) && session.query && range) {
+        await assertSessionRangeMatches(session, rangeMatches)
+        await replaceRange({ start: range.start + 1, end: range.end }, '')
+        range = { start: range.start, end: range.start + 1 }
+      }
       updateSession({
         ...session,
+        range,
         query: '',
         highlightedId: null,
         view: { type: 'submenu', id: selection.submenuId, parentId: item.id }

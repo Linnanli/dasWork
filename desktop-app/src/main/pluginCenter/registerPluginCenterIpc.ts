@@ -1,4 +1,6 @@
 import {
+  pluginCenterChangeMarketplaceRequestSchema,
+  pluginCenterTrustPluginHooksRequestSchema,
   pluginCenterAddMarketplaceRequestSchema,
   pluginCenterAddMarketplaceResultSchema,
   pluginCenterGetAppToolsRequestSchema,
@@ -11,11 +13,13 @@ import {
   pluginCenterGetSkillContentsResultSchema,
   pluginCenterInstalledPluginsRequestSchema,
   pluginCenterInstalledPluginsResultSchema,
+  pluginCenterInstallLocalPluginRequestSchema,
   pluginCenterInstallPluginRequestSchema,
   pluginCenterInstallRecommendedSkillRequestSchema,
   pluginCenterMutationResultSchema,
   pluginCenterRemoveMcpServerRequestSchema,
   pluginCenterSetAppEnabledRequestSchema,
+  pluginCenterLoginMcpServerRequestSchema,
   pluginCenterSetMcpServerEnabledRequestSchema,
   pluginCenterSetPluginEnabledRequestSchema,
   pluginCenterSetSkillEnabledRequestSchema,
@@ -71,14 +75,18 @@ type PluginCenterServiceMethod =
   | 'getAppTools'
   | 'getSkillContents'
   | 'getRecommendedSkills'
+  | 'changeMarketplace'
+  | 'trustPluginHooks'
   | 'addMarketplace'
   | 'installPlugin'
+  | 'installLocalPlugin'
   | 'installRecommendedSkill'
   | 'uninstallPlugin'
   | 'uninstallSkill'
   | 'setPluginEnabled'
   | 'setSkillEnabled'
   | 'setAppEnabled'
+  | 'loginMcpServer'
   | 'setMcpServerEnabled'
   | 'upsertMcpServer'
   | 'removeMcpServer'
@@ -274,6 +282,34 @@ export function createPluginCenterIpcHandlers(
         { cancellable: true }
       )
     },
+    [pluginCenterIpcChannels.changeMarketplace]: async (event, payload) => {
+      const { requestId, payload: input } = parseEnvelope(
+        payload,
+        pluginCenterChangeMarketplaceRequestSchema
+      )
+      return safePluginCenterCall(
+        async (context) =>
+          pluginCenterMutationResultSchema.parse(await service.changeMarketplace(input, context)),
+        event,
+        requestId,
+        MUTATION_ERROR_MESSAGE,
+        { cancellable: false }
+      )
+    },
+    [pluginCenterIpcChannels.trustPluginHooks]: async (event, payload) => {
+      const { requestId, payload: input } = parseEnvelope(
+        payload,
+        pluginCenterTrustPluginHooksRequestSchema
+      )
+      return safePluginCenterCall(
+        async (context) =>
+          pluginCenterMutationResultSchema.parse(await service.trustPluginHooks(input, context)),
+        event,
+        requestId,
+        MUTATION_ERROR_MESSAGE,
+        { cancellable: false }
+      )
+    },
     [pluginCenterIpcChannels.addMarketplace]: async (event, payload) => {
       const { requestId, payload: input } = parseEnvelope(
         payload,
@@ -298,6 +334,20 @@ export function createPluginCenterIpcHandlers(
       return safePluginCenterCall(
         async (context) =>
           pluginCenterMutationResultSchema.parse(await service.installPlugin(input, context)),
+        event,
+        requestId,
+        MUTATION_ERROR_MESSAGE,
+        { cancellable: false }
+      )
+    },
+    [pluginCenterIpcChannels.installLocalPlugin]: async (event, payload) => {
+      const { requestId, payload: input } = parseEnvelope(
+        payload,
+        pluginCenterInstallLocalPluginRequestSchema
+      )
+      return safePluginCenterCall(
+        async (context) =>
+          pluginCenterMutationResultSchema.parse(await service.installLocalPlugin(input, context)),
         event,
         requestId,
         MUTATION_ERROR_MESSAGE,
@@ -388,6 +438,20 @@ export function createPluginCenterIpcHandlers(
         requestId,
         MUTATION_ERROR_MESSAGE,
         { cancellable: false }
+      )
+    },
+    [pluginCenterIpcChannels.loginMcpServer]: async (event, payload) => {
+      const { requestId, payload: input } = parseEnvelope(
+        payload,
+        pluginCenterLoginMcpServerRequestSchema
+      )
+      return safePluginCenterCall(
+        async (context) =>
+          pluginCenterMutationResultSchema.parse(await service.loginMcpServer(input, context)),
+        event,
+        requestId,
+        MUTATION_ERROR_MESSAGE,
+        { cancellable: true }
       )
     },
     [pluginCenterIpcChannels.setMcpServerEnabled]: async (event, payload) => {

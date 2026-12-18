@@ -1,3 +1,4 @@
+import { pluginPageScheme } from '../shared/pluginPages'
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { extname, isAbsolute, join, normalize, posix, relative, win32 } from 'node:path'
@@ -115,6 +116,7 @@ export function registerAppSchemePrivileges(protocol: ProtocolRegistrar): void {
   if (privilegedProtocolRegistrars.has(protocol)) return
 
   protocol.registerSchemesAsPrivileged([
+    { scheme: pluginPageScheme, privileges: { standard: true, secure: true } },
     {
       scheme: APP_SCHEME,
       privileges: {

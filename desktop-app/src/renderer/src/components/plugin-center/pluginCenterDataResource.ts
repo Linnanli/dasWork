@@ -329,7 +329,7 @@ function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === 'AbortError'
 }
 
-function createPluginCenterRequestId(): string {
+export function createPluginCenterRequestId(): string {
   const requestId = globalThis.crypto?.randomUUID?.()
   if (requestId) return requestId
   return `plugin-center-${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -659,34 +659,41 @@ export function mergePluginCatalogWithInstalled(
   installed: PluginCenterPlugin[]
 ): PluginCenterPlugin[] {
   const installedById = new Map(installed.map((plugin) => [plugin.id, plugin]))
-  const merged = catalog.map((plugin) => {
-    const installedPlugin = installedById.get(plugin.id)
-    if (!installedPlugin) {
+  const merged = catalog
+    .filter((plugin) => !plugin.canUpdateFromDirectory || installedById.has(plugin.id))
+    .map((plugin) => {
+      const installedPlugin = installedById.get(plugin.id)
+      if (!installedPlugin) {
+        return {
+          ...plugin,
+          installed: false,
+          enabled: false,
+          canInstall: plugin.restriction ? false : true,
+          canToggle: false,
+          canUninstall: false
+        }
+      }
+      installedById.delete(plugin.id)
+      if (installedPlugin.canUpdateFromDirectory) return installedPlugin
       return {
         ...plugin,
-        installed: false,
-        enabled: false,
-        canInstall: plugin.restriction ? false : true,
-        canToggle: false,
-        canUninstall: false
+        installed: installedPlugin.installed,
+        enabled: installedPlugin.enabled,
+        ...(installedPlugin.installedAt !== undefined
+          ? { installedAt: installedPlugin.installedAt }
+          : {}),
+        canInstall: installedPlugin.canInstall,
+        canToggle: installedPlugin.canToggle,
+        canUninstall: installedPlugin.canUninstall,
+        restriction: installedPlugin.restriction
       }
-    }
-    installedById.delete(plugin.id)
-    return {
-      ...plugin,
-      installed: installedPlugin.installed,
-      enabled: installedPlugin.enabled,
-      ...(installedPlugin.installedAt !== undefined
-        ? { installedAt: installedPlugin.installedAt }
-        : {}),
-      canInstall: installedPlugin.canInstall,
-      canToggle: installedPlugin.canToggle,
-      canUninstall: installedPlugin.canUninstall,
-      restriction: installedPlugin.restriction
-    }
-  })
+    })
 
   for (const plugin of installedById.values()) {
+    if (plugin.canUpdateFromDirectory) {
+      merged.push(plugin)
+      continue
+    }
     merged.push({
       ...plugin,
       restriction:

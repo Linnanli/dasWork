@@ -1,3 +1,4 @@
+import { MarketplaceList } from './MarketplaceList'
 import * as React from 'react'
 import {
   AppWindowIcon,
@@ -6,6 +7,7 @@ import {
   ChevronRightIcon,
   CircleAlertIcon,
   DatabaseIcon,
+  FolderOpenIcon,
   Loader2Icon,
   MessageSquareIcon,
   MoreHorizontalIcon,
@@ -63,7 +65,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { Toaster } from '@/components/ui/sonner'
 import { cn } from '@/lib/utils'
 import { PluginCard } from './PluginCard'
 import { PluginDetailSkillIcon } from './PluginDetailSkillIcon'
@@ -85,6 +86,8 @@ import {
   type PluginCenterSupplementalSection
 } from './pluginCenterDataResource'
 import { PluginAppToolsDialog } from './PluginAppToolsDialog'
+import { McpAuthorizationContext, useMcpAuthorization } from './McpAuthorization'
+import { McpLoginButton } from './McpLoginButton'
 import { PluginDetailPage } from './PluginDetailPage'
 import { PluginSkillPreviewDialog } from './PluginSkillPreviewDialog'
 import { McpServerEditor, type McpServerEditorSaveInput } from './McpServerEditor'
@@ -1055,6 +1058,23 @@ export function PluginCenterPage({
     ]
   )
 
+  const {
+    authorize,
+    authorizePlugin,
+    dialog: authorizationDialog
+  } = useMcpAuthorization({
+    api,
+    requestContext,
+    scopeKey: surface.page === 'detail' ? surface.pluginRef.id : `${surface.page}:${surface.tab}`,
+    onApplied: (result) => {
+      const { snapshot } = result
+      const state = mcpResource?.getSnapshot()
+      if (!snapshot || !state?.data || state.isRefreshing) return applyMutationResult(result)
+      // Main has already verified this exact readback against the authorized service.
+      return mcpResource?.update(() => snapshot)
+    }
+  })
+
   const runMutation = React.useCallback(
     async (
       id: string,
@@ -1067,17 +1087,33 @@ export function PluginCenterPage({
       setActionError(null)
       try {
         const result = await action()
+        if (result.status === 'cancelled') return false
         if (options.refreshInBackground) {
           void applyMutationResult(result, id)
         } else {
           await applyMutationResult(result, id)
+        }
+        if (result.status === 'applied' && result.needsAppConnection && result.changedItemId) {
+          const detail =
+            detailResource?.getSnapshot().data ??
+            (await api.getPluginDetail({
+              ...requestContext,
+              plugin: { id: result.changedItemId }
+            }))
+          if (detail.status === 'ready' && detail.detail.plugin.id === result.changedItemId) {
+            const connected = await authorizePlugin(detail.detail)
+            if (connected !== null) return connected
+          }
         }
         if (result.status === 'overridden' || result.status === 'partial') {
           toast.warning(result.message ?? `${label}需要重新确认`)
         } else {
           toast.success(result.message ?? `${label}完成`)
         }
-        return options.isSuccessful?.(result) ?? true
+        return (
+          options.isSuccessful?.(result) ??
+          (result.status !== 'partial' && result.status !== 'overridden')
+        )
       } catch (nextError) {
         const message = nextError instanceof Error ? nextError.message : `${label}失败`
         setActionError(message)
@@ -1087,8 +1123,26 @@ export function PluginCenterPage({
         setMutation(null)
       }
     },
-    [api, applyMutationResult, setActionError, setMutation]
+    [
+      api,
+      applyMutationResult,
+      authorizePlugin,
+      detailResource,
+      requestContext,
+      setActionError,
+      setMutation
+    ]
   )
+
+  const installLocalPlugin = (plugin?: PluginCenterPlugin): void => {
+    if (!api || mutation) return
+    void runMutation(plugin?.id ?? 'local-install', plugin ? '更新本地插件' : '安装本地插件', () =>
+      api.installLocalPlugin({
+        version: PLUGIN_CENTER_API_VERSION,
+        ...(plugin ? { updatePluginId: plugin.id } : {})
+      })
+    )
+  }
 
   const installRecommendedSkill = React.useCallback(
     async (skill: PluginCenterRecommendedSkill): Promise<void> => {
@@ -1271,18 +1325,22 @@ export function PluginCenterPage({
       setActionError(null)
       try {
         let current = detail.detail
+        let needsAppConnection = false
         const needsPreparation = !current.plugin.installed || !current.plugin.enabled
         if (needsPreparation) setMutation({ id: current.plugin.id, label: '准备插件' })
         if (!current.plugin.installed) {
-          await applyMutationResult(
-            await api.installPlugin({
-              ...requestContext,
-              plugin: {
-                id: current.plugin.id,
-                marketplaceId: current.plugin.marketplaceId
-              }
-            })
-          )
+          const installed = await api.installPlugin({
+            ...requestContext,
+            plugin: {
+              id: current.plugin.id,
+              marketplaceId: current.plugin.marketplaceId
+            }
+          })
+          if (installed.status === 'cancelled') return
+          await applyMutationResult(installed)
+          if (installed.status !== 'applied') throw new Error(installed.message ?? '插件安装未完成')
+          needsAppConnection = Boolean(installed.needsAppConnection)
+          if (installed.message && !current.mcpServers.length) toast.info(installed.message)
           const refreshed = detailResource?.getSnapshot().data
           if (refreshed?.status === 'ready') current = refreshed.detail
         }
@@ -1299,6 +1357,12 @@ export function PluginCenterPage({
           if (refreshed?.status === 'ready') current = refreshed.detail
         }
         if (!current.plugin.enabled) throw new Error('插件启用后未能确认状态')
+        const connected = await authorizePlugin(current)
+        if (connected === false) return
+        if (connected === null && needsAppConnection) {
+          toast.info('请先在插件详情中连接所需应用。')
+          return
+        }
         onActivatePluginPrompt?.({ mention: current.mention, prompt })
       } catch (nextError) {
         const message = nextError instanceof Error ? nextError.message : '准备插件失败'
@@ -1311,6 +1375,7 @@ export function PluginCenterPage({
     [
       api,
       applyMutationResult,
+      authorizePlugin,
       detailResource,
       mutation,
       onActivatePluginPrompt,
@@ -1340,6 +1405,7 @@ export function PluginCenterPage({
         ) {
           throw new Error('插件当前不可立即试用')
         }
+        if ((await authorizePlugin(result.detail)) === false) return
         onActivatePluginPrompt?.({
           mention: result.detail.mention,
           prompt: result.detail.defaultPrompts[0] ?? ''
@@ -1352,7 +1418,7 @@ export function PluginCenterPage({
         pluginTrialInFlightIds.current.delete(plugin.id)
       }
     },
-    [api, mutation, onActivatePluginPrompt, requestContext, setActionError]
+    [api, authorizePlugin, mutation, onActivatePluginPrompt, requestContext, setActionError]
   )
 
   const skillPreviewDialog = selectedSkill ? (
@@ -1575,67 +1641,92 @@ export function PluginCenterPage({
               />
             )}
             {!loading && !error && readyDetail && (
-              <PluginDetailPage
-                detail={readyDetail.detail}
-                directoryApps={appsState.data?.apps ?? []}
-                mcpServers={mcpState.data?.mcp ?? emptySnapshot.mcp}
-                pending={mutation?.id === readyDetail.detail.plugin.id}
-                pendingAppId={mutation?.id ?? awaitingAppConnectionId ?? undefined}
-                pendingSkillId={mutation?.id}
-                onInstall={(plugin) =>
-                  void runMutation(plugin.id, '安装插件', () =>
-                    api!.installPlugin({
-                      ...requestContext,
-                      plugin: { id: plugin.id, marketplaceId: plugin.marketplaceId }
-                    })
-                  )
-                }
-                onToggle={(plugin, enabled) =>
-                  void runMutation(plugin.id, enabled ? '启用插件' : '停用插件', () =>
-                    api!.setPluginEnabled({ ...requestContext, plugin: { id: plugin.id }, enabled })
-                  )
-                }
-                onSkillToggle={(skill, enabled) =>
-                  runMutation(
-                    skill.id,
-                    enabled ? '启用技能' : '停用技能',
-                    () =>
-                      api!.setSkillEnabled({ ...requestContext, skill: { id: skill.id }, enabled }),
-                    { refreshInBackground: true }
-                  )
-                }
-                onUninstall={(plugin) => setConfirm({ kind: 'plugin', plugin })}
-                onActivatePrompt={(prompt) => void ensurePluginReadyForPrompt(readyDetail, prompt)}
-                onTry={() =>
-                  onActivatePluginPrompt?.({
-                    mention: readyDetail.detail.mention,
-                    prompt: readyDetail.detail.defaultPrompts[0] ?? ''
-                  })
-                }
-                onConnectApp={(app) => void connectApp(app)}
-                onReconnectApp={reconnectApp}
-                onDisconnectApp={disconnectApp}
-                onOpenAppTools={(app) => setSelectedAppId(app.id)}
-                onMcpToggle={(server, enabled) =>
-                  runMutation(
-                    server.id,
-                    enabled ? '启用 MCP 服务器' : '停用 MCP 服务器',
-                    () =>
-                      api!.setMcpServerEnabled({
+              <McpAuthorizationContext.Provider value={authorize}>
+                <PluginDetailPage
+                  detail={readyDetail.detail}
+                  directoryApps={appsState.data?.apps ?? []}
+                  mcpServers={mcpState.data?.mcp ?? emptySnapshot.mcp}
+                  pending={mutation?.id === readyDetail.detail.plugin.id}
+                  pendingAppId={mutation?.id ?? awaitingAppConnectionId ?? undefined}
+                  pendingSkillId={mutation?.id}
+                  onUpdate={installLocalPlugin}
+                  onInstall={(plugin) =>
+                    void runMutation(plugin.id, '安装插件', () =>
+                      api!.installPlugin({
                         ...requestContext,
-                        server: { id: server.id },
+                        plugin: { id: plugin.id, marketplaceId: plugin.marketplaceId }
+                      })
+                    )
+                  }
+                  onToggle={(plugin, enabled) =>
+                    void runMutation(plugin.id, enabled ? '启用插件' : '停用插件', () =>
+                      api!.setPluginEnabled({
+                        ...requestContext,
+                        plugin: { id: plugin.id },
                         enabled
-                      }),
-                    { refreshInBackground: true }
-                  )
-                }
-                onOpenMcpSettings={() => onSurfaceChange({ page: 'manage', tab: 'mcp' })}
-                onOpenSkill={(skill) => setSelectedSkillId(skill.id)}
-                onOpenExternal={(url) => void openExternal(url)}
-              />
+                      })
+                    )
+                  }
+                  onSkillToggle={(skill, enabled) =>
+                    runMutation(
+                      skill.id,
+                      enabled ? '启用技能' : '停用技能',
+                      () =>
+                        api!.setSkillEnabled({
+                          ...requestContext,
+                          skill: { id: skill.id },
+                          enabled
+                        }),
+                      { refreshInBackground: true }
+                    )
+                  }
+                  onUninstall={(plugin) => setConfirm({ kind: 'plugin', plugin })}
+                  onActivatePrompt={(prompt) =>
+                    void ensurePluginReadyForPrompt(readyDetail, prompt)
+                  }
+                  onTry={() =>
+                    void ensurePluginReadyForPrompt(
+                      readyDetail,
+                      readyDetail.detail.defaultPrompts[0] ?? ''
+                    )
+                  }
+                  onConnectApp={(app) => void connectApp(app)}
+                  onReconnectApp={reconnectApp}
+                  onDisconnectApp={disconnectApp}
+                  onOpenAppTools={(app) => setSelectedAppId(app.id)}
+                  onOpenTemplateApp={setSelectedAppId}
+                  onTrustHooks={(hookIds) => {
+                    const { id, marketplaceId } = readyDetail.detail.plugin
+                    void runMutation(id, '信任事件钩子', () =>
+                      api!.trustPluginHooks({
+                        ...requestContext,
+                        plugin: { id, marketplaceId },
+                        hookIds
+                      })
+                    )
+                  }}
+                  onMcpToggle={(server, enabled) =>
+                    runMutation(
+                      server.id,
+                      enabled ? '启用 MCP 服务器' : '停用 MCP 服务器',
+                      () =>
+                        api!.setMcpServerEnabled({
+                          ...requestContext,
+                          server: { id: server.id },
+                          enabled
+                        }),
+                      { refreshInBackground: true }
+                    )
+                  }
+                  onOpenMcpSettings={() => onSurfaceChange({ page: 'manage', tab: 'mcp' })}
+                  onOpenSkill={(skill) => setSelectedSkillId(skill.id)}
+                  onOpenExternal={(url) => void openExternal(url)}
+                />
+              </McpAuthorizationContext.Provider>
             )}
           </div>
         </ScrollArea>
+        {authorizationDialog}
         <ConfirmDialog
           state={confirm}
           onOpenChange={(open) => {
@@ -1690,7 +1781,6 @@ export function PluginCenterPage({
           />
         )}
         {skillPreviewDialog}
-        <Toaster position="top-center" richColors closeButton />
       </main>
     )
   }
@@ -1727,6 +1817,7 @@ export function PluginCenterPage({
             管理
           </Button>
           <AddMenu
+            onInstallLocal={() => installLocalPlugin()}
             onAddMarketplace={() => setMarketplaceOpen(true)}
             onAddMcp={() => {
               onSurfaceChange({ page: 'manage', tab: 'mcp' })
@@ -1865,7 +1956,23 @@ export function PluginCenterPage({
               />
             )}
 
-            {contentView}
+            <McpAuthorizationContext.Provider value={authorize}>
+              {contentView}
+            </McpAuthorizationContext.Provider>
+            {authorizationDialog}
+            {primaryRuntimeVisible && (
+              <MarketplaceList
+                markets={snapshot.marketplaces}
+                pending={Boolean(mutation)}
+                onChange={(marketplaceId, action) =>
+                  void runMutation(
+                    'marketplace:' + marketplaceId,
+                    action === 'upgrade' ? '更新插件市场' : '移除插件市场',
+                    () => api!.changeMarketplace({ ...requestContext, marketplaceId, action })
+                  )
+                }
+              />
+            )}
           </div>
         </ScrollArea>
       </div>
@@ -1913,7 +2020,6 @@ export function PluginCenterPage({
         }}
       />
       {skillPreviewDialog}
-      <Toaster position="top-center" richColors closeButton />
     </main>
   )
 }
@@ -1928,7 +2034,8 @@ function applyInstalledMutation(
   if (!targetInstalled) {
     return currentIndex < 0 ? plugins : plugins.filter((plugin) => plugin.id !== pluginId)
   }
-  if (!catalogPlugin) return plugins
+  // Never override a native readback, especially when policy disabled a newly installed plugin.
+  if (currentIndex >= 0 || !catalogPlugin || catalogPlugin.canUpdateFromDirectory) return plugins
 
   const installedPlugin: PluginCenterPlugin = {
     ...catalogPlugin,
@@ -1939,8 +2046,7 @@ function applyInstalledMutation(
     canToggle: true,
     restriction: undefined
   }
-  if (currentIndex < 0) return [...plugins, installedPlugin]
-  return plugins.map((plugin, index) => (index === currentIndex ? installedPlugin : plugin))
+  return [...plugins, installedPlugin]
 }
 
 function PrimaryRuntimeStatusCard({
@@ -2072,9 +2178,11 @@ function formatPrimaryRuntimeBytes(bytes: number): string {
 }
 
 function AddMenu({
+  onInstallLocal,
   onAddMarketplace,
   onAddMcp
 }: {
+  onInstallLocal: () => void
   onAddMarketplace: () => void
   onAddMcp: () => void
 }): React.JSX.Element {
@@ -2088,6 +2196,10 @@ function AddMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={onInstallLocal}>
+          <FolderOpenIcon className="size-4" />
+          从本地目录安装
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={onAddMarketplace}>
           <DatabaseIcon className="size-4" />
           添加插件市场
@@ -3420,6 +3532,7 @@ function McpUserRow({
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium">{server.displayName ?? server.name}</div>
       </div>
+      <McpLoginButton server={server} disabled={pending} />
       <Switch
         checked={server.enabled}
         disabled={pending || !server.editable}
@@ -3457,6 +3570,7 @@ function McpPluginRow({ server }: { server: PluginCenterPluginMcpServer }): Reac
           {pluginName ? `来自 ${pluginName}` : '来自插件'} · {server.toolCount} 个工具
         </p>
       </div>
+      <McpLoginButton server={server} />
       <span className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">只读</span>
     </article>
   )

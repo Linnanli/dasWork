@@ -62,6 +62,8 @@ export type InboundRequestDispatchOptions = {
    * requests whose UI payload is projected from the notification stream.
    */
   waitForQueuedNotifications?: boolean
+  /** Select a single specific owner before considering the general method handler. */
+  scopeWhen?: (params: unknown) => boolean
 }
 type ToolCallRequestHandler = (
   params: CodexToolCallRequestParams,
@@ -78,6 +80,7 @@ type PendingRequest<TResult = unknown> = {
   resolve: (value: TResult) => void
   reject: (reason?: unknown) => void
   timer: NodeJS.Timeout | undefined
+  removeAbortListener?: () => void
 }
 
 function isResponse(message: JsonRpcMessage): message is JsonRpcResponse {
@@ -107,6 +110,11 @@ export class AppServerClient {
   private readonly notificationHandlers = new Map<string, Set<NotificationHandler>>()
   private readonly anyNotificationHandlers = new Set<AnyNotificationHandler>()
   private readonly requestHandlers = new Map<string, RequestHandler>()
+  private readonly scopedHandlers = new Set<{
+    method: string
+    matches: (params: unknown) => boolean
+    handler: RequestHandler
+  }>()
   private readonly inFlightInboundRequestIds = new Set<JsonRpcId>()
   private readonly transportTerminationHandlers = new Set<TransportTerminationHandler>()
   private readonly pendingRequestDrainWaiters = new Set<() => void>()
@@ -186,8 +194,12 @@ export class AppServerClient {
   async request<TResult>(
     method: string,
     params?: unknown,
-    timeoutMs = this.requestTimeoutMs
+    timeoutMs = this.requestTimeoutMs,
+    signal?: AbortSignal
   ): Promise<TResult> {
+    if (signal?.aborted) {
+      throw new CodexRequestCancelledError('Request cancelled.')
+    }
     const id = this.nextId++
 
     const message: JsonRpcRequest = params === undefined ? { id, method } : { id, method, params }
@@ -204,14 +216,26 @@ export class AppServerClient {
               })
             }, timeoutMs)
 
-      this.pendingRequests.set(id, {
+      const pending: PendingRequest = {
         method,
         startedAt: Date.now(),
         settled: false,
         resolve: (value) => resolve(value as TResult),
         reject,
         timer
-      })
+      }
+      this.pendingRequests.set(id, pending)
+      if (signal) {
+        const abort = () => {
+          this.settlePendingRequest(id, {
+            error: new CodexRequestCancelledError('Request cancelled.'),
+            outcome: 'cancelled',
+            cancelTransport: true
+          })
+        }
+        signal.addEventListener('abort', abort, { once: true })
+        pending.removeAbortListener = () => signal.removeEventListener('abort', abort)
+      }
       this.emitRequestLifecycle({
         method,
         phase: 'started',
@@ -280,10 +304,19 @@ export class AppServerClient {
           return handler(params, request)
         }
       : handler
+    if (options.scopeWhen) {
+      const scope = { method, matches: options.scopeWhen, handler: registeredHandler }
+      this.scopedHandlers.add(scope)
+      return () => {
+        this.scopedHandlers.delete(scope)
+      }
+    }
     this.requestHandlers.set(method, registeredHandler)
 
     return () => {
-      this.requestHandlers.delete(method)
+      if (this.requestHandlers.get(method) === registeredHandler) {
+        this.requestHandlers.delete(method)
+      }
     }
   }
 
@@ -489,6 +522,7 @@ export class AppServerClient {
 
     pending.settled = true
     clearRequestTimer(pending.timer)
+    pending.removeAbortListener?.()
     this.pendingRequests.delete(id)
     this.resolvePendingRequestDrainWaiters()
     if (settlement.cancelTransport) {
@@ -527,7 +561,22 @@ export class AppServerClient {
     if (this.inFlightInboundRequestIds.has(request.id)) {
       return
     }
-    const handler = this.requestHandlers.get(request.method)
+    let handler: RequestHandler | undefined
+    for (const scope of this.scopedHandlers) {
+      if (scope.method !== request.method || !scope.matches(request.params)) {
+        continue
+      }
+      // Two simultaneous operations on one server may have no originating
+      // request id in the elicitation. Never borrow either page's authority.
+      if (handler) {
+        handler = () => {
+          throw new Error('Ambiguous server request owner')
+        }
+        break
+      }
+      handler = scope.handler
+    }
+    handler ??= this.requestHandlers.get(request.method)
 
     if (!handler) {
       const notFoundResponse = {

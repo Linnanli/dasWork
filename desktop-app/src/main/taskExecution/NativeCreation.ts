@@ -23,6 +23,7 @@ import type { CodexAppServerSupervisor } from '../codexRun/CodexAppServerSupervi
 import { HostCodexConnection } from '../codexRun/HostCodexConnection'
 import { OwnedCodexAppServer } from '../codexRun/OwnedCodexAppServer'
 import type { NativeRunConnection } from '../codexRun/NativeRunContext'
+import { bindPageClient, type NativePluginConnection } from '../codexRun/NativePluginPolicy'
 import { nativeTurnPositionSchema, type NativeTurnPosition } from './NativeTurnPosition'
 import {
   NativeCredentialChannel,
@@ -37,7 +38,7 @@ import {
   type NativeThreadBootstrapConfig
 } from './NativeThreadBootstrap'
 import type { CredentialRecipient } from './TaskService'
-import { bindWorkbenchPluginStore, type WorkbenchCapabilities } from './WorkbenchCapabilities'
+import { bindWorkbenchStores, type WorkbenchCapabilities } from './WorkbenchCapabilities'
 import { workbenchSkillsSchema, type WorkbenchSkills } from './WorkbenchSkills'
 
 export type NativeCreationSource = z.infer<typeof localNativeThreadBootstrapSchema>
@@ -337,6 +338,8 @@ export async function nativeCreationLaunch(
     HOME: profile,
     USERPROFILE: profile,
     CODEX_HOME: home,
+    // Resolve through the same process PATH as other node-based MCP plugins.
+    CODEX_MCP_NODE_PATH: 'node',
     CODEX_APP_SERVER_DISABLE_MANAGED_CONFIG: '1',
     // Stored helper configs still need Node for unauthenticated metadata initialization.
     ...(activeAuth !== 'session' && content === helperConfig ? { ELECTRON_RUN_AS_NODE: '1' } : {})
@@ -348,6 +351,8 @@ export async function nativeCreationLaunch(
     'features.goals=true',
     '-c',
     'features.apps=true',
+    '-c',
+    'mcp_oauth_credentials_store="file"',
     '-c',
     'features.multi_agent=true',
     '-c',
@@ -375,6 +380,7 @@ export class NativeCreation {
   private process?: OwnedCodexAppServer
   private removeProcessExit?: () => void
   private lease?: Awaited<ReturnType<HostCodexConnection['acquireLease']>>
+  private pluginConnection?: NativePluginConnection
   private pendingLease?: Promise<Awaited<ReturnType<HostCodexConnection['acquireLease']>>>
   private channel?: NativeCredentialChannel
   private sessionCredential?: NativeSessionCredential
@@ -498,16 +504,15 @@ export class NativeCreation {
       if (input.workbench?.plugins && config) {
         const plugins = input.workbench.plugins
         let enabled = plugins.enabled
-        if (enabled) {
-          try {
-            await bindWorkbenchPluginStore(launch.env!.CODEX_HOME!, plugins.root)
-          } catch {
-            // Plugin storage failure must not remove native chat or host tools.
-            enabled = false
-            console.warn('[workbench-native] PLUGIN_STORE_UNAVAILABLE')
-          }
+        try {
+          await bindWorkbenchStores(launch.env!.CODEX_HOME!, plugins)
+        } catch {
+          // Storage failure must not remove native chat or host tools.
+          enabled = false
+          console.warn('[workbench-native] WORKBENCH_STORE_UNAVAILABLE')
         }
         config.plugins = plugins.settings
+        if (plugins.hookState) config.hooks = { state: plugins.hookState }
         config.features = { plugins: enabled }
       }
       stage = 'CREDENTIAL_CHANNEL'
@@ -628,6 +633,24 @@ export class NativeCreation {
     })
     if (this.stopped || response.thread.id !== expected) throw unavailable()
   }
+  /** Only the original thread owner can receive out-of-turn MCP server requests. */
+  pluginPage(expected: string): NativePluginConnection {
+    if (expected !== this.id || !this.lease || !this.thread || !this.connectionIsCurrent())
+      throw unavailable()
+    this.input.requireCurrent()
+    return (this.pluginConnection ??= bindPageClient(
+      this.lease.client,
+      expected,
+      this.thread.params.config,
+      {
+        cwd: this.workspace,
+        sources: this.input.workbench?.plugins?.sources,
+        allowFileWrite:
+          this.thread.params.sandbox === 'danger-full-access' ||
+          this.thread.params.sandbox === 'workspace-write'
+      }
+    ))
+  }
   /** Uses the original physical connection; ownership is checked by TaskService. */
   async withHistory<T>(
     expected: string,
@@ -680,6 +703,10 @@ export class NativeCreation {
       client,
       generation,
       thread: this.thread,
+      recordMcpOrigin: async (thread, turn, item) => {
+        requireConnection()
+        await this.pluginPage(thread).recordOrigin(turn, item)
+      },
       settings: { ...this.settings, modelId: model },
       boundary: {
         settings: {
@@ -743,6 +770,7 @@ export class NativeCreation {
     )
       throw unavailable()
     this.lease = lease
+    this.pluginConnection = undefined
     this.generation = generation
     this.removeTermination?.()
     if (!this.process) {

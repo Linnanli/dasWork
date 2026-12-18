@@ -50,6 +50,17 @@ export const fileWorkspaceRelativePathSchema = z
 
 export type FileWorkspaceRelativePath = z.infer<typeof fileWorkspaceRelativePathSchema>
 
+/** A viewer may advertise several suffixes for the same file (e.g. gz and tar.gz). */
+export function pluginFileExtension(path: string, extensions?: readonly string[]): string {
+  const name = path.slice(path.lastIndexOf('/') + 1).toLowerCase()
+  let match = ''
+  for (const raw of extensions ?? []) {
+    const extension = raw.trim().replace(/^\.+/u, '').toLowerCase()
+    if (extension.length > match.length && name.endsWith('.' + extension)) match = extension
+  }
+  return match
+}
+
 const fileWorkspaceBaseRequestSchema = z
   .object({
     version: z.literal(FILE_WORKSPACE_API_VERSION),

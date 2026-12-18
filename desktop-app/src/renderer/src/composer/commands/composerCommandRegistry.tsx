@@ -149,11 +149,13 @@ export function useComposerCommandRegistrySnapshot(): ComposerCommandRegistrySna
   return useSyncExternalStore(registry.subscribe, registry.getSnapshot, registry.getSnapshot)
 }
 
-export function useRegisterComposerCommand(command: ComposerCommandDescriptor): void {
+export function useRegisterComposerCommand(command: ComposerCommandDescriptor | undefined): void {
   const registry = useComposerCommandRegistry()
   const registrationRef = useRef<ComposerCommandRegistration | null>(null)
 
+  const id = command?.id
   useEffect(() => {
+    if (!command) return
     registrationRef.current = registry.register(command)
 
     return () => {
@@ -162,9 +164,9 @@ export function useRegisterComposerCommand(command: ComposerCommandDescriptor): 
     }
     // Command prop changes update through the owner token below without adding duplicate entries.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [registry])
+  }, [registry, id])
 
   useEffect(() => {
-    registrationRef.current?.update(command)
+    if (command) registrationRef.current?.update(command)
   }, [command])
 }

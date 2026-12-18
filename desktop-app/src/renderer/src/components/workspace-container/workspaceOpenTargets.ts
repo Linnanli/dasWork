@@ -1,3 +1,4 @@
+import type { PageReference } from '../../../../shared/pluginPages'
 import type { LocalGitReviewSource } from '../../../../shared/localGitApi'
 import { normalizeFileWorkspaceRelativePath } from '../../../../shared/fileWorkspaceApi'
 import {
@@ -70,6 +71,7 @@ export type WorkspaceOpenTarget =
   | { type: 'terminal'; id?: string; title?: string }
   | { type: 'browser'; id?: string; title?: string; url?: string }
   | ArtifactOpenTarget
+  | { type: 'plugin'; ref: PageReference; title: string }
 
 export type WorkspaceOpenOptions = {
   panelId?: WorkspacePanelId
@@ -85,6 +87,20 @@ export function createWorkspaceDescriptor(
   options: Pick<WorkspaceOpenOptions, 'mode'> = {}
 ): WorkspaceTabRecord {
   switch (target.type) {
+    case 'plugin':
+      return {
+        id:
+          'plugin:' +
+          target.ref.kind +
+          ':' +
+          target.ref.id +
+          (target.ref.kind === 'review' ? ':' + target.ref.pullRequestUrl : ''),
+        kind: 'plugin',
+        title: target.title.slice(0, 180),
+        props: { ref: target.ref },
+        isPreview: false,
+        isClosable: true
+      }
     case 'file': {
       const relativePath = normalizeRelativePath(target.relativePath)
       const isExplorer = !relativePath

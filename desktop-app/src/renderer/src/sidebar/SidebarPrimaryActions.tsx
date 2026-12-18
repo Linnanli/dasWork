@@ -1,6 +1,8 @@
-import { PlusIcon, PuzzleIcon } from 'lucide-react'
+import { desktopModules } from '../modules/desktopModules'
+import { PlusIcon } from 'lucide-react'
 
 import { Button } from '../components/ui/button'
+import { WorkbenchSidebarActions } from '../components/plugin-pages/WorkbenchPlugins'
 import { cn } from '../lib/utils'
 
 export function SidebarPrimaryActions({
@@ -14,6 +16,7 @@ export function SidebarPrimaryActions({
   onOpenPlugins?: () => void
   pluginsActive?: boolean
 }): React.JSX.Element {
+  const plugin = desktopModules.navigation.get('pluginCenter')
   const hoverClass = nativeBackdrop
     ? 'hover:bg-background/40 dark:hover:bg-foreground/8'
     : 'hover:bg-muted'
@@ -31,24 +34,25 @@ export function SidebarPrimaryActions({
         <PlusIcon className="size-4 shrink-0" />
         <span className="min-w-0 truncate">新对话</span>
       </Button>
-      {onOpenPlugins && (
+      {onOpenPlugins && plugin && (
         <Button
           aria-current={pluginsActive ? 'page' : undefined}
-          aria-label="插件"
+          aria-label={plugin.label}
           className={cn(
             'w-full min-w-0 justify-start gap-2 font-normal text-foreground',
             pluginsActive ? 'bg-muted' : hoverClass
           )}
           size="sm"
-          title="插件"
+          title={plugin.label}
           type="button"
           variant="ghost"
           onClick={onOpenPlugins}
         >
-          <PuzzleIcon className="size-4 shrink-0" />
-          <span className="min-w-0 truncate">插件</span>
+          <plugin.icon className="size-4 shrink-0" />
+          <span className="min-w-0 truncate">{plugin.label}</span>
         </Button>
       )}
+      <WorkbenchSidebarActions />
     </div>
   )
 }

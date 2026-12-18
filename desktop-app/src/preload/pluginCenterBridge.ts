@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 
 import {
+  pluginCenterChangeMarketplaceRequestSchema,
+  pluginCenterTrustPluginHooksRequestSchema,
   pluginCenterAddMarketplaceRequestSchema,
   pluginCenterAddMarketplaceResultSchema,
   pluginCenterGetAppToolsRequestSchema,
@@ -13,11 +15,13 @@ import {
   pluginCenterGetSkillContentsResultSchema,
   pluginCenterInstalledPluginsRequestSchema,
   pluginCenterInstalledPluginsResultSchema,
+  pluginCenterInstallLocalPluginRequestSchema,
   pluginCenterInstallPluginRequestSchema,
   pluginCenterInstallRecommendedSkillRequestSchema,
   pluginCenterMutationResultSchema,
   pluginCenterRemoveMcpServerRequestSchema,
   pluginCenterSetAppEnabledRequestSchema,
+  pluginCenterLoginMcpServerRequestSchema,
   pluginCenterSetMcpServerEnabledRequestSchema,
   pluginCenterSetPluginEnabledRequestSchema,
   pluginCenterSetSkillEnabledRequestSchema,
@@ -168,6 +172,24 @@ export function createPluginCenterBridge(
         input,
         options
       ),
+    changeMarketplace: (input, options) =>
+      mutation(
+        invoke,
+        send,
+        pluginCenterIpcChannels.changeMarketplace,
+        pluginCenterChangeMarketplaceRequestSchema,
+        input,
+        options
+      ),
+    trustPluginHooks: (input, options) =>
+      mutation(
+        invoke,
+        send,
+        pluginCenterIpcChannels.trustPluginHooks,
+        pluginCenterTrustPluginHooksRequestSchema,
+        input,
+        options
+      ),
     addMarketplace: (input, options) =>
       request(
         invoke,
@@ -185,6 +207,15 @@ export function createPluginCenterBridge(
         send,
         pluginCenterIpcChannels.installPlugin,
         pluginCenterInstallPluginRequestSchema,
+        input,
+        options
+      ),
+    installLocalPlugin: (input, options) =>
+      mutation(
+        invoke,
+        send,
+        pluginCenterIpcChannels.installLocalPlugin,
+        pluginCenterInstallLocalPluginRequestSchema,
         input,
         options
       ),
@@ -239,6 +270,16 @@ export function createPluginCenterBridge(
         send,
         pluginCenterIpcChannels.setAppEnabled,
         pluginCenterSetAppEnabledRequestSchema,
+        input,
+        options
+      ),
+    loginMcpServer: (input, options) =>
+      request(
+        invoke,
+        send,
+        pluginCenterIpcChannels.loginMcpServer,
+        pluginCenterLoginMcpServerRequestSchema,
+        pluginCenterMutationResultSchema,
         input,
         options
       ),

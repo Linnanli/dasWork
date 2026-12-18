@@ -447,6 +447,7 @@ function baseProps(): Parameters<typeof FileWorkspace>[0] {
     tab: { id: 'file:readme', type: 'file', title: 'README.md', relativePath: '' },
     workspaceId: 'workspace-1',
     target: { conversationId: 'conversation-1', threadId: 'thread-1' },
+    onRuntimeChange: vi.fn(),
     onOpenFile: vi.fn()
   }
 }

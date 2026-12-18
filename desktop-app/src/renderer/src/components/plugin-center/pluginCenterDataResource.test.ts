@@ -157,13 +157,17 @@ function createApi(snapshotResult = snapshot([githubPlugin])): TestPluginCenterA
       source: 'cache' as const,
       skills: []
     })),
+    changeMarketplace: vi.fn(),
+    trustPluginHooks: vi.fn(),
     addMarketplace: vi.fn(),
+    installLocalPlugin: vi.fn(),
     installPlugin: vi.fn(),
     installRecommendedSkill: vi.fn(),
     uninstallPlugin: vi.fn(),
     setPluginEnabled: vi.fn(),
     setSkillEnabled: vi.fn(),
     setAppEnabled: vi.fn(),
+    loginMcpServer: vi.fn(),
     setMcpServerEnabled: vi.fn(),
     upsertMcpServer: vi.fn(),
     removeMcpServer: vi.fn()
@@ -182,6 +186,18 @@ afterEach(() => {
 })
 
 describe('pluginCenterDataResource', () => {
+  it('uses the managed installed entry after a directory update or removal without reloading the catalog', () => {
+    const original = {
+      ...githubPlugin,
+      installed: true,
+      canUpdateFromDirectory: true,
+      versionLabel: '1.0.0'
+    }
+    const next = { ...original, versionLabel: '2.0.0' }
+    expect(mergePluginCatalogWithInstalled([], [original])).toEqual([original])
+    expect(mergePluginCatalogWithInstalled([original], [next])).toEqual([next])
+    expect(mergePluginCatalogWithInstalled([original], [])).toEqual([])
+  })
   it('caches plugin catalog by api identity and canonical cwd without thread context', async () => {
     const api = createApi()
     const resource = getPluginCenterCatalogResource(api, '/repo/')

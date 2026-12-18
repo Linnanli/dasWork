@@ -798,6 +798,35 @@ describe('enterprise context on the unique native core', { timeout: 15_000 }, ()
     expect(control).toHaveBeenCalledTimes(reads)
     await expect(service.prepareNativeRun(request(run.session.threadId))).rejects.toThrow()
   })
+  it('checks the saved turn and workspace before reopening a page without issuing a workflow', async () => {
+    const run = await start()
+    const { threadId } = run.session
+    const capabilities = vi.fn(async () => ({
+      skills: { extraRoots: [], settings: {} },
+      plugins: { root, enabled: true, settings: {} },
+      mcpServers: {}
+    }))
+    native.resumePluginPage = vi.fn<NativeThreadHost['resumePluginPage']>(
+      async (_id, _source, input) => {
+        const prepared = await input.prepare()
+        expect(prepared.cwd).toBe('/tmp/workbench')
+        expect(prepared.runtimeWorkspaceRoots).toEqual(['/tmp/workbench'])
+      }
+    )
+    await expect(service.resumePluginThread(threadId, capabilities)).rejects.toThrow(
+      'PLUGIN_THREAD_UNAVAILABLE'
+    )
+    await run.resource.terminal('completed')
+    await run.done
+    const before = await ownerFor(threadId)
+    const requests = control.mock.calls.length
+    await service.resumePluginThread(threadId, capabilities)
+    expect(capabilities).toHaveBeenCalledOnce()
+    expect(capabilities).toHaveBeenCalledWith('/tmp/workbench', expect.any(AbortSignal))
+    expect(await ownerFor(threadId)).toEqual(before)
+    expect(control).toHaveBeenCalledTimes(requests)
+    expect(native.prepareResume).not.toHaveBeenCalled()
+  })
   it('rejects cross-account history, Stop and continuation without changing permanent ownership', async () => {
     const run = await start()
     await run.resource.terminal('completed')
@@ -808,6 +837,14 @@ describe('enterprise context on the unique native core', { timeout: 15_000 }, ()
     await expect(
       service.withWorkbenchHistory(run.session.threadId, async () => undefined)
     ).rejects.toThrow()
+    const openPlugin = vi.fn()
+    await expect(service.withPluginThread(run.session.threadId, openPlugin)).rejects.toThrow(
+      'NOT_FOUND'
+    )
+    await expect(service.resumePluginThread(run.session.threadId, openPlugin)).rejects.toThrow(
+      'NOT_FOUND'
+    )
+    expect(openPlugin).not.toHaveBeenCalled()
     await expect(service.stopWorkbenchThread(run.session.threadId)).rejects.toThrow()
     await expect(service.prepareNativeRun(request(run.session.threadId))).rejects.toThrow()
     expect((await store.readSessions())[0].enterpriseId).toBe(owner.enterpriseId)

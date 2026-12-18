@@ -26,6 +26,8 @@ import { buildWorkspaceFileSearchTreeModel } from './workspaceFileTreeModel'
 import type { RightWorkspaceTab } from '../workspaceState'
 import type { WorkspaceFileLocation } from '../../workspace-container/workspaceOpenTargets'
 import { WorkspaceFileTree } from './WorkspaceFileTree'
+import { usePluginFileViewer, type FileViewerSelection } from './PluginFileViewer'
+import type { WorkspaceTabRuntime } from '../../workspace-container/workspaceTypes'
 import { useWorkspaceFileTree } from './useWorkspaceFileTree'
 import { codePreviewSelectionForLocation } from './workspaceFileLocation'
 import {
@@ -66,6 +68,8 @@ type Props = {
   workspaceId: string
   preferencesId?: string
   target?: GitConversationTarget
+  runtime?: WorkspaceTabRuntime
+  onRuntimeChange(selection: FileViewerSelection): void
   onOpenFile(path: string, title?: string, mode?: 'preview' | 'pinned'): void
 }
 
@@ -78,6 +82,8 @@ function FileWorkspaceInstance({
   workspaceId,
   preferencesId = workspaceId,
   target,
+  runtime,
+  onRuntimeChange,
   onOpenFile
 }: Props): React.JSX.Element {
   const { status: gitRepositoryStatus, target: gitRepositoryTarget } = useGitRepository()
@@ -89,6 +95,19 @@ function FileWorkspaceInstance({
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState<string>()
   const [content, setContent] = useState<FileWorkspaceReadFileContent>()
+  const viewer = usePluginFileViewer({
+    threadId: target?.threadId,
+    relativePath: tab.relativePath,
+    runtime,
+    onRuntimeChange,
+    preferBuiltIn:
+      !!tab.location ||
+      /\.(?:txt|mdx?|avif|bmp|gif|heic|heif|jpe?g|pdf|png|svg|tiff?|webp)$/iu.test(
+        tab.relativePath
+      ) ||
+      getFiletypeFromFileName(tab.relativePath) !== 'text'
+  })
+  const usingPlugin = !!viewer.panel
   const contentRef = useRef<HTMLDivElement>(null)
   const [contentWidth, setContentWidth] = useState(0)
   const [resizingTree, setResizingTree] = useState(false)
@@ -229,6 +248,7 @@ function FileWorkspaceInstance({
   useEffect(() => {
     let active = true
     const rootId = tree.rootId
+    if (usingPlugin) return
     if (!rootId || !tab.relativePath) {
       void Promise.resolve().then(() => {
         if (!active) return
@@ -269,7 +289,7 @@ function FileWorkspaceInstance({
     return () => {
       active = false
     }
-  }, [tab.relativePath, tree.contentRefreshKey, tree.rootId])
+  }, [tab.relativePath, tree.contentRefreshKey, tree.rootId, usingPlugin])
 
   const beginTreeResize = (event: React.PointerEvent<HTMLButtonElement>): void => {
     treeResizeStartX.current = event.clientX
@@ -288,7 +308,7 @@ function FileWorkspaceInstance({
           {tab.relativePath ? <span> › {tab.relativePath}</span> : null}
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="text-xs text-muted-foreground">只读预览</span>
+          {viewer.menu ?? <span className="text-xs text-muted-foreground">只读预览</span>}
           <Button
             type="button"
             variant="ghost"
@@ -316,30 +336,34 @@ function FileWorkspaceInstance({
         </div>
       </div>
       <div ref={contentRef} className="flex min-h-0 flex-1">
-        <FilePreview
-          content={treeRootId && tab.relativePath ? content : undefined}
-          error={target ? (previewError ?? tree.error) : '当前任务没有可用的本地项目。'}
-          loading={previewLoading || tree.loading}
-          path={tab.relativePath}
-          location={tab.location}
-          onOpenWithSystem={
-            treeRootId && tab.relativePath
-              ? () => {
-                  void window.desktopApp.workspace.files
-                    .openWithSystem({
-                      version: FILE_WORKSPACE_API_VERSION,
-                      rootId: treeRootId,
-                      path: tab.relativePath
-                    })
-                    .catch((cause) =>
-                      setPreviewError(
-                        cause instanceof Error ? cause.message : '无法使用系统应用打开文件。'
+        {viewer.panel ? (
+          <div className="min-h-0 min-w-0 flex-1">{viewer.panel}</div>
+        ) : (
+          <FilePreview
+            content={treeRootId && tab.relativePath ? content : undefined}
+            error={target ? (previewError ?? tree.error) : '当前任务没有可用的本地项目。'}
+            loading={previewLoading || tree.loading}
+            path={tab.relativePath}
+            location={tab.location}
+            onOpenWithSystem={
+              treeRootId && tab.relativePath
+                ? () => {
+                    void window.desktopApp.workspace.files
+                      .openWithSystem({
+                        version: FILE_WORKSPACE_API_VERSION,
+                        rootId: treeRootId,
+                        path: tab.relativePath
+                      })
+                      .catch((cause) =>
+                        setPreviewError(
+                          cause instanceof Error ? cause.message : '无法使用系统应用打开文件。'
+                        )
                       )
-                    )
-                }
-              : undefined
-          }
-        />
+                  }
+                : undefined
+            }
+          />
+        )}
         {treePreferences.visible ? (
           <aside
             className="relative flex min-w-0 shrink-0 flex-col border-l border-border/70"

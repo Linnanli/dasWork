@@ -1343,3 +1343,100 @@ describe('BrowserWorkspaceService', () => {
     ).toThrow('Browser view has been destroyed')
   })
 })
+
+describe('background browser tabs', () => {
+  function setup(): {
+    service: BrowserWorkspaceService
+    views: FakeBrowserView[]
+    suspended: string[]
+    open: (workspaceId: string) => string
+    advance: (ms: number) => void
+  } {
+    let now = 1
+    const views: FakeBrowserView[] = []
+    const suspended: string[] = []
+    const service = new BrowserWorkspaceService({
+      host: {
+        ...createHost(new FakeBrowserView()),
+        createView: () => {
+          const view = new FakeBrowserView()
+          views.push(view)
+          return view
+        }
+      },
+      now: () => new Date(now++)
+    })
+    service.onEvent((e) => {
+      if (e.type === 'suspended') suspended.push(e.view.tabId!)
+    })
+    const open = (workspaceId: string): string => {
+      service.setWorkspaceVisibility(workspaceId, true)
+      const tabId = 'browser:' + views.length
+      const { viewId } = service.create({
+        version: 1,
+        tabId,
+        workspaceId,
+        bounds,
+        url: 'https://example.com/'
+      })
+      views.at(-1)!.emitFinishLoad()
+      return viewId
+    }
+    return {
+      service,
+      views,
+      suspended,
+      open,
+      advance: (ms: number) => {
+        now += ms
+      }
+    }
+  }
+
+  it('conceals a workspace without discarding the document and refuses late reveals', () => {
+    const { service, views, open } = setup()
+    const id = open('conversation:a')
+    service.setWorkspaceVisibility('conversation:a', false)
+    expect(service.show({ version: 1, viewId: id }).visible).toBe(false)
+    expect(service.beginTurn('a').stop.signal.aborted).toBe(true)
+    service.setWorkspaceVisibility('conversation:a', true)
+    expect(service.show({ version: 1, viewId: id }).visible).toBe(true)
+    service.setWorkspaceVisibility('conversation:b', true)
+    expect(service.show({ version: 1, viewId: id }).visible).toBe(false)
+    service.setWorkspaceVisibility('conversation:a', true)
+    expect(
+      service.create({ version: 1, tabId: 'browser:0', workspaceId: 'conversation:a', bounds })
+        .viewId
+    ).toBe(id)
+    expect(views).toHaveLength(1)
+    expect(views[0].loadURL).toHaveBeenCalledTimes(1)
+  })
+  it('evicts an older secondary tab before an expired selection or the current conversation', () => {
+    const { service, views, suspended, open, advance } = setup()
+    open('conversation:expired')
+    open('conversation:other')
+    open('conversation:other')
+    open('conversation:other')
+    views[1].contents.isCurrentlyAudible = () => true
+    advance(31 * 60000)
+    for (let i = 0; i < 29; i++) open('conversation:' + i)
+    service.setWorkspaceVisibility('conversation:current', true)
+    expect(suspended).toEqual(['browser:2'])
+    expect(views[1].destroy).not.toHaveBeenCalled()
+    expect(views[2].destroy).toHaveBeenCalledOnce()
+    open('conversation:current')
+    service.setWorkspaceVisibility('conversation:last', true)
+    expect(suspended).toEqual(['browser:2', 'browser:0'])
+  })
+  it('allows more than 32 protected selections until 30 minutes elapse', () => {
+    const { service, suspended, open, advance } = setup()
+    for (let i = 0; i < 34; i++) open('conversation:' + i)
+    service.setWorkspaceVisibility('conversation:last', true)
+    advance(29 * 60000)
+    service.setWorkspaceVisibility('conversation:last', true)
+    expect(suspended).toEqual([])
+    advance(60000)
+    service.setWorkspaceVisibility('conversation:last', true)
+    expect(suspended).toEqual(['browser:0', 'browser:1'])
+  })
+})

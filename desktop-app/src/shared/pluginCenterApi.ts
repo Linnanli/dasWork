@@ -15,14 +15,18 @@ export const pluginCenterIpcChannels = {
   getAppTools: 'codex:plugin-center:get-app-tools',
   getSkillContents: 'codex:plugin-center:get-skill-contents',
   getRecommendedSkills: 'codex:plugin-center:get-recommended-skills',
+  changeMarketplace: 'codex:plugin-center:change-marketplace',
+  trustPluginHooks: 'codex:plugin-center:trust-plugin-hooks',
   addMarketplace: 'codex:plugin-center:add-marketplace',
   installPlugin: 'codex:plugin-center:install-plugin',
+  installLocalPlugin: 'codex:plugin-center:install-local-plugin',
   installRecommendedSkill: 'codex:plugin-center:install-recommended-skill',
   uninstallPlugin: 'codex:plugin-center:uninstall-plugin',
   uninstallSkill: 'codex:plugin-center:uninstall-skill',
   setPluginEnabled: 'codex:plugin-center:set-plugin-enabled',
   setSkillEnabled: 'codex:plugin-center:set-skill-enabled',
   setAppEnabled: 'codex:plugin-center:set-app-enabled',
+  loginMcpServer: 'codex:plugin-center:login-mcp-server',
   setMcpServerEnabled: 'codex:plugin-center:set-mcp-server-enabled',
   upsertMcpServer: 'codex:plugin-center:upsert-mcp-server',
   removeMcpServer: 'codex:plugin-center:remove-mcp-server',
@@ -269,6 +273,8 @@ const catalogItemBaseSchema = z
 
 export const pluginCenterPluginSchema = catalogItemBaseSchema.extend({
   kind: z.literal('plugin'),
+  canUpdateFromDirectory: z.boolean().optional(),
+  accountLinked: z.boolean().optional(),
   installedAt: z.number().int().nonnegative().optional(),
   versionLabel: optionalDisplayStringSchema,
   author: optionalDisplayStringSchema,
@@ -409,6 +415,7 @@ const mcpServerBaseSchema = z
     enabled: z.boolean(),
     connected: z.boolean(),
     authStatus: pluginCenterMcpAuthStatusSchema,
+    httpOrigin: z.string().url().optional(),
     toolCount: z.number().int().nonnegative(),
     origin: pluginCenterMcpOriginSchema,
     editable: z.boolean(),
@@ -468,6 +475,7 @@ export type PluginCenterMcpSnapshot = z.infer<typeof pluginCenterMcpSnapshotSche
 
 export const pluginCenterMarketplaceSchema = z
   .object({
+    management: z.enum(['local', 'git']).optional(),
     id: idSchema,
     name: nonEmptyStringSchema,
     source: nonEmptyStringSchema,
@@ -716,8 +724,27 @@ const pluginCenterPluginDetailSkillSchema = z
   })
   .strict()
 
+const hookReviewId = z.string().regex(/^[0-9a-f]{64}$/u)
+const pluginHook = z.strictObject({
+  id: hookReviewId,
+  event: nonEmptyStringSchema,
+  handler: nonEmptyStringSchema,
+  enabled: z.boolean(),
+  trust: z.enum(['untrusted', 'trusted', 'modified', 'managed'])
+})
+const pluginTemplate = z.strictObject({
+  id: idSchema,
+  name: nonEmptyStringSchema,
+  description: optionalDisplayStringSchema,
+  apps: z.array(z.strictObject({ id: idSchema, name: nonEmptyStringSchema })),
+  unavailable: optionalDisplayStringSchema
+})
+
 export const pluginCenterPluginDetailSchema = z
   .object({
+    hooks: z.array(pluginHook).optional(),
+    hookReviewUnavailable: z.boolean().optional(),
+    appTemplates: z.array(pluginTemplate).optional(),
     plugin: pluginCenterPluginSchema,
     mention: pluginCenterMentionSchema.refine(
       (mention) => mention.path.startsWith('plugin://'),
@@ -739,6 +766,7 @@ export const pluginCenterPluginDetailSchema = z
     privacyPolicyUrl: httpUrlSchema.optional(),
     termsOfServiceUrl: httpUrlSchema.optional(),
     apps: z.array(pluginCenterPluginDetailAppSchema).max(50).default([]),
+    onboardingSkillId: idSchema.optional(),
     skills: z.array(pluginCenterPluginDetailSkillSchema).max(100).default([]),
     mcpServers: z.array(nonEmptyStringSchema.max(300)).max(100).default([])
   })
@@ -913,6 +941,18 @@ export type PluginCenterInstallPluginRequest = z.infer<
   typeof pluginCenterInstallPluginRequestSchema
 >
 
+// The native picker owns the source path. The renderer may only identify an existing update target.
+export const pluginCenterInstallLocalPluginRequestSchema = z
+  .object({
+    version: z.literal(PLUGIN_CENTER_API_VERSION),
+    updatePluginId: idSchema.optional()
+  })
+  .strict()
+
+export type PluginCenterInstallLocalPluginRequest = z.infer<
+  typeof pluginCenterInstallLocalPluginRequestSchema
+>
+
 export const pluginCenterUninstallPluginRequestSchema = pluginCenterRequestContextSchema
   .extend({
     plugin: pluginCenterPluginRefSchema
@@ -956,6 +996,18 @@ export type PluginCenterSetAppEnabledRequest = z.infer<
   typeof pluginCenterSetAppEnabledRequestSchema
 >
 
+export const pluginCenterLoginMcpServerRequestSchema = pluginCenterRequestContextSchema
+  .extend({
+    server: pluginCenterItemRefSchema,
+    pluginId: idSchema.optional(),
+    httpOrigin: z.string().url().optional()
+  })
+  .strict()
+
+export type PluginCenterLoginMcpServerRequest = z.infer<
+  typeof pluginCenterLoginMcpServerRequestSchema
+>
+
 export const pluginCenterSetMcpServerEnabledRequestSchema = pluginCenterRequestContextSchema
   .extend({
     server: pluginCenterItemRefSchema,
@@ -965,6 +1017,26 @@ export const pluginCenterSetMcpServerEnabledRequestSchema = pluginCenterRequestC
 
 export type PluginCenterSetMcpServerEnabledRequest = z.infer<
   typeof pluginCenterSetMcpServerEnabledRequestSchema
+>
+
+export const pluginCenterChangeMarketplaceRequestSchema = pluginCenterRequestContextSchema
+  .extend({
+    action: z.enum(['upgrade', 'remove']),
+    marketplaceId: idSchema
+  })
+  .strict()
+export type PluginCenterChangeMarketplaceRequest = z.infer<
+  typeof pluginCenterChangeMarketplaceRequestSchema
+>
+
+export const pluginCenterTrustPluginHooksRequestSchema = pluginCenterRequestContextSchema
+  .extend({
+    plugin: pluginCenterGetPluginDetailRequestSchema.shape.plugin,
+    hookIds: z.array(hookReviewId).min(1).max(500)
+  })
+  .strict()
+export type PluginCenterTrustPluginHooksRequest = z.infer<
+  typeof pluginCenterTrustPluginHooksRequestSchema
 >
 
 export const pluginCenterAddMarketplaceRequestSchema = pluginCenterRequestContextSchema
@@ -1078,11 +1150,12 @@ export const pluginCenterChangedSectionsSchema = z
 export const pluginCenterMutationResultSchema = z
   .object({
     version: z.literal(PLUGIN_CENTER_API_VERSION),
-    status: z.enum(['applied', 'unchanged', 'overridden', 'partial']),
+    status: z.enum(['applied', 'unchanged', 'overridden', 'partial', 'cancelled']),
     message: optionalDisplayStringSchema,
     changedItemId: idSchema.optional(),
     changedSections: pluginCenterChangedSectionsSchema,
     targetInstalled: z.boolean().optional(),
+    needsAppConnection: z.boolean().optional(),
     snapshot: pluginCenterSnapshotSchema.optional()
   })
   .strict()
@@ -1145,12 +1218,24 @@ export type DesktopPluginCenterApi = {
     input: PluginCenterGetRecommendedSkillsRequest,
     options?: PluginCenterRequestOptions
   ): Promise<PluginCenterGetRecommendedSkillsResult>
+  changeMarketplace(
+    input: PluginCenterChangeMarketplaceRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterMutationResult>
+  trustPluginHooks(
+    input: PluginCenterTrustPluginHooksRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterMutationResult>
   addMarketplace(
     input: PluginCenterAddMarketplaceRequest,
     options?: PluginCenterRequestOptions
   ): Promise<PluginCenterAddMarketplaceResult>
   installPlugin(
     input: PluginCenterInstallPluginRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterMutationResult>
+  installLocalPlugin(
+    input: PluginCenterInstallLocalPluginRequest,
     options?: PluginCenterRequestOptions
   ): Promise<PluginCenterMutationResult>
   installRecommendedSkill(
@@ -1175,6 +1260,10 @@ export type DesktopPluginCenterApi = {
   ): Promise<PluginCenterMutationResult>
   setAppEnabled(
     input: PluginCenterSetAppEnabledRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterMutationResult>
+  loginMcpServer(
+    input: PluginCenterLoginMcpServerRequest,
     options?: PluginCenterRequestOptions
   ): Promise<PluginCenterMutationResult>
   setMcpServerEnabled(

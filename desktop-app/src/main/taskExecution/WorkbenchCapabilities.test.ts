@@ -1,9 +1,9 @@
 // @vitest-environment node
-import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { bindWorkbenchPluginStore, workbenchCapabilitiesReader } from './WorkbenchCapabilities'
+import { bindWorkbenchStores, workbenchCapabilitiesReader } from './WorkbenchCapabilities'
 
 const roots: string[] = []
 afterEach(async () => {
@@ -11,6 +11,29 @@ afterEach(async () => {
 })
 
 describe('Main account capability projection', () => {
+  it('includes hook grants only from the user layer for isolated thread homes', async () => {
+    const project = { hooks: { state: { fake: { trusted_hash: 'project-hash' } } } }
+    const user = {
+      hooks: {
+        state: { approved: { trusted_hash: 'user-hash', enabled: true, command: 'discard' } }
+      }
+    }
+    const readConfigForManagement = vi.fn().mockResolvedValue({
+      config: project,
+      layers: [
+        { name: { type: 'project' }, config: project },
+        { name: { type: 'user' }, config: user }
+      ]
+    })
+    const capabilities = await workbenchCapabilitiesReader('/home', { readConfigForManagement })(
+      '/repo',
+      new AbortController().signal
+    )
+    expect(capabilities.plugins.hookState).toEqual({
+      approved: { trusted_hash: 'user-hash', enabled: true }
+    })
+  })
+
   it('refreshes only native plugin, MCP and skill settings, retaining MCP secrets only in Main', async () => {
     const readConfigForManagement = vi.fn().mockResolvedValue({
       config: {
@@ -23,7 +46,12 @@ describe('Main account capability projection', () => {
             enabled: true,
             unknown: 'never-copy',
             mcp_servers: {
-              docs: { enabled: true, default_tools_approval_mode: 'prompt', command: 'never-copy' }
+              docs: {
+                enabled: true,
+                default_tools_approval_mode: 'prompt',
+                tools: { secret: { enabled: false } },
+                command: 'never-copy'
+              }
             }
           }
         },
@@ -50,7 +78,13 @@ describe('Main account capability projection', () => {
         settings: {
           'demo@local': {
             enabled: true,
-            mcp_servers: { docs: { enabled: true, default_tools_approval_mode: 'prompt' } }
+            mcp_servers: {
+              docs: {
+                enabled: true,
+                default_tools_approval_mode: 'prompt',
+                tools: { secret: { enabled: false } }
+              }
+            }
           }
         }
       },
@@ -85,11 +119,26 @@ describe('Main account capability projection', () => {
       foreign = join(root, 'foreign', 'plugins')
     await mkdir(home)
     await writeFile(join(home, 'config.toml'), 'immutable-provider')
-    await bindWorkbenchPluginStore(home, account)
-    await bindWorkbenchPluginStore(home, account)
+    const plugins = { root: account, enabled: true }
+    await bindWorkbenchStores(home, plugins)
+    await bindWorkbenchStores(home, plugins)
+    const store = join(root, 'account', '.credentials.json')
+    const native = join(home, '.credentials.json')
+    await writeFile(store, 'test-account')
+    expect(await readFile(native, 'utf8')).toBe('test-account')
+    if (process.platform !== 'win32') {
+      await writeFile(store + '.tmp', 'reauthorized', { mode: 0o600 })
+      await rename(store + '.tmp', store)
+      expect(await readFile(native, 'utf8')).toBe('reauthorized')
+    }
     expect(await realpath(join(home, 'plugins'))).toBe(await realpath(account))
     expect(await readFile(join(home, 'config.toml'), 'utf8')).toBe('immutable-provider')
-    await expect(bindWorkbenchPluginStore(home, foreign)).rejects.toThrow('归属不匹配')
+    await expect(bindWorkbenchStores(home, { root: foreign, enabled: false })).rejects.toThrow(
+      '归属不匹配'
+    )
+    await expect(bindWorkbenchStores(home, { root: foreign, enabled: true })).rejects.toThrow(
+      '归属不匹配'
+    )
     expect(await realpath(join(home, 'plugins'))).toBe(await realpath(account))
   })
 })

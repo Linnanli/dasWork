@@ -30,6 +30,7 @@ describe('app protocol registration', () => {
 
     expect(registerSchemesAsPrivileged).toHaveBeenCalledOnce()
     expect(registerSchemesAsPrivileged).toHaveBeenCalledWith([
+      { scheme: 'daswork-plugin', privileges: { standard: true, secure: true } },
       {
         scheme: 'app',
         privileges: {

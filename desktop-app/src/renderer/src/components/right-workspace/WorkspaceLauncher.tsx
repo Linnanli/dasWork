@@ -1,44 +1,9 @@
-import { FilesIcon, GitPullRequestIcon, GlobeIcon, TerminalIcon } from 'lucide-react'
-import type { ComponentType } from 'react'
-
+import { PluginEntries } from '../plugin-pages/PluginPages'
+import { desktopModules } from '../../modules/desktopModules'
 import { Button } from '@/components/ui/button'
 
 import type { WorkspaceOpenTarget } from '../workspace-container'
 import { useRightWorkspace } from './RightWorkspaceProvider'
-
-const entries: Array<{
-  label: string
-  ariaLabel?: string
-  shortcut: string
-  icon: ComponentType<{ className?: string }>
-  target: WorkspaceOpenTarget
-}> = [
-  {
-    label: '审阅',
-    shortcut: '⌘ R',
-    icon: GitPullRequestIcon,
-    target: { type: 'review' }
-  },
-  {
-    label: '终端',
-    shortcut: '⌘ T',
-    icon: TerminalIcon,
-    target: { type: 'terminal' }
-  },
-  {
-    label: '浏览器',
-    shortcut: '⌘ B',
-    icon: GlobeIcon,
-    target: { type: 'browser' }
-  },
-  {
-    label: '文件',
-    ariaLabel: 'Open Files',
-    shortcut: '',
-    icon: FilesIcon,
-    target: { type: 'file', relativePath: '' }
-  }
-]
 
 export function WorkspaceLauncher({
   onOpen
@@ -50,7 +15,7 @@ export function WorkspaceLauncher({
   return (
     <div className="flex h-full min-h-80 items-center justify-center px-6 pb-[4%]">
       <div className="w-full max-w-115 space-y-2">
-        {entries.map((entry) => {
+        {desktopModules.actions.map((entry) => {
           const Icon = entry.icon
           return (
             <Button
@@ -65,11 +30,12 @@ export function WorkspaceLauncher({
               <Icon className="size-[18px] text-muted-foreground" />
               <span className="flex-1 text-base font-medium">{entry.label}</span>
               {entry.shortcut ? (
-                <kbd className="text-xs text-muted-foreground">{entry.shortcut}</kbd>
+                <kbd className="text-xs text-muted-foreground">⌘ {entry.shortcut}</kbd>
               ) : null}
             </Button>
           )
         })}
+        <PluginEntries />
       </div>
     </div>
   )
@@ -82,5 +48,5 @@ function openWithRightWorkspace(
   if (target.type === 'review') return actions.openReview(target.source)
   if (target.type === 'file') return actions.openFile(target.relativePath, target.title)
   if (target.type === 'artifact') return actions.openArtifact(target)
-  actions.openTab(target.type)
+  if (target.type !== 'plugin') actions.openTab(target.type)
 }

@@ -27,6 +27,7 @@ import {
 } from '@daswork/codex-app-server-client'
 
 import type { ThreadResumeResponse } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/ThreadResumeResponse'
+import type { ItemCompletedNotification } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/ItemCompletedNotification'
 import type { LocalClientModel } from '../localModels/LocalClientModel'
 import type { CodexAppServerLaunchOptions } from '../codexAppServerLaunch'
 import type { CodexTurnLifecycleEvent, ThreadGoalSummary } from '../../shared/codexIpcApi'
@@ -317,6 +318,26 @@ export class NativeCodexRunDriver {
               if (typeof id === 'number' || typeof id === 'string') requestResults.delete(id)
             }
             activity?.observe(method, params)
+            if (
+              method === 'item/completed' &&
+              threadId &&
+              scope?.threadId === threadId &&
+              nativeSession?.turnId &&
+              scope.turnId === nativeSession.turnId &&
+              connection?.recordMcpOrigin
+            ) {
+              const { item, turnId } = params as ItemCompletedNotification
+              if (
+                item?.type === 'mcpToolCall' &&
+                item.status === 'completed' &&
+                item.result &&
+                !item.error
+              )
+                await connection.recordMcpOrigin(threadId, turnId, item).catch(() => {
+                  // Unverifiable cards stay textual. Saving their origin must never fail a turn.
+                  console.warn('[plugin-pages] ORIGIN_RECORD_UNAVAILABLE')
+                })
+            }
             if (context && /^(modelProvider\/authRecovery|thread\/realtime\/)/.test(method))
               throw new Error('native_authority_changed')
             const lifecycle = lifecycleNormalizer.normalize(method, params)
@@ -752,7 +773,11 @@ export class NativeCodexRunSession {
   complete(): void {
     this.active = false
   }
-  async steerMessage(message: UIMessage, clientUserMessageId: string): Promise<{ turnId: string }> {
+  async steerMessage(
+    message: UIMessage,
+    clientUserMessageId: string,
+    additionalContext?: TurnStartParams['additionalContext']
+  ): Promise<{ turnId: string }> {
     if (!this.isActive() || !this.turnId)
       throw new CodexSteerError('session_inactive', '当前调用已结束。')
     await this.requireCurrent()
@@ -776,6 +801,7 @@ export class NativeCodexRunSession {
         threadId: this.threadId,
         clientUserMessageId,
         input: resolved.input,
+        ...(additionalContext ? { additionalContext } : {}),
         expectedTurnId
       })
       await this.requireCurrent()

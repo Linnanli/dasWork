@@ -1,3 +1,4 @@
+import type { PluginConversationContext } from '../shared/pluginConversation'
 import type { PrepareNativeRunContext } from './codexRun/NativeRunContext'
 import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
@@ -9,6 +10,8 @@ import {
   type CodexAgentLifecycleEvent,
   type CodexHistoryClient,
   type CodexExistingTurnRecoveryState,
+  type McpServerElicitationRequestParams,
+  type McpServerElicitationRequestResponse,
   type CollaborationMode
 } from '@daswork/codex-app-server-client'
 
@@ -72,12 +75,6 @@ import {
   type FollowUpClaim,
   type FollowUpClaimFailure
 } from './followUps/ConversationFollowUpQueueService'
-
-type McpElicitationResponse = {
-  action: 'accept' | 'decline' | 'cancel'
-  content: unknown
-  _meta: unknown
-}
 
 type CodexTurnDiffUpdatedEvent = {
   threadId: string
@@ -377,6 +374,34 @@ export class CodexChatRuntimeService {
     return this.approvalBroker.respond(requestId, response)
   }
 
+  /** Page requests can arrive after the chat run has released its handlers. */
+  async requestPageElicitation(
+    params: McpServerElicitationRequestParams,
+    signal: AbortSignal
+  ): Promise<McpServerElicitationRequestResponse> {
+    const cancelled = { action: 'cancel', content: null, _meta: null } as const
+    if (signal.aborted || params.turnId !== null) return cancelled
+    let requestId: string | undefined
+    const abort = (): void => {
+      if (requestId) this.approvalBroker.reject(requestId, new Error('Plugin request ended'))
+    }
+    signal.addEventListener('abort', abort, { once: true })
+    try {
+      const response = await this.approvalBroker.request(
+        { kind: 'mcp-elicitation', params },
+        (id) => {
+          requestId = id
+        }
+      )
+      return signal.aborted ? cancelled : mcpElicitationResponseFromApprovalResponse(response)
+    } catch (error) {
+      if (signal.aborted) return cancelled
+      throw error
+    } finally {
+      signal.removeEventListener('abort', abort)
+    }
+  }
+
   snoozeApprovalAutoResolution(requestId: string): boolean {
     return this.approvalBroker.snoozeAutoResolution(requestId)
   }
@@ -589,6 +614,7 @@ export class CodexChatRuntimeService {
     port.start()
 
     try {
+      const pluginEntries = nativePluginContext(effectiveRequest.body?.pluginContext)
       const reference = effectiveRequest.body?.browserReference
       if (reference) {
         const workspace = callbacks?.browserWorkspace
@@ -754,9 +780,10 @@ export class CodexChatRuntimeService {
           : {}),
         messages: restoreLocalMediaFileUrlsForModel(messagesWithResolvedArtifactAttachments)
       }
-      if (reference) {
+      if (reference || pluginEntries) {
         modelInputRequest.body = { ...modelInputRequest.body }
         delete modelInputRequest.body.browserReference
+        delete modelInputRequest.body.pluginContext
       }
       const onTurnLifecycle = (event: CodexTurnLifecycleEvent): Promise<void> => {
         if (activeRun.terminalDelivered) return Promise.resolve()
@@ -833,6 +860,7 @@ export class CodexChatRuntimeService {
           // hint to this submission and keep the native tab identity in Main.
           additionalContext: reference
             ? {
+                ...pluginEntries,
                 [`daswork_browser_${activeRun.runId.slice(0, 8)}`]: {
                   kind: 'application',
                   value:
@@ -842,7 +870,7 @@ export class CodexChatRuntimeService {
                     '用 daswork_app.browser_use 先获取 snapshot。用 evaluate 或 evaluateAll 做只读查询，按 capabilities 的说明使用可选能力。要求展示时用 show，登录用 handoff 等用户交还。停止或撤权后不得补写，续办时重新列页和取快照。其他页仅在任务需要时用 list 和 selectTab 指定。若原页失效或工具不可用，请说明原因，不要改投其他页面。'
                 }
               }
-            : undefined,
+            : pluginEntries,
           modelId: streamModelId,
           abortSignal: activeRun.abortController.signal,
           clientModel,
@@ -1437,7 +1465,8 @@ export class CodexChatRuntimeService {
   async steerConversation(
     conversationId: string,
     message: CodexChatRequest['messages'][number],
-    clientUserMessageId: string
+    clientUserMessageId: string,
+    pluginContext?: PluginConversationContext
   ): Promise<CodexSteerResult> {
     const run = this.activeRunForConversation(conversationId)
     if (!run?.session?.isActive() || run.terminalDelivered) {
@@ -1449,7 +1478,10 @@ export class CodexChatRuntimeService {
 
     const resolvedMessage = (await this.restoreArtifactAttachments([message]))[0] ?? message
     const messageForRun = restoreLocalMediaFileUrlsForModel([resolvedMessage])[0] ?? resolvedMessage
-    return run.session.steerMessage(messageForRun, clientUserMessageId)
+    const entries = nativePluginContext(pluginContext)
+    return entries
+      ? run.session.steerMessage(messageForRun, clientUserMessageId, entries)
+      : run.session.steerMessage(messageForRun, clientUserMessageId)
   }
 
   /**
@@ -1524,7 +1556,12 @@ export class CodexChatRuntimeService {
       pending.compareKey = steeringCompareKey(
         restoreLocalMediaFileUrlsForModel([message])[0] ?? message
       )
-      const result = await this.steerConversation(claim.conversationKey, message, message.id)
+      const result = await this.steerConversation(
+        claim.conversationKey,
+        message,
+        message.id,
+        claim.item.message.pluginContext
+      )
       pending.targetTurnId = result.turnId
       pending.requestSettled = true
       if (pending.terminalSettled) {
@@ -1885,6 +1922,7 @@ export class CodexChatRuntimeService {
         messages: [...previousMessages, userMessage],
         body: {
           ...request.body,
+          pluginContext: claim.item.message.pluginContext,
           followUpRequest
         }
       }
@@ -2717,7 +2755,7 @@ export function commandApprovalDecisionFromResponse(
 
 export function mcpElicitationResponseFromApprovalResponse(
   response: CodexApprovalResponse
-): McpElicitationResponse {
+): McpServerElicitationRequestResponse {
   if (response.action === 'submitMcpForm') {
     return { action: 'accept' as const, content: response.values, _meta: null }
   }
@@ -2981,4 +3019,18 @@ function followUpErrorMessage(error: unknown): string {
   if (!message) return 'The steer operation failed.'
   if (message.length <= 2_000) return message
   return `${message.slice(0, 1_999)}…`
+}
+
+// Page-provided data always uses the native untrusted role. The page cannot supply
+// an application context key, instructions or a different target conversation.
+function nativePluginContext(
+  context?: PluginConversationContext
+): Record<string, { kind: 'untrusted'; value: string }> | undefined {
+  if (!context?.length) return undefined
+  return Object.fromEntries(
+    context.map((entry, index) => [
+      'daswork_plugin_' + index,
+      { kind: 'untrusted' as const, value: JSON.stringify(entry) }
+    ])
+  )
 }

@@ -13,6 +13,7 @@ import { resolveCodexAppServerLaunchOptions } from '../codexAppServerLaunch'
 import type { CodexRunDriverInput, CodexRunSession } from '../codexRun/CodexRunDriver'
 import { createNativeCodexRunDriver } from '../codexRun/CodexRunDriver'
 import type { NativeRunConnection, NativeRunContext } from '../codexRun/NativeRunContext'
+import type { NativePluginConnection } from '../codexRun/NativePluginPolicy'
 import { nativeSessionModelSelectionSchema } from '../models/ModelCatalogContracts'
 import type { ModelCatalogService } from '../models/ModelCatalogService'
 import type { ExecutionIdentity } from './ExecutionIdentity'
@@ -763,6 +764,52 @@ export class TaskService {
     this.current(context)
     if (owner?.workflow.intent.gitCommitMessage) throw failure('NOT_FOUND')
     return { context, owner }
+  }
+  async resumePluginThread(
+    threadId: string,
+    readCapabilities: (cwd: string, signal: AbortSignal) => Promise<WorkbenchCapabilities>,
+    signal?: AbortSignal
+  ): Promise<void> {
+    signal?.throwIfAborted()
+    const { context, owner } = await this.threadOwner(threadId)
+    if (!owner?.layout?.receipt) throw failure('NOT_FOUND')
+    const requestSignal = signal
+      ? AbortSignal.any([context.controller.signal, signal])
+      : context.controller.signal
+    await this.native.resumePluginPage(threadId, owner.layout, {
+      signal: context.controller.signal,
+      authorityExpiresAt: context.session.expiresAt,
+      requireCurrent: () => this.current(context),
+      requestSignal,
+      prepare: async () => {
+        // Cold page activation must never reconcile or replay an uncertain user turn.
+        if (
+          !owner.environment ||
+          !sessionNativePosition(owner) ||
+          this.active.has(owner.workflow.intent.requestId)
+        )
+          throw failure('PLUGIN_THREAD_UNAVAILABLE')
+        const observed = await this.observe(context, owner)
+        requestSignal.throwIfAborted()
+        if (observed.unavailable) throw failure('PLUGIN_THREAD_UNAVAILABLE')
+        const capabilities = await readCapabilities(owner.environment.cwd, requestSignal)
+        this.current(context)
+        return { ...owner.environment, capabilities }
+      }
+    })
+    this.current(context)
+  }
+  async withPluginThread<T>(
+    threadId: string,
+    operation: (connection: NativePluginConnection, signal: AbortSignal) => Promise<T>
+  ): Promise<T> {
+    const { context, owner } = await this.threadOwner(threadId)
+    if (!owner?.layout?.receipt) throw failure('NOT_FOUND')
+    const connection = await this.native.pluginPage(threadId, owner.layout)
+    this.current(context)
+    const value = await operation(connection, context.controller.signal)
+    this.current(context)
+    return value
   }
   async withWorkbenchHistory<T>(
     threadId: string,

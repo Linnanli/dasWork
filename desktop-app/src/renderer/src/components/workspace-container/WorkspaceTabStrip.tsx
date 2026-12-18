@@ -1,20 +1,14 @@
+import { createElement } from 'react'
+import { PluginEntries } from '../plugin-pages/PluginPages'
+import { desktopModules } from '../../modules/desktopModules'
 import { useDroppable } from '@dnd-kit/core'
 import { horizontalListSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable'
-import {
-  FileCode2Icon,
-  FilesIcon,
-  GitPullRequestIcon,
-  GlobeIcon,
-  PlusIcon,
-  TerminalIcon,
-  XIcon
-} from 'lucide-react'
+import { FileCode2Icon, PlusIcon, XIcon } from 'lucide-react'
 import {
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
-  type ComponentType,
   type KeyboardEvent,
   type MouseEvent,
   type RefCallback
@@ -36,8 +30,6 @@ import {
 } from './WorkspaceTabDragProvider'
 import type { WorkspacePanelId, WorkspaceTabRecord } from './workspaceTypes'
 
-type IconComponent = ComponentType<{ className?: string }>
-
 type WorkspaceTabStripProps = {
   panelId: WorkspacePanelId
   tabs: readonly WorkspaceTabRecord[]
@@ -57,25 +49,6 @@ type WorkspaceTabStripProps = {
   ): void
   onMenuVisibilityChange?(visible: boolean): void
 }
-
-const TAB_ICONS: Record<string, IconComponent> = {
-  review: GitPullRequestIcon,
-  file: FileCode2Icon,
-  terminal: TerminalIcon,
-  browser: GlobeIcon
-}
-
-const NEW_TAB_OPTIONS: readonly {
-  target: WorkspaceOpenTarget
-  label: string
-  icon: IconComponent
-  shortcut?: string
-}[] = [
-  { target: { type: 'review' }, label: 'Review', icon: GitPullRequestIcon, shortcut: '⌘ R' },
-  { target: { type: 'terminal' }, label: 'Terminal', icon: TerminalIcon, shortcut: '⌘ T' },
-  { target: { type: 'browser' }, label: 'Browser', icon: GlobeIcon, shortcut: '⌘ B' },
-  { target: { type: 'file', relativePath: '' }, label: 'Files', icon: FilesIcon }
-]
 
 export function WorkspaceTabStrip(props: WorkspaceTabStripProps): React.JSX.Element {
   const sharedDrag = useOptionalWorkspaceTabDrag()
@@ -197,7 +170,7 @@ function WorkspaceTabStripContent({
 }
 
 function WorkspaceTabDragOverlay({ tab }: { tab: WorkspaceTabRecord }): React.JSX.Element {
-  const Icon = TAB_ICONS[tab.kind] ?? FileCode2Icon
+  const Icon = desktopModules.icons.get(tab.kind) ?? FileCode2Icon
 
   return (
     <div
@@ -206,7 +179,7 @@ function WorkspaceTabDragOverlay({ tab }: { tab: WorkspaceTabRecord }): React.JS
       className="flex size-full items-center rounded-md bg-muted px-1 text-sm shadow-lg ring-1 ring-border/70"
     >
       <div className="flex min-w-0 flex-1 items-center gap-2 px-2 text-left">
-        <Icon className="size-4 shrink-0 text-muted-foreground" />
+        {createElement(Icon, { className: 'size-4 shrink-0 text-muted-foreground' })}
         <span className={cn('min-w-0 flex-1 truncate', tab.isPreview && 'italic')}>
           {tab.title}
         </span>
@@ -257,7 +230,7 @@ function WorkspaceTabButton({
   buttonRef: RefCallback<HTMLButtonElement>
   onKeyDown(event: KeyboardEvent<HTMLButtonElement>): void
 }): React.JSX.Element {
-  const Icon = TAB_ICONS[tab.kind] ?? FileCode2Icon
+  const Icon = desktopModules.icons.get(tab.kind) ?? FileCode2Icon
   const { hasOverflow, titleRef } = useTabTitleOverflow(tab.title)
   const activity = useOptionalWorkspaceContainer()?.browserActivity
   const browserStatus =
@@ -390,7 +363,7 @@ function WorkspaceTabButton({
             {activity?.handoff ? '接管' : 'AI'}
           </span>
         ) : (
-          <Icon className="size-4 shrink-0 text-muted-foreground" />
+          createElement(Icon, { className: 'size-4 shrink-0 text-muted-foreground' })
         )}
         <span className="relative min-w-0 flex-1 overflow-hidden">
           <span
@@ -472,8 +445,8 @@ function NewTabMenu({
   const firstMenuItemRef = useRef<HTMLButtonElement>(null)
   const menuContentRef = useRef<HTMLDivElement>(null)
   const menuTriggerRef = useRef<HTMLButtonElement>(null)
-  const availableOptions = NEW_TAB_OPTIONS.filter(
-    (option) => option.target.type !== 'review' || !hasReviewTab
+  const availableOptions = desktopModules.actions.filter(
+    (option) => !option.singleton || !hasReviewTab
   )
 
   useEffect(() => onVisibilityChange?.(open), [open, onVisibilityChange])
@@ -530,7 +503,7 @@ function NewTabMenu({
           const Icon = option.icon
           return (
             <button
-              key={option.label}
+              key={option.menuLabel}
               ref={index === 0 ? firstMenuItemRef : undefined}
               type="button"
               role="menuitem"
@@ -541,13 +514,14 @@ function NewTabMenu({
               }}
             >
               <Icon className="size-4 text-muted-foreground" />
-              <span className="flex-1 text-left">{option.label}</span>
+              <span className="flex-1 text-left">{option.menuLabel}</span>
               {option.shortcut ? (
-                <kbd className="text-xs text-muted-foreground">{option.shortcut}</kbd>
+                <kbd className="text-xs text-muted-foreground">⌘ {option.shortcut}</kbd>
               ) : null}
             </button>
           )
         })}
+        {open && <PluginEntries menu onSelect={() => setOpen(false)} />}
       </PopoverContent>
     </Popover>
   )
