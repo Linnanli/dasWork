@@ -32,7 +32,12 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { PluginSettingsSection } from '../plugin-pages/PluginSettingsSection'
-import { directPluginServer } from './McpAuthorization'
+import {
+  appAliases,
+  normalizeMcpIdentity,
+  directPluginServer,
+  requiredPluginApps
+} from './McpAuthorization'
 import { McpLoginButton } from './McpLoginButton'
 import { OptimisticSkillSwitch } from './OptimisticSkillSwitch'
 import { PluginImage } from './PluginImage'
@@ -409,16 +414,7 @@ function Includes({
     return null
   }
   const mcpServers = resolvePluginMcpServers(directoryApps, detail, detail.mcpServers, mcpSnapshot)
-  const directNames = new Set(
-    mcpServers.flatMap((entry) =>
-      entry.kind === 'config' && entry.server?.origin === 'plugin' && entry.server.enabled
-        ? [normalizeMcpIdentity(entry.name)]
-        : []
-    )
-  )
-  const apps = detail.apps.filter(
-    (app) => app.accessible || !appAliases(app).some((alias) => directNames.has(alias))
-  )
+  const apps = requiredPluginApps(detail, mcpSnapshot)
   const appGroups = groupAppsByCategory(apps)
   const hasMultipleAppCategories = appGroups.length > 1
   return (
@@ -552,7 +548,13 @@ function resolvePluginMcpServers(
     const direct = directPluginServer(mcpSnapshot, detail.plugin.id, name)
     if (direct) return { kind: 'config', name, server: direct }
     const app =
-      findMatchingApp(detail.apps, name) ?? directoryAppAsDetailApp(findMatchingApp(apps, name))
+      findMatchingApp(detail.apps, name) ??
+      directoryAppAsDetailApp(
+        findMatchingApp(
+          apps.filter((a) => !a.managed),
+          name
+        )
+      )
     const server = findMatchingMcpServer(mcpSnapshot.userServers, name)
     return app ? { kind: 'app', app } : { kind: 'config', name, ...(server ? { server } : {}) }
   })
@@ -567,17 +569,6 @@ function findMatchingApp<T extends { id: string; name: string }>(
     apps.find((app) => appAliases(app).some((candidate) => candidate === normalizedServerName)) ??
     null
   )
-}
-
-function appAliases(app: { id: string; name: string }): string[] {
-  const aliases = [app.id, app.name]
-  if ('pluginDisplayNames' in app && Array.isArray(app.pluginDisplayNames)) {
-    aliases.push(...app.pluginDisplayNames)
-  }
-  if ('labels' in app && app.labels && typeof app.labels === 'object') {
-    aliases.push(...Object.keys(app.labels), ...Object.values(app.labels))
-  }
-  return aliases.map(normalizeMcpIdentity)
 }
 
 function findMatchingMcpServer(
@@ -599,6 +590,7 @@ function directoryAppAsDetailApp(app: PluginCenterApp | null): PluginDetailApp |
   const name = app.displayName ?? app.name
   return {
     id: app.id,
+    managed: app.managed,
     name,
     ...(app.description ? { description: app.description } : {}),
     ...(app.installUrl ? { installUrl: app.installUrl } : {}),
@@ -610,15 +602,6 @@ function directoryAppAsDetailApp(app: PluginCenterApp | null): PluginDetailApp |
     canToggle: app.canToggle,
     ...(app.restriction ? { restriction: app.restriction } : {})
   }
-}
-
-function normalizeMcpIdentity(value: string | undefined): string {
-  return (value ?? '')
-    .trim()
-    .toLowerCase()
-    .replace(/^connector[_-]/, '')
-    .replace(/^mcp[_-]/, '')
-    .replace(/[\s_-]+/g, '')
 }
 
 function PluginDetailAppRow({
@@ -638,8 +621,12 @@ function PluginDetailAppRow({
   onOpen: (app: PluginDetailApp) => void
   onReconnect: (app: PluginDetailApp) => void
 }): React.JSX.Element {
-  const blocked = app.restriction?.editable === false
+  const blocked = app.managed?.status === 'paused' || app.restriction?.editable === false
   const hasConnectedMenu = plugin.installed && app.accessible && app.enabled
+  const connectedDescription =
+    hasConnectedMenu && app.managed?.oauth
+      ? '若已在第三方应用撤销授权，请重新连接。'
+      : connectedAppLabel(app)
 
   return (
     <div
@@ -666,7 +653,18 @@ function PluginDetailAppRow({
             data-slot="plugin-detail-app-description"
             className="block line-clamp-1 text-sm leading-relaxed text-muted-foreground"
           >
-            {app.description ?? '此应用未提供简短说明。'}
+            {app.managed
+              ? pending
+                ? '操作中…'
+                : {
+                    paused: '暂停使用',
+                    connected: connectedDescription,
+                    authorizing: '授权中',
+                    disconnected: '未连接',
+                    failed: '连接失败',
+                    reauthorize: '需要重新授权'
+                  }[app.managed.status]
+              : (app.description ?? '此应用未提供简短说明。')}
           </span>
         </span>
       </div>
@@ -681,7 +679,10 @@ function PluginDetailAppRow({
             <LockKeyholeIcon className="size-4" />
           </span>
         )}
-        {hasConnectedMenu && (
+        {hasConnectedMenu && app.managed && !app.managed.oauth && (
+          <span className="text-muted-foreground text-sm">已连接</span>
+        )}
+        {hasConnectedMenu && (!app.managed || app.managed.oauth) && (
           <ConnectedAppMenu
             app={app}
             pending={pending}
@@ -695,13 +696,13 @@ function PluginDetailAppRow({
             variant="outline"
             size="sm"
             className="rounded-lg px-4"
-            disabled={pending || blocked || (!app.accessible && !app.installUrl)}
+            disabled={pending || blocked || (!app.accessible && !app.installUrl && !app.managed)}
             aria-label={`连接 ${app.name}`}
             title={app.restriction?.message}
             onClick={() => onConnect(app)}
           >
             {pending && <Loader2Icon className="size-3.5 animate-spin" />}
-            连接
+            {pending && app.managed ? '授权中' : '连接'}
           </Button>
         )}
       </div>
@@ -865,6 +866,11 @@ function stopCapabilityPreview(event: React.SyntheticEvent): void {
   event.stopPropagation()
 }
 
+// A saved OAuth grant can still appear in the gateway after revocation at the provider.
+function connectedAppLabel(app: PluginDetailApp): string {
+  return app.managed?.oauth ? '授权已保存' : '已连接'
+}
+
 function ConnectedAppMenu({
   app,
   pending,
@@ -876,6 +882,7 @@ function ConnectedAppMenu({
   onDisconnect: (app: PluginDetailApp) => void
   onReconnect: (app: PluginDetailApp) => void
 }): React.JSX.Element {
+  const label = connectedAppLabel(app)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -885,19 +892,22 @@ function ConnectedAppMenu({
           size="sm"
           className="gap-1.5 rounded-lg px-3"
           disabled={pending}
-          aria-label={`${app.name} 已连接，打开管理菜单`}
+          aria-label={`${app.name} ${label}，打开管理菜单`}
         >
           {pending ? (
             <Loader2Icon className="size-3.5 animate-spin" />
-          ) : (
+          ) : app.managed?.oauth ? null : (
             <span className="size-2 rounded-full bg-emerald-500" />
           )}
-          已连接
+          {label}
           <ChevronDownIcon className="size-3.5" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem disabled={!app.installUrl} onSelect={() => onReconnect(app)}>
+        <DropdownMenuItem
+          disabled={!app.installUrl && !app.managed}
+          onSelect={() => onReconnect(app)}
+        >
           重新连接
         </DropdownMenuItem>
         {app.multiAccountCapability === 'supported' && (
@@ -907,7 +917,7 @@ function ConnectedAppMenu({
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          disabled={!app.settingsUrl}
+          disabled={!app.settingsUrl && !app.managed}
           className="text-destructive focus:text-destructive"
           onSelect={() => onDisconnect(app)}
         >

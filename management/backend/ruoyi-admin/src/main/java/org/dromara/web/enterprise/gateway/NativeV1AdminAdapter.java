@@ -269,9 +269,31 @@ public final class NativeV1AdminAdapter {
         return readSessionAccess(spec).map(observation->{if(!observation.matches(spec))throw unknown();return observation.key();});
     }
     /** Native management facts, still independent from serving-worker authentication cache adoption. */
-    record SessionAccessObservation(LiteLlmAdminAdapter.NativeKey key,KeyBinding binding,boolean blocked){
+    private static List<String> mcpServers(Map<?,?> row) {
+        if (row.get("object_permission") == null) return List.of();
+        var servers = map(row.get("object_permission")).get("mcp_servers");
+        if (servers == null || List.of("no-mcp-servers").equals(servers)) return List.of();
+        if (!(servers instanceof List<?> ids)) throw unknown();
+        return NativeSessionKeyContract.normalize(ids.stream().map(NativeV1AdminAdapter::text).toList());
+    }
+
+    void synchronizeMcpTeam(String team, List<String> grants) {
+        nativeId(team);
+        var path = "/team/info?team_id=" + team;
+        var current = mcpServers(map(map(request("GET", path, null)).get("team_info")));
+        if (current.equals(grants)) return;
+        writeAccess("/team/update", Map.of("team_id", team, "object_permission",
+            Map.of("mcp_servers", grants.isEmpty() ? List.of("no-mcp-servers") : grants)));
+        if (!grants.containsAll(current) && !mcpServers(map(map(request("GET", path, null)).get("team_info"))).equals(grants))
+            throw unknown();
+    }
+
+    record SessionAccessObservation(LiteLlmAdminAdapter.NativeKey key,KeyBinding binding,boolean blocked,List<String> mcpServers){
+        SessionAccessObservation(LiteLlmAdminAdapter.NativeKey key,KeyBinding binding,boolean blocked){
+            this(key,binding,blocked,List.of());
+        }
         public boolean matches(NativeSessionKeyContract.Specification spec){
-            return binding.equals(spec.binding())&&blocked==spec.blocked();
+            return binding.equals(spec.binding()) && blocked==spec.blocked() && mcpServers.equals(spec.mcpServers());
         }
     }
     /** Exact original identity/expiry, allowing already-committed authorization changes. Never recreates a Key. */
@@ -290,8 +312,9 @@ public final class NativeV1AdminAdapter {
         if(!(root.get("keys") instanceof List<?> keys) || number(root.get("total_count"))!=keys.size() || keys.size()>1 || number(root.get("current_page"))!=1)throw unknown();
         if(keys.isEmpty())return Optional.empty();
         var row=map(keys.getFirst());String fingerprint=text(row.get("token"));
+        var grants = mcpServers(row);
         if(!fingerprint.matches("[0-9a-f]{64}") || !spec.alias().equals(row.get("key_alias"))
-            || !sameSet(spec.endpoints(),row.get("allowed_routes")) || !spec.binding().userId().equals(row.get("user_id"))
+            || !sameSet(NativeSessionKeyContract.allowedRoutes(grants),row.get("allowed_routes")) || !spec.binding().userId().equals(row.get("user_id"))
             || row.get("organization_id")!=null || row.get("project_id")!=null
             || !(row.get("blocked") instanceof Boolean blocked) || Boolean.TRUE.equals(row.get("auto_rotate"))
             || row.get("max_budget")!=null || row.get("budget_duration")!=null
@@ -303,7 +326,7 @@ public final class NativeV1AdminAdapter {
         var binding=new KeyBinding(text(row.get("org_id")),text(row.get("user_id")),text(row.get("team_id")),
             tags.stream().map(NativeV1AdminAdapter::text).toList(),number(metadata.get("dw_organization_version")),number(metadata.get("dw_policy_epoch")));
         var key = new LiteLlmAdminAdapter.NativeKey(fingerprint, spec.alias(), instant(row.get("expires")));
-        return Optional.of(new SessionAccessObservation(key.persistedIdentity(), binding, blocked));
+        return Optional.of(new SessionAccessObservation(key.persistedIdentity(), binding, blocked, grants));
     }
     /** Applies the current durable authorization write and verifies the original Key and expiry.
      * A lost reply is UNKNOWN and leaves reconciliation to the caller.

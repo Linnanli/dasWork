@@ -183,7 +183,14 @@ describe('workbench plugins', () => {
     })
     expect(element.textContent).toContain('保存设置')
     await act(async () => {
-      for (const listener of listeners) listener([])
+      for (const listener of listeners) {
+        listener(['foreign'])
+        listener([])
+      }
+    })
+    expect(element.querySelector('select')?.value).toBe('green')
+    await act(async () => {
+      for (const listener of listeners) listener(['form'])
     })
     expect(element.querySelector('form')).toBeNull()
     expect(api.settings).toHaveBeenCalledOnce()

@@ -7,6 +7,7 @@ import {
   workbenchExecutionRecoverySchema,
   type WorkbenchExecutionRecovery
 } from '../../shared/codexIpcApi'
+import { withManagedMcp } from '../pluginCenter/ManagedConnectors'
 import { mergeDesktopThreadConfig } from '../appTools/DesktopThreadConfigSource'
 import { privateSessionSchema, type PrivateSession } from '../auth/SessionStore'
 import { resolveCodexAppServerLaunchOptions } from '../codexAppServerLaunch'
@@ -75,7 +76,11 @@ export class TaskService {
     identity: ExecutionIdentity,
     private readonly verifySession: () => Promise<boolean>,
     private readonly catalog?: Pick<ModelCatalogService, 'currentGenerationSelection'>,
-    private readonly options: { allowLoopback: boolean; fetch?: typeof fetch } = {
+    private readonly options: {
+      allowLoopback: boolean
+      fetch?: typeof fetch
+      managedAliases?: () => Promise<string[]>
+    } = {
       allowLoopback: false
     }
   ) {
@@ -492,6 +497,11 @@ export class TaskService {
           value.workflow.creation = { attemptedAt: now(), nativeThreadId: null }
         })
       checkpoint = 'CONNECTION_PREPARATION'
+      const aliases =
+        !ephemeral && this.options.managedAliases
+          ? await this.options.managedAliases().catch(() => [] as string[])
+          : []
+      current()
       const creation: NativeCreationStart = {
         bootstrap: bootstrap!,
         lifetime: ephemeral ? 'ephemeral' : 'persistent',
@@ -510,9 +520,14 @@ export class TaskService {
                 plugins: capabilities?.plugins,
                 approvalSettings: input.approvalSettings,
                 dynamicTools: input.dynamicTools,
-                threadConfig: mergeDesktopThreadConfig(
-                  capabilities ? { mcp_servers: capabilities.mcpServers } : undefined,
-                  input.threadConfig
+                threadConfig: withManagedMcp(
+                  mergeDesktopThreadConfig(
+                    capabilities ? { mcp_servers: capabilities.mcpServers } : undefined,
+                    input.threadConfig
+                  ),
+                  receipt.inferenceBaseUrl,
+                  credential.key,
+                  aliases
                 )
               }
             }

@@ -65,10 +65,29 @@ export class NativePluginPages {
     receive: Parameters<CodexMcpPageClient['subscribe']>[1],
     signal: AbortSignal
   ): Promise<() => void> {
-    return this.owner(threadId).withPluginThread(threadId, ({ client }, authority) => {
-      this.requirePageSource(client, params.server, server)
-      return client.subscribe(params, receive, requestSignal(authority, signal))
-    })
+    return this.owner(threadId).withPluginThread(
+      threadId,
+      async ({ client, retainSubscription }, authority) => {
+        this.requirePageSource(client, params.server, server)
+        const current = requestSignal(authority, signal)
+        const stop = await client.subscribe(params, receive, current)
+        if (!retainSubscription || current.aborted) return stop
+        const release = retainSubscription()
+        let active = true
+        const unsubscribe = (): void => {
+          if (!active) return
+          active = false
+          current.removeEventListener('abort', unsubscribe)
+          try {
+            stop()
+          } finally {
+            release()
+          }
+        }
+        current.addEventListener('abort', unsubscribe, { once: true })
+        return unsubscribe
+      }
+    )
   }
 
   /** Explicit user gesture only. Listing servers and reading history never activate a plugin. */

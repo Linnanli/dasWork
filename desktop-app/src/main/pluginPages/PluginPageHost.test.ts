@@ -276,12 +276,18 @@ describe('plugin entry lifecycle', () => {
       expect.any(AbortSignal),
       status
     )
+    host.invalidate('unrelated@local', 'disabled')
+    host.invalidateServer('another-service')
+    await expect(
+      host.call(1, { pageId: doc.pageId, name: 'show', arguments: {} })
+    ).resolves.toBeDefined()
+    expect(native.callTool).toHaveBeenCalledTimes(2)
     host.setWorkbenchActive(1, false)
     await expect(host.call(1, { pageId: doc.pageId, name: 'show', arguments: {} })).rejects.toThrow(
       'PLUGIN_INACTIVE'
     )
     await host.open(1, 'a', reference)
-    expect(native.callTool).toHaveBeenCalledTimes(1)
+    expect(native.callTool).toHaveBeenCalledTimes(2)
   })
 
   it('does not reissue an initialization when the page is hidden or when another launch is pending', async () => {

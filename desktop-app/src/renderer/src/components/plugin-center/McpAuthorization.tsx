@@ -67,6 +67,64 @@ export function directPluginServer(
   )
 }
 
+export function appAliases(app: { id: string; name: string }): string[] {
+  const aliases = [app.id, app.name]
+  if ('pluginDisplayNames' in app && Array.isArray(app.pluginDisplayNames)) {
+    aliases.push(...app.pluginDisplayNames)
+  }
+  if ('labels' in app && app.labels && typeof app.labels === 'object') {
+    aliases.push(...Object.keys(app.labels), ...Object.values(app.labels))
+  }
+  return aliases.map(normalizeMcpIdentity)
+}
+
+export function normalizeMcpIdentity(value: string | undefined): string {
+  return (value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^connector[_-]/, '')
+    .replace(/^mcp[_-]/, '')
+    .replace(/[\s_-]+/g, '')
+}
+
+export function requiredPluginApps(
+  detail: PluginCenterPluginDetail,
+  snapshot: PluginCenterMcpSnapshot
+): PluginCenterPluginDetail['apps'] {
+  const direct = new Set(
+    detail.mcpServers
+      .filter((name) => directPluginServer(snapshot, detail.plugin.id, name)?.enabled)
+      .map(normalizeMcpIdentity)
+  )
+  return detail.apps.filter(
+    (app) => !!app.managed || app.accessible || !appAliases(app).some((alias) => direct.has(alias))
+  )
+}
+
+export async function checkPluginConnections(
+  detail: PluginCenterPluginDetail,
+  snapshot: PluginCenterMcpSnapshot,
+  authorize: Authorize
+): Promise<boolean | null> {
+  if (!detail.plugin.installed || !detail.plugin.enabled) return false
+  const apps = requiredPluginApps(detail, snapshot)
+  if (apps.some((app) => !app.enabled || !app.accessible)) return false
+  for (const name of detail.mcpServers) {
+    const server = directPluginServer(snapshot, detail.plugin.id, name)
+    if (!server) {
+      // Some plugin manifests also list their hosted app as an MCP dependency.
+      const alias = normalizeMcpIdentity(name)
+      if (!apps.some((app) => appAliases(app).some((id) => id === alias || id === alias + 'app')))
+        return false
+      continue
+    }
+    if (!server.enabled) return false
+    if (server.connected && server.authStatus !== 'notLoggedIn') continue
+    if (!canAuthorize(server) || !(await authorize(server, detail.plugin.id))) return false
+  }
+  return apps.length || detail.mcpServers.length ? true : null
+}
+
 export function useMcpAuthorization({
   api,
   requestContext,
@@ -127,29 +185,19 @@ export function useMcpAuthorization({
   const authorizePlugin = React.useCallback(
     async (detail: PluginCenterPluginDetail): Promise<boolean | null> => {
       if (!api || activeScope.current !== scope) return false
-      if (!detail.mcpServers.length) return null
-      const { snapshot } = await api.getSnapshot({
-        ...requestContext,
-        sections: ['mcp'],
-        forceRefresh: true,
-        includePluginDetails: false
-      })
+      const mcp = detail.mcpServers.length
+        ? (
+            await api.getSnapshot({
+              ...requestContext,
+              sections: ['mcp'],
+              forceRefresh: true,
+              includePluginDetails: false
+            })
+          ).snapshot.mcp
+        : { pluginServers: [], userServers: [] }
       if (activeScope.current !== scope) return false
-      let direct = false
-      for (const name of detail.mcpServers) {
-        const server = directPluginServer(snapshot.mcp, detail.plugin.id, name)
-        if (!server?.enabled) continue
-        if (
-          server.authStatus === 'notLoggedIn' ||
-          (server.authStatus === 'oAuth' && !server.connected)
-        ) {
-          if (!(await authorize(server, detail.plugin.id))) return false
-          direct = true
-        } else if (server.connected) {
-          direct = true
-        }
-      }
-      return direct || null
+      const result = await checkPluginConnections(detail, mcp, authorize)
+      return activeScope.current === scope ? result : false
     },
     [api, authorize, requestContext, scope]
   )

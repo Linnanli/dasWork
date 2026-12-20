@@ -382,6 +382,121 @@ describe('NativeCodexRunDriver dynamic tool publication', () => {
   })
 })
 
+describe('managed MCP discovery before the first turn', () => {
+  function launch(earlyReady = false): {
+    bound: Promise<NativeCodexRunSession>
+    submitted: Promise<NativeCodexRunSession>
+    notify(status: string, threadId?: string, name?: string): Promise<void>
+    requests(): string[]
+    close(): Promise<void>
+  } {
+    const bound = deferred<NativeCodexRunSession>()
+    const notify = (
+      status: string,
+      threadId = 'thread-1',
+      name = 'daswork_managed'
+    ): Promise<void> =>
+      client.emitNotification('mcpServer/startupStatus/updated', { threadId, name, status })
+    const client: FakeAppServerClient = new FakeAppServerClient(async (method) => {
+      if (method === 'thread/start') {
+        await notify('ready', 'unrelated')
+        await notify('starting')
+        if (earlyReady) await notify('ready')
+        return { thread: { id: 'thread-1' } }
+      }
+      if (method === 'turn/start') return { turnId: 'managed-turn' }
+      throw new Error(method)
+    })
+    const run = driverWithClient(client).start({
+      messages: [userMessage([{ type: 'text', text: 'use the enterprise connector' }])],
+      modelId: 'test-model',
+      threadConfig: {
+        mcp_servers: {
+          daswork_managed: { enabled: true, startup_timeout_sec: 15, required: false }
+        }
+      },
+      signal: new AbortController().signal,
+      onSessionCreated: bound.resolve
+    })
+    const drained = drain(run.events).catch(() => undefined)
+    return {
+      bound: bound.promise,
+      submitted: run.session,
+      notify,
+      requests: () => client.request.mock.calls.map(([method]) => method),
+      close: () => {
+        client.terminate(new Error('test complete'))
+        return drained
+      }
+    }
+  }
+
+  it.each(['ready', 'failed', 'cancelled'])(
+    'waits only for this gateway and continues on %s',
+    async (status) => {
+      const run = launch()
+      await run.bound
+      await run.notify('ready', 'thread-1', 'local')
+      await run.notify('ready', 'unrelated')
+      expect(run.requests()).toEqual(['thread/start'])
+      await run.notify(status)
+      await run.submitted
+      expect(run.requests()).toEqual(['thread/start', 'turn/start'])
+      await run.close()
+    }
+  )
+
+  it.each(['failed', 'cancelled', 'ready'])(
+    'waits for the replacement when the first of two overlapping startups is %s',
+    async (status) => {
+      const run = launch()
+      await run.bound
+      await run.notify('starting')
+      await run.notify(status)
+      await new Promise<void>((resolve) => setImmediate(resolve))
+      expect(run.requests()).toEqual(['thread/start'])
+      await run.notify('ready')
+      await run.submitted
+      expect(run.requests()).toEqual(['thread/start', 'turn/start'])
+      await run.close()
+    }
+  )
+
+  it('accepts readiness before the thread identity arrives', async () => {
+    const run = launch(true)
+    await run.submitted
+    expect(run.requests()).toEqual(['thread/start', 'turn/start'])
+    await run.close()
+  })
+
+  it('continues chat when no terminal event arrives within the startup timeout', async () => {
+    vi.useFakeTimers()
+    try {
+      const run = launch()
+      await run.bound
+      await vi.advanceTimersByTimeAsync(14_999)
+      expect(run.requests()).toEqual(['thread/start'])
+      await vi.advanceTimersByTimeAsync(1)
+      await run.submitted
+      expect(run.requests()).toEqual(['thread/start', 'turn/start'])
+      await run.close()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('allows Stop during discovery without ever submitting a model request', async () => {
+    const run = launch()
+    const session = await run.bound
+    await run.notify('starting')
+    await session.interrupt()
+    await run.submitted
+    await run.notify('ready')
+    expect(run.requests()).toEqual(['thread/start'])
+    await run.close()
+  })
+})
+
 describe('NativeCodexRunDriver turn activity', () => {
   it('publishes model activity without treating turn metadata as progress', async () => {
     const client = new FakeAppServerClient(async (method) => {

@@ -93,7 +93,7 @@ public class NativeCredentialConfiguration {
     }
     @Bean
     @ConditionalOnProperty(name="enterprise.ai.native-management.enabled",havingValue="true")
-    NativeSessionKeyService nativeSessionKeys(ConfiguredRuntime runtime,NativeKeyBindingResolver bindings,NativeSessionKeyRepository repository,
+    NativeSessionKeyService nativeSessionKeys(EnterpriseStore store,ConfiguredRuntime runtime,NativeKeyBindingResolver bindings,NativeSessionKeyRepository repository,
         org.dromara.web.enterprise.model.DesktopModelCatalogService catalog,NativeSessionAccessService access) {
         return new NativeSessionKeyService(repository,runtime.sessionApi,runtime.delivery,
             (origin,duration)->{
@@ -102,7 +102,7 @@ public class NativeCredentialConfiguration {
                 if(binding.organizationVersion()!=Long.parseLong(projection.source().organizationVersion())
                     || binding.policyEpoch()!=Long.parseLong(projection.source().policyEpoch()))
                     throw new EnterpriseException("NATIVE_KEY_BINDING_UNAVAILABLE",409,"会话模型投影与预算归属版本不一致");
-                return new NativeSessionKeyContract.Specification(origin.reference(),duration,binding,projection.routes());
+                return new NativeSessionKeyContract.Specification(origin.reference(),duration,binding,projection.routes(),ManagedMcpRepository.grants(store,origin.userId()));
             },access,Clock.systemUTC());
     }
     @Bean
@@ -120,6 +120,7 @@ public class NativeCredentialConfiguration {
         private final NativeV1AdminAdapter sessionApi;private final GatewayCredentialDeliveryStore delivery;private volatile boolean closed;
         private ConfiguredRuntime(GatewayCredentialService service,LiteLlmAdminAdapter adapter,RedissonClient redis,NativeDiagnosticKeyDeliveryStore diagnosticDelivery,NativeV1AdminAdapter sessionApi,GatewayCredentialDeliveryStore delivery){this.service=service;this.adapter=adapter;this.redis=redis;this.diagnosticDelivery=diagnosticDelivery;this.sessionApi=sessionApi;this.delivery=delivery;}
         @Override public GatewayCredentialService coordinator(){if(closed)throw new EnterpriseException("NATIVE_CREDENTIAL_RUNTIME_UNAVAILABLE",503,"凭据运行配置已关闭");return service;}
+        LiteLlmAdminAdapter mcpTransport(){return adapter;}
         @Override public void close(){closed=true;adapter.close();redis.shutdown(0,2,TimeUnit.SECONDS);}
     }
 }

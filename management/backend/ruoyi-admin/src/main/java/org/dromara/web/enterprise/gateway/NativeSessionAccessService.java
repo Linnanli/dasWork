@@ -58,6 +58,7 @@ public final class NativeSessionAccessService {
         var plan = journal.organizationAccess(change.users(), change.departments(), change.businessKind() == Kind.MODEL_GRANT_CHANGE);
         for (var work : plan.members()) {
             synchronized (employeeLock(work.member().user())) {
+                if (!work.member().mcpServers().isEmpty()) synchronizeMcpTeam(work.member().team().teamId());
                 reconcileMember(progress, work.member());
                 if (work.member().routes().isEmpty()) {
                     for (var key : work.keys()) reconcileKey(progress, work.member(), key);
@@ -115,7 +116,7 @@ public final class NativeSessionAccessService {
                               NativeSessionAccessRepository.KeyAccess key) {
         var update = key.update();
         var desired = update.target();
-        String target = keySignature(update.key(), desired.binding(), desired.blocked());
+        String target = keySignature(update.key(), desired.binding(), desired.blocked(), desired.mcpServers());
         progress.step("KEY:" + desired.sessionRef(), target, () -> {
             if (!journal.live(desired.sessionRef()) && journal.keyCleanupVerified(desired.sessionRef()))
                 return new GatewayWriteRecovery.Observation(target, true);
@@ -124,10 +125,10 @@ public final class NativeSessionAccessService {
             if (!actual.key().equals(update.key())) throw new EnterpriseException("SESSION_KEY_IDENTITY_CHANGED", 409, "会话 Key 标识或期限已变化");
             var binding = actual.binding();
             var expected = desired.binding();
-            boolean equivalent = actual.blocked() == desired.blocked() && binding.userId().equals(expected.userId())
+            boolean equivalent = actual.mcpServers().equals(desired.mcpServers()) && actual.blocked() == desired.blocked() && binding.userId().equals(expected.userId())
                 && binding.organizationId().equals(expected.organizationId()) && binding.teamId().equals(expected.teamId())
                 && binding.ancestorTags().equals(expected.ancestorTags());
-            return new GatewayWriteRecovery.Observation(keySignature(actual.key(), binding, actual.blocked()), equivalent);
+            return new GatewayWriteRecovery.Observation(keySignature(actual.key(), binding, actual.blocked(), actual.mcpServers()), equivalent);
         }, () -> journal.requireCurrent(member), () -> {
             if (journal.canWriteKey(member, key)) api.writeSessionKey(update);
         }, () -> journal.confirmOrganizationKey(member, key));
@@ -159,7 +160,8 @@ public final class NativeSessionAccessService {
         return digest(List.of(blocked, blocked ? List.of() : routes));
     }
 
-    private static String keySignature(LiteLlmAdminAdapter.NativeKey key, NativeV1Contracts.KeyBinding binding, boolean blocked) {
+    private static String keySignature(LiteLlmAdminAdapter.NativeKey key, NativeV1Contracts.KeyBinding binding, boolean blocked, List<String> servers) {
+        if (!servers.isEmpty()) return digest(List.of(key.fingerprint(), key.expiresAt().toString(), binding, blocked, servers));
         return digest(List.of(key.fingerprint(), key.expiresAt().toString(), binding, blocked));
     }
 
@@ -170,6 +172,7 @@ public final class NativeSessionAccessService {
     void prepareCreation(EnterpriseSessions.DesktopOrigin origin, NativeSessionKeyContract.Specification spec) {
         external();
         synchronized (employeeLock(origin.userId())) {
+            // Publication and transfers prepare Team MCP permissions. Login only verifies model and membership.
             syncMember(journal.creationAccess(origin, spec), true);
         }
     }
@@ -218,12 +221,25 @@ public final class NativeSessionAccessService {
         }
     }
 
+    void synchronizeMcpTeam(String team) {
+        api.synchronizeMcpTeam(team, journal.teamGrants(team));
+    }
+
+    void synchronizeMcpUser(long user, String publishing, java.util.Set<String> preparedTeams) {
+        synchronize(user, null, null, publishing, preparedTeams);
+    }
+
     private void synchronize(long user, String batch, String lateSession) {
+        synchronize(user,batch,lateSession,null,java.util.Set.of());
+    }
+
+    private void synchronize(long user, String batch, String lateSession, String publishing, java.util.Set<String> preparedTeams) {
         synchronized (employeeLock(user)) {
             NativeSessionAccessRepository.MemberWork work = null;
             String checkpoint = "PLAN_MEMBER";
             try {
-                var planned = journal.beginMember(user, batch, lateSession);
+                var planned = publishing==null ? journal.beginMember(user,batch,lateSession)
+                    : journal.beginMember(user,batch,lateSession,publishing,preparedTeams);
                 if (planned.isEmpty()) return;
                 work = planned.get();
                 var member = work.member();
@@ -234,6 +250,7 @@ public final class NativeSessionAccessService {
                 }
                 checkpoint = "SYNC_TEAM_AND_MEMBER";
                 // Confirm zero-permission Keys before any dependent Team expansion.
+                if (publishing==null && !member.mcpServers().isEmpty()) synchronizeMcpTeam(member.team().teamId());
                 syncMember(member, !blocked || member.team().blocked());
                 checkpoint = "UPDATE_OR_MOVE_KEYS";
                 for (var key : work.keys()) if (!blocked || !key.sameTeam()) syncKey(member, key);
@@ -293,7 +310,17 @@ public final class NativeSessionAccessService {
     }
 
     private void syncKey(NativeSessionAccessRepository.MemberAccess member, NativeSessionAccessRepository.KeyAccess key) {
-        if (key.writeKey() && journal.canWriteKey(member, key)) api.sendSessionAccessUpdate(key.update());
+        if (!key.writeKey() || !journal.canWriteKey(member,key)) return;
+        var update=key.update();
+        if (key.reconcile()) {
+            var actual=api.readSessionAccess(update.original()).orElseThrow(() ->
+                new EnterpriseException("SESSION_KEY_MISSING",409,"原会话 Key 的网关状态待核对"));
+            if (!actual.key().equals(update.key()))
+                throw new EnterpriseException("SESSION_KEY_IDENTITY_CHANGED",409,"会话 Key 标识或期限已变化");
+            if (actual.matches(update.target())) return;
+            if (!journal.canWriteKey(member,key)) return;
+        }
+        api.sendSessionAccessUpdate(update);
     }
 
     private void cleanOldMemberships(NativeSessionAccessRepository.MemberAccess member) {

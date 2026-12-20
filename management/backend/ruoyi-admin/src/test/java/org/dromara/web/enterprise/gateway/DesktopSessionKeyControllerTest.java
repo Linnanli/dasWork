@@ -88,6 +88,35 @@ class DesktopSessionKeyControllerTest {
         verifyNoInteractions(service);
     }
 
+    @Test void onlyOAuthBrowserHopsMayReachTheControllerWithoutDesktopAuthentication() throws Exception {
+        var filter=new EnterpriseGateFilter(mock(EnterpriseAuthService.class), sessions);
+        String root="/desktop/ai/mcp";
+        for (String suffix:List.of("/start/"+"t".repeat(43),"/callback")) {
+            var req=request("GET",root+suffix,null);
+            var chain=mock(jakarta.servlet.FilterChain.class);
+            filter.doFilter(req,new MockHttpServletResponse(),chain);
+            verify(chain).doFilter(eq(req),any());
+        }
+        verify(sessions,never()).resolve(any());
+        for (String suffix:List.of("","/connect","/result","/disconnect")) {
+            var req=request(suffix.isEmpty()?"GET":"POST",root+suffix,null);
+            var chain=mock(jakarta.servlet.FilterChain.class);
+            filter.doFilter(req,new MockHttpServletResponse(),chain);
+            verify(chain).doFilter(eq(req),any());
+            verify(sessions).resolve(req);
+        }
+        when(sessions.resolve(any())).thenReturn(new EnterpriseActor(2,"employee",EnterpriseActor.EMPLOYEE,
+            EnterpriseActor.NORMAL,1,EnterpriseActor.WEB));
+        for (var route:List.of(Map.entry("GET",""),Map.entry("POST","/connect"),Map.entry("GET","/start/bad"),
+            Map.entry("POST","/callback"),Map.entry("GET","/result"),Map.entry("POST","/server"))) {
+            var chain=mock(jakarta.servlet.FilterChain.class);
+            var response=new MockHttpServletResponse();
+            filter.doFilter(request(route.getKey(),root+route.getValue(),null),response,chain);
+            assertEquals(403,response.getStatus());
+            verifyNoInteractions(chain);
+        }
+    }
+
     @Test void gateAllowsOnlyFixedMethodsAndRequiresNormalDesktopAudience() throws Exception {
         var filter = new EnterpriseGateFilter(mock(EnterpriseAuthService.class), sessions);
         for (var route : List.of(Map.entry("GET", PATH), Map.entry("POST", PATH + ":deliver"))) {

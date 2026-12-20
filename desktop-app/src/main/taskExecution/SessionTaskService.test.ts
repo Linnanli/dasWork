@@ -48,14 +48,14 @@ function model(id: string): NativeSessionModelSelection {
     capabilityDigest: 'a'.repeat(64)
   }
 }
-function makeService(): TaskService {
+function makeService(managedAliases?: () => Promise<string[]>): TaskService {
   return new TaskService(
     store,
     native,
     identity,
     verify,
     { currentGenerationSelection: selectModel },
-    { allowLoopback: false, fetch: control }
+    { allowLoopback: false, fetch: control, managedAliases }
   )
 }
 beforeEach(async () => {
@@ -460,6 +460,28 @@ const ownerFor = async (
 }
 
 describe('enterprise context on the unique native core', { timeout: 15_000 }, () => {
+  it('rechecks enterprise MCP on resume even without a plugin capability reader', async () => {
+    await service.shutdown()
+    const aliases = vi
+      .fn<() => Promise<string[]>>()
+      .mockResolvedValueOnce(['knowledge'])
+      .mockResolvedValue([])
+    service = makeService(aliases)
+    service.updateSession(session)
+    const first = await start()
+    expect(first.resource.value.workbench?.threadConfig).toMatchObject({
+      mcp_servers: { daswork_managed: { http_headers: { 'x-mcp-servers': 'knowledge' } } }
+    })
+    await first.resource.terminal('completed')
+    await first.done
+    const resumed = await start(request(first.session.threadId))
+    expect(aliases).toHaveBeenCalledTimes(2)
+    expect(resumed.resource.value.workbench?.threadConfig ?? {}).not.toHaveProperty(
+      'mcp_servers.daswork_managed'
+    )
+    await resumed.resource.terminal('completed')
+    await resumed.done
+  })
   it('persists real identity and original credentials before one turn, then records the native result without a closure proof', async () => {
     const run = await start()
     const owner = await ownerFor(run.session.threadId)

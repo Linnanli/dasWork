@@ -177,9 +177,38 @@ npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged -- --deploye
 
 在部署机执行 Runtime 发布时，一并交付 `primary-runtime/feed/`，相对于部署目录保留仓库布局。交付包没有 Git 元数据时，在 `deployment.env` 中显式设置 `DASWORK_RUNTIME_FEED_GITHUB_REPOSITORY`。 [发布配置](#发布-primary-runtime)
 
-默认只监听回环地址。现有 frontend Nginx 在推理端口终止 TLS，仅转发 `POST /responses` 和 `POST /v1/responses`。Java 管理 API 走容器内部。跨机器访问时，将 `ENTERPRISE_NATIVE_INFERENCE_BASE_URL` 设为 Desktop 和部署机均可访问的 HTTPS 地址，例如 `https://inference.example.com/v1`，并配置相应监听地址、完整证书链及 Desktop 信任。Nginx 使用入口目录中的 `ca.crt` 独立验证内部 LiteLLM 证书，内部证书须覆盖 `litellm`。若升级时更新了内部证书，同步更新 Java 管理连接的证书指纹和信任配置。管理页 HTTPS 由部署侧入口反向代理负责。
+默认只监听回环地址。frontend Nginx 在推理端口终止 TLS，保留 `POST /responses` 和 `POST /v1/responses`，同时开放下文列出的托管连接器入口。Java 管理 API 走容器内部。跨机器访问时，将 `ENTERPRISE_NATIVE_INFERENCE_BASE_URL` 设为 Desktop 和部署机均可访问的 HTTPS 地址，例如 `https://inference.example.com/v1`，并配置相应监听地址、完整证书链及 Desktop 信任。Nginx 使用入口目录中的 `ca.crt` 独立验证内部 LiteLLM 证书，内部证书须覆盖 `litellm`。若升级时更新了内部证书，同步更新 Java 管理连接的证书指纹和信任配置。管理页 HTTPS 由部署侧入口反向代理负责。
 
 `./daswork init` 为新环境生成独立推理入口证书，并为本机探测配置 CA。已有环境升级时，在原部署配置中设置 `NATIVE_INGRESS_TLS_ROOT`，指向仅含入口证书 `inference.crt`、其私钥 `inference.key` 及内部 LiteLLM CA `ca.crt` 的绝对目录。探测默认信任系统 CA。入口使用私有 CA 时，另设 `NATIVE_INGRESS_SMOKE_CA_FILE` 指向部署机用于验证入口证书的 CA PEM 文件。改用受系统信任的入口证书时，可移除此项。
+
+## 企业托管 MCP 连接器
+
+单实例部署使用 LiteLLM 1.109.1。部署前按顺序应用管理库迁移 `V072__managed_mcp.sql`、`V073__pending_session_mcp.sql`，更新 Java、React、桌面端及两份 Nginx 配置。已有会话在发布时原地更新 Virtual Key。未发布给员工的连接器不应出现在该员工的工具列表里。
+
+在私有 `deployment.env` 中配置以下字段。示例域名需替换，保留已有模型供应商主机。
+
+```dotenv
+ENTERPRISE_NATIVE_INFERENCE_BASE_URL=https://inference.example.com/v1
+ENTERPRISE_MCP_PUBLIC_BASE=https://work.example.com/api
+ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS=model.example.com,mcp.example.com,oauth.example.com
+```
+
+- `ENTERPRISE_MCP_PUBLIC_BASE` 是桌面企业站点使用的 HTTPS API 基址。留空时不能发起员工 OAuth。`./daswork` 从推理地址去掉末尾 `/v1` 得出 `ENTERPRISE_MCP_GATEWAY_ORIGIN`，用于 LiteLLM 的 `PROXY_BASE_URL`。直接运行 Compose 时需同时提供这个派生值。
+- 在上游 OAuth 客户端登记 `https://inference.example.com/callback`。浏览器先访问企业站点的一次性链接，进入网关的 `GET /{alias}/authorize`。网关接收 `GET /callback`，再跳转回 `https://work.example.com/api/desktop/ai/mcp/callback`。LiteLLM 只从企业 API 基址提取受信来源。保留重定向中的参数和浏览器 Cookie，外层代理也应关闭这些路径的查询串日志。
+- 推理入口仅额外接收 `/mcp` 的 GET、POST、DELETE 和上述两条浏览器路由。不要向外开放 LiteLLM 管理、个人凭据或换令牌接口。Java 通过证书固定的内部管理通道分别使用管理员凭据和本人的会话 Key。
+- 出口代理按域名允许 HTTPS 443。把 MCP、OAuth 发现和换令牌需要的主机以及 OpenAPI 文档和服务主机逐个加入白名单。浏览器和桌面都要信任入口证书。
+- 回调包含 `iss` 的服务建议在“授权服务器标识（Issuer）”中填写元数据里的完整 `issuer`，保留路径。LiteLLM 1.109.1 将从该发行者发现并验证授权及令牌端点。只手填两个端点和 Scopes 会跳过发行者发现，可能出现 `invalid_issuer`。更改发行者会让网关清除原客户端绑定。先停用并保存新的发行者，再录入对应的客户端凭据。服务地址与发行者不变时，清空手填端点可以恢复自动发现并保留原客户端凭据。
+
+### 发布与回退
+
+1. 企业管理员打开「MCP 连接器」，填写展示名、唯一别名和 HTTPS 地址。别名作为工具名前缀，使用 2 至 64 个小写字母、数字或下划线，以字母开头。可诊断连接、预览工具，未选择工具时允许全部。
+2. 保存只写入 LiteLLM。列表从网关读取配置，按服务 ID 展示企业发布状态。新服务显示“未发布”。网关中已有的地址如果包含凭据、查询串或不符合 HTTPS 要求，编辑时需重新填写合规地址。响应丢失时先刷新核对，避免重复创建。“网关配置缺失”表示仅保留企业发布记录，此时仍可停用和清理。修改已发布配置前先停用并完成同步。
+3. 在「发布」选择指定员工、部门（含下级）或全员。插件应用绑定可选，只用于关联已有插件入口。首次发布时 Java 保存范围、可选绑定及员工目录所需的展示信息。旧记录缺少网关展示信息时沿用原有名称和图标。
+4. 员工在「插件中心 → 管理 → MCP → 企业托管」自主启用。初次默认关闭，按站点、企业和员工在本机账号目录保存启用的服务 ID。无需安装插件。需要 OAuth 时另行点击“连接”。停用开关保留授权，断开连接只删除本人的对应凭据。换设备后重新选择。
+5. “权限待同步”表示网关尚未确认全部变更。修复故障后点击“重试同步”。发布行保留变更涉及的 Team，会话记录保留可能已写入但未确认的服务 ID，核对完成后清除。未确认服务不进入员工目录或新 Key，新会话仍按已确认的模型权限聊天。原 Key 的身份、期限和撤权校验保持不变。
+6. 先向测试员工发布，确认推理、授权、工具调用、恢复和撤权，再扩大范围。撤回时在网关可用期间停用并完成同步，核对原 Key 已无法调用已撤服务，其他获授权工具和 Responses 仍可用。最后一个服务撤回后 Key 只保留推理路由。回退时保留发布记录、LiteLLM 数据库和加密配置。
+
+浏览器授权事务绑定发起的桌面会话，单次有效期五分钟。Java 重启会清除进行中的事务，员工可再次发起。线程级服务范围发生变化时，在下一次原生恢复或新建对话时应用。参见[单 Key 联调及验收说明](../../management/testing/managed-mcp/README.md)。
 
 ## 验证
 

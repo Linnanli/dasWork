@@ -35,6 +35,7 @@ import {
   type PluginCenterGetSkillContentsResult,
   type PluginCenterUninstallSkillRequest,
   type PluginCenterHttpMcpServer,
+  type PluginCenterManageConnectorRequest,
   type PluginCenterLoginMcpServerRequest,
   type PluginCenterInstalledPluginsRequest,
   type PluginCenterInstalledPluginsResult,
@@ -309,6 +310,7 @@ export class PluginCenterService {
       recommendedSkills?: RecommendedSkillsService
       codexHome?: string
       installPrompts?: PluginInstallPrompts
+      managed?: import('./ManagedConnectors').ManagedConnectors
       openOAuthUrl?: (url: string) => Promise<void>
       onMcpInvalidated?: (name: string) => void
       onPluginInvalidated?: (pluginId: string, reason: PluginChange) => void
@@ -461,13 +463,24 @@ export class PluginCenterService {
           ? '插件目录暂时不可用'
           : catalogUnavailableReason(catalog)
     }
+    const nativeApps = normalizeApps(appsResult.ok ? appsResult.value : [])
+    const managedServers = includeMcp
+      ? await this.dependencies.managed?.servers(input.forceRefresh)
+      : undefined
+    const apps =
+      includeApps && this.dependencies.managed
+        ? await this.dependencies.managed.apps(nativeApps)
+        : nativeApps
     const snapshot: PluginCenterSnapshot = {
       version: PLUGIN_CENTER_API_VERSION,
       generatedAt: (this.dependencies.now ?? (() => new Date()))().toISOString(),
       plugins,
       skills: normalizeSkills(skills, isManagedSkillList ? [] : pluginDetails, plugins),
-      apps: normalizeApps(appsResult.ok ? appsResult.value : []),
-      mcp: normalizeMcpForUi(mcp, pluginDetails),
+      apps,
+      mcp: {
+        ...normalizeMcpForUi(mcp, pluginDetails),
+        ...(managedServers ? { managedServers } : {})
+      },
       marketplaces: includePlugins
         ? await this.marketplaces(
             catalog,
@@ -479,7 +492,7 @@ export class PluginCenterService {
       capabilities: {
         plugins: capabilityFor(catalogResult, catalogPluginDetails),
         skills: capabilityFor(skillsResult),
-        apps: capabilityFor(appsResult),
+        apps: apps.length ? capabilityFor({ ok: true, value: apps }) : capabilityFor(appsResult),
         mcp: capabilityFor(mcpResult)
       },
       ...(catalogUnavailableMessage ? { catalogUnavailableReason: catalogUnavailableMessage } : {})
@@ -494,7 +507,10 @@ export class PluginCenterService {
       pluginCount: snapshot.plugins.length,
       skillCount: snapshot.skills.length,
       appCount: snapshot.apps.length,
-      mcpServerCount: snapshot.mcp.userServers.length + snapshot.mcp.pluginServers.length
+      mcpServerCount:
+        snapshot.mcp.userServers.length +
+        snapshot.mcp.pluginServers.length +
+        (snapshot.mcp.managedServers?.length ?? 0)
     })
     return result
   }
@@ -684,10 +700,11 @@ export class PluginCenterService {
       void entry.promise.catch(() => undefined)
     }
 
+    const detail = await this.waitForSharedPluginDetail(entry, context.signal)
     return pluginCenterGetPluginDetailResultSchema.parse({
       version: PLUGIN_CENTER_API_VERSION,
       status: 'ready',
-      detail: await this.waitForSharedPluginDetail(entry, context.signal)
+      detail: this.dependencies.managed ? await this.dependencies.managed.detail(detail) : detail
     })
   }
 
@@ -1801,6 +1818,18 @@ export class PluginCenterService {
     if (!this.disposed) this.dependencies.onMcpInvalidated?.(name)
   }
 
+  async managedAliases(): Promise<string[]> {
+    return this.dependencies.managed?.aliases() ?? []
+  }
+
+  async manageConnector(
+    input: PluginCenterManageConnectorRequest,
+    context: PluginCenterExecutionContext = {}
+  ): Promise<PluginCenterMutationResult> {
+    if (!this.dependencies.managed) return installProblem('此版本不支持企业托管连接器。')
+    return this.dependencies.managed.manage(input, context.signal)
+  }
+
   async loginMcpServer(
     input: PluginCenterLoginMcpServerRequest,
     context: PluginCenterExecutionContext = {}
@@ -2142,10 +2171,18 @@ export class PluginCenterService {
     this.installedCache.delete(cacheKeyForCwd(cwd))
   }
 
-  private invalidateSinglePluginDetail(cwd: string | undefined, pluginId: string): void {
+  private invalidateSinglePluginDetail(
+    cwd: string | undefined,
+    pluginId: string,
+    marketplaceId?: string
+  ): void {
     const prefix = `${cacheKeyForCwd(cwd)}\u0000${pluginId}\u0000`
     for (const key of this.singlePluginDetailCache.keys()) {
-      if (key.startsWith(prefix)) this.singlePluginDetailCache.delete(key)
+      if (
+        key.startsWith(prefix) &&
+        (!marketplaceId || key === prefix || key === prefix + marketplaceId)
+      )
+        this.singlePluginDetailCache.delete(key)
     }
   }
 
@@ -2236,13 +2273,18 @@ export class PluginCenterService {
     isTargetState: (plugins: PluginCenterPlugin[]) => boolean
   ): Promise<PluginCenterMutationResult> {
     const cwd = this.cwdFor(input)
-    this.invalidateInstalledCache(cwd)
-    this.invalidateSinglePluginDetail(cwd, changedItemId)
+    // Plugin enablement is account-wide, while installed reads are cached per cwd.
+    this.installedCache.clear()
     const response = objectValue(objectValue(write).response)
     const overridden = stringValue(response.status) === 'okOverridden'
     const writeStatus = stringValue(response.status)
     const reloadFailed = stringValue(objectValue(write).reloadStatus) === 'failed'
     const plugins = await this.readInstalledPlugins(cwd, true, ++this.snapshotRequestSequence)
+    this.invalidateSinglePluginDetail(
+      cwd,
+      changedItemId,
+      plugins.find((p) => p.id === changedItemId)?.marketplaceId
+    )
     const verified = isTargetState(plugins)
     const status = mutationStatus({ overridden, reloadFailed, writeStatus, verified })
     this.logPerformance('mutation:readback', {
@@ -2260,6 +2302,7 @@ export class PluginCenterService {
         ? { message: '写入已提交，但刷新后的状态与目标不一致' }
         : {}),
       changedItemId,
+      verifiedInstalled: plugins,
       changedSections: ['installed']
     })
   }

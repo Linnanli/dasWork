@@ -258,7 +258,10 @@ import {
   composerContextDirectiveFormatter,
   parseComposerContextReferences
 } from './composer/composerContextDirectiveFormatter'
-import { buildComposerGlobalSearchResult } from './composer/composerGlobalSearch'
+import {
+  appSearchCandidates,
+  buildComposerGlobalSearchResult
+} from './composer/composerGlobalSearch'
 import {
   type ComposerContextCatalogState,
   useComposerContextCatalog
@@ -3834,7 +3837,7 @@ function ComposerBody({
       if (composerContextCatalog.loading) {
         items = []
       } else if (section.id === 'apps') {
-        items = section.items.slice(0, 3)
+        items = appSearchCandidates(section.items, composerContextCatalog.query)
       }
       return {
         id: section.id,

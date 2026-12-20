@@ -55,6 +55,14 @@ def load_config():
                 "部署配置包含无效或重复字段。")
         require("\x00" not in value, "部署配置包含无效字符。")
         values[key] = value
+    # The native thread, browser bridge and gateway must all use the same public TLS origin.
+    public_base = values.get("ENTERPRISE_MCP_PUBLIC_BASE", "").rstrip("/")
+    if public_base:
+        require(re.fullmatch(r"https://[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::[0-9]+)?(?:/[A-Za-z0-9_-]+)*", public_base),
+                "ENTERPRISE_MCP_PUBLIC_BASE 应为企业桌面 API 的单一 HTTPS 地址。")
+        inference = values.get("ENTERPRISE_NATIVE_INFERENCE_BASE_URL", "")
+        require(inference.endswith("/v1"), "托管连接器需要已配置的推理入口。")
+        values["ENTERPRISE_MCP_GATEWAY_ORIGIN"] = inference.removesuffix("/v1")
     values["DASWORK_SOURCE_ROOT"] = str(REPOSITORY)
     runtime_root = Path(values.get("DASWORK_RUNTIME_FEED_ROOT") or ENV_FILE.parent / "runtime-feed")
     require(runtime_root.is_absolute(), "DASWORK_RUNTIME_FEED_ROOT 必须是宿主机绝对路径。")
@@ -176,6 +184,7 @@ def initialize():
             "ENTERPRISE_NATIVE_ADMIN_TRUST_STORE_PASSWORD": password,
             "ENTERPRISE_NATIVE_ADMIN_MASTER_KEY": "sk-" + secrets.token_hex(32),
             "ENTERPRISE_NATIVE_INFERENCE_BASE_URL": "https://127.0.0.1:4000/v1",
+            "ENTERPRISE_MCP_PUBLIC_BASE": "",
             "ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED": "true",
             "ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD": password,
             "ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD": password,

@@ -77,7 +77,21 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
         if(path==null || !path.startsWith("/organization/daily/activity/export?") || path.contains("\r") || path.contains("\n"))throw AiJson.invalid();
         return exchange("GET",path,null,Duration.ofMillis(TIMEOUT_MS),Reply.CSV);
     }
+    Response employeeMcp(String method, String path, String body, char[] key) {
+        if (key == null || key.length==0 || !(
+            ("GET".equals(method) && path.equals("/v1/mcp/user-credentials")) ||
+            ("POST".equals(method) && path.matches("/v1/mcp/server/oauth/[a-f0-9-]{36}/token")) ||
+            ("DELETE".equals(method) && path.matches("/v1/mcp/server/[a-f0-9-]{36}/oauth-user-credential"))))
+            throw AiJson.invalid();
+        return exchange(method,path,body,Duration.ofMillis(TIMEOUT_MS),Reply.JSON,key,
+            body==null ? "application/json" : "application/x-www-form-urlencoded");
+    }
+
     private Response exchange(String method,String path,String body,Duration timeout,Reply reply) {
+        return exchange(method,path,body,timeout,reply,master,"application/json");
+    }
+
+    private Response exchange(String method,String path,String body,Duration timeout,Reply reply,char[] bearer,String contentType) {
         external();if(closed)throw notSent();
         if(timeout==null || timeout.isZero() || timeout.isNegative()
             || timeout.compareTo(java.time.Duration.ofMillis(TIMEOUT_MS))>0)throw AiJson.invalid();
@@ -93,7 +107,7 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
                 var peer=(X509Certificate)socket.getSession().getPeerCertificates()[0];if(!certificatePin.equals(GatewayServiceIdentity.fingerprint(peer)))throw unknown();
                 var output=socket.getOutputStream();String authority=origin.getHost()+":"+port;
                 possiblySent = true;
-                output.write((method+" "+path+" HTTP/1.1\r\nHost: "+authority+"\r\nAuthorization: Bearer "+new String(master)+"\r\nConnection: close\r\nAccept: "+reply.mediaType+"\r\nContent-Type: application/json\r\nContent-Length: "+payload.length+"\r\n\r\n").getBytes(StandardCharsets.US_ASCII));output.write(payload);output.flush();
+                output.write((method+" "+path+" HTTP/1.1\r\nHost: "+authority+"\r\nAuthorization: Bearer "+new String(bearer)+"\r\nConnection: close\r\nAccept: "+reply.mediaType+"\r\nContent-Type: "+contentType+"\r\nContent-Length: "+payload.length+"\r\n\r\n").getBytes(StandardCharsets.US_ASCII));output.write(payload);output.flush();
                 var input=new BufferedInputStream(new FilterInputStream(socket.getInputStream()){
                     @Override public int read() throws IOException {socket.setSoTimeout(remaining(deadline));return super.read();}
                     @Override public int read(byte[] bytes,int offset,int length) throws IOException {socket.setSoTimeout(remaining(deadline));return in.read(bytes,offset,length);}
@@ -103,7 +117,7 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
                 while(!(header=line(input,headerBytes,MAX_HEADERS)).isEmpty()){int colon=header.indexOf(':');if(colon<1 || Character.isWhitespace(header.charAt(0)))throw unknown();String name=header.substring(0,colon).toLowerCase(Locale.ROOT);if(headers.putIfAbsent(name,header.substring(colon+1).strip())!=null)throw unknown();}
                 if(headers.containsKey("content-encoding") && !"identity".equals(headers.get("content-encoding")))throw unknown();
                 String media=headers.getOrDefault("content-type","").split(";",2)[0].strip().toLowerCase(Locale.ROOT);
-                if(!media.equals(code>=200 && code<300?reply.mediaType:"application/json"))throw unknown();
+                if(code!=204 && !media.equals(code>=200 && code<300?reply.mediaType:"application/json"))throw unknown();
                 Reply budget=code>=200 && code<300?reply:Reply.JSON;int bodyLimit=budget.maxBody;
                 byte[] bytes;
                 if(headers.containsKey("transfer-encoding")) {

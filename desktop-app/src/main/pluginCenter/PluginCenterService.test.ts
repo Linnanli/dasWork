@@ -1655,6 +1655,21 @@ describe('PluginCenterService', () => {
     })
   })
 
+  it('invalidates all working directories after changing global plugin enablement', async () => {
+    const provider = createProvider()
+    const service = new PluginCenterService({ provider, defaultCwd: () => '/repo-a' })
+    const b = { version: PLUGIN_CENTER_API_VERSION, cwd: '/repo-b' } as const
+    await service.getInstalledPlugins(b)
+    await service.setPluginEnabled({
+      version: PLUGIN_CENTER_API_VERSION,
+      plugin: { id: 'git@official' },
+      enabled: false
+    })
+    await service.getInstalledPlugins(b)
+    await service.getInstalledPlugins(b)
+    expect(provider.listInstalledPluginsForManagement).toHaveBeenCalledTimes(3)
+  })
+
   it('limits installed-state cache entries to the three most recent cwd keys', async () => {
     const provider = createProvider()
     const service = new PluginCenterService({ provider, defaultCwd: () => '/repo' })

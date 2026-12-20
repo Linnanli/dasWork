@@ -34,6 +34,31 @@ class NativeModelApiAdapterTest {
     @AfterAll static void closeCertificates() throws Exception {tls.close();}
     @AfterEach void close(){if(transport!=null)transport.close();if(server!=null)server.stop(0);}
 
+    @Test void nativeCatalogPreservesNumericOffPeakRatesAndWeekdaysOnCreateAndEdit() throws Exception {
+        var received = new java.util.concurrent.ConcurrentLinkedQueue<Map<String, Object>>();
+        start(exchange -> {
+            received.add(body(exchange));
+            reply(exchange, 200, Map.of());
+        });
+        var publicJson = new AiJson(JsonMapper.builder()
+            .addModule(new org.dromara.common.json.config.JacksonConfig().registerJavaTimeModule()).build());
+        var catalog = new NativeCatalogApiAdapter(transport, publicJson);
+        var params = new HashMap<String, Object>();
+        var info = new HashMap<String, Object>();
+        DeepSeekFlashPricing.supplyRates(params, info);
+        Map<String, Object> payload = Map.of("litellm_params", params, "model_info", info);
+        catalog.createDeployment(payload);
+        catalog.patchDeployment(uuid(), payload);
+        assertEquals(2, received.size());
+        for (var request : received) {
+            var rates = (Map<?, ?>) ((Map<?, ?>) request.get("model_info")).get("off_peak_pricing");
+            var windows = (List<?>) rates.get("windows");
+            assertEquals(List.of(6, 7), ((Map<?, ?>) windows.getLast()).get("weekdays"));
+            assertInstanceOf(Number.class, rates.get("input_cost_per_token"));
+            assertInstanceOf(Number.class, ((Map<?, ?>) request.get("litellm_params")).get("output_cost_per_token"));
+        }
+    }
+
     @Test void createAcceptsOnlyOriginalDatabaseRowAndSendsNamedCredentialWithoutSecret() throws Exception {
         var spec=specification();var captured=new AtomicReference<Map<String,Object>>();var writes=new AtomicInteger();
         start(exchange->{writes.incrementAndGet();assertEquals("/model/new",exchange.getRequestURI().toString());assertEquals("POST",exchange.getRequestMethod());captured.set(body(exchange));

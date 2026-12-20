@@ -299,6 +299,7 @@ function createResource<T>({
       snapshot = {
         ...snapshot,
         data: updater(snapshot.data),
+        isRefreshing: false,
         error: null,
         status: 'ready',
         updatedAt: now()
@@ -474,6 +475,41 @@ export function getPluginCenterInstalledResource(
   resources.installed.set(key, resource)
   evictOldestCwdResource(resources.installed)
   return resource
+}
+
+export function invalidateConnectorDetails(
+  api: DesktopPluginCenterApi,
+  serverId: string
+): Promise<void>[] {
+  const reads: Promise<void>[] = []
+  for (const detail of resourcesForApi(api).details.values()) {
+    const data = detail.getSnapshot().data
+    if (data?.status !== 'ready' || !data.detail.apps.some((a) => a.managed?.serverId === serverId))
+      continue
+    detail.invalidate()
+    if (detail.subscriberCount()) reads.push(detail.refresh())
+  }
+  return reads
+}
+
+export function invalidatePluginDetails(
+  api: DesktopPluginCenterApi,
+  pluginId: string,
+  cwd?: string,
+  marketplaceId?: string
+): Promise<void>[] {
+  const prefix = [normalizeCwd(cwd), pluginId, ''].join('\u0000')
+  const reads: Promise<void>[] = []
+  for (const [key, detail] of resourcesForApi(api).details) {
+    if (
+      !key.startsWith(prefix) ||
+      (marketplaceId && key !== prefix && key !== prefix + marketplaceId)
+    )
+      continue
+    detail.invalidate()
+    if (detail.subscriberCount()) reads.push(detail.refresh())
+  }
+  return reads
 }
 
 export function getPluginCenterPluginDetailResource(

@@ -75,6 +75,7 @@ type Page = Scope & {
   subscriptions: PageSubscriptions
   pending: Map<number, AbortController>
 }
+type ServiceScope = { server: string; pluginId?: string; stop: AbortController; formId?: string }
 type Permission = { server: McpServerStatus; page: Page; signal: AbortSignal }
 type Dependencies = {
   native: NativePages
@@ -84,6 +85,7 @@ type Dependencies = {
   notify?(owner: number, event: PluginNotification): void
   verifiedReview?(id: string, version: string | null): Promise<boolean>
   resetWorkbench?(): void
+  refreshWorkbench?(): Promise<void>
   openFile?(input: PluginFileRequest): Promise<PluginFileResource>
   actions?: PageActions
   automation?: PageAutomation
@@ -120,6 +122,8 @@ export class PluginPageHost {
   private global?: Scope
   private owner?: number
   private generation = new AbortController()
+  private readonly serviceScopes = new Map<string, ServiceScope>()
+  private readonly pageSignals = new WeakMap<McpServerStatus, AbortSignal>()
   private readonly pages = new Map<string, Page>()
   private readonly opening = new Set<string>()
   private readonly disabled = new Set<string>()
@@ -179,6 +183,7 @@ export class PluginPageHost {
     this.generation.abort()
     this.generation = new AbortController()
     this.owner = undefined
+    this.serviceScopes.clear()
     for (const id of this.pages.keys()) this.close(owner, id)
     this.deps.resetWorkbench?.()
   }
@@ -193,22 +198,34 @@ export class PluginPageHost {
     this.deps.pageSources?.invalidatePlugin(pluginId)
     if (reason === 'disabled' || reason === 'uninstalled') this.disabled.add(pluginId)
     else this.disabled.delete(pluginId)
-    this.revoke((page) => page.target.pluginId === pluginId)
+    this.revoke((source) => source.pluginId === pluginId)
   }
   invalidateServer(name?: string): void {
     if (name) this.deps.pageSources?.invalidateServer(name)
-    this.revoke((page) => !name || page.target.server === name)
+    this.revoke(name ? (source) => source.server === name : undefined)
   }
-  private revoke(matches: (page: Page) => boolean): void {
-    this.generation.abort()
-    this.generation = new AbortController()
-    this.deps.resetWorkbench?.()
+  private revoke(matches?: (source: Pick<Target, 'pluginId' | 'server'>) => boolean): void {
     const ids: string[] = []
+    if (!matches) {
+      this.generation.abort()
+      this.generation = new AbortController()
+      this.deps.resetWorkbench?.()
+    }
+    for (const [key, scope] of this.serviceScopes) {
+      if (matches && !matches(scope)) continue
+      scope.stop.abort()
+      if (scope.formId) ids.push(scope.formId)
+      this.serviceScopes.delete(key)
+    }
     for (const [id, page] of this.pages) {
-      if (page.threadId !== workbench && !matches(page)) continue
+      if (matches && !matches(page.target)) continue
       this.close(page.owner, id)
       ids.push(id)
     }
+    if (matches)
+      void this.deps
+        .refreshWorkbench?.()
+        .catch(() => console.warn('[plugin-pages] WORKBENCH_REFRESH_FAILED'))
     const owner = this.owner
     if (owner === undefined) return
     this.deps.invalidated(owner, ids)
@@ -233,9 +250,31 @@ export class PluginPageHost {
     return AbortSignal.any([scope.stop.signal, this.generation.signal])
   }
   private async servers(threadId: string, signal: AbortSignal): Promise<McpServerStatus[]> {
+    const sources = this.deps.pageSources?.capture()
     const servers = await this.deps.native.listServers(threadId, signal)
     signal.throwIfAborted()
-    return servers.filter((s) => !s.pluginId || !this.disabled.has(s.pluginId))
+    return servers.filter((server) => {
+      if (
+        (server.pluginId && this.disabled.has(server.pluginId)) ||
+        (sources && !sources.current(server))
+      )
+        return false
+      this.pageSignals.set(server, this.serviceScope(server).stop.signal)
+      return true
+    })
+  }
+  private serviceScope(status: McpServerStatus): ServiceScope {
+    const key = JSON.stringify([status.pluginId, status.name])
+    let scope = this.serviceScopes.get(key)
+    if (!scope) {
+      scope = {
+        server: status.name,
+        pluginId: status.pluginId ?? undefined,
+        stop: new AbortController()
+      }
+      this.serviceScopes.set(key, scope)
+    }
+    return scope
   }
   private get tools(): Pick<NativePluginPages, 'listServers' | 'callTool'> {
     return {
@@ -293,10 +332,28 @@ export class PluginPageHost {
       kinds
     )
     const results = [...entries.values()].map(presentEntry)
-    return kinds.includes('settings') ? [...results, ...discoverSettings(servers)] : results
+    if (kinds.includes('settings')) {
+      for (const server of servers) {
+        if (this.pageSignals.get(server)?.aborted) continue
+        const [entry] = discoverSettings([server])
+        if (entry) {
+          this.serviceScope(server).formId = entry.id
+          results.push(entry)
+        }
+      }
+    }
+    return results
   }
   async settings(owner: number, request: PluginSettingsRequest): Promise<PluginSettingsForm> {
-    return pluginSettings(this.tools, request, this.active(owner, workbench))
+    const scope = Array.from(this.serviceScopes.values()).find(
+      (value) => value.formId === request.id
+    )
+    if (!scope) throw Error('PLUGIN_SOURCE_UNAVAILABLE')
+    return pluginSettings(
+      this.tools,
+      request,
+      AbortSignal.any([this.active(owner, workbench), scope.stop.signal])
+    )
   }
   async mentionSources(owner: number, threadId: string): Promise<PluginMentionSource[]> {
     return mentionSources(await this.servers(threadId, this.active(owner, threadId, true)))
@@ -397,6 +454,9 @@ export class PluginPageHost {
     { target, status }: Resolution,
     entry?: PageEntry
   ): Promise<PluginDocument> {
+    const serviceSignal = this.pageSignals.get(status)
+    if (serviceSignal) signal = AbortSignal.any([signal, serviceSignal])
+    signal.throwIfAborted()
     const native = this.deps.native
     const context = native.context?.(status)
     const sourceKey = context?.sourceKey(status)

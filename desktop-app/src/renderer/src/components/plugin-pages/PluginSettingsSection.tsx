@@ -26,9 +26,13 @@ export function PluginSettingsSection({ pluginId }: { pluginId: string }): React
 
 function PluginSettingsList({ entries }: { entries: PluginEntry[] }): React.JSX.Element {
   const [selected, setSelected] = useState<string>()
-  // Main resets the workbench thread on invalidation. A replacement plugin
-  // with the same id must not receive an edit prepared on the old connection.
-  useEffect(() => window.desktopApp.pluginPages?.onInvalidate(() => setSelected(undefined)), [])
+  useEffect(
+    () =>
+      window.desktopApp.pluginPages?.onInvalidate((ids) =>
+        setSelected((current) => (current && ids.includes(current) ? undefined : current))
+      ),
+    []
+  )
   return (
     <section className="mb-8 px-[var(--detail-page-inline-inset)]">
       <h2 className="mb-2 text-sm font-medium">插件设置</h2>

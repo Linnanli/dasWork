@@ -1,0 +1,36 @@
+# Disposable single-instance test. No public ports, provider credentials or shared volumes.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: local-only
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U postgres]
+      interval: 2s
+      retries: 20
+  redis:
+    image: redis:7.4-alpine
+    command: [redis-server, --requirepass, local-only]
+  gateway:
+    image: ${MCP_TEST_IMAGE:-daswork/litellm-community:1.109.1}
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+    environment:
+      DATABASE_URL: postgresql://postgres:local-only@db:5432/postgres
+      DASWORK_NATIVE_REDIS_PASSWORD: local-only
+      LITELLM_MASTER_KEY: sk-isolated-mcp-integration-only
+      LITELLM_SALT_KEY: sk-isolated-mcp-test-only-salt
+      LITELLM_LOCAL_MODEL_COST_MAP: 'True'
+      LITELLM_TELEMETRY: 'False'
+      PROXY_BASE_URL: http://gateway:4000
+      MCP_TRUSTED_REDIRECT_ORIGINS: fixture:8100
+    volumes: ['../../../deployments/daswork/native.yaml:/etc/daswork/native.yaml:ro']
+    command: [--config, /etc/daswork/native.yaml, --host, 0.0.0.0, --port, '4000', --num_workers, '1']
+  fixture:
+    image: ${MCP_TEST_IMAGE:-daswork/litellm-community:1.109.1}
+    volumes: ['./:/test:ro']
+    entrypoint: [python, /test/oauth_service.py]
+networks:
+  default: {internal: true}

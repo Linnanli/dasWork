@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { test, expect } from '@playwright/test'
-import type { ElectronApplication } from '@playwright/test'
+import type { ElectronApplication, Page } from '@playwright/test'
 
 import {
   appRoot,
@@ -13,6 +13,7 @@ import {
   collectRendererLogs,
   launchApp
 } from './support/app'
+import { sendMessage } from './support/chatActions'
 import { assistantMessageResponse, startMockBackend } from './support/mockBackend'
 
 test.describe.configure({ timeout: 90_000 })
@@ -48,6 +49,79 @@ test('opens the Plugin Center from the sidebar', async ({ browserName }, testInf
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)
     await backend.close()
+  }
+})
+
+test('loads only opted-in enterprise MCP servers after an Electron restart without a plugin', async () => {
+  test.setTimeout(180_000)
+  const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-managed-mcp-'))
+  const codexHomeDir = join(userDataDir, 'home')
+  const directory = ['knowledge', 'calendar'].map((alias, index) => ({
+    serverId: '75bcfb31-0c52-4932-8282-2996b66d7ad' + index,
+    name: index ? '企业日历' : '企业知识库',
+    alias,
+    bindings: [],
+    status: 'connected',
+    oauth: false
+  }))
+  const discovered: string[] = []
+  const backend = await startMockBackend({
+    responses: [assistantMessageResponse('resp-managed', 'msg-managed', '企业工具已检查')],
+    mcp: {
+      directory: () => directory,
+      gateway: async (req, res) => {
+        if (req.method !== 'POST') return void res.writeHead(405).end()
+        let body = ''
+        for await (const chunk of req) body += chunk
+        const { id, method, params } = JSON.parse(body)
+        if (id === undefined) return void res.writeHead(202).end()
+        if (method === 'tools/list') discovered.push(String(req.headers['x-mcp-servers']))
+        const result =
+          method === 'initialize'
+            ? {
+                protocolVersion: params.protocolVersion,
+                capabilities: { tools: {} },
+                serverInfo: { name: 'fixture', version: '1' }
+              }
+            : { tools: [] }
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ jsonrpc: '2.0', id, result }))
+      }
+    }
+  })
+  let app: ElectronApplication | undefined
+  const start = async (): Promise<Page> => {
+    app = await launchApp(backend, [], { userDataDir, codexHomeDir, preserveDataDirectories: true })
+    const page = await app.firstWindow()
+    await openPluginCenter(page)
+    await page.getByRole('button', { name: '管理插件中心', exact: true }).click()
+    await page.getByRole('tab', { name: /MCP/ }).click()
+    await expect(page.getByText('企业托管', { exact: true })).toBeVisible()
+    await expect(page.getByRole('switch', { name: '企业日历 启用' })).not.toBeChecked()
+    return page
+  }
+  try {
+    const first = await start()
+    const toggle = first.getByRole('switch', { name: '企业知识库 启用' })
+    await expect(toggle).not.toBeChecked()
+    await toggle.click()
+    await expect(first.getByRole('switch', { name: '企业知识库 停用' })).toBeChecked()
+    expect(discovered).toEqual([])
+    await closeApp(app)
+    app = undefined
+    const page = await start()
+    await expect(page.getByRole('switch', { name: '企业知识库 停用' })).toBeChecked()
+    await page
+      .locator('[data-slot="codex-sidebar"]')
+      .getByRole('button', { name: '新对话', exact: true })
+      .click()
+    await sendMessage(page, '检查本次对话的企业工具')
+    await expect(page.locator('[data-role="assistant"]')).toContainText('企业工具已检查')
+    await expect.poll(() => [...new Set(discovered)]).toEqual(['knowledge'])
+  } finally {
+    await closeApp(app)
+    await backend.close()
+    await cleanupTempDirs([userDataDir])
   }
 })
 

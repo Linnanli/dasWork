@@ -21,6 +21,7 @@ import {
   pluginCenterMutationResultSchema,
   pluginCenterRemoveMcpServerRequestSchema,
   pluginCenterSetAppEnabledRequestSchema,
+  pluginCenterManageConnectorRequestSchema,
   pluginCenterLoginMcpServerRequestSchema,
   pluginCenterSetMcpServerEnabledRequestSchema,
   pluginCenterSetPluginEnabledRequestSchema,
@@ -270,6 +271,16 @@ export function createPluginCenterBridge(
         send,
         pluginCenterIpcChannels.setAppEnabled,
         pluginCenterSetAppEnabledRequestSchema,
+        input,
+        options
+      ),
+    manageConnector: (input, options) =>
+      request(
+        invoke,
+        send,
+        pluginCenterIpcChannels.manageConnector,
+        pluginCenterManageConnectorRequestSchema,
+        pluginCenterMutationResultSchema,
         input,
         options
       ),

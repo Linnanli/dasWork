@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { checkPluginConnections } from './McpAuthorization'
 import { act, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -210,6 +211,7 @@ function pluginApiMock(snapshot: PluginCenterSnapshot): DesktopPluginCenterApi {
       status: 'applied' as const,
       changedSections: ['apps' as const]
     })),
+    manageConnector: vi.fn(),
     loginMcpServer: vi.fn(),
     setMcpServerEnabled: vi.fn(async () => ({
       version: PLUGIN_CENTER_API_VERSION,
@@ -1041,6 +1043,44 @@ describe('PluginCenterPage', () => {
     expect(card).toBeDefined()
   })
 
+  it('shows enterprise MCP without a plugin and keeps local enablement separate from OAuth', async () => {
+    const serverId = 'da5eb048-4eed-465c-9dff-36cd82fb527c'
+    const other = '6cee3af9-8063-484d-a0ea-1252e134522a'
+    const api = pluginApiMock({
+      ...baseSnapshot,
+      plugins: [],
+      mcp: {
+        userServers: [],
+        pluginServers: [],
+        managedServers: [
+          { serverId, name: '资料库', status: 'connected', oauth: false, enabled: false },
+          { serverId: other, name: '资料库', status: 'connected', oauth: true, enabled: true }
+        ]
+      }
+    })
+    vi.mocked(api.manageConnector).mockResolvedValue({
+      version: 1,
+      status: 'applied',
+      changedSections: ['apps', 'mcp']
+    })
+    const container = await renderPluginCenter(api, vi.fn(), { page: 'manage', tab: 'mcp' })
+    expect(container.textContent).toContain('企业托管')
+    const enable = container.querySelector<HTMLButtonElement>('[aria-label="资料库 启用"]')
+    expect(enable?.getAttribute('aria-checked')).toBe('false')
+    await act(async () => enable?.click())
+    expect(api.manageConnector).toHaveBeenCalledWith(
+      expect.objectContaining({ serverId, action: 'enable' })
+    )
+    const disconnect = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === '断开连接'
+    )
+    await act(async () => disconnect?.click())
+    expect(api.manageConnector).toHaveBeenCalledWith(
+      expect.objectContaining({ serverId: other, action: 'disconnect' })
+    )
+    expect(api.setMcpServerEnabled).not.toHaveBeenCalled()
+  })
+
   it('hides connection status and metadata tags from managed MCP cards', async () => {
     const snapshot: PluginCenterSnapshot = {
       ...baseSnapshot,
@@ -1765,6 +1805,37 @@ describe('PluginCenterPage', () => {
     expect(api.getAppTools).toHaveBeenCalledTimes(1)
   })
 
+  it('distinguishes a saved managed OAuth grant from a live connection and offers reconnection', async () => {
+    const plugin = { ...baseSnapshot.plugins[0]!, installed: true, enabled: true }
+    const api = pluginApiMock({ ...baseSnapshot, plugins: [plugin] })
+    const detail = pluginDetailResult(plugin)
+    if (detail.status !== 'ready') throw new Error('Expected ready plugin detail fixture')
+    detail.detail.apps[0]!.managed = {
+      serverId: 'bd042163-2dd0-4986-acb5-51731300bb6e',
+      oauth: true,
+      status: 'connected'
+    }
+    vi.mocked(api.getPluginDetail).mockResolvedValue(detail)
+
+    const container = await renderPluginCenter(api, vi.fn(), {
+      page: 'detail',
+      pluginRef: { id: 'plugin:github', marketplaceId: 'marketplace:personal' }
+    })
+    const row = container.querySelector('[data-slot="plugin-detail-app-row"]')
+    expect(row?.textContent).toContain('若已在第三方应用撤销授权，请重新连接')
+    expect(row?.textContent).not.toContain('已连接')
+    const menu = row?.querySelector('button[aria-label="GitHub App 授权已保存，打开管理菜单"]')
+    expect(menu?.textContent).toContain('授权已保存')
+    await act(async () => {
+      menu?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+    })
+    const actions = [...document.body.querySelectorAll('[role="menuitem"]')].map(
+      (item) => item.textContent
+    )
+    expect(actions).toEqual(['重新连接', '断开连接'])
+    expect(api.getAppTools).not.toHaveBeenCalled()
+  })
+
   it('keeps an inaccessible app description and shows the reference connect action', async () => {
     const openExternalHttpUrl = vi.fn(async () => undefined)
     vi.stubGlobal('desktopApp', { codex: { openExternalHttpUrl } })
@@ -2160,6 +2231,41 @@ describe('PluginCenterPage', () => {
     expect(firstBlob?.style.backgroundColor).toBe('rgb(18, 52, 86)')
     expect(firstBlob?.className).toContain('animate-plugin-brand-drift-one')
     expect(firstBlob?.className).toContain('motion-reduce:animate-none')
+  })
+
+  it('accepts hosted-only plugins and requires every unrelated hosted dependency of mixed plugins', async () => {
+    const result = pluginDetailResult({
+      ...baseSnapshot.plugins[0],
+      installed: true,
+      enabled: true
+    })
+    if (result.status !== 'ready') throw Error('fixture')
+    const detail = { ...result.detail, mcpServers: [] }
+    const authorize = vi.fn()
+    await expect(checkPluginConnections(detail, baseSnapshot.mcp, authorize)).resolves.toBe(true)
+    const server = {
+      id: 'docs',
+      name: 'docs',
+      displayName: 'Docs',
+      enabled: true,
+      connected: true,
+      authStatus: 'oAuth',
+      toolCount: 1,
+      origin: 'plugin',
+      editable: false,
+      canToggle: false,
+      pluginId: detail.plugin.id,
+      transport: 'streamable-http'
+    } as const
+    const mixed = {
+      ...detail,
+      mcpServers: ['docs'],
+      apps: detail.apps.map((app) => ({ ...app, accessible: false }))
+    }
+    await expect(
+      checkPluginConnections(mixed, { pluginServers: [server], userServers: [] }, authorize)
+    ).resolves.toBe(false)
+    expect(authorize).not.toHaveBeenCalled()
   })
 
   it('starts a draft from a default prompt only after the plugin is ready', async () => {

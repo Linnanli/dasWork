@@ -102,11 +102,15 @@ public final class NativeSessionKeyService {
 
     /** Read-only status checks the original copy, never creates a Key and never returns its material. */
     public Status status(EnterpriseSessions.DesktopOrigin origin) {
+        return useExisting(origin, (metadata, material) -> { });
+    }
+
+    Status useExisting(EnterpriseSessions.DesktopOrigin origin, LiteLlmAdminAdapter.KeyConsumer consumer) {
         external();
         var association = repository.read(origin);
         if (association.isEmpty()) return status(State.UNAVAILABLE, null, "SESSION_KEY_NOT_CREATED");
         if (association.get().nativeKey() == null) return status(State.PENDING, null, "SESSION_KEY_CREATE_RESULT_UNKNOWN");
-        return readKnown(origin, association.get(), (metadata, material) -> { }, false);
+        return readKnown(origin, association.get(), consumer, false);
     }
 
     private Status readKnown(EnterpriseSessions.DesktopOrigin origin, NativeSessionKeyRepository.Association association,

@@ -39,6 +39,13 @@ async function requestFrom(deployment: Deployment, id: string, target: string, e
   return { status, errorCode: result.errorCode };
 }
 
+test('桌面 MCP 目录在原路径鉴权，不重定向到带斜杠的地址', async ({ admin }) => {
+  const response = await fetch(admin.deployment.baseURL + '/api/desktop/ai/mcp', { redirect: 'manual' });
+  expect(response.status).toBe(401);
+  expect(response.headers.has('location')).toBe(false);
+  expect((await response.json()).correlationId).toBeTruthy();
+});
+
 test('真实 Nginx 代理区分客户端，伪造来源头无法绕过限流', async ({ admin, deployment }) => {
   test.setTimeout(180_000);
   const clients: string[] = [];

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ComposerContextReference } from '../../../shared/codexIpcApi'
 import { composerContextReferenceToTriggerItem } from './useComposerContextCatalog'
-import { buildComposerGlobalSearchResult } from './composerGlobalSearch'
+import { appSearchCandidates, buildComposerGlobalSearchResult } from './composerGlobalSearch'
 
 function item(
   reference: ComposerContextReference
@@ -71,6 +71,28 @@ describe('buildComposerGlobalSearchResult', () => {
     expect(section?.items).not.toContain(task)
   })
 
+  it('searches apps beyond the three suggested on an empty query', () => {
+    const apps = ['notes', 'mail', 'drive', 'calendar'].map((name) =>
+      item({
+        version: 1,
+        kind: 'app',
+        canonicalId: 'app:' + name,
+        label: name,
+        presentation: 'mention',
+        appId: name,
+        uri: 'app://' + name,
+        mentionName: name
+      })
+    )
+    expect(appSearchCandidates(apps, ' ')).toHaveLength(3)
+    const [section] = buildComposerGlobalSearchResult({
+      query: 'calendar',
+      loading: false,
+      sourceErrors: [],
+      sections: [{ id: 'apps', items: appSearchCandidates(apps, 'calendar') }]
+    })
+    expect(section?.items).toEqual([apps[3]])
+  })
   it('does not search app descriptions while configured agent descriptions remain searchable', () => {
     const app = item({
       version: 1,

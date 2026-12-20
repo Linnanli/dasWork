@@ -363,7 +363,13 @@ describe('private native resources through the unified driver', () => {
     const account = join(f.root, 'account')
     await mkdir(account)
     await writeFile(join(account, '.credentials.json'), 'account-only', { mode: 0o600 })
-    const mcpServers = { docs: { url: 'https://docs.invalid/mcp' } }
+    const mcpServers = {
+      docs: { url: 'https://docs.invalid/mcp' },
+      daswork_managed: {
+        url: 'https://gateway.test/mcp',
+        http_headers: { 'x-mcp-servers': 'example' }
+      }
+    }
     f.input.workbench = {
       cwd: f.root,
       clientUserMessageId: 'input',

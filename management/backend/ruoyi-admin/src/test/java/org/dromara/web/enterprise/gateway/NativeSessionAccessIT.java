@@ -48,7 +48,7 @@ class NativeSessionAccessIT {
     @BeforeEach void fixture(){
         var data=new DriverManagerDataSource("jdbc:postgresql://"+postgres.getHost()+":"+postgres.getMappedPort(5432)+"/session_access","session_access",PASSWORD);
         jdbc=new JdbcTemplate(data);assertEquals(4,jdbc.queryForObject("select count(*) from enterprise_schema_history where version in ('V051','V052','V053','V054')",Integer.class));
-        jdbc.execute("truncate enterprise_ai_session_key,enterprise_ai_desktop_session,enterprise_ai_origin_session,enterprise_ai_native_subject,enterprise_ai_native_permission_batch,enterprise_ai_control_outbox,enterprise_ai_model,enterprise_ai_provider,enterprise_ai_operation,enterprise_ai_impact_preview,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,sys_user_role,sys_user,sys_dept restart identity cascade");
+        jdbc.execute("truncate enterprise_ai_mcp_publication,enterprise_ai_session_key,enterprise_ai_desktop_session,enterprise_ai_origin_session,enterprise_ai_native_subject,enterprise_ai_native_permission_batch,enterprise_ai_control_outbox,enterprise_ai_model,enterprise_ai_provider,enterprise_ai_operation,enterprise_ai_impact_preview,enterprise_command,enterprise_command_claim,enterprise_audit,sys_oper_log,sys_user_role,sys_user,sys_dept restart identity cascade");
         jdbc.update("insert into sys_dept(dept_id,parent_id,ancestors,dept_name,dept_code) values(100,0,'0','root','ROOT'),(101,100,'0,100','old','OLD'),(102,100,'0,100','new','NEW'),(103,100,'0,100','last','LAST')");
         jdbc.update("update enterprise_instance set state='READY',root_dept_id=100,organization_version=1,version=1 where id=1");
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status,dept_id) values(1,'admin','Admin','ACTIVE',100),(2,'employee','Employee','ACTIVE',101)");
@@ -365,6 +365,192 @@ class NativeSessionAccessIT {
         assertEquals(2,view(user).nativeReadbackMatched());
     }
 
+    @Test void oauthTicketsAreSessionBoundSingleUseAndCannotRaceDisconnect() throws Exception {
+        var repo=new ManagedMcpRepository(store);
+        String id=UUID.randomUUID().toString();
+        repo.saved(id,"sample","Sample",null,true);
+        var links=List.of(new ManagedMcpRepository.Binding("market","sample@market","example-app"));
+        repo.publish(id,new ManagedMcpRepository.Scope(true,false,List.of(),List.of("2"),links),service);
+        verify(api,never()).synchronizeMcpTeam(eq("dw-team-last"),any());
+
+        var sessions=mock(EnterpriseSessions.class);
+        when(sessions.requireDesktop()).thenReturn(new EnterpriseActor(2,"employee",EnterpriseActor.EMPLOYEE,
+            EnterpriseActor.NORMAL,1,EnterpriseActor.DESKTOP));
+        when(sessions.desktopOriginReference()).thenReturn(origin.reference());
+        when(sessions.requireDesktopOrigin(2,1,origin.reference())).thenReturn(origin);
+        var runtime=mock(NativeCredentialConfiguration.ConfiguredRuntime.class);
+        var http=mock(LiteLlmAdminAdapter.class);
+        when(runtime.mcpTransport()).thenReturn(http);
+        var serviceKeys=mock(NativeSessionKeyService.class);
+        char[] material="fixture".toCharArray();
+        when(serviceKeys.useExisting(eq(origin),any())).thenAnswer(call->{
+            call.<LiteLlmAdminAdapter.KeyConsumer>getArgument(1).accept(nativeKey,material);
+            return new NativeSessionKeyService.Status(NativeSessionKeyContract.VERSION,
+                NativeSessionKeyService.State.READY,nativeKey.expiresAt(),null);
+        });
+        var controller=new DesktopManagedMcpController(sessions,serviceKeys,store,runtime,JSON,
+            "https://gateway.example/v1","https://work.example/api");
+        var target=JSON.write(Map.of("serverId",id));
+        var saved=new java.util.concurrent.atomic.AtomicBoolean();
+        when(http.employeeMcp("GET","/v1/mcp/user-credentials",null,material)).thenAnswer(call->{
+            String rows=saved.get()?JSON.write(List.of(Map.of("server_id",id,"has_credential",true,"connected_at","now"))):"[]";
+            return new LiteLlmAdminAdapter.Response(200,rows.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        });
+        when(http.employeeMcp(eq("POST"),eq("/v1/mcp/server/oauth/"+id+"/token"),anyString(),same(material))).thenAnswer(call->{
+            assertTrue(call.<String>getArgument(2).contains("code_verifier="));
+            assertEquals("MCP_BUSY",assertThrows(EnterpriseException.class,()->controller.disconnect(target)).code());
+            saved.set(true);
+            return new LiteLlmAdminAdapter.Response(200,new byte[8]);
+        });
+        for (boolean cancel:List.of(true,false)) {
+            String ticket=controller.connect(target).getData().flowId();
+            var location=controller.start(ticket).getHeaders().getLocation();
+            assertEquals("gateway.example",location.getHost());
+            assertEquals("/sample/authorize",location.getPath());
+            assertTrue(location.getQuery().contains("code_challenge_method=S256"));
+            assertThrows(EnterpriseException.class,()->controller.start(ticket));
+            String state=Arrays.stream(location.getQuery().split("&")).filter(v->v.startsWith("state=")).findFirst().orElseThrow().substring(6);
+            String poll=JSON.write(Map.of("flowId",ticket));
+            assertThrows(EnterpriseException.class,()->controller.finish("wrong","code",null));
+            when(sessions.requireDesktopOrigin(2,1,origin.reference())).thenReturn(
+                new EnterpriseSessions.DesktopOrigin("other",origin.enterpriseId(),2,1,origin.purpose(),origin.expiresAt()),origin);
+            assertThrows(EnterpriseException.class,()->controller.result(poll));
+            assertEquals("authorizing",controller.result(poll).getData().status());
+            controller.finish(state,cancel?null:"code",cancel?"access_denied":null);
+            assertThrows(EnterpriseException.class,()->controller.finish(state,"code",null));
+            assertEquals(cancel?"cancelled":"connected",controller.result(poll).getData().status());
+            assertThrows(EnterpriseException.class,()->controller.result(poll));
+        }
+        assertEquals("connected",controller.directory().getData().getFirst().status());
+        verify(http,times(1)).employeeMcp(eq("POST"),anyString(),anyString(),same(material));
+    }
+
+    @Test void retryAfterFailedTeamRevocationKeepsTheFormerDepartmentInScope() {
+        var repo=new ManagedMcpRepository(store);
+        var id=UUID.randomUUID().toString();
+        repo.saved(id,"example","Example",null,true);
+        var bindings=List.of(new ManagedMcpRepository.Binding("market","example@market","example-app"));
+        repo.publish(id,new ManagedMcpRepository.Scope(true,false,List.of("101"),List.of(),bindings),service);
+        var disabled=new ManagedMcpRepository.Scope(false,false,List.of(),List.of(),bindings);
+        doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",502,"test")).doNothing()
+            .when(api).synchronizeMcpTeam("dw-team-old",List.of());
+        assertThrows(EnterpriseException.class,()->repo.publish(id,disabled,service));
+        assertTrue(repo.require(id,null).syncPending());
+        assertTrue(repo.entries(2L).isEmpty());
+        verify(api).sendSessionAccessUpdate(argThat(u->u.key().equals(nativeKey) && u.mcpServers().isEmpty()));
+        repo.publish(id,disabled,service);
+        verify(api,times(2)).synchronizeMcpTeam("dw-team-old",List.of());
+        assertFalse(repo.require(id,null).syncPending());
+    }
+
+    @Test void gatewayRowsAreEditableBeforePublicationAndMissingConfigurationRemainsVisible() {
+        var sessions=mock(EnterpriseSessions.class);
+        var runtime=mock(NativeCredentialConfiguration.ConfiguredRuntime.class);
+        var http=mock(LiteLlmAdminAdapter.class);
+        when(runtime.mcpTransport()).thenReturn(http);
+        var controller=new ManagedMcpAdminController(sessions,runtime,store,service,JSON);
+        var repo=new ManagedMcpRepository(store);
+        var rows=new ArrayList<Object>();
+        when(http.exchange("GET","/v1/mcp/server",null)).thenAnswer(c->new LiteLlmAdminAdapter.Response(200,
+            JSON.write(rows).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        when(http.exchange(argThat(m->"POST".equals(m) || "PUT".equals(m)),eq("/v1/mcp/server"),anyString())).thenAnswer(c->{
+            byte[] data=c.<String>getArgument(2).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            rows.clear();
+            rows.add(NativeProtocolJson.read(data));
+            return new LiteLlmAdminAdapter.Response(200,data);
+        });
+        var draft=new HashMap<String,Object>(Map.of("alias","example","name","示例","transport","http","auth","none","url","https://mcp.example.test/"));
+        var id=controller.save(JSON.write(draft)).getData().serverId();
+        draft.put("name","更新后");
+        draft.put("serverId",id);
+        controller.save(JSON.write(draft));
+        assertTrue(repo.entries(null).isEmpty());
+        var remote=controller.list().getData().getFirst().publication();
+        assertFalse(remote.scope().enabled());
+        assertEquals("更新后",remote.name());
+        controller.publish(id,JSON.write(new ManagedMcpRepository.Scope(true,true,List.of(),List.of(),List.of())));
+        assertEquals("更新后",repo.require(id,2L).name());
+        rows.clear();
+        assertNull(controller.list().getData().getFirst().config());
+        controller.publish(id,JSON.write(new ManagedMcpRepository.Scope(false,false,List.of(),List.of(),List.of())));
+        assertTrue(repo.entries(2L).isEmpty());
+    }
+
+    @Test void failedAdditionDoesNotBlockNewChatAndAnUnrelatedPublicationIgnoresTheUnknownKey() {
+        controlEvent("USER",2);calculateEvents(List.of("200"));
+        service.firstAttempt();
+        var repo=new ManagedMcpRepository(store);
+        var id=UUID.randomUUID().toString();
+        repo.saved(id,"one","One",null,false);
+        var scope=new ManagedMcpRepository.Scope(true,false,List.of(),List.of("2"),List.of());
+        doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",502,"test")).doNothing().when(api).sendSessionAccessUpdate(any());
+        assertThrows(EnterpriseException.class,()->repo.publish(id,scope,service));
+        assertTrue(ManagedMcpRepository.grants(store,2).isEmpty());
+        assertTrue(repo.entries(2L).isEmpty());
+        var other=UUID.randomUUID().toString();
+        repo.saved(other,"other","Other",null,false);
+        repo.publish(other,new ManagedMcpRepository.Scope(true,false,List.of(),List.of("1"),null),service);
+        verify(api,never()).readSessionAccess(any());
+
+        // Model changes also advance policyEpoch. A fresh login uses the current binding.
+        binding=store.tx(()->journal.memberAccess(2).binding());
+        var login=addSession(95);
+        var association=keys.read(login).orElseThrow();
+        var spec=association.specification();
+        service.prepareCreation(login,spec);
+        keys.reserveDelivery(login,association.nativeKey(),"f".repeat(64));
+        assertTrue(keys.commitDelivery(login,keys.read(login).orElseThrow(),(o,duration)->
+            new NativeSessionKeyContract.Specification(o.reference(),duration,binding,spec.routes(),ManagedMcpRepository.grants(store,2))));
+        assertFalse(spec.blocked());
+        when(api.readSessionAccess(any())).thenReturn(Optional.of(new NativeV1AdminAdapter.SessionAccessObservation(
+            nativeKey,binding,false,List.of(id))));
+        repo.publish(id,new ManagedMcpRepository.Scope(false,false,List.of(),List.of(),List.of()),service);
+        var ordered=inOrder(api);
+        ordered.verify(api).readSessionAccess(any());
+        ordered.verify(api).sendSessionAccessUpdate(argThat(u->nativeKey.equals(u.key()) && u.mcpServers().isEmpty()));
+        assertFalse(repo.require(id,null).syncPending());
+    }
+
+    @Test void teamFailureDoesNotGrantTheKeyOrBlockLoginAndCanBeRetried() {
+        var repo=new ManagedMcpRepository(store);
+        var id=UUID.randomUUID().toString();
+        repo.saved(id,"retry","Retry",null,false);
+        var scope=new ManagedMcpRepository.Scope(true,false,List.of("101"),List.of(),List.of());
+        doThrow(new EnterpriseException("NATIVE_RESULT_UNKNOWN",502,"test")).doNothing()
+            .when(api).synchronizeMcpTeam("dw-team-old",List.of(id));
+        assertThrows(EnterpriseException.class,()->repo.publish(id,scope,service));
+        verify(api,never()).sendSessionAccessUpdate(any());
+        assertTrue(ManagedMcpRepository.grants(store,2).isEmpty());
+        repo.publish(id,scope,service);
+        assertEquals(List.of(id),ManagedMcpRepository.grants(store,2));
+        verify(api).sendSessionAccessUpdate(argThat(u->u.key().equals(nativeKey) && u.mcpServers().equals(List.of(id))));
+    }
+
+    @Test void publishAndRevokeManagedConnectorOnAnExistingSession() {
+        var repo=new ManagedMcpRepository(store);
+        String id=UUID.randomUUID().toString();
+        repo.saved(id,"example","Example",null,true);
+        var links=List.of(new ManagedMcpRepository.Binding("market","example@market","example-app"));
+        assertTrue(repo.entries(2L).isEmpty());
+        repo.publish(id,new ManagedMcpRepository.Scope(true,false,List.of("100"),List.of(),links),service);
+        verify(api,times(1)).synchronizeMcpTeam("dw-team-old",List.of(id));
+        assertEquals(List.of(id),ManagedMcpRepository.grants(store,2));
+        assertEquals(List.of(id),ManagedMcpRepository.teamGrants(store,"dw-team-old"));
+        assertEquals(links,repo.require(id,2L).scope().bindings());
+        verify(api).sendSessionAccessUpdate(argThat(u->u.key().equals(nativeKey) && u.target().blocked()
+            && u.mcpServers().equals(List.of(id))));
+        controlEvent("USER",2);calculateEvents(List.of("200"));
+        service.firstAttempt();
+        verify(api).sendSessionAccessUpdate(argThat(u->u.key().equals(nativeKey) && !u.target().blocked()
+            && u.mcpServers().equals(List.of(id))));
+        repo.publish(id,new ManagedMcpRepository.Scope(true,false,List.of(),List.of("1"),links),service);
+        assertTrue(repo.entries(2L).isEmpty());
+        assertFalse(repo.entries(1L).isEmpty());
+        verify(api).sendSessionAccessUpdate(argThat(u->u.key().equals(nativeKey) && !u.target().blocked()
+            && u.mcpServers().isEmpty()));
+        verify(api,never()).generateSession(any(),any());
+    }
+
     @Test void zeroBlocksAllExistingKeysAndRestorationWritesMemberBeforeUnblocking() {
         addSession(72);
         controlEvent("USER",2);calculateEvents();
@@ -451,6 +637,25 @@ class NativeSessionAccessIT {
         verify(api, never()).sendSessionAccessUpdate(any());
         assertEquals(1, view(department).retryRequired());
 
+    }
+
+    @Test void transferRemovesDepartmentMcpOnTheOriginalChatKey() {
+        controlEvent("USER",2);calculateEvents(List.of("200"));
+        service.firstAttempt();
+        var repo=new ManagedMcpRepository(store);
+        var id=UUID.randomUUID().toString();
+        repo.saved(id,"old_dept","Old department",null,false);
+        repo.publish(id,new ManagedMcpRepository.Scope(true,false,List.of("101"),List.of(),List.of()),service);
+        verify(api).sendSessionAccessUpdate(argThat(u->u.key().equals(nativeKey) && u.mcpServers().equals(List.of(id))));
+        clearInvocations(api);
+        jdbc.update("update sys_user set dept_id=102 where user_id=2");
+        controlEvent("USER",2);calculateEvents(List.of("200"));
+        service.firstAttempt();
+        assertTrue(repo.entries(2L).isEmpty());
+        verify(api).sendSessionAccessUpdate(argThat(u->u.key().equals(nativeKey) && !u.target().blocked()
+            && "dw-team-new".equals(u.binding().teamId()) && u.mcpServers().isEmpty()));
+        verify(api,never()).generateSession(any(),any());
+        assertEquals(1,view(user).nativeReadbackMatched());
     }
 
     @Test void multiSessionTransferPreservesKeysAndRemovesOldMemberOnlyAfterAllMoves() {

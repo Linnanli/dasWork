@@ -19,6 +19,7 @@ import {
   pluginCenterMutationResultSchema,
   pluginCenterRemoveMcpServerRequestSchema,
   pluginCenterSetAppEnabledRequestSchema,
+  pluginCenterManageConnectorRequestSchema,
   pluginCenterLoginMcpServerRequestSchema,
   pluginCenterSetMcpServerEnabledRequestSchema,
   pluginCenterSetPluginEnabledRequestSchema,
@@ -86,6 +87,7 @@ type PluginCenterServiceMethod =
   | 'setPluginEnabled'
   | 'setSkillEnabled'
   | 'setAppEnabled'
+  | 'manageConnector'
   | 'loginMcpServer'
   | 'setMcpServerEnabled'
   | 'upsertMcpServer'
@@ -438,6 +440,20 @@ export function createPluginCenterIpcHandlers(
         requestId,
         MUTATION_ERROR_MESSAGE,
         { cancellable: false }
+      )
+    },
+    [pluginCenterIpcChannels.manageConnector]: async (event, payload) => {
+      const { requestId, payload: input } = parseEnvelope(
+        payload,
+        pluginCenterManageConnectorRequestSchema
+      )
+      return safePluginCenterCall(
+        async (context) =>
+          pluginCenterMutationResultSchema.parse(await service.manageConnector(input, context)),
+        event,
+        requestId,
+        MUTATION_ERROR_MESSAGE,
+        { cancellable: true }
       )
     },
     [pluginCenterIpcChannels.loginMcpServer]: async (event, payload) => {

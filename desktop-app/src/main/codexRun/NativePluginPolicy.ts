@@ -3,6 +3,8 @@ import type { NativePluginOrigin } from './NativePluginPages'
 import type { PluginSourceSnapshot } from './PluginPageSources'
 
 export type NativePluginConnection = {
+  retainSubscription?: () => () => void
+  managedAliases?: string[]
   cwd?: string
   allowFileWrite?: boolean
   sources?: PluginSourceSnapshot
@@ -29,7 +31,10 @@ export function bindPageClient(
       : field(field(config, 'mcp_servers'), server.name)
     return sources.key(server, cwd, settings)
   }
+  const managed = field(field(config, 'mcp_servers'), 'daswork_managed')
+  const aliases = field(field(managed, 'http_headers'), 'x-mcp-servers')
   return {
+    ...(typeof aliases === 'string' ? { managedAliases: aliases.split(',') } : {}),
     cwd,
     allowFileWrite,
     sources,

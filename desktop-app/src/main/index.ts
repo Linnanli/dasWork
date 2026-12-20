@@ -97,6 +97,7 @@ import { McpServerStatusService } from './mcp/McpServerStatusService'
 import { createListMcpServersHandler } from './mcp/mcpServerStatusIpc'
 import { pluginPageScheme, pluginPageChannels } from '../shared/pluginPages'
 import { NativePluginPages } from './codexRun/NativePluginPages'
+import { MANAGED_MCP_DISCOVERY_SECONDS, ManagedConnectors } from './pluginCenter/ManagedConnectors'
 import { WorkbenchPluginThread } from './codexRun/WorkbenchPluginThread'
 import { PluginPageSources } from './codexRun/PluginPageSources'
 import { verifiedReviewPackage } from './pluginCenter/ManagedPluginPackages'
@@ -288,7 +289,8 @@ async function createCodexRuntime(
   manager: GitManager,
   turnDiffStore: TurnDiffStore,
   runtimeConfig: DesktopRuntimeConfig,
-  accountRoot: string
+  accountRoot: string,
+  workbenchSignal: AbortSignal
 ): Promise<{
   runtime: CodexChatRuntimeService
   codexHome: string
@@ -485,6 +487,37 @@ async function createCodexRuntime(
     provider: composerContextClient
   })
   pluginCenterService = new PluginCenterService({
+    managed:
+      authService && workbenchSession
+        ? new ManagedConnectors(
+            authService,
+            workbenchSession.baseUrl,
+            workbenchSignal,
+            accountRoot,
+            (url) => shell.openExternal(url),
+            async (threadId, alias, action) =>
+              taskService!.withPluginThread(
+                threadId,
+                async ({ client, managedAliases }, signal) => {
+                  // A reload cannot add a server or change thread-level headers.
+                  if (!managedAliases?.includes(alias)) return action === 'disconnect'
+                  const current = AbortSignal.any([
+                    signal,
+                    workbenchSignal,
+                    AbortSignal.timeout(MANAGED_MCP_DISCOVERY_SECONDS * 1000)
+                  ])
+                  await client.reload(current)
+                  const servers = await client.listServers(current)
+                  const gateway = servers.find((s) => s.name === 'daswork_managed')
+                  if (!gateway || gateway.runtimeStatus !== 'connected') return false
+                  const visible = Object.keys(gateway.tools).some((name) =>
+                    name.startsWith(alias + '-')
+                  )
+                  return visible === (action === 'connect')
+                }
+              )
+          )
+        : undefined,
     installPrompts: createPluginInstallPrompts(dialog),
     openOAuthUrl: (url) => shell.openExternal(url),
     onMcpInvalidated: (name) => pluginPages?.invalidateServer(name),
@@ -1182,7 +1215,10 @@ app.whenReady().then(async () => {
       return result?.ok === true && result.state.status === 'authenticated'
     },
     modelCatalog,
-    { allowLoopback: !app.isPackaged }
+    {
+      allowLoopback: !app.isPackaged,
+      managedAliases: async () => pluginCenterService?.managedAliases() ?? []
+    }
   )
   authService = new AuthService({
     baseUrl: process.env.DASWORK_ENTERPRISE_API_BASE_URL,
@@ -1229,7 +1265,14 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
   codexHostConnectionRegistry = terminalHosts
   const turnDiffStore = new TurnDiffStore(join(accountRoot, 'turn-diffs'))
   const { runtime, readNativeCapabilities, hostConnection, codexHome, pageSources } =
-    await createCodexRuntime(hosts, manager, turnDiffStore, runtimeConfig, accountRoot)
+    await createCodexRuntime(
+      hosts,
+      manager,
+      turnDiffStore,
+      runtimeConfig,
+      accountRoot,
+      scope.signal
+    )
   codexRuntime = runtime
   const workbenchThread = new WorkbenchPluginThread(hostConnection, scope.signal, pageSources)
   const pluginWindow = (): BrowserWindow => {
@@ -1241,6 +1284,7 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     pageSources,
     native: new NativePluginPages(taskService!, runtime, readNativeCapabilities, workbenchThread),
     resetWorkbench: () => workbenchThread.invalidate(),
+    refreshWorkbench: () => workbenchThread.refresh(),
     verifiedReview: (id, version) => verifiedReviewPackage(codexHome, id, version),
     openFile: (input) => rightWorkspaceIpc!.openPluginFile(input),
     actions: pageActions(pluginWindow, dialog, shell),

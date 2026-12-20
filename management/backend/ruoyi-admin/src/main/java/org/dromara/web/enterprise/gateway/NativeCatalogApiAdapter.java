@@ -137,7 +137,8 @@ public final class NativeCatalogApiAdapter {
     }
 
     private void mutate(String method, String path, Object body, String checkpoint) {
-        var response = transport.exchangeForWrite(method, path, json.write(body), checkpoint);
+        // LiteLLM matches numeric weekdays. The browser mapper quotes BigDecimal values.
+        var response = transport.exchangeForWrite(method, path, NativeProtocolJson.write(body), checkpoint);
         try {
             if (response.status() >= 200 && response.status() < 300) return;
             if (response.status() == 422) {

@@ -18,6 +18,7 @@ import {
   getPluginCenterSkillContentsResource,
   getPluginCenterSupplementalResource,
   invalidatePluginCenterAppToolsResource,
+  invalidatePluginDetails,
   mergeInstalledPluginsForDisplay,
   mergePluginCatalogWithInstalled,
   prefetchPluginCenterData,
@@ -363,6 +364,30 @@ describe('pluginCenterDataResource', () => {
         forceRefresh: true
       },
       expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
+  })
+
+  it('invalidates a hidden detail without refetching another plugin or workspace', async () => {
+    const api = createApi()
+    const get = (
+      id: string,
+      cwd = '/repo'
+    ): ReturnType<typeof getPluginCenterPluginDetailResource> =>
+      getPluginCenterPluginDetailResource(api, { id, marketplaceId: 'personal' }, cwd)
+    const all = [
+      get('a'),
+      get('b'),
+      get('a', '/other'),
+      getPluginCenterPluginDetailResource(api, { id: 'a', marketplaceId: 'other' }, '/repo')
+    ]
+    await Promise.all(all.map((item) => item.prefetch()))
+    await Promise.all(invalidatePluginDetails(api, 'a', '/repo', 'personal'))
+    expect(api.getPluginDetail).toHaveBeenCalledTimes(4)
+    await Promise.all(all.map((item) => item.prefetch()))
+    expect(api.getPluginDetail).toHaveBeenCalledTimes(5)
+    expect(api.getPluginDetail).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cwd: '/repo', plugin: { id: 'a', marketplaceId: 'personal' } }),
+      expect.anything()
     )
   })
 

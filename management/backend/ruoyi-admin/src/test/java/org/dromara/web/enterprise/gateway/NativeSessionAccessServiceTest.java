@@ -21,7 +21,7 @@ class NativeSessionAccessServiceTest {
     @Test void failedMemberWriteStopsKeyUpdatesAndKeepsResultUnknown() {
         var binding = new NativeV1Contracts.KeyBinding("dw-org","dw-user","dw-team",List.of("dw-tag"),1,1);
         var scope = new NativeModelAccessContract.TeamScope("dw-team","dw-org",List.of("dw-model-2"));
-        var member = new NativeSessionAccessRepository.MemberAccess(2,UUID.randomUUID().toString(),binding,scope,scope.routes());
+        var member = new NativeSessionAccessRepository.MemberAccess(2,UUID.randomUUID().toString(),binding,scope,scope.routes(),List.of(),null);
         var work = new NativeSessionAccessRepository.MemberWork(member,List.of(),true);
         var origin=mock(EnterpriseSessions.DesktopOrigin.class);
         when(origin.userId()).thenReturn(2L);

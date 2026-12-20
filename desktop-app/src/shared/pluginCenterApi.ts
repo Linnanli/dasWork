@@ -26,6 +26,7 @@ export const pluginCenterIpcChannels = {
   setPluginEnabled: 'codex:plugin-center:set-plugin-enabled',
   setSkillEnabled: 'codex:plugin-center:set-skill-enabled',
   setAppEnabled: 'codex:plugin-center:set-app-enabled',
+  manageConnector: 'codex:plugin-center:manage-connector',
   loginMcpServer: 'codex:plugin-center:login-mcp-server',
   setMcpServerEnabled: 'codex:plugin-center:set-mcp-server-enabled',
   upsertMcpServer: 'codex:plugin-center:upsert-mcp-server',
@@ -335,8 +336,14 @@ export const pluginCenterRecommendedSkillSchema = z
 
 export type PluginCenterRecommendedSkill = z.infer<typeof pluginCenterRecommendedSkillSchema>
 
+const managedAppSchema = z.strictObject({
+  serverId: z.string().uuid(),
+  oauth: z.boolean(),
+  status: z.enum(['disconnected', 'authorizing', 'connected', 'reauthorize', 'paused', 'failed'])
+})
 export const pluginCenterAppSchema = z
   .object({
+    managed: managedAppSchema.optional(),
     id: idSchema,
     name: nonEmptyStringSchema,
     displayName: optionalDisplayStringSchema,
@@ -464,8 +471,15 @@ export const pluginCenterPluginMcpServerSchema = mcpServerBaseSchema
 
 export type PluginCenterPluginMcpServer = z.infer<typeof pluginCenterPluginMcpServerSchema>
 
+const managedMcpServerSchema = managedAppSchema.extend({
+  name: nonEmptyStringSchema,
+  enabled: z.boolean()
+})
+export type ManagedMcpServer = z.infer<typeof managedMcpServerSchema>
+
 export const pluginCenterMcpSnapshotSchema = z
   .object({
+    managedServers: z.array(managedMcpServerSchema).optional(),
     userServers: z.array(pluginCenterUserMcpServerSchema),
     pluginServers: z.array(pluginCenterPluginMcpServerSchema)
   })
@@ -693,6 +707,7 @@ export type PluginCenterGetPluginDetailRequest = z.infer<
 
 const pluginCenterPluginDetailAppSchema = z
   .object({
+    managed: managedAppSchema.optional(),
     id: idSchema,
     name: nonEmptyStringSchema,
     description: optionalDisplayStringSchema,
@@ -996,6 +1011,16 @@ export type PluginCenterSetAppEnabledRequest = z.infer<
   typeof pluginCenterSetAppEnabledRequestSchema
 >
 
+export const pluginCenterManageConnectorRequestSchema = pluginCenterRequestContextSchema
+  .extend({
+    serverId: z.string().uuid(),
+    action: z.enum(['connect', 'disconnect', 'enable', 'disable'])
+  })
+  .strict()
+export type PluginCenterManageConnectorRequest = z.infer<
+  typeof pluginCenterManageConnectorRequestSchema
+>
+
 export const pluginCenterLoginMcpServerRequestSchema = pluginCenterRequestContextSchema
   .extend({
     server: pluginCenterItemRefSchema,
@@ -1155,6 +1180,8 @@ export const pluginCenterMutationResultSchema = z
     changedItemId: idSchema.optional(),
     changedSections: pluginCenterChangedSectionsSchema,
     targetInstalled: z.boolean().optional(),
+    changedConnectorId: z.string().uuid().optional(),
+    verifiedInstalled: z.array(pluginCenterPluginSchema).optional(),
     needsAppConnection: z.boolean().optional(),
     snapshot: pluginCenterSnapshotSchema.optional()
   })
@@ -1260,6 +1287,10 @@ export type DesktopPluginCenterApi = {
   ): Promise<PluginCenterMutationResult>
   setAppEnabled(
     input: PluginCenterSetAppEnabledRequest,
+    options?: PluginCenterRequestOptions
+  ): Promise<PluginCenterMutationResult>
+  manageConnector(
+    input: PluginCenterManageConnectorRequest,
     options?: PluginCenterRequestOptions
   ): Promise<PluginCenterMutationResult>
   loginMcpServer(

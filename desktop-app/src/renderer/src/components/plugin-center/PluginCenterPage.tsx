@@ -28,6 +28,8 @@ import type {
   PluginCenterApp,
   PluginCenterGetPluginDetailResult,
   PluginCenterGetRecommendedSkillsResult,
+  ManagedMcpServer,
+  PluginCenterManageConnectorRequest,
   PluginCenterMutationResult,
   PluginCenterPrimaryRuntimeStatus,
   PluginCenterPlugin,
@@ -75,6 +77,8 @@ import {
   getPluginCenterAppToolsResource,
   getPluginCenterInstalledResource,
   getPluginCenterPluginDetailResource,
+  invalidatePluginDetails,
+  invalidateConnectorDetails,
   getPluginCenterRecommendedSkillsResource,
   getPluginCenterSkillContentsResource,
   getPluginCenterSupplementalResource,
@@ -142,6 +146,7 @@ function directoryAppAsPluginDetailApp(
   const name = app.displayName ?? app.name
   return {
     id: app.id,
+    managed: app.managed,
     name,
     ...(app.description ? { description: app.description } : {}),
     ...(app.installUrl ? { installUrl: app.installUrl } : {}),
@@ -336,7 +341,7 @@ function matchesSearch(
 }
 
 function isManagedAppVisible(app: PluginCenterApp): boolean {
-  return app.accessible && app.enabled
+  return !!app.managed || (app.accessible && app.enabled)
 }
 
 function skillBrowseCategory(value: string | undefined): PluginCenterSkillBrowseCategory {
@@ -553,9 +558,17 @@ function resolveContentView({
       }
       onPluginUninstall={(plugin) => setConfirm({ kind: 'plugin', plugin })}
       onAppToggle={(app, enabled) =>
-        void runMutation(app.id, enabled ? '启用应用' : '停用应用', () =>
-          api!.setAppEnabled({ ...requestContext, app: { id: app.id }, enabled })
-        )
+        app.managed
+          ? void runMutation(app.id, enabled ? '授权应用' : '断开连接', () =>
+              api!.manageConnector({
+                ...requestContext,
+                serverId: app.managed!.serverId,
+                action: enabled ? 'connect' : 'disconnect'
+              })
+            )
+          : void runMutation(app.id, enabled ? '启用应用' : '停用应用', () =>
+              api!.setAppEnabled({ ...requestContext, app: { id: app.id }, enabled })
+            )
       }
       onSkillToggle={(skill, enabled) =>
         runMutation(
@@ -566,6 +579,15 @@ function resolveContentView({
         )
       }
       onOpenSkill={onOpenSkill}
+      onManagedMcp={(serverId, action) =>
+        void runMutation(
+          serverId,
+          { enable: '启用 MCP', disable: '停用 MCP', connect: '连接 MCP', disconnect: '断开连接' }[
+            action
+          ],
+          () => api!.manageConnector({ ...requestContext, serverId, action })
+        )
+      }
       onMcpToggle={(server, enabled) =>
         void runMutation(server.id, enabled ? '启用 MCP' : '停用 MCP', () =>
           api!.setMcpServerEnabled({ ...requestContext, server: { id: server.id }, enabled })
@@ -725,7 +747,7 @@ export function PluginCenterPage({
   }, [appsState.data, detailState.data, selectedAppId])
   const appToolsResource = React.useMemo(
     () =>
-      api && selectedApp
+      api && selectedApp && !selectedApp.managed
         ? getPluginCenterAppToolsResource(api, selectedApp.id, cwd, threadId)
         : null,
     [api, cwd, selectedApp, threadId]
@@ -998,13 +1020,23 @@ export function PluginCenterPage({
       const readbacks: Promise<void>[] = []
       if (changedSections.has('installed') && installedResource) {
         installedResource.invalidate()
-        readbacks.push(installedResource.refresh(true))
+        const verified = result.verifiedInstalled
+        if (verified && installedResource.getSnapshot().data)
+          installedResource.update(() => verified)
+        else readbacks.push(installedResource.refresh(!verified))
       }
       if (changedSections.has('catalog') && catalogResource) {
         catalogResource.invalidate()
         void catalogResource.refresh(true)
       }
-      if (detailResource) {
+      if (result.changedConnectorId && api) {
+        readbacks.push(...invalidateConnectorDetails(api, result.changedConnectorId))
+      } else if (changedSections.has('installed') && api && changedItemId) {
+        const marketplace = result.verifiedInstalled?.find(
+          (p) => p.id === changedItemId
+        )?.marketplaceId
+        readbacks.push(...invalidatePluginDetails(api, changedItemId, cwd, marketplace))
+      } else if (detailResource && (changedSections.has('apps') || changedSections.has('skills'))) {
         detailResource.invalidate()
         readbacks.push(detailResource.refresh(true))
       }
@@ -1193,8 +1225,20 @@ export function PluginCenterPage({
     },
     [openExternal]
   )
+  const manageConnector = React.useCallback(
+    async (app: PluginCenterPluginDetail['apps'][number], action: 'connect' | 'disconnect') => {
+      const serverId = app.managed?.serverId
+      if (!serverId || !api || app.managed?.status === 'paused') return
+      await runMutation(app.id, action === 'connect' ? '授权应用' : '断开连接', () =>
+        api.manageConnector({ ...requestContext, serverId, action })
+      )
+    },
+    [api, requestContext, runMutation]
+  )
+
   const connectApp = React.useCallback(
     async (app: PluginCenterPluginDetail['apps'][number]): Promise<void> => {
+      if (app.managed) return manageConnector(app, 'connect')
       if (app.accessible) {
         if (!app.enabled) {
           await runMutation(app.id, '启用应用', () =>
@@ -1215,21 +1259,23 @@ export function PluginCenterPage({
       }
       await openAppExternal(app, app.installUrl)
     },
-    [api, openAppExternal, requestContext, runMutation]
+    [api, manageConnector, openAppExternal, requestContext, runMutation]
   )
 
   const reconnectApp = React.useCallback(
     (app: PluginCenterPluginDetail['apps'][number]): void => {
+      if (app.managed) return void manageConnector(app, 'connect')
       if (app.installUrl) void openAppExternal(app, app.installUrl)
     },
-    [openAppExternal]
+    [manageConnector, openAppExternal]
   )
 
   const disconnectApp = React.useCallback(
     (app: PluginCenterPluginDetail['apps'][number]): void => {
+      if (app.managed) return void manageConnector(app, 'disconnect')
       if (app.settingsUrl) void openAppExternal(app, app.settingsUrl)
     },
-    [openAppExternal]
+    [manageConnector, openAppExternal]
   )
 
   React.useEffect(() => {
@@ -1358,8 +1404,7 @@ export function PluginCenterPage({
         }
         if (!current.plugin.enabled) throw new Error('插件启用后未能确认状态')
         const connected = await authorizePlugin(current)
-        if (connected === false) return
-        if (connected === null && needsAppConnection) {
+        if (connected === false || (connected === null && needsAppConnection)) {
           toast.info('请先在插件详情中连接所需应用。')
           return
         }
@@ -1405,7 +1450,10 @@ export function PluginCenterPage({
         ) {
           throw new Error('插件当前不可立即试用')
         }
-        if ((await authorizePlugin(result.detail)) === false) return
+        if ((await authorizePlugin(result.detail)) === false) {
+          toast.info('请先在插件详情中连接所需应用。')
+          return
+        }
         onActivatePluginPrompt?.({
           mention: result.detail.mention,
           prompt: result.detail.defaultPrompts[0] ?? ''
@@ -1763,9 +1811,11 @@ export function PluginCenterPage({
               if (!open) setSelectedAppId(null)
             }}
             onToggle={(enabled) =>
-              void runMutation(selectedApp.id, enabled ? '启用应用' : '停用应用', () =>
-                api!.setAppEnabled({ ...requestContext, app: { id: selectedApp.id }, enabled })
-              )
+              selectedApp.managed
+                ? void manageConnector(selectedApp, enabled ? 'connect' : 'disconnect')
+                : void runMutation(selectedApp.id, enabled ? '启用应用' : '停用应用', () =>
+                    api!.setAppEnabled({ ...requestContext, app: { id: selectedApp.id }, enabled })
+                  )
             }
             onTryApp={() => {
               if (!selectedApp.accessible || !selectedApp.enabled) {
@@ -1867,7 +1917,7 @@ export function PluginCenterPage({
                     <TabsTrigger value="mcp">
                       MCP
                       {loadedSections.has('mcp')
-                        ? ` ${snapshot.mcp.userServers.length + snapshot.mcp.pluginServers.length}`
+                        ? ` ${snapshot.mcp.userServers.length + snapshot.mcp.pluginServers.length + (snapshot.mcp.managedServers?.length ?? 0)}`
                         : ''}
                     </TabsTrigger>
                     <TabsTrigger value="skills">
@@ -3305,6 +3355,8 @@ function ManagedSkillCard({
   )
 }
 
+type ManageMcp = (serverId: string, action: PluginCenterManageConnectorRequest['action']) => void
+
 function ManagePanel({
   tab,
   snapshot,
@@ -3317,6 +3369,7 @@ function ManagePanel({
   onAppToggle,
   onSkillToggle,
   onOpenSkill,
+  onManagedMcp,
   onMcpToggle,
   onMcpEdit,
   onMcpAdd,
@@ -3333,6 +3386,7 @@ function ManagePanel({
   onAppToggle: (app: PluginCenterApp, enabled: boolean) => void
   onSkillToggle: (skill: PluginCenterSkill, enabled: boolean) => Promise<boolean>
   onOpenSkill: (skill: PluginCenterSkill) => void
+  onManagedMcp: ManageMcp
   onMcpToggle: (server: PluginCenterUserMcpServer, enabled: boolean) => void
   onMcpEdit: (server: PluginCenterUserMcpServer) => void
   onMcpAdd: () => void
@@ -3410,6 +3464,10 @@ function ManagePanel({
   }
   return (
     <McpPanel
+      managedServers={snapshot.mcp.managedServers?.filter((server) =>
+        matchesSearch({ id: server.serverId, name: server.name }, search)
+      )}
+      onManagedMcp={onManagedMcp}
       userServers={snapshot.mcp.userServers.filter((server) => matchesSearch(server, search))}
       pluginServers={snapshot.mcp.pluginServers.filter((server) => matchesSearch(server, search))}
       pendingId={pendingId}
@@ -3444,19 +3502,44 @@ function AppRow({
         />
       }
       actions={
-        <Switch
-          checked={app.enabled}
-          disabled={pending || !app.canToggle}
-          title={app.restriction?.message}
-          aria-label={`${itemTitle(app)} 停用`}
-          onCheckedChange={(enabled) => onToggle(app, enabled)}
-        />
+        app.managed ? (
+          app.managed.status === 'paused' ? (
+            <span>暂停使用</span>
+          ) : app.managed.oauth ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pending}
+              onClick={() => onToggle(app, !app.accessible)}
+            >
+              {pending
+                ? '处理中…'
+                : app.accessible
+                  ? '断开连接'
+                  : app.managed.status === 'reauthorize'
+                    ? '重新授权'
+                    : '连接'}
+            </Button>
+          ) : (
+            <span>已连接</span>
+          )
+        ) : (
+          <Switch
+            checked={app.enabled}
+            disabled={pending || !app.canToggle}
+            title={app.restriction?.message}
+            aria-label={`${itemTitle(app)} 停用`}
+            onCheckedChange={(enabled) => onToggle(app, enabled)}
+          />
+        )
       }
     />
   )
 }
 
 function McpPanel({
+  managedServers,
+  onManagedMcp,
   userServers,
   pluginServers,
   pendingId,
@@ -3464,6 +3547,8 @@ function McpPanel({
   onEdit,
   onAdd
 }: {
+  managedServers?: ManagedMcpServer[]
+  onManagedMcp: ManageMcp
   userServers: PluginCenterUserMcpServer[]
   pluginServers: PluginCenterPluginMcpServer[]
   pendingId?: string
@@ -3473,6 +3558,23 @@ function McpPanel({
 }): React.JSX.Element {
   return (
     <div className="space-y-7">
+      {managedServers && managedServers.length > 0 && (
+        <BrowseSection title="企业托管">
+          <p className="mb-3 text-sm text-muted-foreground">
+            开关仅保存在本机，恢复或新建对话时生效。停用会保留授权。
+          </p>
+          <div className="grid gap-2">
+            {managedServers.map((server) => (
+              <ManagedMcpRow
+                key={server.serverId}
+                server={server}
+                pending={pendingId === server.serverId}
+                onManage={onManagedMcp}
+              />
+            ))}
+          </div>
+        </BrowseSection>
+      )}
       <BrowseSection
         title="普通服务器"
         action={
@@ -3510,6 +3612,55 @@ function McpPanel({
         )}
       </BrowseSection>
     </div>
+  )
+}
+
+function ManagedMcpRow({
+  server,
+  pending,
+  onManage
+}: {
+  server: ManagedMcpServer
+  pending: boolean
+  onManage: ManageMcp
+}): React.JSX.Element {
+  const { serverId, name, status, oauth, enabled } = server
+  const connected = status === 'connected'
+  const unavailable = status === 'paused' || status === 'authorizing'
+  const label = {
+    connected: oauth ? '已连接' : '无需授权',
+    disconnected: '未连接',
+    reauthorize: '授权已过期',
+    paused: '暂停使用',
+    failed: '连接失败',
+    authorizing: '授权中'
+  }[status]
+  return (
+    <article className="flex items-center gap-3 rounded-lg border bg-card p-3">
+      <div className="flex size-9 items-center justify-center rounded-md border bg-muted text-muted-foreground">
+        <PlugIcon className="size-4" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-medium">{name}</div>
+        <div className="text-xs text-muted-foreground">{label}</div>
+      </div>
+      {oauth && !unavailable && (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={pending}
+          onClick={() => onManage(serverId, connected ? 'disconnect' : 'connect')}
+        >
+          {connected ? '断开连接' : status === 'reauthorize' ? '重新授权' : '连接'}
+        </Button>
+      )}
+      <Switch
+        checked={enabled}
+        disabled={pending || (unavailable && !enabled)}
+        aria-label={name + (enabled ? ' 停用' : ' 启用')}
+        onCheckedChange={(checked) => onManage(serverId, checked ? 'enable' : 'disable')}
+      />
+    </article>
   )
 }
 

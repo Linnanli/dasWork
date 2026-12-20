@@ -125,6 +125,7 @@ type BridgeMethod =
   | 'setPluginEnabled'
   | 'setSkillEnabled'
   | 'setAppEnabled'
+  | 'manageConnector'
   | 'loginMcpServer'
   | 'setMcpServerEnabled'
   | 'upsertMcpServer'
@@ -321,6 +322,27 @@ const cases: Case[] = [
     result: MUTATION_RESULT
   },
   {
+    method: 'manageConnector',
+    channel: pluginCenterIpcChannels.manageConnector,
+    input: {
+      ...VALID_CONTEXT,
+      action: 'connect',
+      serverId: 'da5eb048-4eed-465c-9dff-36cd82fb527c'
+    },
+    expectedPayload: {
+      ...VALID_CONTEXT,
+      action: 'connect',
+      serverId: 'da5eb048-4eed-465c-9dff-36cd82fb527c'
+    },
+    invalidInput: {
+      ...VALID_CONTEXT,
+      action: 'connect',
+      serverId: 'bad',
+      url: 'https://invalid.test'
+    },
+    result: MUTATION_RESULT
+  },
+  {
     method: 'loginMcpServer',
     channel: pluginCenterIpcChannels.loginMcpServer,
     input: { ...VALID_CONTEXT, server: { id: 'server-a' }, pluginId: 'figma@openai' },
@@ -411,6 +433,7 @@ describe('createPluginCenterBridge', () => {
       setPluginEnabled: 'codex:plugin-center:set-plugin-enabled',
       setSkillEnabled: 'codex:plugin-center:set-skill-enabled',
       setAppEnabled: 'codex:plugin-center:set-app-enabled',
+      manageConnector: 'codex:plugin-center:manage-connector',
       loginMcpServer: 'codex:plugin-center:login-mcp-server',
       setMcpServerEnabled: 'codex:plugin-center:set-mcp-server-enabled',
       upsertMcpServer: 'codex:plugin-center:upsert-mcp-server',

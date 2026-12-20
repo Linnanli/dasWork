@@ -65,14 +65,22 @@ export function PluginAppToolsDialog({
         !app.enabled ? <CapabilityPill className="text-amber-700">停用</CapabilityPill> : null
       }
       actions={
-        <TooltipHint enabled={pending || !app.canToggle} message={toggleDisabledReason}>
-          <Switch
-            checked={app.enabled}
-            disabled={pending || !app.canToggle}
-            aria-label={`${app.name} ${app.enabled ? '停用' : '启用'}`}
-            onCheckedChange={onToggle}
-          />
-        </TooltipHint>
+        app.managed ? (
+          app.managed.oauth && app.managed.status !== 'paused' ? (
+            <Button variant="outline" disabled={pending} onClick={() => onToggle(!app.accessible)}>
+              {app.accessible ? '断开连接' : '连接'}
+            </Button>
+          ) : null
+        ) : (
+          <TooltipHint enabled={pending || !app.canToggle} message={toggleDisabledReason}>
+            <Switch
+              checked={app.enabled}
+              disabled={pending || !app.canToggle}
+              aria-label={`${app.name} ${app.enabled ? '停用' : '启用'}`}
+              onCheckedChange={onToggle}
+            />
+          </TooltipHint>
+        )
       }
       footer={
         <>
@@ -87,33 +95,44 @@ export function PluginAppToolsDialog({
         </>
       }
     >
-      <section aria-label="应用工具" className="space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-medium">工具摘要</h3>
-            <p className="mt-1 text-sm leading-5 text-muted-foreground">
-              该应用包含 {toolCount} 个操作（写入 {writeCount}、读取 {readCount}）。
-            </p>
+      {app.managed ? (
+        <p className="text-sm text-muted-foreground">
+          {app.managed.status === 'paused'
+            ? '连接器已暂停，恢复模型和应用权限后可继续使用。'
+            : canTry
+              ? '授权由多个插件共享。在新建或恢复对话时，Codex 会读取企业允许使用的工具。'
+              : '请先在系统浏览器中完成授权。'}
+        </p>
+      ) : (
+        <section aria-label="应用工具" className="space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-medium">工具摘要</h3>
+              <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                该应用包含 {toolCount} 个操作（写入 {writeCount}、读取 {readCount}）。
+              </p>
+            </div>
+            {state.isRefreshing && (
+              <Loader2Icon className="size-4 animate-spin text-muted-foreground" />
+            )}
           </div>
-          {state.isRefreshing && (
-            <Loader2Icon className="size-4 animate-spin text-muted-foreground" />
-          )}
-        </div>
-        <div className="space-y-3">
-          {isLoading && <ToolsLoading />}
-          {!isLoading && state.error && <ToolsError message={state.error} onRetry={onRetry} />}
-          {!isLoading && !state.error && result?.status === 'missing' && (
-            <ToolsEmpty message="此应用当前不可用，暂时无法读取工具说明。" />
-          )}
-          {!isLoading &&
-            !state.error &&
-            result?.status === 'ready' &&
-            result.tools.length === 0 && <ToolsEmpty message="此应用未提供可展示的工具。" />}
-          {!isLoading && !state.error && result?.status === 'ready' && result.tools.length > 0 && (
-            <ToolGroups tools={result.tools} />
-          )}
-        </div>
-      </section>
+          <div className="space-y-3">
+            {isLoading && <ToolsLoading />}
+            {!isLoading && state.error && <ToolsError message={state.error} onRetry={onRetry} />}
+            {!isLoading && !state.error && result?.status === 'missing' && (
+              <ToolsEmpty message="此应用当前不可用，暂时无法读取工具说明。" />
+            )}
+            {!isLoading &&
+              !state.error &&
+              result?.status === 'ready' &&
+              result.tools.length === 0 && <ToolsEmpty message="此应用未提供可展示的工具。" />}
+            {!isLoading &&
+              !state.error &&
+              result?.status === 'ready' &&
+              result.tools.length > 0 && <ToolGroups tools={result.tools} />}
+          </div>
+        </section>
+      )}
     </PluginCapabilityDialog>
   )
 }

@@ -138,6 +138,7 @@ type ServiceMethod =
   | 'setPluginEnabled'
   | 'setSkillEnabled'
   | 'setAppEnabled'
+  | 'manageConnector'
   | 'loginMcpServer'
   | 'setMcpServerEnabled'
   | 'upsertMcpServer'
@@ -320,6 +321,27 @@ const cases: Case[] = [
     validResult: MUTATION_RESULT
   },
   {
+    method: 'manageConnector',
+    channel: pluginCenterIpcChannels.manageConnector,
+    validPayload: {
+      ...VALID_CONTEXT,
+      action: 'connect',
+      serverId: 'da5eb048-4eed-465c-9dff-36cd82fb527c'
+    },
+    expectedPayload: {
+      ...VALID_CONTEXT,
+      action: 'connect',
+      serverId: 'da5eb048-4eed-465c-9dff-36cd82fb527c'
+    },
+    invalidPayload: {
+      ...VALID_CONTEXT,
+      action: 'connect',
+      serverId: 'bad',
+      url: 'https://invalid.test'
+    },
+    validResult: MUTATION_RESULT
+  },
+  {
     channel: pluginCenterIpcChannels.loginMcpServer,
     method: 'loginMcpServer',
     validPayload: { ...VALID_CONTEXT, server: { id: 'server-a' }, pluginId: 'figma@openai' },
@@ -423,6 +445,7 @@ function createService(
     setPluginEnabled: vi.fn(async () => resultByMethod.setPluginEnabled ?? MUTATION_RESULT),
     setSkillEnabled: vi.fn(async () => resultByMethod.setSkillEnabled ?? MUTATION_RESULT),
     setAppEnabled: vi.fn(async () => resultByMethod.setAppEnabled ?? MUTATION_RESULT),
+    manageConnector: vi.fn(async () => resultByMethod.manageConnector ?? MUTATION_RESULT),
     loginMcpServer: vi.fn(async () => resultByMethod.loginMcpServer ?? MUTATION_RESULT),
     setMcpServerEnabled: vi.fn(async () => resultByMethod.setMcpServerEnabled ?? MUTATION_RESULT),
     upsertMcpServer: vi.fn(async () => resultByMethod.upsertMcpServer ?? MUTATION_RESULT),
@@ -484,6 +507,7 @@ describe('createPluginCenterIpcHandlers', () => {
       setPluginEnabled: 'codex:plugin-center:set-plugin-enabled',
       setSkillEnabled: 'codex:plugin-center:set-skill-enabled',
       setAppEnabled: 'codex:plugin-center:set-app-enabled',
+      manageConnector: 'codex:plugin-center:manage-connector',
       loginMcpServer: 'codex:plugin-center:login-mcp-server',
       setMcpServerEnabled: 'codex:plugin-center:set-mcp-server-enabled',
       upsertMcpServer: 'codex:plugin-center:upsert-mcp-server',
