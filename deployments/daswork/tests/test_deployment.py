@@ -33,6 +33,21 @@ class ConfigurationTest(unittest.TestCase):
         self.env.write_text(text)
         self.env.chmod(mode)
 
+    def test_development_script_only_accepts_no_build(self):
+        script = self.root / 'scripts/start-backend.sh'
+        script.parent.mkdir()
+        script.write_bytes((deployment.REPOSITORY / 'scripts/start-backend.sh').read_bytes())
+        launcher = self.root / 'deployments/daswork/daswork'
+        launcher.parent.mkdir(parents=True)
+        launcher.write_text('#!/bin/sh\necho "$@"\n')
+        launcher.chmod(0o700)
+        for args, expected in [([], 'up --dev'), (['--no-build'], 'up'), (['--unknown'], ''),
+                               (['--no-build', '--dev'], '')]:
+            with self.subTest(args=args):
+                result = subprocess.run(['bash', script, *args], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0 if expected else 2)
+                self.assertEqual(result.stdout.strip(), expected)
+
     def test_old_projects_cannot_be_adopted(self):
         for project in ['dascowork-management', 'dascowork-enterprise', 'daswork-management', 'daswork-enterprise']:
             with self.subTest(project=project):
@@ -136,16 +151,16 @@ class ConfigurationTest(unittest.TestCase):
             resolved.assert_not_called()
 
     @patch.object(deployment, 'check_initial_volumes')
-    def test_prepared_up_accepts_only_empty_tls_subdirectories(self, volumes):
+    def test_development_up_accepts_only_empty_tls_subdirectories(self, volumes):
         tls = self.root / 'tls'
         for name in ('backend', 'inference', 'native', 'native-adr/old'):
             (tls / name).mkdir(parents=True)
-        with (patch('sys.argv', ['daswork', 'up', '--prepare']),
+        with (patch('sys.argv', ['daswork', 'up', '--dev']),
               patch.object(deployment, 'preflight', side_effect=RuntimeError('stop at preflight')) as preflight,
               self.assertRaisesRegex(RuntimeError, 'stop at preflight')):
             deployment.main()
         volumes.assert_called()
-        preflight.assert_called_once_with(deployment.load_config(), prepare=True)
+        preflight.assert_called_once_with(deployment.load_config(), mode='--dev')
         self.assertEqual(tls.stat().st_mode & 0o777, 0o700)
         for name in ('ca.key', 'backend/control-server.p12', 'native/native.key', 'inference/inference.key'):
             self.assertEqual((tls / name).stat().st_mode & 0o777, 0o600)
@@ -296,8 +311,54 @@ class ConfigurationTest(unittest.TestCase):
             for _ in range(2):
                 with self.assertRaisesRegex(RuntimeError, 'stop at preflight'):
                     deployment.main()
-                preflight.assert_called_with(deployment.load_config(), prepare=True)
+                preflight.assert_called_with(deployment.load_config(), mode='--prepare')
             init.assert_called_once_with()
+
+    def test_dev_builds_applications_and_only_pulls_missing_dependencies(self):
+        services = {name: {'image': name + ':local'} for name in (*deployment.APPLICATION_SERVICES, 'postgres', 'redis')}
+        with (patch.object(deployment, 'local_image_id', side_effect=[IMAGE_ID, None]) as inspect,
+              patch.object(deployment, 'compose') as compose, patch.object(deployment, 'build_images') as build):
+            deployment.ensure_images({}, services, mode='--dev')
+            self.assertEqual([call.args[0] for call in inspect.call_args_list], ['postgres:local', 'redis:local'])
+            compose.assert_called_once_with({}, ['pull', '--policy', 'missing', 'redis'], timeout=1800)
+            build.assert_called_once_with({}, ['backend', 'frontend', 'litellm'], images=services, development=True)
+
+    def test_dev_never_rebuilds_an_accepted_gateway(self):
+        services = {name: {'image': name + ':local'} for name in deployment.APPLICATION_SERVICES}
+        values = {'DASWORK_NATIVE_EXPECTED_IMAGE_ID': IMAGE_ID}
+        with (patch.object(deployment, 'local_image_id', return_value=IMAGE_ID) as inspect,
+              patch.object(deployment, 'build_images') as build):
+            deployment.ensure_images(values, services, mode='--dev')
+            build.assert_called_once_with(values, ['backend', 'frontend'], images=services, development=True)
+            build.reset_mock()
+            inspect.return_value = None
+            with self.assertRaisesRegex(RuntimeError, '已验收的网关镜像缺失'):
+                deployment.ensure_images(values, services, mode='--dev')
+            build.assert_not_called()
+
+    def test_plain_and_release_up_never_prepare_images(self):
+        services = {name: {'image': name + ':local'} for name in deployment.APPLICATION_SERVICES}
+        with (patch.object(deployment, 'local_image_id', return_value=IMAGE_ID),
+              patch.object(deployment, 'build_images') as build, patch.object(deployment, 'compose') as compose):
+            for mode in (None, '--release'):
+                deployment.ensure_images({}, services, mode=mode)
+            build.assert_not_called()
+            compose.assert_not_called()
+
+    def test_dev_reuses_recorded_gateway_and_does_not_publish_failed_build(self):
+        services = {name: {'image': name + ':local'} for name in deployment.APPLICATION_SERVICES}
+        original = json.dumps({'images': {'litellm': IMAGE_ID}, 'sourceCommit': 'previous'})
+        receipt = self.root / 'build.json'
+        receipt.write_text(original)
+        with (patch.object(deployment, 'run', side_effect=[SimpleNamespace(stdout='next'), SimpleNamespace(stdout='')]),
+              patch.object(deployment, 'build_community_image', return_value=IMAGE_ID) as gateway,
+              patch.object(deployment, 'compose', side_effect=subprocess.CalledProcessError(1, ['docker'])) as compose):
+            with self.assertRaisesRegex(RuntimeError, '应用镜像构建失败.*退出码 1.*停止启动'):
+                deployment.ensure_images({}, services, mode='--dev')
+            gateway.assert_called_once_with({}, 'litellm:local', None, reuse_id=IMAGE_ID)
+            compose.assert_called_once_with({}, ['build', '--provenance=false', 'backend', 'frontend'],
+                                            build=True, artifacts=False, timeout=1800)
+        self.assertEqual(receipt.read_text(), original)
 
     def test_prepare_pulls_and_builds_only_missing_images(self):
         services = {name: {'image': image} for name, image in {
@@ -315,20 +376,20 @@ class ConfigurationTest(unittest.TestCase):
         with (patch.object(deployment, 'run', side_effect=inspect) as run,
               patch.object(deployment, 'compose') as compose, patch.object(deployment, 'build_images') as build):
             with self.assertRaisesRegex(RuntimeError, '镜像缺失：postgres'):
-                deployment.ensure_images({}, services, prepare=False)
+                deployment.ensure_images({}, services, mode=None)
             compose.assert_not_called()
             build.assert_not_called()
 
             run.reset_mock()
-            deployment.ensure_images({}, services, prepare=True)
+            deployment.ensure_images({}, services, mode='--prepare')
             self.assertEqual(run.call_count, 4)
             compose.assert_called_once_with({}, ['pull', '--policy', 'missing', 'postgres', 'litellm-postgres'], timeout=1800)
-            build.assert_called_once_with({}, ['backend'], images=services)
+            build.assert_called_once_with({}, ['backend'], images=services, development=False)
 
             present.update(('postgres:17-alpine', 'custom/backend:local'))
             compose.reset_mock()
             build.reset_mock()
-            deployment.ensure_images({}, services, prepare=True)
+            deployment.ensure_images({}, services, mode='--prepare')
             compose.assert_not_called()
             build.assert_not_called()
 
@@ -336,15 +397,15 @@ class ConfigurationTest(unittest.TestCase):
     @patch.object(deployment, 'run', return_value=SimpleNamespace(stdout=IMAGE_ID))
     def test_prepare_rebuilds_unrecorded_gateway_but_not_a_pinned_image(self, run, build):
         services = {'litellm': {'image': 'custom/gateway:local'}}
-        deployment.ensure_images({}, services, prepare=True)
-        build.assert_called_once_with({}, ['litellm'], images=services)
+        deployment.ensure_images({}, services, mode='--prepare')
+        build.assert_called_once_with({}, ['litellm'], images=services, development=False)
         build.reset_mock()
 
         values = {'DASWORK_NATIVE_EXPECTED_IMAGE_ID': IMAGE_ID}
-        deployment.ensure_images(values, services, prepare=True)
+        deployment.ensure_images(values, services, mode='--prepare')
         run.side_effect = subprocess.CalledProcessError(1, ['docker', 'image', 'inspect'])
         with self.assertRaisesRegex(RuntimeError, '已验收的网关镜像缺失'):
-            deployment.ensure_images(values, services, prepare=True)
+            deployment.ensure_images(values, services, mode='--prepare')
         build.assert_not_called()
 
     @patch.object(deployment, 'run')
@@ -610,6 +671,32 @@ class InferenceProbeTest(unittest.TestCase):
         compose.side_effect = [service, SimpleNamespace(stdout='True\n')]
         deployment.smoke({}, ('localhost', 8443, object()), CANDIDATE)
         self.assertEqual(compose.call_count, 2)
+
+
+class CommunityBuildTest(unittest.TestCase):
+    def test_dev_skips_docker_build_only_for_the_recorded_id_and_current_inputs(self):
+        directory = deployment.DEPLOYMENT / 'images/litellm-community'
+        spec = importlib.util.spec_from_file_location('community_builder', directory / 'build-community-v109-image.py')
+        builder = importlib.util.module_from_spec(spec)
+        with patch.object(sys, 'path', [str(directory), *sys.path]):
+            spec.loader.exec_module(builder)
+        digest = 'a' * 64
+        cases = [(IMAGE_ID, digest, True), (IMAGE_ID, 'b' * 64, False),
+                 ('sha256:' + '2' * 64, digest, False), (None, None, False)]
+        for current, fingerprint, reuse in cases:
+            result = SimpleNamespace(returncode=0 if current else 1, stdout=f'{current} {fingerprint}\n')
+            with (self.subTest(current=current, fingerprint=fingerprint), tempfile.TemporaryDirectory() as tmp,
+                  patch.object(builder, 'prepare_context', return_value=digest),
+                  patch.object(builder.subprocess, 'run', return_value=result) as docker):
+                iid = Path(tmp) / 'id'
+                with patch('sys.argv', ['builder', 'local:test', '--iidfile', str(iid), '--reuse-image-id', IMAGE_ID]):
+                    builder.main()
+                self.assertEqual(docker.call_args_list[0].args[0][:3], ['docker', 'image', 'inspect'])
+                if reuse:
+                    docker.assert_called_once()
+                    self.assertEqual(iid.read_text(), IMAGE_ID)
+                else:
+                    self.assertEqual(docker.call_args.args[0][:2], ['docker', 'build'])
 
 
 @unittest.skipUnless(os.environ.get('DASWORK_COMPOSE_TEST') == '1', 'Explicit Docker Compose config check')

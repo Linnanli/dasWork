@@ -46,6 +46,10 @@ def run(arguments, *, capture=False, input_text=None, env=None, timeout=180):
                           stderr=subprocess.PIPE if capture else None)
 
 
+def command_failure(error):
+    return "退出码 " + str(error.returncode) if isinstance(error, subprocess.CalledProcessError) else "超时"
+
+
 def load_config():
     require(ENV_FILE.is_file() and not ENV_FILE.is_symlink(), "先运行 ./daswork init；配置必须是普通文件。")
     require(ENV_FILE.stat().st_mode & 0o077 == 0, "部署配置权限必须为 0600。")
@@ -273,7 +277,7 @@ def require_supported_docker():
         require(version and tuple(map(int, version.groups())) >= minimum, "部署至少需要 " + name)
 
 
-def preflight(values, *, prepare=False):
+def preflight(values, *, mode=None):
     legacy_gateway = values.get("ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED") or "true"
     require(legacy_gateway in {"true", "false"}, "历史网关开关只允许 true 或 false。")
     required = ["ENTERPRISE_POSTGRES_PASSWORD", "ENTERPRISE_REDIS_PASSWORD", "ENTERPRISE_DELIVERY_REDIS_PASSWORD",
@@ -302,39 +306,52 @@ def preflight(values, *, prepare=False):
         for key in service.get("environment", {}):
             require(not key.startswith(("TEST_", "DASWORK_NATIVE_CONTRACT_MOCK", "DASWORK_NATIVE_SESSION_CHAIN_TEST")),
                     "正常部署不能启用测试开关。")
-    ensure_images(values, config["services"], prepare=prepare)
+    ensure_images(values, config["services"], mode=mode)
     return probe
 
 
-def ensure_images(values, services, *, prepare):
-    image_ids = {}
-    for name, service in services.items():
-        image = service["image"]
-        if image in image_ids:
-            continue
-        try:
-            image_ids[image] = run(["docker", "image", "inspect", "--format", "{{.Id}}", image],
-                                   capture=True, timeout=15).stdout.strip()
-        except subprocess.CalledProcessError:
-            if not prepare:
-                raise RuntimeError("镜像缺失：" + name + "；先运行 ./daswork build。") from None
-            image_ids[image] = None
-    if not prepare:
-        return
+def local_image_id(image):
+    try:
+        return run(["docker", "image", "inspect", "--format", "{{.Id}}", image],
+                   capture=True, timeout=15).stdout.strip()
+    except subprocess.CalledProcessError:
+        return None
 
-    missing = [name for name, service in services.items() if image_ids[service["image"]] is None]
-    builds = [name for name in missing if name in APPLICATION_SERVICES]
-    gateway_id = image_ids[services["litellm"]["image"]]
-    if values.get("DASWORK_NATIVE_EXPECTED_IMAGE_ID"):
-        require(gateway_id, "已验收的网关镜像缺失；请先导入。")
-    elif (gateway_id and native_variant(values) == "community-v109"
-          and read_build_record()["images"].get("litellm") != gateway_id):
-        builds.append("litellm")
-    stores = [name for name in missing if name not in APPLICATION_SERVICES]
+
+def ensure_images(values, services, *, mode):
+    image_ids = {}
+    builds, stores = [], []
+    for name, service in services.items():
+        pinned = name == "litellm" and values.get("DASWORK_NATIVE_EXPECTED_IMAGE_ID")
+        if mode == "--dev" and name in APPLICATION_SERVICES and not pinned:
+            # BuildKit checks the inputs even when the image tag already exists.
+            builds.append(name)
+            continue
+        image = service["image"]
+        if image not in image_ids:
+            image_ids[image] = local_image_id(image)
+        current = image_ids[image]
+        if pinned:
+            require(current, "已验收的网关镜像缺失；请先导入。")
+            continue
+        if mode not in ("--dev", "--prepare"):
+            require(current, "镜像缺失：" + name + "。请先准备所需镜像。")
+        elif not current:
+            if name in APPLICATION_SERVICES:
+                builds.append(name)
+            else:
+                stores.append(name)
+        elif (name == "litellm" and native_variant(values) == "community-v109"
+              and read_build_record()["images"].get("litellm") != current):
+            builds.append(name)
     if stores:
         compose(values, ["pull", "--policy", "missing", *stores], timeout=1800)
     if builds:
-        build_images(values, builds, images=services)
+        try:
+            build_images(values, builds, images=services, development=mode == "--dev")
+        except subprocess.SubprocessError as error:
+            raise RuntimeError(f"应用镜像构建失败（{command_failure(error)}），已停止启动。"
+                               "请检查上方构建日志。正在运行的容器可能仍是旧版本。") from error
 
 
 def native_image(values):
@@ -482,24 +499,26 @@ def read_build_record():
     return record
 
 
-def build_community_image(values, tag, revision):
+def build_community_image(values, tag, revision, *, reuse_id=None):
     builder = DEPLOYMENT / "images/litellm-community/build-community-v109-image.py"
     with tempfile.TemporaryDirectory() as directory:
         iid_file = Path(directory) / "image-id"
         arguments = [sys.executable, builder, tag, "--iidfile", iid_file]
         if revision:
             arguments.extend(["--source-commit", revision, "--audit-output", ENV_FILE.parent / "litellm-image-audit.json"])
+        elif reuse_id:
+            arguments.extend(["--reuse-image-id", reuse_id])
         run(arguments, env=environment(values), timeout=1800)
         return iid_file.read_text().strip()
 
 
-def build_images(values, args, *, images=None):
+def build_images(values, args, *, images=None, development=False):
     with (ENV_FILE.parent / ".build.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        _build_images(values, args, images)
+        _build_images(values, args, images, development)
 
 
-def _build_images(values, args, images):
+def _build_images(values, args, images, development):
     artifacts = "--artifacts" in args
     release = "--release" in args
     services = [name for name in args if name not in {"--release", "--artifacts"}] or APPLICATION_SERVICES
@@ -518,15 +537,20 @@ def _build_images(values, args, images):
     remaining = list(services)
     community_id = None
     if native_variant(values) == "community-v109" and "litellm" in services:
-        community_id = build_community_image(values, images["litellm"]["image"], commit if release else None)
+        community_id = build_community_image(values, images["litellm"]["image"], commit if release else None,
+                                             reuse_id=record["images"].get("litellm") if development else None)
         remaining.remove("litellm")
     if remaining:
-        compose(values, ["build", *remaining], build=True, artifacts=artifacts, timeout=1800)
+        # A timestamped attestation would change the local image ID on each cache hit.
+        options = ["--provenance=false"] if development else []
+        compose(values, ["build", *options, *remaining], build=True, artifacts=artifacts, timeout=1800)
     for name in services:
         image_id = run(["docker", "image", "inspect", "--format", "{{.Id}}", images[name]["image"]], capture=True).stdout.strip()
         require(re.fullmatch(r"sha256:[0-9a-f]{64}", image_id), "未取得构建镜像 ID：" + name)
         if name == "litellm" and community_id is not None:
             require(image_id == community_id, "网关标签与 Docker 刚构建的镜像 ID 不一致。")
+        if development and record["images"].get(name) == image_id:
+            continue
         record["images"][name] = image_id
         record["services"][name] = {"sourceCommit": commit, "workingTreeDirty": dirty,
                                     "fromHostArtifacts": artifacts and name != "litellm"}
@@ -578,18 +602,20 @@ def main():
     if operation == "init":
         require(not rest, "init 不接受额外参数。")
         initialize(); return
-    if operation == "up" and rest == ["--prepare"] and not ENV_FILE.exists():
-        initialize()
+    if operation == "up":
+        require(rest in ([], ["--release"], ["--prepare"], ["--dev"]), "up 仅支持 --release、--prepare 或 --dev。")
+        mode = rest[0] if rest else None
+        if mode in ("--prepare", "--dev") and not ENV_FILE.exists():
+            initialize()
     values = load_config()
     if operation == "build":
         build_images(values, rest)
     elif operation == "publish-runtime":
         publish_runtime(values, rest)
     elif operation == "up":
-        require(rest in ([], ["--release"], ["--prepare"]), "up 仅支持 --release 或 --prepare。")
-        probe = preflight(values, prepare=rest == ["--prepare"])
+        probe = preflight(values, mode=mode)
         runtime = native_image(values)
-        verify_deployment_image(values, runtime, release=rest == ["--release"])
+        verify_deployment_image(values, runtime, release=mode == "--release")
         # Use the inspected ID for container creation even if the configured tag moves during startup.
         values = {**values, "DASWORK_NATIVE_IMAGE": runtime.image_id}
         prepare_runtime_feed_root(values)
@@ -643,8 +669,7 @@ if __name__ == "__main__":
             operation = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in {
                 "init", "build", "up", "down", "status", "logs", "migrate", "smoke", "compose", "recover-admin",
                 "publish-runtime"} else "入口校验"
-            code = "退出码 " + str(error.returncode) if isinstance(error, subprocess.CalledProcessError) else "超时"
-            message = "部署操作 " + operation + " 的子命令失败（" + code + "）；请检查相关服务日志。"
+            message = "部署操作 " + operation + " 的子命令失败（" + command_failure(error) + "）；请检查相关服务日志。"
         else:
             message = "部署操作失败：" + type(error).__name__
         print(message, file=sys.stderr)

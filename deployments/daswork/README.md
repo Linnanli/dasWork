@@ -20,15 +20,24 @@ LiteLLM 服务名为 `litellm`、`litellm-postgres`。Java 使用 `https://litel
 
 需要 Docker Engine 28.0 以上、Docker Compose 2.36 以上、Python 3.9 以上、OpenSSL 3 和 Java 21 的 `keytool`。初始化不需要第三方 Python 包。源码构建需要下载镜像及 Maven/pnpm 依赖，社区镜像使用 uv 导出冻结依赖，CI 使用 uv 0.10.9。
 
-本机开发在仓库根目录运行 `./scripts/start-backend.sh`。它仅在配置缺失时初始化，拉取缺失的存储镜像，按需构建应用镜像，再启动管理端和网关。修改源码后，如需更新已有镜像，显式执行 `daswork build`。
+本机开发在仓库根目录运行以下命令。每次执行时检查一次，脚本退出后不监听文件变化。
 
-首次初始化前请启动 Docker。`start-backend.sh` 和 `daswork init` 在缺少配置时都会检查配置同目录的 `tls/` 和当前 Docker 环境中的数据卷。
+| 命令 | 使用场景 | 行为 |
+| --- | --- | --- |
+| `./scripts/start-backend.sh` | 首次启动、修改代码、切换分支或拉取更新 | 调用 `daswork up --dev`，仅在缺少配置时初始化，补齐缺失的基础镜像，从当前源码构建应用，再启动服务并检查健康状态。 |
+| `./scripts/start-backend.sh --no-build` | 直接运行已有镜像 | 调用 `daswork up`，要求已有配置和镜像，跳过初始化、拉取和构建，仍执行镜像与健康检查。未构建的代码改动不会生效。 |
+
+开发启动每次都向 BuildKit 提交管理前后端的源码构建，命中缓存的步骤可跳过。构建仍可能联网查询基础镜像。仅开发启动的 Compose 构建关闭默认构建证明，避免时间戳改变本地镜像 ID。社区网关复用现有的构建输入摘要，只有当前标签指向本项目记录的镜像且输入一致时才跳过构建。已指定 `DASWORK_NATIVE_EXPECTED_IMAGE_ID` 的网关只做校验，不自动重建。
+
+构建失败时启动流程停止，已运行的容器可能仍提供旧版本。修复后重新执行默认命令。若已用 `build --artifacts` 打包本机产物，使用 `--no-build` 启动该版本。
+
+首次初始化前请启动 Docker。默认开发启动和 `daswork init` 在缺少配置时都会检查配置同目录的 `tls/` 和当前 Docker 环境中的数据卷。
 
 - 如果 `tls/` 不存在或只含空目录，且没有旧部署的数据卷，脚本会自动生成配置和证书。
 - 如果 `tls/` 含有文件或符号链接，或发现默认项目 `daswork` 的数据卷，脚本会停止。请从同一份备份恢复 `deployments/daswork/.local/deployment.env` 和配套的 `tls/`，或将 `DASWORK_ENV_FILE` 指向原配置后重试。仅删除空目录无法恢复数据库密码和密钥。
 - 如果无法查询数据卷，请检查 Docker 是否运行、当前用户是否有访问权限。可用 `docker volume ls --filter 'name=^daswork_'` 只读核对。属于其他 Compose 项目的卷会跳过，缺少项目标签的同前缀卷按可能的旧数据处理。
 
-也可在仓库根目录分步执行（`up` 前需已拉取 `postgres:17-alpine` 和 `redis:7.4-alpine`）：
+也可在仓库根目录分步执行（`up` 前需已拉取 `postgres:17-alpine`、`redis:7.4-alpine` 和 `ubuntu/squid:6.6-24.04_beta`）：
 
 ```bash
 ./deployments/daswork/daswork init
@@ -40,7 +49,9 @@ LiteLLM 服务名为 `litellm`、`litellm-postgres`。Java 使用 `https://litel
 
 `init` 生成独立随机密码、密钥和一年有效期的本地 CA/证书，已有配置保持不变。配置在 `.local/deployment.env`（0600），证书在 `.local/tls`，均被 Git 忽略。CA 私钥和历史 mTLS 客户端凭据保存在宿主机。后端挂载 PKCS12，LiteLLM 仅读取自身 HTTPS 证书、私钥和部署 CA。不要提交 `.local` 或公开完整 `docker inspect`／Compose 配置输出。
 
-不带 `--prepare` 的 `up` 只启动已存在的镜像，不构建或拉取镜像。启动顺序为存储、原生库历史核对、LiteLLM（运行原生 Prisma 迁移）、后端、前端，全部经过健康检查。管理 SQL 只在全新卷首次启动时自动运行。配置默认 `DASWORK_RESTART_POLICY=no`，需要宿主重启后自动恢复时，明确改为 `unless-stopped` 后运行 `up`。
+`up` 和 `up --release` 只启动已有镜像。`up --prepare` 保留按需补齐镜像的行为，可初始化缺失的配置、拉取缺失的基础镜像、构建缺失的应用镜像或重建与本地记录不符的未固定社区网关，不检查源码变化。
+
+启动顺序为存储、原生库历史核对、LiteLLM（运行原生 Prisma 迁移）、后端、前端，全部经过健康检查。管理 SQL 只在全新卷首次启动时自动运行。配置默认 `DASWORK_RESTART_POLICY=no`，需要宿主重启后自动恢复时，明确改为 `unless-stopped` 后运行 `up`。
 
 前端容器的健康检查只访问首页，不受后端重建期间的短暂 `502` 影响。`up` 在容器就绪后仍通过 `smoke` 检查管理 API 和推理入口。
 

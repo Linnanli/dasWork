@@ -89,14 +89,25 @@ def prepare_context(context, base_only, revision=None):
     return fingerprint.hexdigest()
 
 
+def matches_local_build(tag, image_id, fingerprint):
+    # Only reuse a tag still pointing to this deployment's last verified build.
+    template = '{{.Id}} {{index .Config.Labels "org.daswork.source-input-sha256"}}'
+    result = subprocess.run(["docker", "image", "inspect", "--format", template, tag],
+                            text=True, capture_output=True, timeout=15)
+    return result.returncode == 0 and result.stdout.strip() == f"{image_id} {fingerprint}"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image_tag")
     parser.add_argument("--base-only", action="store_true")
     parser.add_argument("--source-commit", help="Read project inputs from this Git commit for a release build")
     parser.add_argument("--iidfile", type=Path, help="Write the image ID returned by Docker to this file")
+    parser.add_argument("--reuse-image-id", help="Development only: reuse a recorded image if its inputs still match")
     parser.add_argument("--audit-output", type=Path, help="Verify the built image ID and write the JSON result here")
     args = parser.parse_args()
+    if args.reuse_image_id and (args.source_commit or args.base_only or args.audit_output):
+        parser.error("--reuse-image-id is only supported for local development builds")
     revision = git("rev-parse", "--verify", "--end-of-options", f"{args.source_commit}^{{commit}}").stdout.decode().strip() if args.source_commit else None
 
     with tempfile.TemporaryDirectory(prefix="daswork-community-v109-build-") as directory:
@@ -104,6 +115,10 @@ def main():
         context.mkdir()
         iid_file = args.iidfile or Path(directory) / "image-id"
         fingerprint = prepare_context(context, args.base_only, revision)
+        if args.reuse_image_id and matches_local_build(args.image_tag, args.reuse_image_id, fingerprint):
+            iid_file.write_text(args.reuse_image_id)
+            print("LiteLLM 构建输入未变化，复用本地镜像。")
+            return
         variant = "community-v109-base" if args.base_only else "community-v109"
         labels = ["--label", f"org.daswork.litellm-runtime={variant}",
                   "--label", f"org.daswork.source-commit={BASELINE}",
