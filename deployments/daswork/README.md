@@ -22,6 +22,12 @@ LiteLLM 服务名为 `litellm`、`litellm-postgres`。Java 使用 `https://litel
 
 本机开发在仓库根目录运行 `./scripts/start-backend.sh`。它仅在配置缺失时初始化，拉取缺失的存储镜像，按需构建应用镜像，再启动管理端和网关。修改源码后，如需更新已有镜像，显式执行 `daswork build`。
 
+首次初始化前请启动 Docker。`start-backend.sh` 和 `daswork init` 在缺少配置时都会检查配置同目录的 `tls/` 和当前 Docker 环境中的数据卷。
+
+- 如果 `tls/` 不存在或只含空目录，且没有旧部署的数据卷，脚本会自动生成配置和证书。
+- 如果 `tls/` 含有文件或符号链接，或发现默认项目 `daswork` 的数据卷，脚本会停止。请从同一份备份恢复 `deployments/daswork/.local/deployment.env` 和配套的 `tls/`，或将 `DASWORK_ENV_FILE` 指向原配置后重试。仅删除空目录无法恢复数据库密码和密钥。
+- 如果无法查询数据卷，请检查 Docker 是否运行、当前用户是否有访问权限。可用 `docker volume ls --filter 'name=^daswork_'` 只读核对。属于其他 Compose 项目的卷会跳过，缺少项目标签的同前缀卷按可能的旧数据处理。
+
 也可在仓库根目录分步执行（`up` 前需已拉取 `postgres:17-alpine` 和 `redis:7.4-alpine`）：
 
 ```bash

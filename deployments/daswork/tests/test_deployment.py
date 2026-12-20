@@ -100,10 +100,13 @@ class ConfigurationTest(unittest.TestCase):
         self.assertEqual(env['DASWORK_PROJECT'], 'owned')
         self.assertEqual(env['ENTERPRISE_JWT_SECRET'], 'selected')
 
-    def test_init_is_idempotent_and_separates_tls_roles(self):
+    @patch.object(deployment, 'check_initial_volumes')
+    def test_init_is_idempotent_and_separates_tls_roles(self, volumes):
         deployment.initialize()
         original = self.env.read_bytes()
+        volumes.reset_mock()
         deployment.initialize()
+        volumes.assert_not_called()
         self.assertEqual(self.env.read_bytes(), original)
         self.assertEqual(self.env.stat().st_mode & 0o777, 0o600)
         backend = self.root / 'tls/backend'
@@ -132,7 +135,83 @@ class ConfigurationTest(unittest.TestCase):
                 deployment.preflight(values)
             resolved.assert_not_called()
 
-    def test_preflight_requires_only_admin_tls_when_historical_transport_is_disabled(self):
+    @patch.object(deployment, 'check_initial_volumes')
+    def test_prepared_up_accepts_only_empty_tls_subdirectories(self, volumes):
+        tls = self.root / 'tls'
+        for name in ('backend', 'inference', 'native', 'native-adr/old'):
+            (tls / name).mkdir(parents=True)
+        with (patch('sys.argv', ['daswork', 'up', '--prepare']),
+              patch.object(deployment, 'preflight', side_effect=RuntimeError('stop at preflight')) as preflight,
+              self.assertRaisesRegex(RuntimeError, 'stop at preflight')):
+            deployment.main()
+        volumes.assert_called()
+        preflight.assert_called_once_with(deployment.load_config(), prepare=True)
+        self.assertEqual(tls.stat().st_mode & 0o777, 0o700)
+        for name in ('ca.key', 'backend/control-server.p12', 'native/native.key', 'inference/inference.key'):
+            self.assertEqual((tls / name).stat().st_mode & 0o777, 0o600)
+
+    @patch.object(deployment, 'run')
+    def test_existing_tls_files_and_links_block_init_before_generation(self, run):
+        tls = self.root / 'tls'
+        target = self.root / 'target'
+        target.mkdir()
+        tls.symlink_to(target)
+        with self.assertRaisesRegex(RuntimeError, 'TLS.*恢复原部署配置'):
+            deployment.initialize()
+        self.assertTrue(tls.is_symlink())
+        tls.unlink()
+        (tls / 'native').mkdir(parents=True)
+        path = tls / 'native/old'
+        for destination in (target, self.root / 'missing'):
+            path.symlink_to(destination)
+            with self.assertRaisesRegex(RuntimeError, 'TLS.*恢复原部署配置'):
+                deployment.initialize()
+            self.assertTrue(path.is_symlink())
+            path.unlink()
+        path.write_bytes(b'old certificate')
+        with self.assertRaisesRegex(RuntimeError, 'TLS.*恢复原部署配置'):
+            deployment.initialize()
+        self.assertEqual(path.read_bytes(), b'old certificate')
+        self.assertFalse(self.env.exists())
+        run.assert_not_called()
+
+    @patch.object(deployment, 'run')
+    def test_missing_config_with_project_volumes_stops_both_entry_points(self, run):
+        for args, output in [(['init'], 'daswork_enterprise-postgres-data\tdaswork\n'),
+                             (['up', '--prepare'], 'daswork_native-postgres-data\t\n')]:
+            with self.subTest(args=args), patch('sys.argv', ['daswork', *args]):
+                run.reset_mock()
+                run.return_value = SimpleNamespace(stdout=output)
+                with self.assertRaisesRegex(RuntimeError, '已有数据卷 daswork_.*恢复原部署配置'):
+                    deployment.main()
+                run.assert_called_once()
+                self.assertEqual(run.call_args.args[0][:5], ['docker', 'volume', 'ls', '--filter', 'name=^daswork_'])
+                self.assertFalse(self.env.exists())
+                self.assertFalse((self.root / 'tls').exists())
+
+    @patch.object(deployment, 'run')
+    def test_volume_check_ignores_other_compose_projects_and_fails_closed(self, run):
+        run.return_value = SimpleNamespace(stdout='daswork_ci_native-postgres-data\tdaswork_ci\n')
+        deployment.check_initial_volumes()
+        for error in (FileNotFoundError(), subprocess.CalledProcessError(1, ['docker']),
+                      subprocess.TimeoutExpired(['docker'], 15)):
+            run.side_effect = error
+            with self.subTest(error=error), self.assertRaisesRegex(RuntimeError, '无法检查 Docker 数据卷'):
+                deployment.initialize()
+            self.assertFalse(self.env.exists())
+            self.assertFalse((self.root / 'tls').exists())
+
+    @patch.object(deployment, 'check_initial_volumes', side_effect=[None, RuntimeError('volume appeared')])
+    def test_volume_appearing_during_generation_preserves_empty_directories(self, _volumes):
+        empty = self.root / 'tls/backend'
+        empty.mkdir(parents=True)
+        with self.assertRaisesRegex(RuntimeError, 'volume appeared'):
+            deployment.initialize()
+        self.assertEqual(list(self.root.iterdir()), [self.root / 'tls'])
+        self.assertEqual(list((self.root / 'tls').rglob('*')), [empty])
+
+    @patch.object(deployment, 'check_initial_volumes')
+    def test_preflight_requires_only_admin_tls_when_historical_transport_is_disabled(self, _volumes):
         deployment.initialize()
         values = deployment.load_config()
         backend_tls = Path(values['ENTERPRISE_NATIVE_DEPLOYMENT_ROOT'])

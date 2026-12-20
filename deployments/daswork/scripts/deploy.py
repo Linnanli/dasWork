@@ -21,6 +21,9 @@ from urllib.parse import urlsplit
 DEPLOYMENT = Path(__file__).resolve().parents[1]
 REPOSITORY = DEPLOYMENT.parents[1]
 ENV_FILE = Path(os.environ.get("DASWORK_ENV_FILE", DEPLOYMENT / ".local/deployment.env")).expanduser().absolute()
+DEFAULT_PROJECT = "daswork"
+RESTORE_CONFIG = ("请从备份恢复原部署配置（默认 .local/deployment.env）和配套 TLS 证书，"
+                  "或用 DASWORK_ENV_FILE 指向原配置。")
 COMMUNITY_IMAGE = "daswork/litellm-community:1.109.1"
 APPLICATION_SERVICES = ("backend", "frontend", "litellm")
 
@@ -67,7 +70,7 @@ def load_config():
     runtime_root = Path(values.get("DASWORK_RUNTIME_FEED_ROOT") or ENV_FILE.parent / "runtime-feed")
     require(runtime_root.is_absolute(), "DASWORK_RUNTIME_FEED_ROOT 必须是宿主机绝对路径。")
     values["DASWORK_RUNTIME_FEED_ROOT"] = str(runtime_root)
-    project = values.get("DASWORK_PROJECT", "daswork")
+    project = values.get("DASWORK_PROJECT", DEFAULT_PROJECT)
     require(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,62}", project), "无效的 Compose 项目名。")
     require(project not in {"dascowork-management", "dascowork-enterprise", "daswork-management", "daswork-enterprise"},
             "新部署不能接管旧业务项目。")
@@ -92,7 +95,7 @@ def native_variant(values):
 
 def compose(values, arguments, *, capture=False, input_text=None, build=False, artifacts=False, timeout=180):
     command = ["docker", "compose", "--project-directory", str(DEPLOYMENT), "--env-file", str(ENV_FILE),
-               "--project-name", values.get("DASWORK_PROJECT", "daswork"), "-f", str(DEPLOYMENT / "compose.yaml")]
+               "--project-name", values.get("DASWORK_PROJECT", DEFAULT_PROJECT), "-f", str(DEPLOYMENT / "compose.yaml")]
     if build:
         command += ["-f", str(DEPLOYMENT / "compose.dev.yaml")]
     if artifacts:
@@ -114,16 +117,45 @@ def private_write(path, content):
         stream.write(content)
 
 
+def check_initial_volumes():
+    # Restored volumes may have lost their Compose labels. Exclude other named projects.
+    try:
+        volumes = run(["docker", "volume", "ls", "--filter", f"name=^{DEFAULT_PROJECT}_",
+                       "--format", '{{.Name}}\t{{.Label "com.docker.compose.project"}}'],
+                      capture=True, timeout=15).stdout
+    except (OSError, subprocess.SubprocessError) as error:
+        raise RuntimeError("无法检查 Docker 数据卷，已停止初始化。请确认 Docker 正在运行且当前用户有访问权限。") from error
+    for line in volumes.splitlines():
+        name, _, owner = line.partition("\t")
+        if not owner or owner == DEFAULT_PROJECT:
+            raise RuntimeError(f"部署配置缺失，但检测到已有数据卷 {name}。{RESTORE_CONFIG}请勿为旧数据重新生成密钥。")
+
+
+def check_empty_tls(tls):
+    pending = [tls]
+    while pending:
+        path = pending.pop()
+        require(not path.is_symlink() and path.is_dir(),
+                f"部署配置缺失，但 TLS 路径包含文件或符号链接。{RESTORE_CONFIG}未覆盖任何文件。")
+        pending.extend(path.iterdir())
+
+
 def initialize():
     if ENV_FILE.exists() or ENV_FILE.is_symlink():
         load_config()
         print("已有配置保持不变。")
         return
+    tls = ENV_FILE.parent / "tls"
+    if tls.exists() or tls.is_symlink():
+        check_empty_tls(tls)
+    check_initial_volumes()
     ENV_FILE.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     # Generate files in a staging directory; failed initialization never leaves a half-written env.
     with tempfile.TemporaryDirectory(prefix="init-", dir=ENV_FILE.parent) as temporary:
         root = Path(temporary)
-        backend, native, inference = root / "backend", root / "native", root / "inference"
+        staged_tls = root / "tls"
+        staged_tls.mkdir(mode=0o700)
+        backend, native, inference = staged_tls / "backend", staged_tls / "native", staged_tls / "inference"
         for directory in (backend, native, inference):
             directory.mkdir()
         password = secrets.token_hex(24)
@@ -160,10 +192,8 @@ def initialize():
             shutil.copy2(root / name, inference / name)
         def pin(name):
             return hashlib.sha256(ssl.PEM_cert_to_DER_cert((root / (name + ".crt")).read_text())).hexdigest()
-        tls = ENV_FILE.parent / "tls"
-        require(not tls.exists(), "TLS 目录已存在；请核对之前的初始化，未覆盖任何文件。")
         values = {
-            "DASWORK_PROJECT": "daswork", "DASWORK_BIND_ADDRESS": "127.0.0.1", "DASWORK_RESTART_POLICY": "no",
+            "DASWORK_PROJECT": DEFAULT_PROJECT, "DASWORK_BIND_ADDRESS": "127.0.0.1", "DASWORK_RESTART_POLICY": "no",
             "DASWORK_BACKEND_IMAGE": "daswork/backend:local", "DASWORK_FRONTEND_IMAGE": "daswork/frontend:local",
             "DASWORK_NATIVE_VARIANT": "community-v109", "DASWORK_NATIVE_IMAGE": COMMUNITY_IMAGE,
             "DASWORK_NATIVE_EXPECTED_IMAGE_ID": "",
@@ -191,15 +221,22 @@ def initialize():
             "ENTERPRISE_NATIVE_GATEWAY_SERVICE_ID": "daswork-hook",
             "ENTERPRISE_NATIVE_SERVICE_IDENTITIES": "daswork-hook:daswork-gateway:" + pin("worker"),
             "ENTERPRISE_DESKTOP_SESSION_DURATION_SECONDS": "86400"}
-        tls.mkdir(mode=0o700)
-        for directory in (backend, native, inference):
-            shutil.move(str(directory), tls / directory.name)
         for name in ["ca.crt", "ca.key"]:
-            shutil.copy2(root / name, tls / name)
-        for path in tls.rglob("*"):
+            shutil.copy2(root / name, staged_tls / name)
+        for path in staged_tls.rglob("*"):
             os.chmod(path, 0o700 if path.is_dir() else 0o600)
+        # Key generation takes seconds. Recheck before publishing, and only remove empty
+        # directories. rename refuses to replace a non-empty tree even during a race.
+        check_initial_volumes()
+        require(not ENV_FILE.exists() and not ENV_FILE.is_symlink(), "初始化期间出现了部署配置，未覆盖任何文件。请核对后重试。")
+        if tls.exists() or tls.is_symlink():
+            check_empty_tls(tls)
+            for _, directories, _, fd in os.fwalk(tls, topdown=False):
+                for directory in directories:
+                    os.rmdir(directory, dir_fd=fd)
+        staged_tls.rename(tls)
         private_write(ENV_FILE, "".join(key + "=" + value + "\n" for key, value in values.items()))
-    print("已生成独立部署配置及本地 TLS。旧配置和数据卷未读取或修改。")
+    print("已生成独立部署配置及本地 TLS。未修改已有数据卷。")
 
 
 def resolved(values):
@@ -259,7 +296,7 @@ def preflight(values, *, prepare=False):
     probe = inference_probe(values)
     require_supported_docker()
     config = resolved(values)
-    project = values.get("DASWORK_PROJECT", "daswork")
+    project = values.get("DASWORK_PROJECT", DEFAULT_PROJECT)
     require(all(v["name"].startswith(project + "_") for v in config["volumes"].values()), "数据卷必须属于当前项目。")
     for service in config["services"].values():
         for key in service.get("environment", {}):
