@@ -18,6 +18,7 @@ import {
   getPluginCenterSkillContentsResource,
   getPluginCenterSupplementalResource,
   invalidatePluginCenterAppToolsResource,
+  invalidatePluginDetails,
   mergeInstalledPluginsForDisplay,
   mergePluginCatalogWithInstalled,
   prefetchPluginCenterData,
@@ -157,13 +158,17 @@ function createApi(snapshotResult = snapshot([githubPlugin])): TestPluginCenterA
       source: 'cache' as const,
       skills: []
     })),
+    changeMarketplace: vi.fn(),
+    trustPluginHooks: vi.fn(),
     addMarketplace: vi.fn(),
+    installLocalPlugin: vi.fn(),
     installPlugin: vi.fn(),
     installRecommendedSkill: vi.fn(),
     uninstallPlugin: vi.fn(),
     setPluginEnabled: vi.fn(),
     setSkillEnabled: vi.fn(),
     setAppEnabled: vi.fn(),
+    loginMcpServer: vi.fn(),
     setMcpServerEnabled: vi.fn(),
     upsertMcpServer: vi.fn(),
     removeMcpServer: vi.fn()
@@ -182,6 +187,18 @@ afterEach(() => {
 })
 
 describe('pluginCenterDataResource', () => {
+  it('uses the managed installed entry after a directory update or removal without reloading the catalog', () => {
+    const original = {
+      ...githubPlugin,
+      installed: true,
+      canUpdateFromDirectory: true,
+      versionLabel: '1.0.0'
+    }
+    const next = { ...original, versionLabel: '2.0.0' }
+    expect(mergePluginCatalogWithInstalled([], [original])).toEqual([original])
+    expect(mergePluginCatalogWithInstalled([original], [next])).toEqual([next])
+    expect(mergePluginCatalogWithInstalled([original], [])).toEqual([])
+  })
   it('caches plugin catalog by api identity and canonical cwd without thread context', async () => {
     const api = createApi()
     const resource = getPluginCenterCatalogResource(api, '/repo/')
@@ -347,6 +364,30 @@ describe('pluginCenterDataResource', () => {
         forceRefresh: true
       },
       expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
+  })
+
+  it('invalidates a hidden detail without refetching another plugin or workspace', async () => {
+    const api = createApi()
+    const get = (
+      id: string,
+      cwd = '/repo'
+    ): ReturnType<typeof getPluginCenterPluginDetailResource> =>
+      getPluginCenterPluginDetailResource(api, { id, marketplaceId: 'personal' }, cwd)
+    const all = [
+      get('a'),
+      get('b'),
+      get('a', '/other'),
+      getPluginCenterPluginDetailResource(api, { id: 'a', marketplaceId: 'other' }, '/repo')
+    ]
+    await Promise.all(all.map((item) => item.prefetch()))
+    await Promise.all(invalidatePluginDetails(api, 'a', '/repo', 'personal'))
+    expect(api.getPluginDetail).toHaveBeenCalledTimes(4)
+    await Promise.all(all.map((item) => item.prefetch()))
+    expect(api.getPluginDetail).toHaveBeenCalledTimes(5)
+    expect(api.getPluginDetail).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cwd: '/repo', plugin: { id: 'a', marketplaceId: 'personal' } }),
+      expect.anything()
     )
   })
 

@@ -65,6 +65,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: management,enterprise,enterprise-native
       ENTERPRISE_TRUSTED_PROXY_HOSTS: frontend
+      ENTERPRISE_AI_MCP_PUBLIC_BASE: ${ENTERPRISE_MCP_PUBLIC_BASE:-}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       POSTGRES_DB: ${ENTERPRISE_POSTGRES_DB:-daswork_enterprise}
@@ -197,6 +198,9 @@ services:
       LITELLM_SALT_KEY: ${NATIVE_SALT_KEY:-}
       DASWORK_NATIVE_REDIS_PASSWORD: ${ENTERPRISE_REDIS_PASSWORD:?Run ./daswork init first}
       LITELLM_LOCAL_MODEL_COST_MAP: 'True'
+      LITELLM_DISABLE_ACCESS_LOG_PATHS: /callback
+      PROXY_BASE_URL: ${ENTERPRISE_MCP_GATEWAY_ORIGIN:-}
+      MCP_TRUSTED_REDIRECT_ORIGINS: ${ENTERPRISE_MCP_PUBLIC_BASE:-}
       LITELLM_TELEMETRY: 'False'
       HTTP_PROXY: http://provider-egress:3128
       HTTPS_PROXY: http://provider-egress:3128

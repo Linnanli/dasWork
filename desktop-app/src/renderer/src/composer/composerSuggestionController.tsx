@@ -11,6 +11,7 @@ import {
 
 import {
   closedComposerSuggestionSession,
+  pluginMentionPrefix,
   type ComposerSuggestionItem,
   type ComposerSuggestionSection,
   type ComposerSuggestionSession,
@@ -124,13 +125,21 @@ export class ComposerSuggestionStore {
   }
 
   openFromEditor(input: OpenComposerSuggestionInput): void {
+    const pluginView =
+      this.session.open &&
+      this.session.view.type === 'submenu' &&
+      this.session.view.id.startsWith(pluginMentionPrefix) &&
+      input.trigger === '@' &&
+      input.range?.start === this.session.range?.start
+        ? this.session.view
+        : undefined
     if (
       this.session.open &&
       this.session.trigger === input.trigger &&
       this.session.source === input.source &&
       this.session.query === input.query &&
       sameSuggestionRange(this.session.range, input.range) &&
-      this.session.view.type === 'list'
+      (this.session.view.type === 'list' || pluginView)
     ) {
       return
     }
@@ -144,7 +153,7 @@ export class ComposerSuggestionStore {
       query: input.query,
       range: input.range,
       highlightedId,
-      view: { type: 'list' }
+      view: pluginView ?? { type: 'list' }
     })
   }
 
@@ -210,7 +219,7 @@ export class ComposerSuggestionStore {
     if (this.session.view.type === 'submenu') {
       this.update({
         ...this.session,
-        query: '',
+        query: this.session.view.id.startsWith(pluginMentionPrefix) ? this.session.query : '',
         highlightedId: null,
         view: { type: 'list' }
       })

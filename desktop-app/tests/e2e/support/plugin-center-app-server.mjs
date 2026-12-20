@@ -14,6 +14,8 @@ if (process.argv.includes('--version')) {
 const statePath = process.env.DASWORK_E2E_PLUGIN_CENTER_STATE_PATH
 const rpcLogPath = process.env.DASWORK_E2E_PLUGIN_CENTER_RPC_LOG_PATH
 const pluginListDelayMs = nonNegativeInteger(process.env.DASWORK_E2E_PLUGIN_CENTER_LIST_DELAY_MS)
+const oauthEnabled = process.env.DASWORK_E2E_PLUGIN_CENTER_OAUTH === '1'
+const marketLifecycle = process.env.DASWORK_E2E_PLUGIN_CENTER_LIFECYCLE === '1'
 const appReadUnsupported = process.env.DASWORK_E2E_PLUGIN_CENTER_APP_READ_UNSUPPORTED === '1'
 const extraPluginCount = nonNegativeInteger(
   process.env.DASWORK_E2E_PLUGIN_CENTER_EXTRA_PLUGIN_COUNT
@@ -74,6 +76,14 @@ input.on('line', (line) => {
         }
         respond(message.id, appsRead(message.params))
         return
+      case 'mcpServer/oauth/login':
+        if (!oauthEnabled || message.params?.name !== 'installed-plugin-mcp')
+          throw new Error('Unexpected MCP login')
+        respond(message.id, {
+          authorizationUrl: 'https://auth.example.invalid/login?state=fixture-private-state'
+        })
+        waitForOAuthDecision()
+        return
       case 'mcpServerStatus/list':
         respond(message.id, mcpServerStatus(loadState()))
         return
@@ -89,6 +99,51 @@ input.on('line', (line) => {
       case 'config/mcpServer/reload':
         respond(message.id, {})
         return
+      case 'hooks/list':
+        respond(message.id, {
+          data: [
+            {
+              cwd: message.params.cwds?.[0],
+              errors: [],
+              warnings: [],
+              hooks: [
+                {
+                  source: 'plugin',
+                  pluginId: 'installed-plugin',
+                  eventName: 'preToolUse',
+                  handlerType: 'command',
+                  key: 'plugin:review',
+                  enabled: true,
+                  isManaged: false,
+                  sourcePath: '/example/hooks.json',
+                  currentHash: 'sha256:changed',
+                  trustStatus: loadState().reviewed ? 'trusted' : 'modified',
+                  command: 'echo reviewed'
+                }
+              ]
+            }
+          ]
+        })
+        return
+      case 'marketplace/upgrade':
+        respond(message.id, {
+          selectedMarketplaces: [message.params.marketplaceName],
+          upgradedRoots: ['/example'],
+          errors: []
+        })
+        return
+      case 'marketplace/remove': {
+        const state = loadState()
+        state.marketplaces = state.marketplaces.filter(
+          (name) => name !== message.params.marketplaceName
+        )
+        saveState(state)
+        respond(message.id, {
+          marketplaceName: message.params.marketplaceName,
+          installedRoot: null
+        })
+        return
+      }
       case 'marketplace/add':
         respond(message.id, addMarketplace(message.params))
         return
@@ -155,7 +210,7 @@ function defaultState() {
     installedEnabled: true,
     e2eAppEnabled: false,
     e2eAppAccessible: true,
-    marketplaces: ['e2e-market'],
+    marketplaces: marketLifecycle ? ['e2e-market', 'managed-example'] : ['e2e-market'],
     mcpServers: {
       local_tools: {
         command: 'npx',
@@ -203,8 +258,8 @@ function pluginList(state) {
     marketplaceLoadErrors: [],
     marketplaces: state.marketplaces.map((name) => ({
       name,
-      path: '',
-      plugins: pluginsForState(state)
+      path: name === 'managed-example' ? '/example/.agents/plugins/marketplace.json' : '',
+      plugins: name === 'managed-example' ? [] : pluginsForState(state)
     }))
   }
 }
@@ -323,7 +378,16 @@ function pluginDetail(pluginName) {
         interface: { displayName: `${name} review` }
       }
     ],
-    mcpServers: [`${name}-mcp`]
+    // This remote fixture is a hosted connector. Runnable packages are tested
+    // against the local package store in plugin-pages.e2e.ts.
+    mcpServers: name === 'available-plugin' ? [] : [`${name}-mcp`],
+    hooks:
+      marketLifecycle && name === 'installed-plugin'
+        ? [{ key: 'plugin:review', eventName: 'preToolUse' }]
+        : [],
+    appTemplates: marketLifecycle
+      ? [{ templateId: 'demo', name: 'Workspace repository', materializedAppIds: ['e2e-app'] }]
+      : []
   }
 }
 
@@ -511,16 +575,42 @@ function appsRead(params) {
   }
 }
 
-function mcpServerStatus(state) {
-  return {
-    data: Object.keys({ ...state.mcpServers, ...state.readonlyMcpServers }).map((name) => ({
-      name,
-      serverInfo: { name, version: '1.0.0' },
-      authStatus: 'unsupported',
-      tools: { ping: { name: 'ping' } }
-    })),
-    nextCursor: null
+function waitForOAuthDecision() {
+  const state = loadState()
+  const success = !state.authorized
+  if (success && !existsSync(rpcLogPath + '.approve')) {
+    setTimeout(waitForOAuthDecision, 50)
+    return
   }
+  if (success) saveState({ ...state, authorized: true })
+  emit({
+    method: 'mcpServer/oauthLogin/completed',
+    params: {
+      name: 'installed-plugin-mcp',
+      threadId: null,
+      success,
+      ...(success ? {} : { error: 'fixture-private-state' })
+    }
+  })
+}
+
+function mcpServerStatus(state) {
+  const data = Object.keys({ ...state.mcpServers, ...state.readonlyMcpServers }).map((name) => ({
+    name,
+    serverInfo: { name, version: '1.0.0' },
+    authStatus: 'unsupported',
+    tools: { ping: { name: 'ping' } }
+  }))
+  if (oauthEnabled)
+    data.push({
+      name: 'installed-plugin-mcp',
+      pluginId: 'installed-plugin',
+      httpOrigin: 'https://mcp.example.invalid',
+      serverInfo: state.authorized ? { name: 'fixture', version: '1.0.0' } : null,
+      authStatus: state.authorized ? 'oAuth' : 'notLoggedIn',
+      tools: state.authorized ? { ping: { name: 'ping' } } : {}
+    })
+  return { data, nextCursor: null }
 }
 
 function configRead(state) {
@@ -536,6 +626,7 @@ function configRead(state) {
         version: state.configVersion,
         config: {
           apps: { 'e2e-app': { enabled: state.e2eAppEnabled } },
+          marketplaces: marketLifecycle ? { 'managed-example': { source_type: 'git' } } : {},
           mcp_servers: state.mcpServers
         }
       }
@@ -553,8 +644,8 @@ function configRead(state) {
 function shouldFailMcpWrite(params) {
   if (remainingMcpWriteFailures <= 0) return false
   const edits = Array.isArray(params?.edits) ? params.edits : []
-  const mutatesServer = edits.some(
-    (edit) => /^mcp_servers\.(".*"|[^.]+)$/.test(edit?.keyPath ?? '')
+  const mutatesServer = edits.some((edit) =>
+    /^mcp_servers\.(".*"|[^.]+)$/.test(edit?.keyPath ?? '')
   )
   if (!mutatesServer) return false
   remainingMcpWriteFailures -= 1
@@ -573,6 +664,10 @@ function applyConfigWrite(params) {
 
 function applyEdit(state, edit) {
   const value = edit.value
+  if (edit.keyPath === 'hooks.state."plugin:review".trusted_hash' && value === 'sha256:changed') {
+    state.reviewed = true
+    return
+  }
   const appEnabledMatch = /^apps\.(".*"|[^.]+)\.enabled$/.exec(edit.keyPath)
   if (appEnabledMatch) {
     const appId = unquoteKeySegment(appEnabledMatch[1])

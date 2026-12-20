@@ -8,9 +8,13 @@ import {
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import {
+  usePluginFileViewer,
+  type FileViewerSelection
+} from '../right-workspace/files/PluginFileViewer'
 import type { GitConversationTarget } from '../../../../shared/localGitApi'
 import type { WorkspaceTabRuntime } from '../workspace-container/workspaceTypes'
-import type { ArtifactTabDescriptor } from './artifactTabDescriptor'
+import { artifactPluginFilePath, type ArtifactTabDescriptor } from './artifactTabDescriptor'
 import { useArtifactSource, type ArtifactRuntime } from './useArtifactSource'
 import { ArtifactAnnotationEditor } from './annotations/ArtifactAnnotationEditor'
 import {
@@ -37,11 +41,19 @@ export function ArtifactTabContent({
   workspaceId: string
   target?: GitConversationTarget
   runtime?: WorkspaceTabRuntime
-  onRuntimeChange(runtime: ArtifactRuntime): void
+  onRuntimeChange(runtime: ArtifactRuntime & Partial<FileViewerSelection>): void
   onReselect?(sourceId: string, title: string): void
 }): React.JSX.Element {
+  const viewer = usePluginFileViewer({
+    threadId: target?.threadId,
+    runtime,
+    onRuntimeChange,
+    relativePath: artifactPluginFilePath(artifact),
+    preferBuiltIn: true
+  })
   const source = useArtifactSource({
     artifact,
+    enabled: !viewer.panel,
     workspaceId,
     target,
     runtime: artifactRuntime(runtime),
@@ -138,6 +150,17 @@ export function ArtifactTabContent({
       setActionError(error instanceof Error ? error.message : '无法添加 Artifact 到会话。')
     })
   }
+  if (viewer.panel) {
+    return (
+      <section className="flex h-full min-h-0 flex-col">
+        <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-border/70 px-4">
+          <h2 className="truncate text-sm font-medium">{artifact.title}</h2>
+          {viewer.menu}
+        </header>
+        <div className="min-h-0 min-w-0 flex-1">{viewer.panel}</div>
+      </section>
+    )
+  }
   return (
     <section
       data-slot="artifact-tab-content"
@@ -154,6 +177,7 @@ export function ArtifactTabContent({
           </p>
         </div>
         <div className="flex shrink-0 gap-1">
+          {viewer.menu}
           {!artifact.attachmentPreview ? (
             <Button
               type="button"

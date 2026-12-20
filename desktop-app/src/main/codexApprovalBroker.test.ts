@@ -234,6 +234,30 @@ describe('CodexApprovalBroker', () => {
     })
   })
 
+  it('keeps device verification native and rejects a forged acceptance', async () => {
+    const broker = new CodexApprovalBroker({ timeoutMs: 30000 })
+    const pending = broker.request({
+      kind: 'mcp-elicitation',
+      params: {
+        mode: 'openai/userVerification',
+        challenge: 'do-not-echo',
+        description: 'Confirm the operation',
+        title: 'Verify your device',
+        serverName: 'demo'
+      }
+    })
+    const [request] = broker.listPendingApprovals()
+    expect(request.params).toEqual({
+      mode: 'openai/userVerification',
+      title: 'Verify your device',
+      message: 'Confirm the operation',
+      serverName: 'demo'
+    })
+    expect(() => broker.respond(request.id, { action: 'approve' })).toThrow('Device verification')
+    broker.respond(request.id, { action: 'cancel' })
+    await expect(pending).resolves.toEqual({ action: 'cancel' })
+  })
+
   it('fails closed for unsupported MCP forms', async () => {
     const broker = new CodexApprovalBroker({ timeoutMs: 30_000 })
     const listener = vi.fn()

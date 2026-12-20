@@ -52,6 +52,15 @@ export function syncBrowserTab(
   const boundViewId = state.runtime[tabId]?.browserViewId
   if (boundViewId && boundViewId !== viewId) return state
   const panelId = tabPanelId(state, tabId)
+  if (type === 'suspended') {
+    const tab = state.tabs[tabId]
+    if (!tab || tab.kind !== 'browser') return state
+    const next = workspaceContainerReducer(state, { type: 'clear-tab-runtime', tabId })
+    return {
+      ...next,
+      tabs: { ...next.tabs, [tabId]: { ...tab, props: { ...tab.props, url: view.url } } }
+    }
+  }
   if (type === 'destroyed') {
     return panelId ? workspaceContainerReducer(state, { type: 'close-tab', panelId, tabId }) : state
   }

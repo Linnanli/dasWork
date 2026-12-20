@@ -12,6 +12,7 @@ import { ComposerSuggestionPanel } from './composer-suggestion-panel'
 import type { ComposerCommandContext } from '@/composer/commands/composerCommandTypes'
 import { useComposerCommandSections } from '@/composer/commands/useComposerCommandSections'
 import { toContextSuggestionSections } from '@/composer/contextSuggestionProvider'
+import { usePluginMentionSections } from '@/composer/usePluginMentionSections'
 import { useComposerSuggestion } from '@/composer/composerSuggestionController'
 import { dispatchComposerSuggestionSelection } from '@/composer/composerSuggestionSelection'
 import { selectComposerSuggestionSections } from '@/composer/composerSuggestionSubmenus'
@@ -93,13 +94,14 @@ export function ComposerSuggestionSurface({
       ...sections
     ] satisfies ComposerSuggestionSection[]
   }, [contextActions, contextSections, controller, localPickerEnabled, pickLocalContext, query])
+  const pluginSections = usePluginMentionSections(threadId ?? '@workbench', state)
   const rootSections = useMemo(() => {
     if (state.open && (state.trigger === '@' || state.trigger === '+')) {
-      return contextSuggestionSections
+      return [...contextSuggestionSections, ...pluginSections]
     }
     if (state.open && state.trigger === '/') return commandSections
     return []
-  }, [commandSections, contextSuggestionSections, state])
+  }, [commandSections, contextSuggestionSections, pluginSections, state])
   const activeSections = useMemo(
     () =>
       selectComposerSuggestionSections(rootSections, state.open ? state.view : { type: 'list' }),
@@ -113,7 +115,7 @@ export function ComposerSuggestionSurface({
   useEffect(() => {
     const contextOpen = state.open && (state.trigger === '@' || state.trigger === '+')
     onContextOpenChange(contextOpen)
-    onContextQueryChange(contextOpen ? state.query : '')
+    onContextQueryChange(contextOpen && state.view.type !== 'submenu' ? state.query : '')
   }, [onContextOpenChange, onContextQueryChange, state])
 
   useEffect(() => {

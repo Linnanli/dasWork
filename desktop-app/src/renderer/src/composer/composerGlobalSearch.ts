@@ -4,6 +4,10 @@ import type { ComposerContextReference } from '../../../shared/codexIpcApi'
 import type { ComposerContextMenuSection } from '../components/assistant-ui/composer-add-context-popover'
 import { createComposerFuzzyScorer, type ComposerFuzzyScorer } from './composerFuzzySearch'
 
+export function appSearchCandidates<T>(items: readonly T[], query: string): readonly T[] {
+  return query.trim() ? items : items.slice(0, 3)
+}
+
 type SearchSource = 'files' | 'tasks' | 'agents' | 'skills' | 'plugins' | 'apps'
 
 type Candidate = {

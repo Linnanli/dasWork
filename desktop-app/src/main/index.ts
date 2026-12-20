@@ -95,6 +95,17 @@ import { steerQueuedFollowUp } from './followUps/steerQueuedFollowUp'
 import { validateQueuedLocalAttachments } from './followUps/validateQueuedLocalAttachments'
 import { McpServerStatusService } from './mcp/McpServerStatusService'
 import { createListMcpServersHandler } from './mcp/mcpServerStatusIpc'
+import { pluginPageScheme, pluginPageChannels } from '../shared/pluginPages'
+import { NativePluginPages } from './codexRun/NativePluginPages'
+import { MANAGED_MCP_DISCOVERY_SECONDS, ManagedConnectors } from './pluginCenter/ManagedConnectors'
+import { WorkbenchPluginThread } from './codexRun/WorkbenchPluginThread'
+import { PluginPageSources } from './codexRun/PluginPageSources'
+import { verifiedReviewPackage } from './pluginCenter/ManagedPluginPackages'
+import { pageActions } from './pluginPages/pageActions'
+import { pageAutomation, pluginAutomationTool } from './pluginPages/pluginAutomation'
+import { PluginPageHost } from './pluginPages/PluginPageHost'
+import { registerPluginPages } from './pluginPages/registerPluginPages'
+import { createPluginInstallPrompts } from './pluginCenter/PluginInstallPrompts'
 import { PluginCenterService } from './pluginCenter/PluginCenterService'
 import { RecommendedSkillsService } from './pluginCenter/RecommendedSkillsService'
 import {
@@ -115,8 +126,8 @@ import { GitHostRegistry } from './localGit/GitHostRegistry'
 import { GitRepositoryTargetResolver } from './localGit/GitRepositoryTargetResolver'
 import { CodexHostConnectionRegistry } from './hosts/CodexHostConnectionRegistry'
 import { TerminalBackendFactory } from './terminal/TerminalBackendFactory'
-import { createLocalGitIpcHandlers } from './localGit/localGitIpc'
-import { LocalGitWatchBroker, localGitWatchControlChannels } from './localGit/LocalGitWatchBroker'
+import { registerLocalGitIpc } from './localGit/localGitIpc'
+import { LocalGitWatchBroker } from './localGit/LocalGitWatchBroker'
 import { invalidateLocalGitWatchCaches } from './localGit/LocalGitWatchInvalidation'
 import type { DesktopRuntimeConfig } from './runtimeConfig'
 import { loadPrimaryRuntimeStartupConfig } from './primaryRuntime/PrimaryRuntimeStartupConfig'
@@ -187,7 +198,6 @@ import {
   sidebarConversationRenamePayloadSchema,
   sidebarPreferencesPatchSchema
 } from '../shared/codexIpcApi'
-import { gitIpcChannels } from '../shared/localGitApi'
 import { nativeContextMenuIpcChannels } from '../shared/nativeContextMenuApi'
 import type { ProjectState } from '../shared/projects/projectTypes'
 import { PLUGIN_CENTER_API_VERSION, pluginCenterIpcEvents } from '../shared/pluginCenterApi'
@@ -202,6 +212,7 @@ let composerContextSearch: ComposerContextSearchService | undefined
 let composerContextChanges: ComposerContextChangeBroker | undefined
 let composerContextClient: CodexContextCatalogClient | undefined
 let mcpServerStatus: McpServerStatusService | undefined
+let pluginPages: PluginPageHost | undefined
 let pluginCenterService: PluginCenterService | undefined
 let codexAppServerConnection: ReturnType<typeof createCodexNativeSharedConnection> | undefined
 let followUpQueue: ConversationFollowUpQueueService | undefined
@@ -278,8 +289,15 @@ async function createCodexRuntime(
   manager: GitManager,
   turnDiffStore: TurnDiffStore,
   runtimeConfig: DesktopRuntimeConfig,
-  accountRoot: string
-): Promise<CodexChatRuntimeService> {
+  accountRoot: string,
+  workbenchSignal: AbortSignal
+): Promise<{
+  runtime: CodexChatRuntimeService
+  codexHome: string
+  hostConnection: HostCodexConnection
+  readNativeCapabilities: ReturnType<typeof workbenchCapabilitiesReader>
+  pageSources: PluginPageSources
+}> {
   const primaryRuntimeCapabilities = new PrimaryRuntimeCapabilityPolicy(
     runtimeConfig.workspaceDependenciesFeatureEnabled ?? true
   )
@@ -325,26 +343,29 @@ async function createCodexRuntime(
       rightWorkspaceIpc?.terminalManager.readThreadTerminal(threadId) ?? { terminalAttached: false }
   })
   hostCapabilities.registry.register(browserTool)
+  hostCapabilities.registry.register(pluginAutomationTool(() => pluginPages))
   const desktopToolBridge = await startDesktopToolBridge(hostCapabilities)
   const launch = await workbenchMetadataLaunch(accountRoot, process.env)
   const codexHome = resolveCodexHome(launch.env)
   let bundledPluginDescriptors = uniqueBundledPluginDescriptors([...desktopToolBridge.descriptors])
-  let skillBinding: {
-    root: string
-    manifestSha256: string
-    archiveSha256?: string
-    generation: number
-  } | undefined
+  let skillBinding:
+    | {
+        root: string
+        manifestSha256: string
+        archiveSha256?: string
+        generation: number
+      }
+    | undefined
   const isSkillReady = (diagnostic: PrimaryRuntimeDiagnostic): boolean => {
     const connection = hostConnection.diagnostics()
     return Boolean(
       skillBinding &&
-        diagnostic.status === 'ready' &&
-        skillBinding.root === diagnostic.root &&
-        skillBinding.manifestSha256 === diagnostic.manifestSha256 &&
-        skillBinding.archiveSha256 === diagnostic.archiveSha256 &&
-        connection?.physicalConnectionActive &&
-        skillBinding.generation === connection.generation
+      diagnostic.status === 'ready' &&
+      skillBinding.root === diagnostic.root &&
+      skillBinding.manifestSha256 === diagnostic.manifestSha256 &&
+      skillBinding.archiveSha256 === diagnostic.archiveSha256 &&
+      connection?.physicalConnectionActive &&
+      skillBinding.generation === connection.generation
     )
   }
 
@@ -353,7 +374,7 @@ async function createCodexRuntime(
   }: {
     diagnostic?: PrimaryRuntimeDiagnostic
   }): Promise<void> => {
-    const diagnostic = selected ?? await primaryRuntime.diagnoseDependencies()
+    const diagnostic = selected ?? (await primaryRuntime.diagnoseDependencies())
     const lease = await hostConnection.acquireLease()
     try {
       const generation = hostConnection.diagnostics()?.generation
@@ -377,7 +398,10 @@ async function createCodexRuntime(
         generation !== connection.generation
       ) {
         skillBinding = undefined
-        hostCapabilities.updatePrimaryRuntimeState({ diagnostic, runtimePluginsSynchronized: false })
+        hostCapabilities.updatePrimaryRuntimeState({
+          diagnostic,
+          runtimePluginsSynchronized: false
+        })
         primaryRuntime.notifySkillStatusChanged()
         throw new PrimaryRuntimePostInstallError(
           active.failureStage ?? 'reload_skills',
@@ -463,6 +487,41 @@ async function createCodexRuntime(
     provider: composerContextClient
   })
   pluginCenterService = new PluginCenterService({
+    managed:
+      authService && workbenchSession
+        ? new ManagedConnectors(
+            authService,
+            workbenchSession.baseUrl,
+            workbenchSignal,
+            accountRoot,
+            (url) => shell.openExternal(url),
+            async (threadId, alias, action) =>
+              taskService!.withPluginThread(
+                threadId,
+                async ({ client, managedAliases }, signal) => {
+                  // A reload cannot add a server or change thread-level headers.
+                  if (!managedAliases?.includes(alias)) return action === 'disconnect'
+                  const current = AbortSignal.any([
+                    signal,
+                    workbenchSignal,
+                    AbortSignal.timeout(MANAGED_MCP_DISCOVERY_SECONDS * 1000)
+                  ])
+                  await client.reload(current)
+                  const servers = await client.listServers(current)
+                  const gateway = servers.find((s) => s.name === 'daswork_managed')
+                  if (!gateway || gateway.runtimeStatus !== 'connected') return false
+                  const visible = Object.keys(gateway.tools).some((name) =>
+                    name.startsWith(alias + '-')
+                  )
+                  return visible === (action === 'connect')
+                }
+              )
+          )
+        : undefined,
+    installPrompts: createPluginInstallPrompts(dialog),
+    openOAuthUrl: (url) => shell.openExternal(url),
+    onMcpInvalidated: (name) => pluginPages?.invalidateServer(name),
+    onPluginInvalidated: (id, reason) => pluginPages?.invalidate(id, reason),
     provider: composerContextClient,
     defaultCwd: () => undefined,
     codexHome,
@@ -551,6 +610,7 @@ async function createCodexRuntime(
     })
   }, isSkillReady)
   hostConnection.setReconnectListener(() => {
+    pluginPages?.invalidateServer()
     skillBinding = undefined
     primaryRuntimeCapabilities.invalidateLoaderFeatureCache()
     hostCapabilities.invalidateRuntimeSkillReadiness()
@@ -561,7 +621,8 @@ async function createCodexRuntime(
   const primaryRuntimeUpdates = primaryRuntimeReleaseProvider
     ? new PrimaryRuntimeUpdateCoordinator({
         runtime: primaryRuntime,
-        pollIntervalMs: () => runtimeConfig.primaryRuntimeManifest?.pollIntervalMs ?? 60 * 60 * 1000,
+        pollIntervalMs: () =>
+          runtimeConfig.primaryRuntimeManifest?.pollIntervalMs ?? 60 * 60 * 1000,
         onUpdated: () => hostCapabilities.refresh(),
         onFailure: (error) => {
           console.warn('[primary-runtime] scheduled update check failed', error)
@@ -581,8 +642,13 @@ async function createCodexRuntime(
   void bundledPluginReconciler.run('startup')
   if (primaryRuntimeReleaseProvider) void primaryRuntimeUpdates?.start()
 
-  const readNativeCapabilities = workbenchCapabilitiesReader(codexHome, composerContextClient)
-  return new CodexChatRuntimeService({
+  const pageSources = new PluginPageSources(codexHome)
+  const readNativeCapabilities = workbenchCapabilitiesReader(
+    codexHome,
+    composerContextClient,
+    pageSources
+  )
+  const runtime = new CodexChatRuntimeService({
     launch,
     hostConnection,
     authorizedModels: modelCatalog!,
@@ -616,6 +682,7 @@ async function createCodexRuntime(
     },
     hostCapabilities
   })
+  return { runtime, readNativeCapabilities, hostConnection, codexHome, pageSources }
 }
 
 type DesktopToolBridge = {
@@ -735,7 +802,10 @@ async function reconcileBundledPlugins(input: {
 }> {
   const { diagnostic } = input
   const primaryDescriptors = await readPrimaryRuntimeBundledPluginDescriptors(diagnostic)
-  const descriptors = uniqueBundledPluginDescriptors([...input.appDescriptors, ...primaryDescriptors])
+  const descriptors = uniqueBundledPluginDescriptors([
+    ...input.appDescriptors,
+    ...primaryDescriptors
+  ])
   const retiredDescriptors = await retiredPrimaryRuntimeDescriptorsForReconcile({
     catalogClient: input.catalogClient,
     cacheRoot: input.primaryRuntimeCacheRoot,
@@ -1059,6 +1129,9 @@ function createWindow(runtime?: CodexChatRuntimeService): void {
   if (rightWorkspaceIpc) bindRightWorkspaceWindowLifecycle(mainWindow, rightWorkspaceIpc)
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
+  mainWindow.webContents.on('will-frame-navigate', (event) => {
+    if (event.frame?.url.startsWith(pluginPageScheme + '://')) event.preventDefault()
+  })
   mainWindow.webContents.setWindowOpenHandler((details) => {
     if (isExternalHttpUrl(details.url)) {
       void shell.openExternal(details.url).catch(() => console.error('failed to open external URL'))
@@ -1084,6 +1157,7 @@ function createWindow(runtime?: CodexChatRuntimeService): void {
     authService?.cancelPending()
   })
   mainWindow.webContents.once('destroyed', () => {
+    pluginPages?.dropWindow(ownerWebContentsId)
     void composerContextSearch?.stopOwnedBy(ownerWebContentsId)
   })
 
@@ -1102,6 +1176,10 @@ app.whenReady().then(async () => {
   app.setName('DasWork')
   if (!app.isPackaged) app.dock?.setIcon(icon)
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
+  protocol.handle(
+    pluginPageScheme,
+    (request) => pluginPages?.document(request) ?? new Response(null, { status: 404 })
+  )
   registerAppProtocol({
     protocol,
     session: session.defaultSession,
@@ -1138,7 +1216,10 @@ app.whenReady().then(async () => {
       return result?.ok === true && result.state.status === 'authenticated'
     },
     modelCatalog,
-    { allowLoopback: !app.isPackaged }
+    {
+      allowLoopback: !app.isPackaged,
+      managedAliases: async () => pluginCenterService?.managedAliases() ?? []
+    }
   )
   authService = new AuthService({
     baseUrl: process.env.DASWORK_ENTERPRISE_API_BASE_URL,
@@ -1184,14 +1265,50 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
   })
   codexHostConnectionRegistry = terminalHosts
   const turnDiffStore = new TurnDiffStore(join(accountRoot, 'turn-diffs'))
-  const runtime = await createCodexRuntime(
-    hosts,
-    manager,
-    turnDiffStore,
-    runtimeConfig,
-    accountRoot
-  )
+  const { runtime, readNativeCapabilities, hostConnection, codexHome, pageSources } =
+    await createCodexRuntime(
+      hosts,
+      manager,
+      turnDiffStore,
+      runtimeConfig,
+      accountRoot,
+      scope.signal
+    )
   codexRuntime = runtime
+  const workbenchThread = new WorkbenchPluginThread(hostConnection, scope.signal, pageSources)
+  const pluginWindow = (): BrowserWindow => {
+    if (scope.signal.aborted || !accountWindow || accountWindow.isDestroyed())
+      throw Error('PLUGIN_INACTIVE')
+    return accountWindow
+  }
+  const pages = new PluginPageHost({
+    pageSources,
+    native: new NativePluginPages(taskService!, runtime, readNativeCapabilities, workbenchThread),
+    resetWorkbench: () => workbenchThread.invalidate(),
+    refreshWorkbench: () => workbenchThread.refresh(),
+    verifiedReview: (id, version) => verifiedReviewPackage(codexHome, id, version),
+    openFile: (input) => rightWorkspaceIpc!.openPluginFile(input),
+    actions: pageActions(pluginWindow, dialog, shell),
+    automation: pageAutomation(pluginWindow, dialog),
+    notify: (owner, event) => {
+      if (accountWindow && !accountWindow.isDestroyed() && accountWindow.webContents.id === owner)
+        sendToActiveRenderer(accountWindow.webContents, pluginPageChannels.notification, event)
+    },
+    installed: async (_threadId, signal, cwd) => {
+      const result = await requireComposerContextClient().listInstalledPluginsForManagement(
+        cwd ? { cwd } : {},
+        { signal }
+      )
+      return result.marketplaces.flatMap((m) => m.plugins)
+    },
+    invalidated: (owner, ids) => {
+      if (accountWindow && !accountWindow.isDestroyed() && accountWindow.webContents.id === owner)
+        sendToActiveRenderer(accountWindow.webContents, pluginPageChannels.invalidate, ids)
+    }
+  })
+  pluginPages = pages
+  registerPluginPages(accountIpc, pages)
+  scope.signal.addEventListener('abort', () => pages.dispose(), { once: true })
   chatImageIpc = registerChatImageIpc({
     ipcMain: accountIpc,
     projectService: requireProjectService(),
@@ -1212,7 +1329,7 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
       invalidateLocalGitWatchCaches(manager, hosts, target, event)
   })
   const commitMessages = new ManagedGitCommitMessageService(taskService!)
-  const localGitHandlers = createLocalGitIpcHandlers({
+  registerLocalGitIpc(accountIpc, {
     localGit,
     targetResolver,
     commits: new LocalCommitService(localGit, commitMessages.generate),
@@ -1221,6 +1338,7 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     generationSignal: scope.signal
   })
   rightWorkspaceIpc = registerRightWorkspaceIpc({
+    onVisibility: (owner, id, visible) => pages.setWorkspace(owner, id, visible),
     readBrowserPolicy: browserPolicyReader(requireComposerContextClient()),
     accountRoot,
     ipcMain: accountIpc,
@@ -1277,43 +1395,6 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
   accountIpc.handle('codex:open-external-http-url', (_, payload: unknown) => {
     const request = codexOpenExternalHttpUrlPayloadSchema.parse(payload)
     return openExternalHttpUrl(request.url)
-  })
-  accountIpc.handle(
-    gitIpcChannels.resolveRepositoryTarget,
-    localGitHandlers.resolveRepositoryTarget
-  )
-  accountIpc.handle(gitIpcChannels.getSummary, localGitHandlers.getSummary)
-  accountIpc.handle(gitIpcChannels.listCommits, localGitHandlers.listCommits)
-  accountIpc.handle(gitIpcChannels.getReviewSnapshot, localGitHandlers.getReviewSnapshot)
-  accountIpc.handle(gitIpcChannels.refreshReviewFiles, localGitHandlers.refreshReviewFiles)
-  accountIpc.handle(gitIpcChannels.getFileDiff, localGitHandlers.getFileDiff)
-  accountIpc.handle(gitIpcChannels.getReviewApplyCommand, localGitHandlers.getReviewApplyCommand)
-  accountIpc.handle(
-    gitIpcChannels.getReviewDiffFileContents,
-    localGitHandlers.getReviewDiffFileContents
-  )
-  accountIpc.handle(
-    gitIpcChannels.getTurnDiffFileContents,
-    localGitHandlers.getTurnDiffFileContents
-  )
-  accountIpc.handle(gitIpcChannels.getReviewFileContent, localGitHandlers.getReviewFileContent)
-  accountIpc.handle(gitIpcChannels.searchReview, localGitHandlers.searchReview)
-  accountIpc.handle(gitIpcChannels.applyReviewAction, localGitHandlers.applyReviewAction)
-  accountIpc.handle(gitIpcChannels.applyTurnPatch, localGitHandlers.applyTurnPatch)
-  accountIpc.handle(gitIpcChannels.listBranches, localGitHandlers.listBranches)
-  accountIpc.handle(gitIpcChannels.searchBranches, localGitHandlers.searchBranches)
-  accountIpc.handle(gitIpcChannels.resolveMergeBase, localGitHandlers.resolveMergeBase)
-  accountIpc.handle(gitIpcChannels.createBranch, localGitHandlers.createBranch)
-  accountIpc.handle(gitIpcChannels.checkoutBranch, localGitHandlers.checkoutBranch)
-  accountIpc.handle(gitIpcChannels.commitChanges, localGitHandlers.commitChanges)
-  accountIpc.handle(gitIpcChannels.cancelCommitMessage, localGitHandlers.cancelCommitMessage)
-  accountIpc.handle(gitIpcChannels.getPublishStatus, localGitHandlers.getPublishStatus)
-  accountIpc.handle(gitIpcChannels.pushChanges, localGitHandlers.pushChanges)
-  accountIpc.on(localGitWatchControlChannels.subscribe, (event) => {
-    localGitWatchBroker?.subscribe(event.sender)
-  })
-  accountIpc.on(localGitWatchControlChannels.unsubscribe, (event) => {
-    localGitWatchBroker?.unsubscribe(event.sender.id)
   })
   accountIpc.handle(
     'codex:open-local-path',
@@ -1780,6 +1861,8 @@ async function ensureWorkbenchReady(): Promise<void> {
 
 async function stopWorkbench(): Promise<void> {
   readyWorkbenchEpoch = undefined
+  pluginCenterService?.dispose()
+  pluginPages = undefined
   workbenchScope?.dispose()
   workbenchScope = undefined
   removeWorkbenchWindowListeners?.()

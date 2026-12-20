@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { checkPluginConnections } from './McpAuthorization'
 import { act, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -174,7 +175,10 @@ function pluginApiMock(snapshot: PluginCenterSnapshot): DesktopPluginCenterApi {
       source: 'cache' as const,
       skills: []
     })),
+    changeMarketplace: vi.fn(),
+    trustPluginHooks: vi.fn(),
     addMarketplace: vi.fn(),
+    installLocalPlugin: vi.fn(),
     installPlugin: vi.fn(async () => {
       installedPlugins = snapshot.plugins
         .filter((plugin) => plugin.id === 'plugin:github')
@@ -207,6 +211,8 @@ function pluginApiMock(snapshot: PluginCenterSnapshot): DesktopPluginCenterApi {
       status: 'applied' as const,
       changedSections: ['apps' as const]
     })),
+    manageConnector: vi.fn(),
+    loginMcpServer: vi.fn(),
     setMcpServerEnabled: vi.fn(async () => ({
       version: PLUGIN_CENTER_API_VERSION,
       status: 'applied' as const,
@@ -325,6 +331,96 @@ class TestResizeObserver {
 }
 
 describe('PluginCenterPage', () => {
+  it('updates Git sources and confirms removal without exposing unmanaged markets', async () => {
+    const api = pluginApiMock({
+      ...baseSnapshot,
+      marketplaces: [
+        { id: 'git', name: 'git', source: 'a', management: 'git', sparsePaths: [] },
+        { id: 'local', name: 'local', source: 'b', management: 'local', sparsePaths: [] },
+        { id: 'internal', name: 'internal', source: 'c', sparsePaths: [] }
+      ]
+    })
+    vi.mocked(api.changeMarketplace).mockResolvedValue({
+      version: 1,
+      status: 'applied',
+      changedSections: ['catalog']
+    })
+    const container = await renderPluginCenter(api, vi.fn(), { page: 'manage', tab: 'plugins' })
+    expect(container.querySelector('[aria-label="更新市场 local"]')).toBeNull()
+    expect(container.querySelector('[aria-label="移除市场 internal"]')).toBeNull()
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="更新市场 git"]')?.click()
+    )
+    expect(api.changeMarketplace).toHaveBeenLastCalledWith({
+      version: 1,
+      marketplaceId: 'git',
+      action: 'upgrade'
+    })
+    const remove = container.querySelector<HTMLButtonElement>('[aria-label="移除市场 local"]')
+    await act(async () => remove?.click())
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('移除插件市场')
+    expect(api.changeMarketplace).toHaveBeenCalledOnce()
+    await act(async () =>
+      [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
+        .find((button) => button.textContent === '移除市场')
+        ?.click()
+    )
+    expect(api.changeMarketplace).toHaveBeenLastCalledWith({
+      version: 1,
+      marketplaceId: 'local',
+      action: 'remove'
+    })
+  })
+
+  it('reviews only changed hooks and opens authorized template tools', async () => {
+    const plugin = { ...baseSnapshot.plugins[0], installed: true, enabled: true }
+    const api = pluginApiMock({ ...baseSnapshot, plugins: [plugin] })
+    const detail = pluginDetailResult(plugin)
+    if (detail.status !== 'ready') throw new Error('Expected plugin detail')
+    detail.detail.hooks = [
+      {
+        id: 'a'.repeat(64),
+        event: 'preToolUse',
+        handler: 'command',
+        enabled: true,
+        trust: 'modified'
+      },
+      {
+        id: 'b'.repeat(64),
+        event: 'sessionStart',
+        handler: 'command',
+        enabled: true,
+        trust: 'trusted'
+      }
+    ]
+    detail.detail.appTemplates = [
+      { id: 'template', name: 'Sample', apps: [{ id: 'github-app', name: 'Available' }] }
+    ]
+    vi.mocked(api.getPluginDetail).mockResolvedValue(detail)
+    vi.mocked(api.trustPluginHooks).mockResolvedValue({
+      version: 1,
+      status: 'cancelled',
+      changedSections: []
+    })
+    const container = await renderPluginCenter(api, vi.fn(), {
+      page: 'detail',
+      pluginRef: { id: plugin.id },
+      returnTo: { tab: 'plugins', search: '', scrollTop: 0 }
+    })
+    expect(container.textContent).toContain('内容已变更')
+    const buttons = [...container.querySelectorAll('button')]
+    await act(async () => buttons.find((button) => button.textContent === '重新审阅')?.click())
+    expect(api.trustPluginHooks).toHaveBeenCalledWith({
+      version: 1,
+      plugin: { id: plugin.id, marketplaceId: plugin.marketplaceId },
+      hookIds: ['a'.repeat(64)]
+    })
+    await act(async () =>
+      buttons.find((button) => button.textContent === '打开 Available')?.click()
+    )
+    expect(api.getAppTools).toHaveBeenCalled()
+  })
+
   it('fills the available application content area', async () => {
     const container = await renderPluginCenter(pluginApiMock(baseSnapshot))
     const page = container.querySelector<HTMLElement>('[data-slot="plugin-center-page"]')
@@ -687,6 +783,57 @@ describe('PluginCenterPage', () => {
     expect(onSurfaceChange).not.toHaveBeenCalled()
   })
 
+  it('uses the native picker for directory installs and sends only the target ID on update', async () => {
+    const local = {
+      ...baseSnapshot.plugins[0],
+      id: 'sample@daswork-local',
+      marketplaceId: 'daswork-local',
+      installed: true,
+      enabled: true,
+      canUpdateFromDirectory: true,
+      versionLabel: '1.0.0'
+    }
+    const api = pluginApiMock({ ...baseSnapshot, plugins: [local] })
+    vi.mocked(api.installLocalPlugin).mockResolvedValue({
+      version: PLUGIN_CENTER_API_VERSION,
+      status: 'cancelled',
+      changedSections: []
+    })
+    const container = await renderPluginCenter(api)
+    const add = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === '添加'
+    )
+    await act(async () => {
+      add?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+    })
+    await act(async () => {
+      const menu = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+      menu.find((item) => item.textContent?.trim() === '从本地目录安装')?.click()
+    })
+    expect(api.installLocalPlugin).toHaveBeenCalledWith({ version: PLUGIN_CENTER_API_VERSION })
+    expect(api.getInstalledPlugins).toHaveBeenCalledOnce()
+    const detail = await renderPluginCenter(api, vi.fn(), {
+      page: 'detail',
+      pluginRef: { id: local.id, marketplaceId: local.marketplaceId },
+      returnTo: { tab: 'plugins', search: '', scrollTop: 0 }
+    })
+    expect(detail.textContent).toContain('本地独立副本')
+    await act(async () => {
+      detail
+        .querySelector('button[aria-label="更多插件操作"]')
+        ?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+    })
+    await act(async () => {
+      const menu = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+      menu.find((item) => item.textContent?.trim() === '从目录更新')?.click()
+    })
+    expect(api.installLocalPlugin).toHaveBeenLastCalledWith({
+      version: PLUGIN_CENTER_API_VERSION,
+      updatePluginId: local.id
+    })
+    expect(api.installPlugin).not.toHaveBeenCalled()
+  })
+
   it('keeps a successful installation visible while the refreshed installed list is still stale', async () => {
     const api = pluginApiMock(baseSnapshot)
     vi.mocked(api.getInstalledPlugins).mockResolvedValue({
@@ -894,6 +1041,44 @@ describe('PluginCenterPage', () => {
     )
 
     expect(card).toBeDefined()
+  })
+
+  it('shows enterprise MCP without a plugin and keeps local enablement separate from OAuth', async () => {
+    const serverId = 'da5eb048-4eed-465c-9dff-36cd82fb527c'
+    const other = '6cee3af9-8063-484d-a0ea-1252e134522a'
+    const api = pluginApiMock({
+      ...baseSnapshot,
+      plugins: [],
+      mcp: {
+        userServers: [],
+        pluginServers: [],
+        managedServers: [
+          { serverId, name: '资料库', status: 'connected', oauth: false, enabled: false },
+          { serverId: other, name: '资料库', status: 'connected', oauth: true, enabled: true }
+        ]
+      }
+    })
+    vi.mocked(api.manageConnector).mockResolvedValue({
+      version: 1,
+      status: 'applied',
+      changedSections: ['apps', 'mcp']
+    })
+    const container = await renderPluginCenter(api, vi.fn(), { page: 'manage', tab: 'mcp' })
+    expect(container.textContent).toContain('企业托管')
+    const enable = container.querySelector<HTMLButtonElement>('[aria-label="资料库 启用"]')
+    expect(enable?.getAttribute('aria-checked')).toBe('false')
+    await act(async () => enable?.click())
+    expect(api.manageConnector).toHaveBeenCalledWith(
+      expect.objectContaining({ serverId, action: 'enable' })
+    )
+    const disconnect = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === '断开连接'
+    )
+    await act(async () => disconnect?.click())
+    expect(api.manageConnector).toHaveBeenCalledWith(
+      expect.objectContaining({ serverId: other, action: 'disconnect' })
+    )
+    expect(api.setMcpServerEnabled).not.toHaveBeenCalled()
   })
 
   it('hides connection status and metadata tags from managed MCP cards', async () => {
@@ -1620,6 +1805,37 @@ describe('PluginCenterPage', () => {
     expect(api.getAppTools).toHaveBeenCalledTimes(1)
   })
 
+  it('distinguishes a saved managed OAuth grant from a live connection and offers reconnection', async () => {
+    const plugin = { ...baseSnapshot.plugins[0]!, installed: true, enabled: true }
+    const api = pluginApiMock({ ...baseSnapshot, plugins: [plugin] })
+    const detail = pluginDetailResult(plugin)
+    if (detail.status !== 'ready') throw new Error('Expected ready plugin detail fixture')
+    detail.detail.apps[0]!.managed = {
+      serverId: 'bd042163-2dd0-4986-acb5-51731300bb6e',
+      oauth: true,
+      status: 'connected'
+    }
+    vi.mocked(api.getPluginDetail).mockResolvedValue(detail)
+
+    const container = await renderPluginCenter(api, vi.fn(), {
+      page: 'detail',
+      pluginRef: { id: 'plugin:github', marketplaceId: 'marketplace:personal' }
+    })
+    const row = container.querySelector('[data-slot="plugin-detail-app-row"]')
+    expect(row?.textContent).toContain('若已在第三方应用撤销授权，请重新连接')
+    expect(row?.textContent).not.toContain('已连接')
+    const menu = row?.querySelector('button[aria-label="GitHub App 授权已保存，打开管理菜单"]')
+    expect(menu?.textContent).toContain('授权已保存')
+    await act(async () => {
+      menu?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
+    })
+    const actions = [...document.body.querySelectorAll('[role="menuitem"]')].map(
+      (item) => item.textContent
+    )
+    expect(actions).toEqual(['重新连接', '断开连接'])
+    expect(api.getAppTools).not.toHaveBeenCalled()
+  })
+
   it('keeps an inaccessible app description and shows the reference connect action', async () => {
     const openExternalHttpUrl = vi.fn(async () => undefined)
     vi.stubGlobal('desktopApp', { codex: { openExternalHttpUrl } })
@@ -2015,6 +2231,41 @@ describe('PluginCenterPage', () => {
     expect(firstBlob?.style.backgroundColor).toBe('rgb(18, 52, 86)')
     expect(firstBlob?.className).toContain('animate-plugin-brand-drift-one')
     expect(firstBlob?.className).toContain('motion-reduce:animate-none')
+  })
+
+  it('accepts hosted-only plugins and requires every unrelated hosted dependency of mixed plugins', async () => {
+    const result = pluginDetailResult({
+      ...baseSnapshot.plugins[0],
+      installed: true,
+      enabled: true
+    })
+    if (result.status !== 'ready') throw Error('fixture')
+    const detail = { ...result.detail, mcpServers: [] }
+    const authorize = vi.fn()
+    await expect(checkPluginConnections(detail, baseSnapshot.mcp, authorize)).resolves.toBe(true)
+    const server = {
+      id: 'docs',
+      name: 'docs',
+      displayName: 'Docs',
+      enabled: true,
+      connected: true,
+      authStatus: 'oAuth',
+      toolCount: 1,
+      origin: 'plugin',
+      editable: false,
+      canToggle: false,
+      pluginId: detail.plugin.id,
+      transport: 'streamable-http'
+    } as const
+    const mixed = {
+      ...detail,
+      mcpServers: ['docs'],
+      apps: detail.apps.map((app) => ({ ...app, accessible: false }))
+    }
+    await expect(
+      checkPluginConnections(mixed, { pluginServers: [server], userServers: [] }, authorize)
+    ).resolves.toBe(false)
+    expect(authorize).not.toHaveBeenCalled()
   })
 
   it('starts a draft from a default prompt only after the plugin is ready', async () => {
@@ -3171,5 +3422,119 @@ describe('PluginCenterPage', () => {
 
     expect(container.textContent).toContain('GitHub')
     expect(container.querySelector('[data-slot="installed-plugin-icon"]')).toBeNull()
+  })
+})
+
+describe('direct MCP authorization in plugin details', () => {
+  async function fixture(): Promise<{
+    api: DesktopPluginCenterApi
+    login: Deferred<PluginCenterMutationResult>
+    onPrompt: ReturnType<typeof vi.fn>
+    click: (text: string) => Promise<void>
+  }> {
+    const ready = { ...baseSnapshot.plugins[0], installed: true, enabled: true }
+    const snapshot: PluginCenterSnapshot = {
+      ...baseSnapshot,
+      plugins: [ready],
+      mcp: {
+        userServers: [],
+        pluginServers: [
+          {
+            id: 'github',
+            name: 'github',
+            displayName: 'GitHub',
+            enabled: true,
+            connected: false,
+            authStatus: 'notLoggedIn',
+            toolCount: 0,
+            origin: 'plugin',
+            editable: false,
+            canToggle: false,
+            pluginId: ready.id,
+            httpOrigin: 'https://mcp.example',
+            transport: 'streamable-http'
+          }
+        ]
+      }
+    }
+    const api = pluginApiMock(snapshot)
+    const detail = pluginDetailResult(ready)
+    if (detail.status !== 'ready') throw new Error('Expected installed plugin')
+    detail.detail.apps[0] = { ...detail.detail.apps[0], name: 'GitHub', accessible: false }
+    detail.detail.onboardingSkillId = 'github-review'
+    vi.mocked(api.getPluginDetail).mockResolvedValue(detail)
+    const onPrompt = vi.fn()
+    const container = await renderPluginCenter(
+      api,
+      vi.fn(),
+      { page: 'detail', pluginRef: { id: ready.id } },
+      true,
+      {},
+      onPrompt
+    )
+    expect(
+      container.querySelector(
+        '[data-slot="plugin-detail-mcp-server"] button[aria-label="连接 GitHub"]'
+      )
+    ).not.toBeNull()
+    expect(container.querySelector('[data-slot="plugin-detail-app-row"]')).toBeNull()
+    expect(container.textContent).toContain('查看入门指南')
+    const login = deferred<PluginCenterMutationResult>()
+    vi.mocked(api.loginMcpServer).mockReturnValue(login.promise)
+    const click = async (text: string): Promise<void> => {
+      const button = [
+        ...container.querySelectorAll('button'),
+        ...document.querySelectorAll('button')
+      ].find((b) => b.textContent?.trim() === text)
+      if (!button) throw new Error('Missing ' + text)
+      await act(async () => {
+        button.click()
+      })
+    }
+    await click('立即试用')
+    expect(api.loginMcpServer).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('https://mcp.example')
+    await click('在浏览器中授权')
+    expect(api.loginMcpServer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pluginId: ready.id,
+        server: { id: 'github' },
+        httpOrigin: 'https://mcp.example'
+      }),
+      expect.objectContaining({ requestId: expect.any(String) })
+    )
+    expect(onPrompt).not.toHaveBeenCalled()
+    return { api, login, onPrompt, click }
+  }
+
+  it('continues the original prompt exactly once after confirmed direct login', async () => {
+    const { login, onPrompt } = await fixture()
+    await act(async () => {
+      login.resolve({
+        version: PLUGIN_CENTER_API_VERSION,
+        status: 'applied',
+        changedSections: ['mcp']
+      })
+    })
+    expect(onPrompt).toHaveBeenCalledTimes(1)
+    expect(onPrompt).toHaveBeenCalledWith(
+      expect.objectContaining({ prompt: 'Review the current pull request' })
+    )
+  })
+
+  it('stops waiting without replaying a late completion', async () => {
+    const { api, login, onPrompt, click } = await fixture()
+    await click('停止等待')
+    expect(api.cancelRequest).toHaveBeenCalledWith(
+      vi.mocked(api.loginMcpServer).mock.calls[0]?.[1]?.requestId
+    )
+    await act(async () => {
+      login.resolve({
+        version: PLUGIN_CENTER_API_VERSION,
+        status: 'applied',
+        changedSections: ['mcp']
+      })
+    })
+    expect(onPrompt).not.toHaveBeenCalled()
   })
 })

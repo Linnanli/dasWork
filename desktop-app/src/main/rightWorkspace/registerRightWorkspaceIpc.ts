@@ -39,6 +39,7 @@ import {
 import {
   rightWorkspaceIpcChannels,
   rightWorkspaceDisposeRequestSchema,
+  workspaceVisibilitySchema,
   rightWorkspacePrepareFileRootRequestSchema
 } from '../../shared/rightWorkspaceApi'
 import {
@@ -73,6 +74,7 @@ import {
   FileWorkspaceService,
   type FileWorkspacePathSearchProviderLike
 } from './FileWorkspaceService'
+import { PluginFileResource, type PluginFileRequest } from './PluginFileResource'
 import {
   ArtifactPreviewSourceService,
   WorkspaceUnavailableError,
@@ -100,6 +102,7 @@ type WindowWorkspaceServices = {
 export type RightWorkspaceIpcRegistration = {
   archiveConversation(conversationId: string): void
   browserForOwner(webContentsId: number): BrowserWorkspaceService | undefined
+  openPluginFile(input: PluginFileRequest): Promise<PluginFileResource>
   attachWindow(window: BrowserWindow): void
   detachWindow(webContentsId: number): void
   disposeWindow(webContentsId: number): void
@@ -108,6 +111,7 @@ export type RightWorkspaceIpcRegistration = {
 }
 
 export function registerRightWorkspaceIpc({
+  onVisibility,
   accountRoot,
   ipcMain,
   projectService,
@@ -125,6 +129,7 @@ export function registerRightWorkspaceIpc({
     terminalCommand
   )
 }: {
+  onVisibility?: (owner: number, workspaceId: string, visible: boolean) => void
   accountRoot: string
   ipcMain: Pick<IpcMain, 'handle' | 'removeHandler'>
   projectService: ProjectService
@@ -250,10 +255,15 @@ export function registerRightWorkspaceIpc({
     binding.prepared = preparation.catch(() => undefined)
     return preparation
   })
+  ipcMain.handle(rightWorkspaceIpcChannels.setVisibility, (event, payload: unknown) => {
+    const { workspaceId, visible } = workspaceVisibilitySchema.parse(payload)
+    requireServices(event).browser.setWorkspaceVisibility(workspaceId, visible)
+    onVisibility?.(event.sender.id, workspaceId, visible)
+  })
   ipcMain.handle(rightWorkspaceIpcChannels.disposeWorkspace, async (event, payload: unknown) => {
     const request = rightWorkspaceDisposeRequestSchema.parse(payload)
     const services = requireServices(event)
-    services.browser.disposeWorkspace(request.workspaceId)
+    services.browser.leaveWorkspace(request.workspaceId)
     const binding = services.rootBindings.get(request.workspaceId)
     services.rootBindings.delete(request.workspaceId)
     if (binding) await releaseWorkspaceFileRoot(services, binding)
@@ -521,6 +531,21 @@ export function registerRightWorkspaceIpc({
   })
 
   return {
+    async openPluginFile(input) {
+      const services = servicesByOwner.get(input.owner)
+      if (!services || services.window.isDestroyed()) throw Error('PLUGIN_INACTIVE')
+      const root = await projectService.resolveExistingThreadTarget({
+        conversationId: input.threadId,
+        threadId: input.threadId
+      })
+      if (!root?.cwd || root.hostId !== 'local') throw Error('PLUGIN_FILE_UNAVAILABLE')
+      return PluginFileResource.open(input, {
+        root: { rootId: input.threadId, path: root.cwd },
+        active: () =>
+          servicesByOwner.get(input.owner) === services && !services.window.isDestroyed(),
+        ask: (options) => dialog.showMessageBox(services.window, options)
+      })
+    },
     archiveConversation(conversationId) {
       for (const { browser } of servicesByOwner.values())
         browser.disposeWorkspace('conversation:' + conversationId)

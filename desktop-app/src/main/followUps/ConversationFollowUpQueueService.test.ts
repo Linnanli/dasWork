@@ -433,7 +433,12 @@ describe('ConversationFollowUpQueueService', () => {
 
     try {
       await fixture.service.enqueue('conversation-1', snapshot('message-1'), 'queue')
-      await fixture.service.enqueue('conversation-1', snapshot('message-2'), 'queue')
+      const pluginContext = [{ source: 'Figma', value: 'original selection' }]
+      await fixture.service.enqueue(
+        'conversation-1',
+        { ...snapshot('message-2'), pluginContext },
+        'queue'
+      )
       const begun = await fixture.service.beginEdit('conversation-1', 'message-2')
 
       expect(begun.message).toMatchObject({ id: 'message-2' })
@@ -449,7 +454,11 @@ describe('ConversationFollowUpQueueService', () => {
       ])
 
       await fixture.service.beginEdit('conversation-1', 'message-2')
-      const replacement = { ...snapshot('message-2'), text: 'updated follow up' }
+      const replacement = {
+        ...snapshot('message-2'),
+        text: 'updated follow up',
+        pluginContext: [{ source: 'Docs', value: 'a different page' }]
+      }
       const committed = await fixture.service.commitEdit('conversation-1', 'message-2', replacement)
       expect(committed.items.map((item) => item.id)).toEqual(['message-1', 'message-2'])
       expect(committed.items[1]).toMatchObject({
@@ -457,6 +466,7 @@ describe('ConversationFollowUpQueueService', () => {
         status: 'queued',
         message: { text: 'updated follow up' }
       })
+      expect(committed.items[1].message.pluginContext).toEqual(pluginContext)
       expect(committed.items[1].edit).toBeUndefined()
       await assertQueuePlanEvidence(['E02'], queueAssertionIds, () => {
         expect(committed.items.map((item) => item.id)).toEqual(['message-1', 'message-2'])

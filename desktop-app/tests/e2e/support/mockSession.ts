@@ -20,6 +20,11 @@ export type MockGatewayStage =
   | 'AUTH_REJECTED'
   | 'REQUEST_FORWARDED'
 
+export type MockManagedMcp = {
+  directory: () => readonly unknown[]
+  gateway: RequestListener
+}
+
 export type MockSession = {
   baseUrl: string
   caPath: string
@@ -33,7 +38,8 @@ export async function startMockSession(
   profile: string,
   provider: RequestListener,
   capabilities: string[],
-  gatewayStages: Set<MockGatewayStage>
+  gatewayStages: Set<MockGatewayStage>,
+  mcp?: MockManagedMcp
 ): Promise<MockSession> {
   const root = await mkdtemp(join(tmpdir(), 'daswork-e2e-session-'))
   const servers: Server[] = []
@@ -60,6 +66,10 @@ export async function startMockSession(
       if (request.headers.authorization !== 'Bearer ' + key) {
         gatewayStages.add('AUTH_REJECTED')
         response.writeHead(401).end()
+        return
+      }
+      if (request.url === '/mcp' && mcp) {
+        mcp.gateway(request, response)
         return
       }
       // Only this owned mock server handles Responses; no external model connection is made.
@@ -121,6 +131,8 @@ export async function startMockSession(
           expiresAt: session.expiresAt,
           purpose: session.purpose
         })
+      } else if (url.pathname === '/desktop/ai/mcp' && request.method === 'GET') {
+        reply(mcp?.directory() ?? [])
       } else if (url.pathname === '/desktop/ai/models') {
         reply({
           schemaVersion: 2,

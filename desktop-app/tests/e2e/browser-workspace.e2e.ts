@@ -267,6 +267,17 @@ test('BROWSER-P3-LOGIN suspends access, resumes only after return, shares site d
     const bodies = providerResponseBodies(backend)
     expect(functionCallOutputText(bodies[2], 'browser-returned')).toContain('已登录')
     expect(JSON.stringify(bodies)).not.toContain('fixture-only')
+    const beforeHide = pair.loads()
+    await pair.evaluateB(
+      "document.body.append(Object.assign(document.createElement('input'), { id: 'unsent', value: 'still editing' }))"
+    )
+    const sidebar = page.locator('[data-slot="codex-sidebar"]')
+    await sidebar.getByRole('button', { name: '插件', exact: true }).click()
+    await expect(page.locator('[data-slot="plugin-center-page"]')).toBeVisible()
+    await sidebar.getByText('交给我登录，再继续读取原页。', { exact: true }).first().click()
+    await expect(settings(page)).toBeVisible()
+    expect(await pair.evaluateB("document.getElementById('unsent')?.value")).toBe('still editing')
+    expect(pair.loads()).toBe(beforeHide)
     const url = pair.url
     const verifyNewTab = async (): Promise<void> => {
       if (await button(page, '打开工作区').isVisible()) {

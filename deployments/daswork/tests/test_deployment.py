@@ -40,6 +40,17 @@ class ConfigurationTest(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, '旧业务项目'):
                     deployment.load_config()
 
+    def test_mcp_uses_desktop_inference_origin_and_one_web_callback_origin(self):
+        self.write("ENTERPRISE_NATIVE_INFERENCE_BASE_URL=https://gateway.test:4443/v1\n"
+                   "ENTERPRISE_MCP_PUBLIC_BASE=https://work.test/api\n")
+        self.assertEqual(deployment.load_config()["ENTERPRISE_MCP_GATEWAY_ORIGIN"], "https://gateway.test:4443")
+        for invalid in ("http://work.test", "https://work.test,another.test", "https://*.test", "https://host.test/?x=1"):
+            with self.subTest(origin=invalid):
+                self.write("ENTERPRISE_NATIVE_INFERENCE_BASE_URL=https://gateway.test/v1\n"
+                           "ENTERPRISE_MCP_PUBLIC_BASE=" + invalid + "\n")
+                with self.assertRaisesRegex(RuntimeError, "ENTERPRISE_MCP_PUBLIC_BASE"):
+                    deployment.load_config()
+
     def test_public_config_and_symlinks_are_refused(self):
         self.write('DASWORK_PROJECT=daswork\n', 0o644)
         with self.assertRaisesRegex(RuntimeError, '0600'):

@@ -23,7 +23,7 @@ class NativeSessionKeyContractTest {
         var update = new NativeSessionKeyContract.AccessUpdate(original, key, binding, routes);
         routes.clear();
         var body = update.updateBody();
-        assertEquals(Set.of("key", "models", "allowed_routes", "blocked", "team_id", "organization_id", "tags", "metadata"), body.keySet());
+        assertEquals(Set.of("key", "models", "allowed_routes", "object_permission", "blocked", "team_id", "organization_id", "tags", "metadata"), body.keySet());
         assertEquals(key.fingerprint(), body.get("key"));
         assertEquals(List.of("/responses", "/v1/responses"), body.get("allowed_routes"));
         assertEquals(List.of("all-team-models"), body.get("models"));

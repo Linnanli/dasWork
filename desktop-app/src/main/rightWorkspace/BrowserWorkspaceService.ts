@@ -115,6 +115,9 @@ export type BrowserRecord = {
   agentId: string
   stopLoading(): void
   continuation?: boolean
+  lastUsed?: number
+  protectedUntil?: number
+  downloads?: number
   tabId?: string
   background: boolean
   navigation: number
@@ -155,6 +158,8 @@ export class BrowserWorkspaceService {
     { id: string; stop: AbortController; sites: Set<string>; policy: BrowserSitePolicy }
   >()
   private disposed = false
+  private currentWorkspace?: string
+  private hidden = false
   // Web notification/location grants are document-scoped. AI site consent follows
   // a conversation across its turns and is never stored in the browser profile.
   private readonly allowedSites = new Map<string, Set<string>>()
@@ -194,6 +199,12 @@ export class BrowserWorkspaceService {
     const url = request.url ?? BROWSER_WORKSPACE_BLANK_URL
     this.assertAllowedAppUrl(url)
 
+    if (
+      kind === 'user' &&
+      this.currentWorkspace &&
+      (this.hidden || request.workspaceId !== this.currentWorkspace)
+    )
+      throw new BrowserOperationError('browser_unavailable: workspace hidden.')
     const viewId = this.dependencies.createId?.() ?? `browser-${this.nextId++}`
     const view = this.dependencies.host.createView({
       viewId,
@@ -223,6 +234,7 @@ export class BrowserWorkspaceService {
       tabId: request.tabId,
       canGoBack: false,
       canGoForward: false,
+      lastUsed: Date.parse(timestamp),
       createdAt: timestamp,
       updatedAt: timestamp,
       view
@@ -258,6 +270,7 @@ export class BrowserWorkspaceService {
 
     const snapshot = this.snapshot(record)
     this.emit({ version: BROWSER_WORKSPACE_API_VERSION, type: 'created', view: snapshot })
+    if (record.visible) this.trimBackgroundViews()
     return snapshot
   }
 
@@ -344,6 +357,10 @@ export class BrowserWorkspaceService {
     const request = browserWorkspaceViewRequestSchema.parse(input)
     const record = this.getView(request.viewId)
     if (record.state === 'destroyed') return this.snapshot(record)
+    if (this.currentWorkspace && (this.hidden || record.workspaceId !== this.currentWorkspace))
+      return this.snapshot(record)
+    record.lastUsed = Date.parse(this.nowIso())
+    record.protectedUntil = undefined
     if (bounds) record.bounds = bounds
     record.view.setBounds(record.bounds)
     if (!record.visible) this.dependencies.host.attachView(record.view)
@@ -369,7 +386,13 @@ export class BrowserWorkspaceService {
 
   destroy(input: BrowserWorkspaceViewRequest): BrowserWorkspaceViewSnapshot {
     const request = browserWorkspaceViewRequestSchema.parse(input)
-    const record = this.getView(request.viewId)
+    return this.release(this.getView(request.viewId), 'destroyed')
+  }
+
+  private release(
+    record: BrowserRecord,
+    type: 'destroyed' | 'suspended'
+  ): BrowserWorkspaceViewSnapshot {
     if (record.state !== 'destroyed') {
       this.refreshLiveMetadata(record)
       record.prompt?.settle(false)
@@ -381,7 +404,7 @@ export class BrowserWorkspaceService {
       record.visible = false
       record.updatedAt = this.nowIso()
       const snapshot = this.snapshot(record)
-      this.emit({ version: BROWSER_WORKSPACE_API_VERSION, type: 'destroyed', view: snapshot })
+      this.emit({ version: BROWSER_WORKSPACE_API_VERSION, type, view: snapshot })
       return snapshot
     }
     return this.snapshot(record)
@@ -406,6 +429,7 @@ export class BrowserWorkspaceService {
     if (draftId === threadId) return
     const draft = 'conversation:' + draftId
     const thread = 'conversation:' + threadId
+    if (this.currentWorkspace === draft) this.currentWorkspace = thread
     const route = this.activeTurns.get(draft)
     if (this.activeTurns.has(thread)) {
       route?.stop.abort('interrupted')
@@ -460,6 +484,12 @@ export class BrowserWorkspaceService {
     // A lifecycle event creates a route for ordinary chat too. Only an
     // explicit browser reference needs permission before the first tool call.
     if (target) policy.checkEnabled()
+    const inactive =
+      scope === 'conversation' &&
+      this.currentWorkspace &&
+      (this.hidden || this.currentWorkspace !== 'conversation:' + conversationId)
+    if (target && inactive)
+      throw new BrowserOperationError('browser_unavailable: workspace hidden.')
     const route = {
       policy,
       id: 'conversation:' + conversationId,
@@ -622,6 +652,8 @@ export class BrowserWorkspaceService {
       },
       { once: true }
     )
+    // A hidden conversation can keep streaming. Only the browser authority ends.
+    if (inactive) route.stop.abort('interrupted')
     return turn
   }
 
@@ -653,6 +685,72 @@ export class BrowserWorkspaceService {
       throw new Error('浏览器标签页引用已失效，请在原对话重新引用页面。')
     }
     return record
+  }
+
+  setWorkspaceVisibility(workspaceId: string, visible: boolean): void {
+    if (this.currentWorkspace && this.currentWorkspace !== workspaceId)
+      this.leaveWorkspace(this.currentWorkspace)
+    this.currentWorkspace = workspaceId
+    this.hidden = !visible
+    if (!visible) this.concealWorkspace(workspaceId)
+    else this.trimBackgroundViews()
+  }
+
+  private concealWorkspace(workspaceId: string): void {
+    this.activeTurns.get(workspaceId)?.stop.abort('interrupted')
+    this.allowedSites.delete(workspaceId)
+    for (const record of this.views.values()) {
+      if (record.workspaceId !== workspaceId || record.state === 'destroyed') continue
+      record.permissions.clear()
+      record.prompt?.settle(false)
+      if (record.visible) this.hide({ version: 1, viewId: record.viewId })
+    }
+  }
+
+  // Leaving a conversation keeps its native documents. Archive and window
+  // teardown still destroy them unconditionally.
+  leaveWorkspace(workspaceId: string): void {
+    this.concealWorkspace(workspaceId)
+    if (this.currentWorkspace === workspaceId) this.currentWorkspace = undefined
+    let selected: BrowserRecord | undefined
+    for (const record of this.views.values()) {
+      if (record.workspaceId !== workspaceId || record.state === 'destroyed' || !record.tabId)
+        continue
+      if (!selected || (record.lastUsed ?? 0) >= (selected.lastUsed ?? 0)) selected = record
+    }
+    if (selected) selected.protectedUntil = Date.parse(this.nowIso()) + 30 * 60_000
+    this.trimBackgroundViews()
+  }
+
+  private trimBackgroundViews(): void {
+    const hidden = [...this.views.values()].filter((r) => !r.visible && r.state !== 'destroyed')
+    if (hidden.length <= 32) return
+    const now = Date.parse(this.nowIso())
+    const priority = (r: BrowserRecord): number =>
+      r.workspaceId === this.currentWorkspace ? 2 : r.protectedUntil ? 1 : 0
+    const eligible = hidden
+      .filter((r) => {
+        const contents = r.view.contents
+        return (
+          r.tabId &&
+          !r.background &&
+          !r.control &&
+          !r.downloads &&
+          !r.view.detached &&
+          !(this.hidden && r.workspaceId === this.currentWorkspace) &&
+          (r.protectedUntil ?? 0) <= now &&
+          r.state !== 'loading' &&
+          !r.view.isDestroyed() &&
+          !contents?.isLoading?.() &&
+          !contents?.isCurrentlyAudible?.() &&
+          !contents?.isBeingCaptured?.()
+        )
+      })
+      .sort((a, b) => priority(a) - priority(b) || (a.lastUsed ?? 0) - (b.lastUsed ?? 0))
+    for (const record of eligible.slice(0, hidden.length - 32)) {
+      this.release(record, 'suspended')
+      this.views.delete(record.viewId)
+    }
   }
 
   disposeWorkspace(workspaceId: string): void {
@@ -710,7 +808,7 @@ export class BrowserWorkspaceService {
       const control = tab.control
       if (control.events.mediaPending) {
         if (!control.turn.allows(tab.url)) return false
-        return control.events.download(item, () => this.activity.download(item, folder))
+        return control.events.download(item, () => this.trackDownload(tab, item, folder))
       }
       const origin = new URL(tab.url).origin
       const chain = item.getURLChain()
@@ -729,9 +827,18 @@ export class BrowserWorkspaceService {
         })
       )
         return false
-      return tab.control.events.download(item, () => this.activity.download(item, manual))
+      return tab.control.events.download(item, () => this.trackDownload(tab, item, manual))
     }
-    return this.activity.download(item, manual)
+    return this.trackDownload(tab, item, manual)
+  }
+
+  private trackDownload(tab: BrowserRecord, item: DownloadItem, folder?: string): boolean {
+    if (!this.activity.download(item, folder)) return false
+    tab.downloads = (tab.downloads ?? 0) + 1
+    item.once('done', () => {
+      tab.downloads = (tab.downloads ?? 1) - 1
+    })
+    return true
   }
 
   checkPermission(contents: WebContents, origin: string, permission: BrowserPermission): boolean {

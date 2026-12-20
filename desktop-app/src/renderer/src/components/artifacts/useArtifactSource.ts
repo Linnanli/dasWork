@@ -34,12 +34,14 @@ type SourceState = {
 
 export function useArtifactSource({
   artifact,
+  enabled,
   workspaceId,
   target,
   runtime,
   onRuntimeChange
 }: {
   artifact: ArtifactTabDescriptor
+  enabled: boolean
   workspaceId: string
   target?: GitConversationTarget
   runtime?: ArtifactRuntime
@@ -79,6 +81,8 @@ export function useArtifactSource({
     (runtime?.artifactSourceKey === sourceKey ? runtime.artifactSourceId : undefined)
 
   useEffect(() => {
+    // A plugin may save repeatedly. Defer Office conversion until the built-in preview returns.
+    if (!enabled) return
     let active = true
     const api = window.desktopApp.workspace.artifacts
     const read = (
@@ -160,6 +164,7 @@ export function useArtifactSource({
     }
   }, [
     authorizedSourceId,
+    enabled,
     importKind,
     previewSource,
     requestKey,
@@ -171,7 +176,8 @@ export function useArtifactSource({
   useEffect(() => {
     if (!relativePath) return
     return window.desktopApp.workspace.files.onEvent((event) => {
-      if (event.workspaceId === workspaceId && (!event.path || event.path === relativePath)) refresh()
+      if (event.workspaceId === workspaceId && (!event.path || event.path === relativePath))
+        refresh()
     })
   }, [relativePath, refresh, workspaceId])
 

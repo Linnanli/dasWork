@@ -22,6 +22,7 @@ export * from './context-catalog-client'
 export * from './dynamic-tools'
 export * from './errors'
 export * from './history-client'
+export * from './mcp-page-client'
 export * from './process-session-client'
 export type {
   DynamicToolCallParams,

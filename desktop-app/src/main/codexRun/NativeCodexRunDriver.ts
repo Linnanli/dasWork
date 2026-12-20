@@ -28,6 +28,7 @@ import {
 } from '@daswork/codex-app-server-client'
 
 import type { ThreadResumeResponse } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/ThreadResumeResponse'
+import type { ItemCompletedNotification } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/ItemCompletedNotification'
 import type { LocalClientModel } from '../localModels/LocalClientModel'
 import type { CodexAppServerLaunchOptions } from '../codexAppServerLaunch'
 import type { CodexTurnLifecycleEvent, ThreadGoalSummary } from '../../shared/codexIpcApi'
@@ -224,6 +225,7 @@ export class NativeCodexRunDriver {
     let activity: WorkbenchActivity | undefined
     let resumeFence: WorkbenchActivity | undefined
     let threadId = input.resumeThreadId
+    let managedStartup: ManagedMcpStartup | undefined
     const normalizer = new CodexRunEventNormalizer()
     const lifecycleNormalizer = new TurnLifecycleNormalizer()
     let sequence = 0
@@ -302,6 +304,7 @@ export class NativeCodexRunDriver {
         attached.onAnyNotification((method, params) => {
           const scope = isRecord(params) ? params : undefined
           if (threadId && typeof scope?.threadId === 'string' && scope.threadId !== threadId) return
+          if (method === 'mcpServer/startupStatus/updated') managedStartup?.observe(scope)
           resumeFence?.observe(method, params)
           // Bound queued packets while durable observation is serialized.
           const bytes = Buffer.byteLength(JSON.stringify(params) ?? '')
@@ -320,6 +323,26 @@ export class NativeCodexRunDriver {
               if (typeof id === 'number' || typeof id === 'string') requestResults.delete(id)
             }
             activity?.observe(method, params)
+            if (
+              method === 'item/completed' &&
+              threadId &&
+              scope?.threadId === threadId &&
+              nativeSession?.turnId &&
+              scope.turnId === nativeSession.turnId &&
+              connection?.recordMcpOrigin
+            ) {
+              const { item, turnId } = params as ItemCompletedNotification
+              if (
+                item?.type === 'mcpToolCall' &&
+                item.status === 'completed' &&
+                item.result &&
+                !item.error
+              )
+                await connection.recordMcpOrigin(threadId, turnId, item).catch(() => {
+                  // Unverifiable cards stay textual. Saving their origin must never fail a turn.
+                  console.warn('[plugin-pages] ORIGIN_RECORD_UNAVAILABLE')
+                })
+            }
             if (context && /^(modelProvider\/authRecovery|thread\/realtime\/)/.test(method))
               throw new Error('native_authority_changed')
             const lifecycle = lifecycleNormalizer.normalize(method, params)
@@ -513,6 +536,8 @@ export class NativeCodexRunDriver {
       const params =
         thread?.params ??
         (input.resumeThreadId ? threadResumeParams(input) : threadStartParams(input))
+      if (!input.resumeActiveTurn && !input.goalControl)
+        managedStartup = managedMcpStartup(params.config)
       const response =
         thread?.method === 'thread/resume'
           ? await client.request<Record<string, unknown>>(method, params, 30_000)
@@ -592,7 +617,10 @@ export class NativeCodexRunDriver {
         beforeGoal: async () => {
           if (input.goalFirstTurnObjective && !input.goalControl) await ensureInitialTurn()
         },
-        onStop: () => context?.onStop() ?? Promise.resolve()
+        onStop: () => {
+          managedStartup?.finish()
+          return context?.onStop() ?? Promise.resolve()
+        }
       })
       context?.onSessionCreated(nativeSession)
       const abort = (): void => {
@@ -622,6 +650,10 @@ export class NativeCodexRunDriver {
       }
       // Fresh Goals submit their framed first turn before enabling automatic Goal execution.
       const startTurn = async (): Promise<void> => {
+        if (managedStartup) {
+          await managedStartup.wait(threadId!)
+          if (!nativeSession!.isActive()) return
+        }
         await nativeSession!.requireCurrent()
         const resolved = await inputAdapter!.resolve(input.messages, {
           developerInstructions: input.developerInstructions,
@@ -704,6 +736,7 @@ export class NativeCodexRunDriver {
       rejectSession(error)
       queue.fail(error)
     } finally {
+      managedStartup?.finish()
       removeClientListeners?.()
       for (const remove of removers.reverse()) remove()
       await nativeSession?.settleStop()
@@ -715,6 +748,52 @@ export class NativeCodexRunDriver {
       } finally {
         if (!context) await client?.disconnect()
         await inputAdapter?.cleanup()
+      }
+    }
+  }
+}
+
+type ManagedMcpStartup = {
+  observe(event: Record<string, unknown> | undefined): void
+  wait(threadId: string): Promise<void>
+  finish(): void
+}
+
+// Codex can omit optional servers still starting when it snapshots tools for the turn.
+// Keep the gateway optional so a failed or missing notification cannot prevent chat.
+function managedMcpStartup(config: unknown): ManagedMcpStartup | undefined {
+  const servers = isRecord(config) ? config.mcp_servers : undefined
+  const server = isRecord(servers) ? servers.daswork_managed : undefined
+  if (!isRecord(server) || server.enabled !== true) return
+  const seconds = server.startup_timeout_sec
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return
+  const { promise, resolve: finish } = deferred<void>()
+  // A network policy refresh can start a replacement before the old server
+  // reports failure. Each startup has a terminal event, but no generation ID.
+  const pending = new Map<string, number>()
+  let target: string | undefined
+  return {
+    finish,
+    observe(event: Record<string, unknown> | undefined) {
+      if (event?.name !== 'daswork_managed' || typeof event.threadId !== 'string') return
+      const { threadId, status } = event
+      const count = pending.get(threadId) ?? 0
+      if (status === 'starting') {
+        pending.set(threadId, count + 1)
+      } else if (status === 'ready' || status === 'failed' || status === 'cancelled') {
+        pending.set(threadId, Math.max(0, count - 1))
+        if (threadId === target && count <= 1) finish()
+      }
+    },
+    async wait(threadId: string) {
+      // Notifications may precede the thread/start reply on a shared connection.
+      if (pending.get(threadId) === 0) return
+      target = threadId
+      const timer = setTimeout(finish, seconds * 1000)
+      try {
+        await promise
+      } finally {
+        clearTimeout(timer)
       }
     }
   }
@@ -774,7 +853,11 @@ export class NativeCodexRunSession {
   complete(): void {
     this.active = false
   }
-  async steerMessage(message: UIMessage, clientUserMessageId: string): Promise<{ turnId: string }> {
+  async steerMessage(
+    message: UIMessage,
+    clientUserMessageId: string,
+    additionalContext?: TurnStartParams['additionalContext']
+  ): Promise<{ turnId: string }> {
     if (!this.isActive() || !this.turnId)
       throw new CodexSteerError('session_inactive', '当前调用已结束。')
     await this.requireCurrent()
@@ -798,6 +881,7 @@ export class NativeCodexRunSession {
         threadId: this.threadId,
         clientUserMessageId,
         input: resolved.input,
+        ...(additionalContext ? { additionalContext } : {}),
         expectedTurnId
       })
       await this.requireCurrent()

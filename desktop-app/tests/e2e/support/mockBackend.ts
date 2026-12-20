@@ -6,7 +6,12 @@ import {
   type RequestListener,
   type ServerResponse
 } from 'node:http'
-import { startMockSession, type MockGatewayStage, type MockSession } from './mockSession'
+import {
+  startMockSession,
+  type MockGatewayStage,
+  type MockManagedMcp,
+  type MockSession
+} from './mockSession'
 
 export type MockRequest = {
   method: string
@@ -27,6 +32,7 @@ export type MockBackend = {
 export type MockBackendOptions = {
   responses: Array<ResponsesStep | ResponsesStepFactory>
   capabilities?: string[]
+  mcp?: MockManagedMcp
 }
 
 export type ResponsesStreamTermination = 'complete' | 'disconnect' | 'hang' | 'close-before-headers'
@@ -129,7 +135,8 @@ export async function startMockBackend(options: MockBackendOptions): Promise<Moc
         profile,
         handler,
         options.capabilities ?? ['text'],
-        gatewayStages
+        gatewayStages,
+        options.mcp
       )
       sessions.set(profile, session)
       return session

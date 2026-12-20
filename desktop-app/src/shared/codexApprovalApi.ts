@@ -149,6 +149,14 @@ export type CodexMcpElicitationParams =
       threadId?: string
       turnId?: string | null
       serverName: string
+      mode: 'openai/userVerification'
+      title: string
+      message: string
+    }
+  | {
+      threadId?: string
+      turnId?: string | null
+      serverName: string
       mode: 'form'
       message: string
       form: CodexMcpFormSupport
@@ -385,10 +393,21 @@ function createMcpElicitationParams(params: unknown): CodexMcpElicitationParams 
     }
   }
 
-  if (mode === 'openai/form') {
+  if (mode === 'openai/userVerification') {
+    // The challenge and any device binding remain native. Hosted credential
+    // enrollment is outside the enterprise identity flow.
     return {
       ...base,
       mode,
+      title: stringValue(record?.title)?.slice(0, 256) || '验证身份',
+      message: stringValue(record?.description)?.slice(0, 4096) ?? ''
+    }
+  }
+
+  if (mode === 'openai/form' || mode === 'openaiForm') {
+    return {
+      ...base,
+      mode: 'openai/form',
       form: compileMcpFormSchema(record?.requestedSchema, { allowOpenAiImagePicker: true })
     }
   }

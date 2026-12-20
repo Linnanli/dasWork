@@ -1,3 +1,4 @@
+import { pluginContextForThread } from '../composer/pluginConversation'
 import type { ChatTransport, UIMessage, UIMessageChunk } from 'ai'
 
 import type {
@@ -335,6 +336,11 @@ export class ElectronIpcChatTransport implements ChatTransport<UIMessage> {
     trigger: string | undefined
   ): TrustedRequestContext {
     const trustedBody = stripRendererExecutionHints(body)
+    // A page follow-up has its own explicit confirmation and cannot take a
+    // browser tab or another plugin's selection from the unsent user draft.
+    const pluginPageId =
+      typeof trustedBody.pluginPageId === 'string' ? trustedBody.pluginPageId : undefined
+    delete trustedBody.pluginPageId
     const activeConversation = this.getActiveConversation()
     const projectSelection = activeConversation?.projectSelection ?? this.getProjectSelection()
     trustedBody.composerModeKind = this.getComposerModeKind()
@@ -354,7 +360,9 @@ export class ElectronIpcChatTransport implements ChatTransport<UIMessage> {
       !trustedBody.followUpRequest &&
       !trustedBody.retryTerminalTurn
     ) {
-      const reference = this.takeBrowserReference?.()
+      const pluginContext = pluginContextForThread(activeConversation?.threadId, pluginPageId)
+      if (pluginContext) trustedBody.pluginContext = pluginContext
+      const reference = pluginPageId ? undefined : this.takeBrowserReference?.()
       if (reference) trustedBody.browserReference = reference
     }
     if (projectSelection) trustedBody.projectSelection = projectSelection
@@ -407,6 +415,7 @@ function stripRendererExecutionHints(body: unknown): Record<string, unknown> {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return {}
   const {
     browserReference: _browserReference,
+    pluginContext: _pluginContext,
     approvalMode: _approvalMode,
     approvalModeKind: _approvalModeKind,
     approvalPolicy: _approvalPolicy,
@@ -425,6 +434,7 @@ function stripRendererExecutionHints(body: unknown): Record<string, unknown> {
     ...trustedBody
   } = body as Record<string, unknown>
   void _browserReference
+  void _pluginContext
   void _approvalMode
   void _approvalModeKind
   void _approvalPolicy

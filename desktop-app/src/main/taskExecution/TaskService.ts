@@ -7,12 +7,14 @@ import {
   workbenchExecutionRecoverySchema,
   type WorkbenchExecutionRecovery
 } from '../../shared/codexIpcApi'
+import { withManagedMcp } from '../pluginCenter/ManagedConnectors'
 import { mergeDesktopThreadConfig } from '../appTools/DesktopThreadConfigSource'
 import { privateSessionSchema, type PrivateSession } from '../auth/SessionStore'
 import { resolveCodexAppServerLaunchOptions } from '../codexAppServerLaunch'
 import type { CodexRunDriverInput, CodexRunSession } from '../codexRun/CodexRunDriver'
 import { createNativeCodexRunDriver } from '../codexRun/CodexRunDriver'
 import type { NativeRunConnection, NativeRunContext } from '../codexRun/NativeRunContext'
+import type { NativePluginConnection } from '../codexRun/NativePluginPolicy'
 import { nativeSessionModelSelectionSchema } from '../models/ModelCatalogContracts'
 import type { ModelCatalogService } from '../models/ModelCatalogService'
 import type { ExecutionIdentity } from './ExecutionIdentity'
@@ -74,7 +76,11 @@ export class TaskService {
     identity: ExecutionIdentity,
     private readonly verifySession: () => Promise<boolean>,
     private readonly catalog?: Pick<ModelCatalogService, 'currentGenerationSelection'>,
-    private readonly options: { allowLoopback: boolean; fetch?: typeof fetch } = {
+    private readonly options: {
+      allowLoopback: boolean
+      fetch?: typeof fetch
+      managedAliases?: () => Promise<string[]>
+    } = {
       allowLoopback: false
     }
   ) {
@@ -491,6 +497,11 @@ export class TaskService {
           value.workflow.creation = { attemptedAt: now(), nativeThreadId: null }
         })
       checkpoint = 'CONNECTION_PREPARATION'
+      const aliases =
+        !ephemeral && this.options.managedAliases
+          ? await this.options.managedAliases().catch(() => [] as string[])
+          : []
+      current()
       const creation: NativeCreationStart = {
         bootstrap: bootstrap!,
         lifetime: ephemeral ? 'ephemeral' : 'persistent',
@@ -509,9 +520,14 @@ export class TaskService {
                 plugins: capabilities?.plugins,
                 approvalSettings: input.approvalSettings,
                 dynamicTools: input.dynamicTools,
-                threadConfig: mergeDesktopThreadConfig(
-                  capabilities ? { mcp_servers: capabilities.mcpServers } : undefined,
-                  input.threadConfig
+                threadConfig: withManagedMcp(
+                  mergeDesktopThreadConfig(
+                    capabilities ? { mcp_servers: capabilities.mcpServers } : undefined,
+                    input.threadConfig
+                  ),
+                  receipt.inferenceBaseUrl,
+                  credential.key,
+                  aliases
                 )
               }
             }
@@ -763,6 +779,52 @@ export class TaskService {
     this.current(context)
     if (owner?.workflow.intent.gitCommitMessage) throw failure('NOT_FOUND')
     return { context, owner }
+  }
+  async resumePluginThread(
+    threadId: string,
+    readCapabilities: (cwd: string, signal: AbortSignal) => Promise<WorkbenchCapabilities>,
+    signal?: AbortSignal
+  ): Promise<void> {
+    signal?.throwIfAborted()
+    const { context, owner } = await this.threadOwner(threadId)
+    if (!owner?.layout?.receipt) throw failure('NOT_FOUND')
+    const requestSignal = signal
+      ? AbortSignal.any([context.controller.signal, signal])
+      : context.controller.signal
+    await this.native.resumePluginPage(threadId, owner.layout, {
+      signal: context.controller.signal,
+      authorityExpiresAt: context.session.expiresAt,
+      requireCurrent: () => this.current(context),
+      requestSignal,
+      prepare: async () => {
+        // Cold page activation must never reconcile or replay an uncertain user turn.
+        if (
+          !owner.environment ||
+          !sessionNativePosition(owner) ||
+          this.active.has(owner.workflow.intent.requestId)
+        )
+          throw failure('PLUGIN_THREAD_UNAVAILABLE')
+        const observed = await this.observe(context, owner)
+        requestSignal.throwIfAborted()
+        if (observed.unavailable) throw failure('PLUGIN_THREAD_UNAVAILABLE')
+        const capabilities = await readCapabilities(owner.environment.cwd, requestSignal)
+        this.current(context)
+        return { ...owner.environment, capabilities }
+      }
+    })
+    this.current(context)
+  }
+  async withPluginThread<T>(
+    threadId: string,
+    operation: (connection: NativePluginConnection, signal: AbortSignal) => Promise<T>
+  ): Promise<T> {
+    const { context, owner } = await this.threadOwner(threadId)
+    if (!owner?.layout?.receipt) throw failure('NOT_FOUND')
+    const connection = await this.native.pluginPage(threadId, owner.layout)
+    this.current(context)
+    const value = await operation(connection, context.controller.signal)
+    this.current(context)
+    return value
   }
   async withWorkbenchHistory<T>(
     threadId: string,

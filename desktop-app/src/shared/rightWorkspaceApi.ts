@@ -66,6 +66,7 @@ const workspaceIdSchema = z.string().min(1).max(256)
 
 export const rightWorkspaceIpcChannels = {
   disposeWorkspace: 'right-workspace:dispose-workspace',
+  setVisibility: 'right-workspace:set-visibility',
   prepareFileRoot: 'right-workspace:files:prepare-root',
   listDirectory: 'right-workspace:files:list-directory',
   metadata: 'right-workspace:files:metadata',
@@ -91,6 +92,9 @@ export const rightWorkspaceIpcChannels = {
 export const rightWorkspaceDisposeRequestSchema = z
   .object({ version: z.literal(1), workspaceId: workspaceIdSchema })
   .strict()
+export const workspaceVisibilitySchema = rightWorkspaceDisposeRequestSchema.extend({
+  visible: z.boolean()
+})
 export type RightWorkspaceDisposeRequest = z.infer<typeof rightWorkspaceDisposeRequestSchema>
 
 export const rightWorkspacePrepareFileRootRequestSchema = z
@@ -111,6 +115,7 @@ export type RightWorkspacePrepareFileRootResult = z.infer<
 >
 
 export type DesktopRightWorkspaceApi = {
+  setVisibility?(input: z.infer<typeof workspaceVisibilitySchema>): Promise<void>
   dispose(input: RightWorkspaceDisposeRequest): Promise<void>
   files: {
     prepareRoot(

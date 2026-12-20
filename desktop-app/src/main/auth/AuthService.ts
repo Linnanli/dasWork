@@ -548,6 +548,20 @@ export class AuthService {
         }
   }
 
+  async connectorRequest(
+    path: '/mcp' | '/mcp/connect' | '/mcp/result' | '/mcp/disconnect',
+    body: Record<string, string> | undefined,
+    signal: AbortSignal
+  ): Promise<unknown> {
+    const active = this.document?.active
+    if (!active || this.closing || this.state.status !== 'authenticated')
+      throw new AuthError('AUTH_REVOKED')
+    const data = await this.request(path, body, active, signal)
+    if (active.token !== this.document?.active?.token || this.closing)
+      throw new AuthError('AUTH_REVOKED')
+    return data
+  }
+
   private async request(
     path:
       | '/me'
@@ -556,7 +570,11 @@ export class AuthService {
       | '/reset-login'
       | '/change-password'
       | '/own-password'
-      | '/session-key:deliver',
+      | '/session-key:deliver'
+      | '/mcp'
+      | '/mcp/connect'
+      | '/mcp/result'
+      | '/mcp/disconnect',
     body: Record<string, string> | undefined,
     credential: PendingLogout | undefined,
     callerSignal: AbortSignal | undefined
@@ -572,10 +590,11 @@ export class AuthService {
     if (callerSignal?.aborted) controller.abort()
     try {
       const sessionKey = path === '/session-key:deliver'
+      const connector = path.startsWith('/mcp')
       const response = await (this.options.fetch ?? fetch)(
-        `${base}/desktop/${sessionKey ? 'ai' : 'auth'}${path}`,
+        `${base}/desktop/${sessionKey || connector ? 'ai' : 'auth'}${path}`,
         {
-          method: path === '/me' ? 'GET' : 'POST',
+          method: path === '/me' || path === '/mcp' ? 'GET' : 'POST',
           redirect: 'error',
           credentials: 'omit',
           signal: controller.signal,
@@ -596,7 +615,7 @@ export class AuthService {
           const part = await reader.read()
           if (part.done) break
           length += part.value.length
-          if (length > 16_384) throw new AuthError('INVALID_RESPONSE')
+          if (length > (connector ? 512_000 : 16_384)) throw new AuthError('INVALID_RESPONSE')
           chunks.push(part.value)
         }
       } finally {

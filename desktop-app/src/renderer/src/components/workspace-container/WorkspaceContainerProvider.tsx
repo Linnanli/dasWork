@@ -133,7 +133,7 @@ export function WorkspaceContainerProvider({
         // A background turn may close an existing tab after the user leaves.
         // Drop its saved descriptor before returning can reload the initial URL.
         if (
-          event.type === 'destroyed' &&
+          (event.type === 'destroyed' || event.type === 'suspended') &&
           event.view.tabId &&
           event.view.workspaceId.startsWith('conversation:')
         ) {

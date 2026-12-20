@@ -127,14 +127,19 @@ type ServiceMethod =
   | 'getAppTools'
   | 'getSkillContents'
   | 'getRecommendedSkills'
+  | 'changeMarketplace'
+  | 'trustPluginHooks'
   | 'addMarketplace'
   | 'installPlugin'
+  | 'installLocalPlugin'
   | 'installRecommendedSkill'
   | 'uninstallPlugin'
   | 'uninstallSkill'
   | 'setPluginEnabled'
   | 'setSkillEnabled'
   | 'setAppEnabled'
+  | 'manageConnector'
+  | 'loginMcpServer'
   | 'setMcpServerEnabled'
   | 'upsertMcpServer'
   | 'removeMcpServer'
@@ -149,6 +154,14 @@ type Case = {
 }
 
 const cases: Case[] = [
+  {
+    method: 'installLocalPlugin',
+    channel: pluginCenterIpcChannels.installLocalPlugin,
+    validPayload: { version: 1, updatePluginId: 'a@daswork-local' },
+    expectedPayload: { version: 1, updatePluginId: 'a@daswork-local' },
+    invalidPayload: { version: 1, path: '/untrusted/path' },
+    validResult: MUTATION_RESULT
+  },
   {
     channel: pluginCenterIpcChannels.getSnapshot,
     method: 'getSnapshot',
@@ -208,6 +221,27 @@ const cases: Case[] = [
     expectedPayload: { ...VALID_CONTEXT, forceRefresh: true },
     invalidPayload: { ...VALID_CONTEXT, forceRefresh: 'true' },
     validResult: RECOMMENDED_SKILLS_RESULT
+  },
+  {
+    method: 'changeMarketplace',
+    channel: pluginCenterIpcChannels.changeMarketplace,
+    validPayload: { ...VALID_CONTEXT, action: 'upgrade', marketplaceId: 'core' },
+    expectedPayload: { ...VALID_CONTEXT, action: 'upgrade', marketplaceId: 'core' },
+    invalidPayload: { ...VALID_CONTEXT, action: 'remove', marketplaceId: 'core', path: 'x' },
+    validResult: MUTATION_RESULT
+  },
+  {
+    method: 'trustPluginHooks',
+    channel: pluginCenterIpcChannels.trustPluginHooks,
+    validPayload: { ...VALID_CONTEXT, plugin: { id: 'one' }, hookIds: ['a'.repeat(64)] },
+    expectedPayload: { ...VALID_CONTEXT, plugin: { id: 'one' }, hookIds: ['a'.repeat(64)] },
+    invalidPayload: {
+      ...VALID_CONTEXT,
+      plugin: { id: 'one' },
+      hookIds: ['arbitrary-hash'],
+      key: 'secret'
+    },
+    validResult: MUTATION_RESULT
   },
   {
     channel: pluginCenterIpcChannels.addMarketplace,
@@ -284,6 +318,39 @@ const cases: Case[] = [
     validPayload: { ...VALID_CONTEXT, app: { id: 'app-a' }, enabled: true },
     expectedPayload: { ...VALID_CONTEXT, app: { id: 'app-a' }, enabled: true },
     invalidPayload: { ...VALID_CONTEXT, app: { id: 'app-a' }, enabled: 1 },
+    validResult: MUTATION_RESULT
+  },
+  {
+    method: 'manageConnector',
+    channel: pluginCenterIpcChannels.manageConnector,
+    validPayload: {
+      ...VALID_CONTEXT,
+      action: 'connect',
+      serverId: 'da5eb048-4eed-465c-9dff-36cd82fb527c'
+    },
+    expectedPayload: {
+      ...VALID_CONTEXT,
+      action: 'connect',
+      serverId: 'da5eb048-4eed-465c-9dff-36cd82fb527c'
+    },
+    invalidPayload: {
+      ...VALID_CONTEXT,
+      action: 'connect',
+      serverId: 'bad',
+      url: 'https://invalid.test'
+    },
+    validResult: MUTATION_RESULT
+  },
+  {
+    channel: pluginCenterIpcChannels.loginMcpServer,
+    method: 'loginMcpServer',
+    validPayload: { ...VALID_CONTEXT, server: { id: 'server-a' }, pluginId: 'figma@openai' },
+    expectedPayload: { ...VALID_CONTEXT, server: { id: 'server-a' }, pluginId: 'figma@openai' },
+    invalidPayload: {
+      ...VALID_CONTEXT,
+      server: { id: 'server-a' },
+      authorizationUrl: 'https://example.com'
+    },
     validResult: MUTATION_RESULT
   },
   {
@@ -365,8 +432,11 @@ function createService(
     getRecommendedSkills: vi.fn(
       async () => resultByMethod.getRecommendedSkills ?? RECOMMENDED_SKILLS_RESULT
     ),
+    changeMarketplace: vi.fn(async () => resultByMethod.changeMarketplace ?? MUTATION_RESULT),
+    trustPluginHooks: vi.fn(async () => resultByMethod.trustPluginHooks ?? MUTATION_RESULT),
     addMarketplace: vi.fn(async () => resultByMethod.addMarketplace ?? MARKETPLACE_RESULT),
     installPlugin: vi.fn(async () => resultByMethod.installPlugin ?? MUTATION_RESULT),
+    installLocalPlugin: vi.fn(async () => resultByMethod.installLocalPlugin ?? MUTATION_RESULT),
     installRecommendedSkill: vi.fn(
       async () => resultByMethod.installRecommendedSkill ?? MUTATION_RESULT
     ),
@@ -375,6 +445,8 @@ function createService(
     setPluginEnabled: vi.fn(async () => resultByMethod.setPluginEnabled ?? MUTATION_RESULT),
     setSkillEnabled: vi.fn(async () => resultByMethod.setSkillEnabled ?? MUTATION_RESULT),
     setAppEnabled: vi.fn(async () => resultByMethod.setAppEnabled ?? MUTATION_RESULT),
+    manageConnector: vi.fn(async () => resultByMethod.manageConnector ?? MUTATION_RESULT),
+    loginMcpServer: vi.fn(async () => resultByMethod.loginMcpServer ?? MUTATION_RESULT),
     setMcpServerEnabled: vi.fn(async () => resultByMethod.setMcpServerEnabled ?? MUTATION_RESULT),
     upsertMcpServer: vi.fn(async () => resultByMethod.upsertMcpServer ?? MUTATION_RESULT),
     removeMcpServer: vi.fn(async () => resultByMethod.removeMcpServer ?? MUTATION_RESULT)
@@ -424,14 +496,19 @@ describe('createPluginCenterIpcHandlers', () => {
       getAppTools: 'codex:plugin-center:get-app-tools',
       getSkillContents: 'codex:plugin-center:get-skill-contents',
       getRecommendedSkills: 'codex:plugin-center:get-recommended-skills',
+      changeMarketplace: 'codex:plugin-center:change-marketplace',
+      trustPluginHooks: 'codex:plugin-center:trust-plugin-hooks',
       addMarketplace: 'codex:plugin-center:add-marketplace',
       installPlugin: 'codex:plugin-center:install-plugin',
+      installLocalPlugin: 'codex:plugin-center:install-local-plugin',
       installRecommendedSkill: 'codex:plugin-center:install-recommended-skill',
       uninstallPlugin: 'codex:plugin-center:uninstall-plugin',
       uninstallSkill: 'codex:plugin-center:uninstall-skill',
       setPluginEnabled: 'codex:plugin-center:set-plugin-enabled',
       setSkillEnabled: 'codex:plugin-center:set-skill-enabled',
       setAppEnabled: 'codex:plugin-center:set-app-enabled',
+      manageConnector: 'codex:plugin-center:manage-connector',
+      loginMcpServer: 'codex:plugin-center:login-mcp-server',
       setMcpServerEnabled: 'codex:plugin-center:set-mcp-server-enabled',
       upsertMcpServer: 'codex:plugin-center:upsert-mcp-server',
       removeMcpServer: 'codex:plugin-center:remove-mcp-server',

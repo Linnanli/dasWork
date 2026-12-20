@@ -95,6 +95,13 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
             }
             if (path.equals("/desktop") || path.startsWith("/desktop/")) {
                 auth.requireReady();
+                if ("GET".equals(request.getMethod()) && (path.equals("/desktop/ai/mcp/callback")
+                    || path.matches("/desktop/ai/mcp/start/[A-Za-z0-9_-]{43}"))) {
+                    chain.doFilter(request,response);
+                    return;
+                }
+                boolean managedMcp = ("GET".equals(request.getMethod()) && path.equals("/desktop/ai/mcp"))
+                    || ("POST".equals(request.getMethod()) && path.matches("/desktop/ai/mcp/(connect|result|disconnect)"));
                 boolean instanceProof = ("POST".equals(request.getMethod()) && Set.of("/desktop/ai/instances/challenges", "/desktop/ai/instances/registrations").contains(path))
                     || ("GET".equals(request.getMethod()) && path.matches("/desktop/ai/instances/[0-9a-fA-F-]{36}"));
                 boolean taskMetadata = ("POST".equals(request.getMethod()) && Set.of("/desktop/ai/tasks/challenges","/desktop/ai/tasks").contains(path))
@@ -122,11 +129,11 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
                 boolean diagnosticResult = Set.of("GET", "POST").contains(request.getMethod())
                     && path.matches("/desktop/ai/native-diagnostic-results/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
                 boolean diagnosticReadiness = "POST".equals(request.getMethod()) && "/desktop/ai/native-diagnostic-readiness".equals(path);
-                if (!instanceProof && !taskMetadata && !nativeBootstrap && !diagnosticBootstrap && !diagnosticKey && !modelCatalog && !sessionKey && !generationControl && !replacementControl && !credentialControl && !nativeHoldControl && !nativeRegistrationControl && !diagnosticHoldRead && !diagnosticCaseConfirmation && !diagnosticResult && !diagnosticReadiness && !request.getMethod().equals(DESKTOP_AUTH.get(path))) throw desktopRouteDenied();
+                if (!managedMcp && !instanceProof && !taskMetadata && !nativeBootstrap && !diagnosticBootstrap && !diagnosticKey && !modelCatalog && !sessionKey && !generationControl && !replacementControl && !credentialControl && !nativeHoldControl && !nativeRegistrationControl && !diagnosticHoldRead && !diagnosticCaseConfirmation && !diagnosticResult && !diagnosticReadiness && !request.getMethod().equals(DESKTOP_AUTH.get(path))) throw desktopRouteDenied();
                 if (path.equals("/desktop/auth/login") || path.equals("/desktop/auth/reset-login")) { chain.doFilter(request, response); return; }
                 EnterpriseActor actor = sessions.resolve(request);
                 if (!EnterpriseActor.DESKTOP.equals(actor.audience())) throw new EnterpriseException("DESKTOP_SESSION_REQUIRED", 403, "此入口需要桌面会话");
-                if (instanceProof || taskMetadata || nativeBootstrap || diagnosticBootstrap || diagnosticKey || modelCatalog || sessionKey || generationControl || replacementControl || credentialControl || nativeHoldControl || nativeRegistrationControl || diagnosticHoldRead || diagnosticCaseConfirmation || diagnosticResult || diagnosticReadiness) actor.requireDesktop();
+                if (managedMcp || instanceProof || taskMetadata || nativeBootstrap || diagnosticBootstrap || diagnosticKey || modelCatalog || sessionKey || generationControl || replacementControl || credentialControl || nativeHoldControl || nativeRegistrationControl || diagnosticHoldRead || diagnosticCaseConfirmation || diagnosticResult || diagnosticReadiness) actor.requireDesktop();
                 if ("POST".equals(request.getMethod()) && RETIRED_DESKTOP_WRITE.matcher(path).matches()) throw legacyWriteRetired();
                 if (diagnosticBootstrap || "POST".equals(request.getMethod()) && RETIRED_DIAGNOSTIC_DESKTOP_WRITE.matcher(path).matches())
                     throw diagnosticExecutionRetired();

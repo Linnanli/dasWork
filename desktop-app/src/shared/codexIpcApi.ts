@@ -1,3 +1,7 @@
+import {
+  pluginConversationContextSchema,
+  type PluginConversationContext
+} from './pluginConversation'
 import { browserTargetSchema, type BrowserTarget } from './browserWorkspaceApi'
 import type { UIMessage, UIMessageChunk } from 'ai'
 import { z } from 'zod'
@@ -292,6 +296,7 @@ export const sidebarConversationGoalSetPayloadSchema = z.object({
 
 export type CodexChatRequestBody = {
   browserReference?: BrowserTarget
+  pluginContext?: PluginConversationContext
   system?: string
   projectSelection?: ProjectSelection
   conversationId?: string
@@ -307,6 +312,7 @@ export type CodexChatRequestBody = {
 export const codexChatRequestBodySchema = z
   .object({
     browserReference: browserTargetSchema.optional(),
+    pluginContext: pluginConversationContextSchema.optional(),
     system: z.string().optional(),
     projectSelection: projectSelectionSchema.optional(),
     conversationId: z.string().min(1).optional(),

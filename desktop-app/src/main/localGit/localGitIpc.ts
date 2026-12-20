@@ -1,5 +1,6 @@
-import type { IpcMainInvokeEvent } from 'electron'
+import type { IpcMain, IpcMainInvokeEvent } from 'electron'
 import {
+  gitIpcChannels,
   gitResolveRepositoryTargetRequestSchema,
   localCommitRequestSchema,
   localCommitMessageRequestSchema,
@@ -28,7 +29,7 @@ import { LocalCommitService } from './LocalCommitService'
 import { LocalGitService } from './LocalGitService'
 import { LocalPushService } from './LocalPushService'
 import type { GitRepositoryTargetResolver } from './GitRepositoryTargetResolver'
-import type { LocalGitWatchBroker } from './LocalGitWatchBroker'
+import { localGitWatchControlChannels, type LocalGitWatchBroker } from './LocalGitWatchBroker'
 import type { LocalGitTarget } from './types'
 
 export type LocalGitIpcHandlers = {
@@ -54,6 +55,21 @@ export type LocalGitIpcHandlers = {
   cancelCommitMessage(_event: unknown, payload: unknown): Promise<unknown>
   getPublishStatus(_event: unknown, payload: unknown): Promise<unknown>
   pushChanges(_event: unknown, payload: unknown): Promise<unknown>
+}
+
+export function registerLocalGitIpc(
+  ipc: Pick<IpcMain, 'handle' | 'on'>,
+  services: Parameters<typeof createLocalGitIpcHandlers>[0] & { watchBroker: LocalGitWatchBroker }
+): void {
+  const handlers = createLocalGitIpcHandlers(services)
+  for (const key of Object.keys(handlers) as (keyof LocalGitIpcHandlers)[])
+    ipc.handle(gitIpcChannels[key], handlers[key])
+  ipc.on(localGitWatchControlChannels.subscribe, (event) =>
+    services.watchBroker.subscribe(event.sender)
+  )
+  ipc.on(localGitWatchControlChannels.unsubscribe, (event) =>
+    services.watchBroker.unsubscribe(event.sender.id)
+  )
 }
 
 export function createLocalGitIpcHandlers({

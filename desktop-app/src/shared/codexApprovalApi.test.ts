@@ -188,6 +188,18 @@ describe('createRendererSafeApprovalParams', () => {
     expect(JSON.stringify(params)).not.toContain('must-not-be-snapshotted')
   })
 
+  it('normalizes the native legacy spelling of the extended form', () => {
+    const requestedSchema = { type: 'object', properties: { name: { type: 'string' } } }
+    const normalized = createRendererSafeApprovalParams('mcp-elicitation', {
+      mode: 'openaiForm',
+      requestedSchema
+    })
+    expect(normalized).toEqual(
+      createRendererSafeApprovalParams('mcp-elicitation', { mode: 'openai/form', requestedSchema })
+    )
+    expect(normalized).toMatchObject({ mode: 'openai/form', form: { supported: true } })
+  })
+
   it('normalizes MCP typed forms including multi-select fields and fails closed for openai/form', () => {
     const form = createRendererSafeApprovalParams('mcp-elicitation', {
       mode: 'form',

@@ -48,7 +48,7 @@ export type FileWorkspaceResolvedRoot = {
   path: string
 }
 
-/** Main-process-only result used by ArtifactPreviewSourceService. */
+/** Resolved in Main only. Artifact and plugin previews share this ownership check. */
 export type FileWorkspaceArtifactFile = {
   absolutePath: string
   relativePath: string
@@ -90,6 +90,47 @@ type SafePath = {
 type SearchPathStats = Pick<Stats, 'isDirectory' | 'isFile'> | Dirent
 
 class WorkspaceRootUnavailableError extends Error {}
+
+async function resolveLocalPath(
+  root: FileWorkspaceResolvedRoot,
+  relativePath: string
+): Promise<SafePath> {
+  assertWorkspaceRelativePath(relativePath)
+  let rootPath: string
+  try {
+    rootPath = await realpath(root.path)
+  } catch (cause) {
+    if (isMissingPathError(cause)) {
+      throw new WorkspaceRootUnavailableError('Workspace root is not available.')
+    }
+    throw cause
+  }
+  const absolutePath = await realpath(resolve(rootPath, relativePath || '.'))
+  if (!isWithinRoot(rootPath, absolutePath)) {
+    throw new Error('Workspace path escapes the project root.')
+  }
+  return {
+    rootId: root.rootId,
+    rootPath,
+    absolutePath,
+    relativePath: toWorkspaceRelativePath(rootPath, absolutePath)
+  }
+}
+
+/** Plugin views use the current thread's root, not a renderer-supplied root ID. */
+export async function resolveWorkspaceFile(
+  root: FileWorkspaceResolvedRoot,
+  relativePath: string
+): Promise<FileWorkspaceArtifactFile> {
+  const path = await resolveLocalPath(root, relativePath)
+  const file = await stat(path.absolutePath)
+  if (!file.isFile()) throw new Error('Workspace path is not a file.')
+  return {
+    absolutePath: path.absolutePath,
+    relativePath: path.relativePath,
+    identity: { dev: file.dev, ino: file.ino, size: file.size, mtimeMs: file.mtimeMs }
+  }
+}
 
 type ActiveSearchSession = {
   rootId: string
@@ -171,19 +212,7 @@ export class FileWorkspaceService {
   async resolveFileForArtifact(
     input: FileWorkspaceMetadataRequest
   ): Promise<FileWorkspaceArtifactFile> {
-    const path = await this.resolveSafePath(input.rootId, input.path)
-    const fileStats = await stat(path.absolutePath)
-    if (!fileStats.isFile()) throw new Error('Workspace path is not a file.')
-    return {
-      absolutePath: path.absolutePath,
-      relativePath: path.relativePath,
-      identity: {
-        dev: fileStats.dev,
-        ino: fileStats.ino,
-        size: fileStats.size,
-        mtimeMs: fileStats.mtimeMs
-      }
-    }
+    return resolveWorkspaceFile(await this.resolveRoot(input.rootId), input.path)
   }
 
   async readFile(input: FileWorkspaceReadFileRequest): Promise<FileWorkspaceReadFileResult> {
@@ -458,35 +487,14 @@ export class FileWorkspaceService {
     )
   }
 
-  private async resolveSafePath(rootId: string, relativePath: string): Promise<SafePath> {
-    assertWorkspaceRelativePath(relativePath)
-
+  private async resolveRoot(rootId: string): Promise<FileWorkspaceResolvedRoot> {
     const root = await this.options.resolveRoot(rootId)
     if (!root) throw new WorkspaceRootUnavailableError('Workspace root is not available.')
+    return typeof root === 'string' ? { rootId, path: root } : root
+  }
 
-    const resolvedRoot = typeof root === 'string' ? { rootId, path: root } : root
-    let rootPath: string
-    try {
-      rootPath = await realpath(resolvedRoot.path)
-    } catch (cause) {
-      if (isMissingPathError(cause)) {
-        throw new WorkspaceRootUnavailableError('Workspace root is not available.')
-      }
-      throw cause
-    }
-    const requestedPath = resolve(rootPath, relativePath || '.')
-    const realRequestedPath = await realpath(requestedPath)
-
-    if (!isWithinRoot(rootPath, realRequestedPath)) {
-      throw new Error('Workspace path escapes the project root.')
-    }
-
-    return {
-      rootId: resolvedRoot.rootId,
-      rootPath,
-      absolutePath: realRequestedPath,
-      relativePath: toWorkspaceRelativePath(rootPath, realRequestedPath)
-    }
+  private async resolveSafePath(rootId: string, relativePath: string): Promise<SafePath> {
+    return resolveLocalPath(await this.resolveRoot(rootId), relativePath)
   }
 
   private async entryForPath(
@@ -594,7 +602,7 @@ function entryKind(pathStats: Stats): FileWorkspaceEntryKind {
   return 'other'
 }
 
-function decodeUtf8(bytes: Buffer): string | null {
+export function decodeUtf8(bytes: Buffer): string | null {
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
     return text.includes('\0') ? null : text

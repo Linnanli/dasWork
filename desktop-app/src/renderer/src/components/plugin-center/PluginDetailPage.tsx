@@ -2,6 +2,7 @@ import * as React from 'react'
 import {
   AppWindowIcon,
   ArrowRightIcon,
+  FolderOpenIcon,
   ChevronDownIcon,
   ExternalLinkIcon,
   LockKeyholeIcon,
@@ -30,6 +31,14 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { PluginSettingsSection } from '../plugin-pages/PluginSettingsSection'
+import {
+  appAliases,
+  normalizeMcpIdentity,
+  directPluginServer,
+  requiredPluginApps
+} from './McpAuthorization'
+import { McpLoginButton } from './McpLoginButton'
 import { OptimisticSkillSwitch } from './OptimisticSkillSwitch'
 import { PluginImage } from './PluginImage'
 import { PluginSkillCard } from './PluginSkillCard'
@@ -43,12 +52,15 @@ type PluginDetailMcpServer =
 
 export function PluginDetailPage({
   detail,
+  onTrustHooks,
+  onOpenTemplateApp,
   directoryApps,
   mcpServers,
   pending,
   pendingAppId,
   pendingSkillId,
   onInstall,
+  onUpdate,
   onToggle,
   onSkillToggle,
   onUninstall,
@@ -69,7 +81,10 @@ export function PluginDetailPage({
   pending: boolean
   pendingAppId?: string
   pendingSkillId?: string
+  onTrustHooks?: (hookIds: string[]) => void
+  onOpenTemplateApp?: (appId: string) => void
   onInstall: (plugin: PluginCenterPlugin) => void
+  onUpdate: (plugin: PluginCenterPlugin) => void
   onToggle: (plugin: PluginCenterPlugin, enabled: boolean) => void
   onSkillToggle: (skill: PluginDetailSkill, enabled: boolean) => Promise<boolean>
   onUninstall: (plugin: PluginCenterPlugin) => void
@@ -85,6 +100,9 @@ export function PluginDetailPage({
   onOpenExternal: (url: string) => void
 }): React.JSX.Element {
   const plugin = detail.plugin
+  const onboarding = detail.skills.find(
+    (skill) => skill.enabled && skill.id === detail.onboardingSkillId
+  )
   const title = plugin.displayName ?? plugin.name
   const description = plugin.description ?? '此插件未提供简短说明。'
 
@@ -101,12 +119,23 @@ export function PluginDetailPage({
           <div className="min-w-0">
             <h1 className="truncate text-xl font-medium">{title}</h1>
             <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+            {plugin.accountLinked && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                账号联动市场，安装与卸载会同步至当前 Codex 账号。
+              </p>
+            )}
+            {plugin.canUpdateFromDirectory && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                本地独立副本{plugin.versionLabel ? ' · ' + plugin.versionLabel : ''}，仅手动更新。
+              </p>
+            )}
           </div>
         </div>
         <PluginActions
           plugin={plugin}
           pending={pending}
           onInstall={onInstall}
+          onUpdate={onUpdate}
           onToggle={onToggle}
           onTry={onTry}
           onUninstall={onUninstall}
@@ -175,6 +204,26 @@ export function PluginDetailPage({
         </section>
       )}
 
+      {onboarding && (
+        <section className="mx-[var(--detail-page-inline-inset)] mb-6 rounded-xl border p-4">
+          <p className="text-base font-medium">首次使用 {title}</p>
+          {onboarding.description && (
+            <p className="mt-1 text-sm text-muted-foreground">{onboarding.description}</p>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="mt-3"
+            onClick={() => onOpenSkill(onboarding)}
+          >
+            查看入门指南 <ArrowRightIcon />
+          </Button>
+        </section>
+      )}
+
+      {plugin.installed && plugin.enabled && <PluginSettingsSection pluginId={plugin.id} />}
+
       <Includes
         detail={detail}
         directoryApps={directoryApps}
@@ -189,6 +238,12 @@ export function PluginDetailPage({
         onOpenMcpSettings={onOpenMcpSettings}
         onOpenSkill={onOpenSkill}
         onSkillToggle={onSkillToggle}
+      />
+      <PluginExtras
+        detail={detail}
+        pending={pending}
+        onTrust={onTrustHooks}
+        onOpenApp={onOpenTemplateApp}
       />
       <Information detail={detail} onOpenExternal={onOpenExternal} />
       {detail.apps.length > 0 && (
@@ -236,6 +291,7 @@ function PluginActions({
   plugin,
   pending,
   onInstall,
+  onUpdate,
   onToggle,
   onTry,
   onUninstall
@@ -243,6 +299,7 @@ function PluginActions({
   plugin: PluginCenterPlugin
   pending: boolean
   onInstall: (plugin: PluginCenterPlugin) => void
+  onUpdate: (plugin: PluginCenterPlugin) => void
   onToggle: (plugin: PluginCenterPlugin, enabled: boolean) => void
   onTry: () => void
   onUninstall: (plugin: PluginCenterPlugin) => void
@@ -291,6 +348,12 @@ function PluginActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          {plugin.canUpdateFromDirectory && (
+            <DropdownMenuItem onSelect={() => onUpdate(plugin)}>
+              <FolderOpenIcon className="size-4" />
+              从目录更新
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             className="text-destructive focus:bg-destructive/10 focus:text-destructive"
             disabled={!plugin.canUninstall}
@@ -350,13 +413,14 @@ function Includes({
   if (detail.apps.length === 0 && detail.skills.length === 0 && detail.mcpServers.length === 0) {
     return null
   }
-  const appGroups = groupAppsByCategory(detail.apps)
-  const hasMultipleAppCategories = appGroups.length > 1
   const mcpServers = resolvePluginMcpServers(directoryApps, detail, detail.mcpServers, mcpSnapshot)
+  const apps = requiredPluginApps(detail, mcpSnapshot)
+  const appGroups = groupAppsByCategory(apps)
+  const hasMultipleAppCategories = appGroups.length > 1
   return (
     <section className="space-y-5">
-      {detail.apps.length > 0 && (
-        <IncludedSection title={`应用 ${detail.apps.length}`}>
+      {apps.length > 0 && (
+        <IncludedSection title={`应用 ${apps.length}`}>
           <div className="flex flex-col gap-3">
             {appGroups.map((group, index) => (
               <div
@@ -418,6 +482,7 @@ function Includes({
               return (
                 <PluginMcpServerRow
                   server={server.server}
+                  pluginId={detail.plugin.id}
                   name={server.name}
                   pending={pendingAppId === server.server?.id}
                   onToggle={onMcpToggle}
@@ -479,11 +544,18 @@ function resolvePluginMcpServers(
   pluginServerNames: string[],
   mcpSnapshot: PluginCenterMcpSnapshot
 ): ResolvedPluginMcpServer[] {
-  const configuredServers = [...mcpSnapshot.userServers, ...mcpSnapshot.pluginServers]
   return pluginServerNames.map((name) => {
+    const direct = directPluginServer(mcpSnapshot, detail.plugin.id, name)
+    if (direct) return { kind: 'config', name, server: direct }
     const app =
-      findMatchingApp(detail.apps, name) ?? directoryAppAsDetailApp(findMatchingApp(apps, name))
-    const server = findMatchingMcpServer(configuredServers, name)
+      findMatchingApp(detail.apps, name) ??
+      directoryAppAsDetailApp(
+        findMatchingApp(
+          apps.filter((a) => !a.managed),
+          name
+        )
+      )
+    const server = findMatchingMcpServer(mcpSnapshot.userServers, name)
     return app ? { kind: 'app', app } : { kind: 'config', name, ...(server ? { server } : {}) }
   })
 }
@@ -497,17 +569,6 @@ function findMatchingApp<T extends { id: string; name: string }>(
     apps.find((app) => appAliases(app).some((candidate) => candidate === normalizedServerName)) ??
     null
   )
-}
-
-function appAliases(app: { id: string; name: string }): string[] {
-  const aliases = [app.id, app.name]
-  if ('pluginDisplayNames' in app && Array.isArray(app.pluginDisplayNames)) {
-    aliases.push(...app.pluginDisplayNames)
-  }
-  if ('labels' in app && app.labels && typeof app.labels === 'object') {
-    aliases.push(...Object.keys(app.labels), ...Object.values(app.labels))
-  }
-  return aliases.map(normalizeMcpIdentity)
 }
 
 function findMatchingMcpServer(
@@ -529,6 +590,7 @@ function directoryAppAsDetailApp(app: PluginCenterApp | null): PluginDetailApp |
   const name = app.displayName ?? app.name
   return {
     id: app.id,
+    managed: app.managed,
     name,
     ...(app.description ? { description: app.description } : {}),
     ...(app.installUrl ? { installUrl: app.installUrl } : {}),
@@ -540,15 +602,6 @@ function directoryAppAsDetailApp(app: PluginCenterApp | null): PluginDetailApp |
     canToggle: app.canToggle,
     ...(app.restriction ? { restriction: app.restriction } : {})
   }
-}
-
-function normalizeMcpIdentity(value: string | undefined): string {
-  return (value ?? '')
-    .trim()
-    .toLowerCase()
-    .replace(/^connector[_-]/, '')
-    .replace(/^mcp[_-]/, '')
-    .replace(/[\s_-]+/g, '')
 }
 
 function PluginDetailAppRow({
@@ -568,8 +621,12 @@ function PluginDetailAppRow({
   onOpen: (app: PluginDetailApp) => void
   onReconnect: (app: PluginDetailApp) => void
 }): React.JSX.Element {
-  const blocked = app.restriction?.editable === false
+  const blocked = app.managed?.status === 'paused' || app.restriction?.editable === false
   const hasConnectedMenu = plugin.installed && app.accessible && app.enabled
+  const connectedDescription =
+    hasConnectedMenu && app.managed?.oauth
+      ? '若已在第三方应用撤销授权，请重新连接。'
+      : connectedAppLabel(app)
 
   return (
     <div
@@ -596,7 +653,18 @@ function PluginDetailAppRow({
             data-slot="plugin-detail-app-description"
             className="block line-clamp-1 text-sm leading-relaxed text-muted-foreground"
           >
-            {app.description ?? '此应用未提供简短说明。'}
+            {app.managed
+              ? pending
+                ? '操作中…'
+                : {
+                    paused: '暂停使用',
+                    connected: connectedDescription,
+                    authorizing: '授权中',
+                    disconnected: '未连接',
+                    failed: '连接失败',
+                    reauthorize: '需要重新授权'
+                  }[app.managed.status]
+              : (app.description ?? '此应用未提供简短说明。')}
           </span>
         </span>
       </div>
@@ -611,7 +679,10 @@ function PluginDetailAppRow({
             <LockKeyholeIcon className="size-4" />
           </span>
         )}
-        {hasConnectedMenu && (
+        {hasConnectedMenu && app.managed && !app.managed.oauth && (
+          <span className="text-muted-foreground text-sm">已连接</span>
+        )}
+        {hasConnectedMenu && (!app.managed || app.managed.oauth) && (
           <ConnectedAppMenu
             app={app}
             pending={pending}
@@ -625,13 +696,13 @@ function PluginDetailAppRow({
             variant="outline"
             size="sm"
             className="rounded-lg px-4"
-            disabled={pending || blocked || (!app.accessible && !app.installUrl)}
+            disabled={pending || blocked || (!app.accessible && !app.installUrl && !app.managed)}
             aria-label={`连接 ${app.name}`}
             title={app.restriction?.message}
             onClick={() => onConnect(app)}
           >
             {pending && <Loader2Icon className="size-3.5 animate-spin" />}
-            连接
+            {pending && app.managed ? '授权中' : '连接'}
           </Button>
         )}
       </div>
@@ -640,6 +711,7 @@ function PluginDetailAppRow({
 }
 
 function PluginMcpServerRow({
+  pluginId,
   name,
   server,
   pending,
@@ -647,6 +719,7 @@ function PluginMcpServerRow({
   onOpenSettings
 }: {
   name: string
+  pluginId: string
   server?: PluginDetailMcpServer
   pending: boolean
   onToggle: (server: PluginDetailMcpServer, enabled: boolean) => Promise<boolean>
@@ -669,6 +742,9 @@ function PluginMcpServerRow({
         <div className="truncate font-medium">{serverName}</div>
         <div className="truncate text-sm text-muted-foreground">{details}</div>
       </div>
+      {server?.origin === 'plugin' && (
+        <McpLoginButton server={server} pluginId={pluginId} disabled={pending} />
+      )}
       <Button
         type="button"
         variant="ghost"
@@ -790,6 +866,11 @@ function stopCapabilityPreview(event: React.SyntheticEvent): void {
   event.stopPropagation()
 }
 
+// A saved OAuth grant can still appear in the gateway after revocation at the provider.
+function connectedAppLabel(app: PluginDetailApp): string {
+  return app.managed?.oauth ? '授权已保存' : '已连接'
+}
+
 function ConnectedAppMenu({
   app,
   pending,
@@ -801,6 +882,7 @@ function ConnectedAppMenu({
   onDisconnect: (app: PluginDetailApp) => void
   onReconnect: (app: PluginDetailApp) => void
 }): React.JSX.Element {
+  const label = connectedAppLabel(app)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -810,19 +892,22 @@ function ConnectedAppMenu({
           size="sm"
           className="gap-1.5 rounded-lg px-3"
           disabled={pending}
-          aria-label={`${app.name} 已连接，打开管理菜单`}
+          aria-label={`${app.name} ${label}，打开管理菜单`}
         >
           {pending ? (
             <Loader2Icon className="size-3.5 animate-spin" />
-          ) : (
+          ) : app.managed?.oauth ? null : (
             <span className="size-2 rounded-full bg-emerald-500" />
           )}
-          已连接
+          {label}
           <ChevronDownIcon className="size-3.5" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem disabled={!app.installUrl} onSelect={() => onReconnect(app)}>
+        <DropdownMenuItem
+          disabled={!app.installUrl && !app.managed}
+          onSelect={() => onReconnect(app)}
+        >
           重新连接
         </DropdownMenuItem>
         {app.multiAccountCapability === 'supported' && (
@@ -832,7 +917,7 @@ function ConnectedAppMenu({
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          disabled={!app.settingsUrl}
+          disabled={!app.settingsUrl && !app.managed}
           className="text-destructive focus:text-destructive"
           onSelect={() => onDisconnect(app)}
         >
@@ -840,6 +925,134 @@ function ConnectedAppMenu({
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+const hookStatus = {
+  trusted: '已信任',
+  untrusted: '尚未信任',
+  modified: '内容已变更',
+  managed: '组织管理'
+}
+const hookEvents: Record<string, string> = {
+  preToolUse: '调用工具前',
+  postToolUse: '调用工具后',
+  permissionRequest: '请求权限时',
+  preCompact: '压缩上下文前',
+  postCompact: '压缩上下文后',
+  sessionStart: '会话开始时',
+  sessionEnd: '会话结束时',
+  userPromptSubmit: '提交消息时',
+  subagentStart: '子代理启动时',
+  subagentStop: '子代理停止时',
+  stop: '停止时',
+  interrupt: '中断时'
+}
+const hookTypes: Record<string, string> = {
+  command: '命令',
+  mcpTool: 'MCP 工具',
+  prompt: '提示词',
+  agent: '代理'
+}
+
+function PluginExtras({
+  detail,
+  pending,
+  onTrust,
+  onOpenApp
+}: {
+  detail: PluginCenterPluginDetail
+  pending: boolean
+  onTrust?: (ids: string[]) => void
+  onOpenApp?: (id: string) => void
+}): React.JSX.Element | null {
+  const hooks = detail.hooks ?? []
+  const templates = detail.appTemplates ?? []
+  if (!hooks.length && !templates.length && !detail.hookReviewUnavailable) return null
+  const reviewable = hooks.filter((hook) => hook.trust === 'modified' || hook.trust === 'untrusted')
+  return (
+    <div className="mt-5 space-y-5 text-sm">
+      {templates.length > 0 && (
+        <IncludedSection title={'应用模板 ' + templates.length}>
+          {templates.map((template) => (
+            <div
+              key={template.id}
+              className="flex flex-wrap items-center gap-3 px-[var(--detail-page-inline-inset)] py-1"
+            >
+              <div className="min-w-0 flex-1 break-words">
+                <p className="font-medium">{template.name}</p>
+                {template.description && (
+                  <p className="text-muted-foreground">{template.description}</p>
+                )}
+                {template.unavailable && (
+                  <p className="text-muted-foreground">{template.unavailable}</p>
+                )}
+              </div>
+              {template.apps.map((app) => (
+                <Button
+                  key={app.id}
+                  variant="outline"
+                  size="sm"
+                  className="max-w-full"
+                  disabled={!onOpenApp}
+                  onClick={() => onOpenApp?.(app.id)}
+                >
+                  <AppWindowIcon />
+                  <span className="truncate">打开 {app.name}</span>
+                </Button>
+              ))}
+            </div>
+          ))}
+        </IncludedSection>
+      )}
+      {(hooks.length > 0 || detail.hookReviewUnavailable) && (
+        <IncludedSection title="事件钩子">
+          {detail.hookReviewUnavailable && (
+            <p className="px-[var(--detail-page-inline-inset)] text-muted-foreground">
+              暂时无法读取钩子，请启用插件后刷新。
+            </p>
+          )}
+          {hooks.map((hook) => (
+            <div
+              key={hook.id}
+              className="flex flex-wrap items-center gap-3 px-[var(--detail-page-inline-inset)] py-1"
+            >
+              <div className="min-w-0 flex-1 break-words">
+                <p className="font-medium" title={hook.event}>
+                  {hookEvents[hook.event] ?? hook.event}
+                </p>
+                <p className="text-muted-foreground">
+                  {hookTypes[hook.handler] ?? hook.handler} · {hookStatus[hook.trust]}
+                  {!hook.enabled && ' · 已停用'}
+                </p>
+              </div>
+              {(hook.trust === 'modified' || hook.trust === 'untrusted') && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={pending || !onTrust}
+                  onClick={() => onTrust?.([hook.id])}
+                >
+                  {hook.trust === 'modified' ? '重新审阅' : '审阅并信任'}
+                </Button>
+              )}
+            </div>
+          ))}
+          {reviewable.length > 1 && (
+            <div className="flex justify-end px-[var(--detail-page-inline-inset)]">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={pending || !onTrust}
+                onClick={() => onTrust?.(reviewable.map((hook) => hook.id))}
+              >
+                审阅并信任全部
+              </Button>
+            </div>
+          )}
+        </IncludedSection>
+      )}
+    </div>
   )
 }
 

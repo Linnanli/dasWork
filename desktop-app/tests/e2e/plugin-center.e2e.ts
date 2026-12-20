@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { test, expect } from '@playwright/test'
-import type { ElectronApplication } from '@playwright/test'
+import type { ElectronApplication, Page } from '@playwright/test'
 
 import {
   appRoot,
@@ -13,6 +13,7 @@ import {
   collectRendererLogs,
   launchApp
 } from './support/app'
+import { sendMessage } from './support/chatActions'
 import { assistantMessageResponse, startMockBackend } from './support/mockBackend'
 
 test.describe.configure({ timeout: 90_000 })
@@ -48,6 +49,79 @@ test('opens the Plugin Center from the sidebar', async ({ browserName }, testInf
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)
     await backend.close()
+  }
+})
+
+test('loads only opted-in enterprise MCP servers after an Electron restart without a plugin', async () => {
+  test.setTimeout(180_000)
+  const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-managed-mcp-'))
+  const codexHomeDir = join(userDataDir, 'home')
+  const directory = ['knowledge', 'calendar'].map((alias, index) => ({
+    serverId: '75bcfb31-0c52-4932-8282-2996b66d7ad' + index,
+    name: index ? '企业日历' : '企业知识库',
+    alias,
+    bindings: [],
+    status: 'connected',
+    oauth: false
+  }))
+  const discovered: string[] = []
+  const backend = await startMockBackend({
+    responses: [assistantMessageResponse('resp-managed', 'msg-managed', '企业工具已检查')],
+    mcp: {
+      directory: () => directory,
+      gateway: async (req, res) => {
+        if (req.method !== 'POST') return void res.writeHead(405).end()
+        let body = ''
+        for await (const chunk of req) body += chunk
+        const { id, method, params } = JSON.parse(body)
+        if (id === undefined) return void res.writeHead(202).end()
+        if (method === 'tools/list') discovered.push(String(req.headers['x-mcp-servers']))
+        const result =
+          method === 'initialize'
+            ? {
+                protocolVersion: params.protocolVersion,
+                capabilities: { tools: {} },
+                serverInfo: { name: 'fixture', version: '1' }
+              }
+            : { tools: [] }
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ jsonrpc: '2.0', id, result }))
+      }
+    }
+  })
+  let app: ElectronApplication | undefined
+  const start = async (): Promise<Page> => {
+    app = await launchApp(backend, [], { userDataDir, codexHomeDir, preserveDataDirectories: true })
+    const page = await app.firstWindow()
+    await openPluginCenter(page)
+    await page.getByRole('button', { name: '管理插件中心', exact: true }).click()
+    await page.getByRole('tab', { name: /MCP/ }).click()
+    await expect(page.getByText('企业托管', { exact: true })).toBeVisible()
+    await expect(page.getByRole('switch', { name: '企业日历 启用' })).not.toBeChecked()
+    return page
+  }
+  try {
+    const first = await start()
+    const toggle = first.getByRole('switch', { name: '企业知识库 启用' })
+    await expect(toggle).not.toBeChecked()
+    await toggle.click()
+    await expect(first.getByRole('switch', { name: '企业知识库 停用' })).toBeChecked()
+    expect(discovered).toEqual([])
+    await closeApp(app)
+    app = undefined
+    const page = await start()
+    await expect(page.getByRole('switch', { name: '企业知识库 停用' })).toBeChecked()
+    await page
+      .locator('[data-slot="codex-sidebar"]')
+      .getByRole('button', { name: '新对话', exact: true })
+      .click()
+    await sendMessage(page, '检查本次对话的企业工具')
+    await expect(page.locator('[data-role="assistant"]')).toContainText('企业工具已检查')
+    await expect.poll(() => [...new Set(discovered)]).toEqual(['knowledge'])
+  } finally {
+    await closeApp(app)
+    await backend.close()
+    await cleanupTempDirs([userDataDir])
   }
 })
 
@@ -99,7 +173,7 @@ test('installs a marketplace plugin through the Plugin Center app-server RPC pat
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  await withPluginCenterServer(testInfo, async ({ page, rpcLogPath }) => {
+  await withPluginCenterServer(testInfo, async ({ page, rpcLogPath, app }) => {
     await openPluginCenter(page)
     const pluginCard = page.locator('article').filter({ hasText: 'E2E Installable Plugin' })
     await expect(pluginCard).toBeVisible()
@@ -111,6 +185,7 @@ test('installs a marketplace plugin through the Plugin Center app-server RPC pat
       ({ method }) => method === 'plugin/installed'
     ).length
 
+    await confirmAccountInstall(app)
     await pluginCard.getByRole('button', { name: '安装' }).click()
     await expect(pluginCard.getByRole('button', { name: '安装' })).toHaveCount(0)
     await expect(pluginCard).toBeVisible()
@@ -219,7 +294,7 @@ test('opens one plugin detail, preserves the detail action context, and creates 
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
-  await withPluginCenterServer(testInfo, async ({ page, rpcLogPath }) => {
+  await withPluginCenterServer(testInfo, async ({ page, rpcLogPath, app }) => {
     await openPluginCenter(page)
     const turnStartCountBefore = (await rpcMethods(rpcLogPath)).filter(
       ({ method }) => method === 'turn/start'
@@ -266,6 +341,7 @@ test('opens one plugin detail, preserves the detail action context, and creates 
     expect(width.scrollWidth).toBeLessThanOrEqual(width.clientWidth + 1)
     await page.screenshot({ path: testInfo.outputPath('plugin-detail-420x900.png') })
 
+    await confirmAccountInstall(app)
     await detail.getByRole('button', { name: '安装插件' }).click()
     await expect(detail).toBeVisible()
     const appCard = detail.locator('[data-slot="plugin-detail-app-row"]')
@@ -345,6 +421,89 @@ test('uses the plugin/read app description when the app-server does not support 
       ).toEqual(expect.objectContaining({ params: { appIds: ['e2e-app'] } }))
     },
     { appReadUnsupported: true }
+  )
+})
+
+test('reviews changed hooks, opens template apps and manages a Git marketplace', async ({
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
+  await withPluginCenterServer(
+    testInfo,
+    async ({ app, page, rpcLogPath }) => {
+      await openPluginCenter(page)
+      await page.locator('[data-slot="installed-plugin-icon"]').first().click()
+      const detail = page.locator('[data-slot="plugin-detail-page"]')
+      const review = detail.getByRole('button', { name: '重新审阅' })
+      await expect(review).toBeVisible()
+      const open = detail.getByRole('button', { name: /打开 E2E App/ })
+      await expect(open).toBeVisible()
+      await expect(detail).not.toContainText('echo reviewed')
+      for (const [theme, width] of [
+        ['light', 1180],
+        ['dark', 720]
+      ] as const) {
+        await page.setViewportSize({ width, height: 900 })
+        await page.evaluate(
+          (dark) => document.documentElement.classList.toggle('dark', dark),
+          theme === 'dark'
+        )
+        await review.scrollIntoViewIfNeeded()
+        expect(await detail.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(
+          1
+        )
+        await page.screenshot({ path: testInfo.outputPath('plugin-hook-' + theme + '.png') })
+      }
+      await app.evaluate(({ dialog }) => {
+        const previous = dialog.showMessageBox
+        dialog.showMessageBox = async (...args: unknown[]) => {
+          dialog.showMessageBox = previous
+          const options = args.at(-1) as { detail?: string; defaultId?: number }
+          if (!options.detail?.includes('echo reviewed') || options.defaultId !== 0)
+            throw new Error('Missing safe hook review')
+          return { response: 1, checkboxChecked: false }
+        }
+      })
+      await review.click()
+      await expect(detail).toContainText('已信任')
+      await open.click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await page.setViewportSize({ width: 1180, height: 900 })
+      await page.locator('[data-slot="plugin-detail-breadcrumb"] button').click()
+      await page.getByRole('button', { name: '设置已安装插件' }).click()
+      const remove = page.getByRole('button', { name: '移除市场 managed-example' })
+      await page.getByRole('button', { name: '更新市场 managed-example' }).click()
+      await expect
+        .poll(() => rpcMethods(rpcLogPath))
+        .toContainEqual(
+          expect.objectContaining({
+            method: 'marketplace/upgrade',
+            params: { marketplaceName: 'managed-example' }
+          })
+        )
+      await remove.click()
+      const dialog = page.getByRole('dialog', { name: /移除插件市场/ })
+      await expect(dialog).toBeVisible()
+      await page.screenshot({
+        animations: 'disabled',
+        path: testInfo.outputPath('marketplace-remove-dark.png')
+      })
+      await page.keyboard.press('Escape')
+      await expect(remove).toBeFocused()
+      await remove.press('Enter')
+      await dialog.getByRole('button', { name: '移除市场' }).click()
+      await expect(remove).toHaveCount(0)
+      await expect
+        .poll(() => rpcMethods(rpcLogPath))
+        .toContainEqual(
+          expect.objectContaining({
+            method: 'marketplace/remove',
+            params: { marketplaceName: 'managed-example' }
+          })
+        )
+    },
+    { marketLifecycle: true }
   )
 })
 
@@ -467,6 +626,70 @@ test('keeps the previous plugin list visible while a forced refresh is delayed',
       )
     },
     { pluginListDelayMs: 1_000 }
+  )
+})
+
+test('authorizes a direct MCP service and handles reauthorization denial without a model turn', async ({
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
+  await withPluginCenterServer(
+    testInfo,
+    async ({ page, app, rpcLogPath }) => {
+      // Keep this test entirely local, including the system browser boundary.
+      await app.evaluate(({ shell }) => {
+        shell.openExternal = async (url) => {
+          if (url !== 'https://auth.example.invalid/login?state=fixture-private-state')
+            throw new Error('Unexpected authorization destination')
+        }
+      })
+      await openPluginCenter(page)
+      await page.getByRole('button', { name: '设置已安装插件' }).click()
+      await page.getByRole('tab', { name: /MCP/ }).click()
+      const start = page.getByRole('button', { name: '连接 installed-plugin-mcp', exact: true })
+      await expect(start).toBeVisible()
+      await page.setViewportSize({ width: 420, height: 900 })
+      await page.evaluate(() => document.documentElement.classList.remove('dark'))
+      await start.focus()
+      await page.keyboard.press('Enter')
+      const login = page.getByRole('dialog', { name: '连接 installed-plugin-mcp' })
+      await expect(login).toContainText('https://mcp.example.invalid')
+      await expect(login).not.toContainText('fixture-private-state')
+      expect(await login.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+      await page.screenshot({
+        path: testInfo.outputPath('mcp-oauth-light-420.png'),
+        animations: 'disabled'
+      })
+      await page.keyboard.press('Escape')
+      await expect(start).toBeFocused()
+      await start.click()
+      await login.getByRole('button', { name: '在浏览器中授权' }).click()
+      await expect(login.getByRole('button', { name: '停止等待' })).toBeVisible()
+      await page.screenshot({
+        path: testInfo.outputPath('mcp-oauth-pending-420.png'),
+        animations: 'disabled'
+      })
+      await writeFile(rpcLogPath + '.approve', 'accept')
+      await expect(login).toBeHidden()
+      await page.setViewportSize({ width: 1200, height: 860 })
+      await page.evaluate(() => document.documentElement.classList.add('dark'))
+      await page.getByRole('button', { name: '重新授权 installed-plugin-mcp' }).click()
+      const reauthorize = page.getByRole('dialog', { name: '重新授权 installed-plugin-mcp' })
+      await reauthorize.getByRole('button', { name: '在浏览器中授权' }).click()
+      await expect(reauthorize.getByRole('alert')).toContainText('授权未完成')
+      await expect(reauthorize).not.toContainText('fixture-private-state')
+      await page.screenshot({
+        path: testInfo.outputPath('mcp-reauthorization-dark-1200.png'),
+        animations: 'disabled'
+      })
+      await page.keyboard.press('Escape')
+      await expect(reauthorize).toBeHidden()
+      const methods = (await rpcMethods(rpcLogPath)).map(({ method }) => method)
+      expect(methods.filter((name) => name === 'mcpServer/oauth/login')).toHaveLength(2)
+      expect(methods).toContain('config/mcpServer/reload')
+      expect(methods).not.toContain('turn/start')
+    },
+    { oauth: true }
   )
 })
 
@@ -659,18 +882,34 @@ test('keeps inline MCP input after a failed write and allows one retry', async (
   )
 })
 
+async function confirmAccountInstall(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ dialog }) => {
+    const previous = dialog.showMessageBox
+    dialog.showMessageBox = async (...args: unknown[]) => {
+      dialog.showMessageBox = previous
+      const options = args.at(-1) as { detail?: string; buttons?: string[] }
+      if (!options.detail?.includes('账号的安装记录') || options.buttons?.[1] !== '安装并启用')
+        throw new Error('Missing account installation notice')
+      return { response: 1, checkboxChecked: false }
+    }
+  })
+}
+
 type PluginCenterRunInput = {
+  app: ElectronApplication
   page: Awaited<ReturnType<ElectronApplication['firstWindow']>>
   rpcLogPath: string
   codexHomeDir: string
 }
 
 type PluginCenterServerOptions = {
+  marketLifecycle?: boolean
   pluginListDelayMs?: number
   extraPluginCount?: number
   appReadUnsupported?: boolean
   recommendedSkills?: boolean
   mcpWriteDelayMs?: number
+  oauth?: boolean
   mcpWriteFailures?: number
 }
 
@@ -697,17 +936,19 @@ async function withPluginCenterServer(
       environment: {
         CODEX_APP_SERVER_BIN: join(appRoot, 'tests/e2e/support/plugin-center-app-server.mjs'),
         DASWORK_E2E_PLUGIN_CENTER_RPC_LOG_PATH: rpcLogPath,
+        DASWORK_E2E_PLUGIN_CENTER_LIFECYCLE: options.marketLifecycle ? '1' : '0',
         DASWORK_E2E_PLUGIN_CENTER_STATE_PATH: statePath,
         DASWORK_E2E_PLUGIN_CENTER_APP_READ_UNSUPPORTED: options.appReadUnsupported ? '1' : '0',
         DASWORK_E2E_PLUGIN_CENTER_LIST_DELAY_MS: String(options.pluginListDelayMs ?? 0),
         DASWORK_E2E_PLUGIN_CENTER_EXTRA_PLUGIN_COUNT: String(options.extraPluginCount ?? 0),
+        DASWORK_E2E_PLUGIN_CENTER_OAUTH: options.oauth ? '1' : '0',
         DASWORK_E2E_PLUGIN_CENTER_MCP_WRITE_DELAY_MS: String(options.mcpWriteDelayMs ?? 0),
         DASWORK_E2E_PLUGIN_CENTER_MCP_WRITE_FAILURES: String(options.mcpWriteFailures ?? 0)
       }
     })
     const page = await app.firstWindow()
     collectRendererLogs(page, logs)
-    await run({ page, rpcLogPath, codexHomeDir: workbenchCodexHome })
+    await run({ app, page, rpcLogPath, codexHomeDir: workbenchCodexHome })
   } finally {
     await attachDiagnostics(testInfo, logs, backend, app)
     await closeApp(app)

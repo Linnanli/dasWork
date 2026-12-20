@@ -6,6 +6,7 @@ import type { PrivateSession } from '../auth/SessionStore'
 import { resolveCodexAppServerLaunchOptions } from '../codexAppServerLaunch'
 import { createCodexClientInfo } from '../codexClientInfo'
 import { HostCodexConnection } from '../codexRun/HostCodexConnection'
+import type { NativePluginConnection } from '../codexRun/NativePluginPolicy'
 import {
   NativeCreation,
   nativeCreationLaunch,
@@ -17,6 +18,7 @@ import {
 } from './NativeCreation'
 import { verifyNativeCredentialHelper } from './NativeCredentialChannel'
 import { localNativeConnectionBootstrapSchema } from './NativeThreadBootstrap'
+import { StoredNativeThread, type PluginPageResume } from './StoredNativeThread'
 import type { CredentialRecipient } from './TaskService'
 
 const config = [
@@ -41,9 +43,14 @@ export class NativeThreadHost {
   private readonly creationLayouts = new Map<string, NativeConnectionSource>()
   private readonly layoutHeads = new Map<string, string>()
   private readonly busyLayouts = new Set<string>()
-  private readonly metadataLayouts = new Map<string, NativeConnectionSource>()
   private creations = new Map<string, Promise<NativeCreation>>()
-  private metadata = new Map<string, Promise<HostCodexConnection>>()
+  private readonly metadata = new Map<
+    string,
+    {
+      layout: NativeConnectionSource
+      host: Promise<StoredNativeThread>
+    }
+  >()
   constructor(
     private readonly root: string,
     private readonly env: NodeJS.ProcessEnv = process.env,
@@ -121,12 +128,11 @@ export class NativeThreadHost {
             throw new Error('Original native layout unavailable')
           await previous.retireForResume(input.nativeThreadId)
         }
-        for (const [key, metadata] of this.metadataLayouts) {
-          if (metadata.intent.creationOperationId !== layoutId) continue
-          const host = await this.metadata.get(key)?.catch(() => undefined)
+        for (const [key, metadata] of this.metadata) {
+          if (metadata.layout.intent.creationOperationId !== layoutId) continue
+          const host = await metadata.host.catch(() => undefined)
           await host?.shutdown()
           this.metadata.delete(key)
-          this.metadataLayouts.delete(key)
         }
         return await NativeCreation.resume(this.root, paths, this.env, {
           ...input,
@@ -198,50 +204,11 @@ export class NativeThreadHost {
     operation: (client: CodexHistoryClient) => Promise<T>
   ): Promise<T> {
     if (this.closed) throw new Error('Enterprise native host closed')
-    let layout = source
-    if (source) {
-      source = localNativeConnectionBootstrapSchema.parse(source)
-      layout = this.creationLayouts.get(source.intent.creationOperationId) ?? source
-      const layoutId = layout.intent.creationOperationId
-      if (this.busyLayouts.has(layoutId)) throw new Error('Original native layout is resuming')
-      const original = await this.creations
-        .get(source.intent.creationOperationId)
-        ?.catch(() => undefined)
-      if (this.busyLayouts.has(layoutId)) throw new Error('Original native layout is resuming')
-      if (original && !original.matches(source))
-        throw new Error('Original native configuration differs')
-      const currentId = this.layoutHeads.get(layoutId)
-      const current = currentId
-        ? await this.creations.get(currentId)?.catch(() => undefined)
-        : undefined
-      if (this.busyLayouts.has(layoutId)) throw new Error('Original native layout is resuming')
-      if (current && !current.closed) {
-        if (!current.matchesLayout(layout)) throw new Error('Original native layout differs')
-        return current.withHistory(threadId, operation)
-      }
-    }
     let host: HostCodexConnection
     if (source) {
-      if (!this.paths) throw new Error('Original native config unavailable')
-      const id = JSON.stringify(localNativeConnectionBootstrapSchema.parse(layout))
-      if (!this.metadata.has(id)) {
-        const paths = this.paths
-        const pending = (async () => {
-          const helperPath = await verifyNativeCredentialHelper(paths.helperPath)
-          const launch = await nativeCreationLaunch(
-            this.root,
-            layout!,
-            { ...paths, helperPath },
-            this.env,
-            false
-          )
-          if (this.closed) throw new Error('Enterprise native host closed')
-          return new HostCodexConnection(launch)
-        })()
-        this.metadataLayouts.set(id, layout!)
-        this.metadata.set(id, pending)
-      }
-      host = await this.metadata.get(id)!
+      const resolved = await this.currentCreation(source)
+      if (resolved.current) return resolved.current.withHistory(threadId, operation)
+      host = (await this.storedThread(resolved.layout)).host
     } else {
       await this.ensureReady()
       host = this.host!
@@ -253,6 +220,75 @@ export class NativeThreadHost {
         acquireClient: () => host.acquireLease(threadId)
       })
     )
+  }
+  private storedThread(layout: NativeConnectionSource): Promise<StoredNativeThread> {
+    if (!this.paths) throw new Error('Original native config unavailable')
+    const key = JSON.stringify(layout)
+    const existing = this.metadata.get(key)
+    if (existing) return existing.host
+    const paths = this.paths
+    const host = (async () => {
+      const helperPath = await verifyNativeCredentialHelper(paths.helperPath)
+      const launch = await nativeCreationLaunch(
+        this.root,
+        layout,
+        { ...paths, helperPath },
+        this.env,
+        false
+      )
+      if (this.closed) throw new Error('Enterprise native host closed')
+      return new StoredNativeThread(launch, () => this.metadata.delete(key))
+    })()
+    this.metadata.set(key, { layout, host })
+    return host
+  }
+  private async currentCreation(source: NativeConnectionSource): Promise<{
+    layout: NativeConnectionSource
+    current?: NativeCreation
+  }> {
+    if (this.closed) throw new Error('Enterprise native host closed')
+    source = localNativeConnectionBootstrapSchema.parse(source)
+    const layout = this.creationLayouts.get(source.intent.creationOperationId) ?? source
+    const layoutId = layout.intent.creationOperationId
+    if (this.busyLayouts.has(layoutId)) throw new Error('Original native layout is resuming')
+    const original = await this.creations
+      .get(source.intent.creationOperationId)
+      ?.catch(() => undefined)
+    if (this.busyLayouts.has(layoutId)) throw new Error('Original native layout is resuming')
+    if (original && !original.matches(source))
+      throw new Error('Original native configuration differs')
+    const currentId = this.layoutHeads.get(layoutId)
+    const current = currentId
+      ? await this.creations.get(currentId)?.catch(() => undefined)
+      : undefined
+    if (this.busyLayouts.has(layoutId)) throw new Error('Original native layout is resuming')
+    if (current && !current.closed && !current.matchesLayout(layout))
+      throw new Error('Original native layout differs')
+    return { layout, current: current?.closed ? undefined : current }
+  }
+  async pluginPage(
+    threadId: string,
+    source: NativeConnectionSource
+  ): Promise<NativePluginConnection> {
+    const { current, layout } = await this.currentCreation(source)
+    if (current) return current.pluginPage(threadId)
+    const stored = await this.metadata.get(JSON.stringify(layout))?.host
+    if (!stored) throw new Error('PLUGIN_THREAD_UNAVAILABLE')
+    return stored.pluginPage(threadId)
+  }
+
+  async resumePluginPage(
+    threadId: string,
+    source: NativeConnectionSource,
+    input: PluginPageResume
+  ): Promise<void> {
+    const { current, layout } = await this.currentCreation(source)
+    if (current) {
+      current.pluginPage(threadId)
+      return
+    }
+    const stored = await this.storedThread(layout)
+    await stored.resume(threadId, input)
   }
   async shutdown(): Promise<void> {
     this.closed = true
@@ -269,7 +305,7 @@ export class NativeThreadHost {
     )
     await Promise.all(
       [...this.metadata.values()].map(async (pending) => {
-        const host = await pending.catch(() => undefined)
+        const host = await pending.host.catch(() => undefined)
         await host?.shutdown()
       })
     )

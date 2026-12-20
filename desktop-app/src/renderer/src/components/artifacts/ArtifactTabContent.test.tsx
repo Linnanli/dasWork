@@ -166,6 +166,31 @@ describe('ArtifactTabContent source lifecycle', () => {
     expect(renderOfficePdf).toHaveBeenCalledTimes(1)
   })
 
+  it('suspends Office conversion while a plugin is selected, and honors direct slide navigation', async () => {
+    const key = 'plugin-file-viewer:local:pptx'
+    const list = vi.fn(async () => [{ id: 'presentation', title: 'Slides', extensions: ['pptx'] }])
+    Object.assign(window.desktopApp, { pluginPages: { list, onInvalidate: () => () => undefined } })
+    window.localStorage.setItem(key, 'presentation')
+    try {
+      await act(async () => root.render(<Harness />))
+      expect(container.textContent).toContain('Slides')
+      const count = renderOfficePdf.mock.calls.length
+      generation++
+      await act(async () => sourceEvent?.({ version: 1, sourceId }))
+      expect(renderOfficePdf).toHaveBeenCalledTimes(count)
+      await act(async () =>
+        root.render(
+          <Harness navigation={{ requestId: 'go', artifactKind: 'presentation', slideNumber: 3 }} />
+        )
+      )
+      await act(async () => vi.dynamicImportSettled())
+      expect(container.textContent).toContain('3 / 6')
+      expect(renderOfficePdf).toHaveBeenCalledTimes(count + 1)
+    } finally {
+      window.localStorage.removeItem(key)
+    }
+  })
+
   it('reloads an actual source generation change and still honors explicit page navigation', async () => {
     await act(async () => root.render(<Harness />))
     await act(async () => vi.dynamicImportSettled())

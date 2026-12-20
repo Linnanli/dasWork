@@ -806,6 +806,28 @@ function McpElicitationRequest({
   const { params } = request
   const busy = Boolean(busyAction)
 
+  if (params.mode === 'openai/userVerification') {
+    return (
+      <RequestShell title={params.title} subtitle={params.serverName + ' 请求验证身份'}>
+        {params.message && <p className="text-sm [overflow-wrap:anywhere]">{params.message}</p>}
+        <p className="text-sm text-muted-foreground">
+          此操作需要在托管账号中注册设备。当前工作台只支持企业身份和插件自己的登录方式，无法完成本次验证。
+        </p>
+        <ActionRow className="justify-end">
+          <Button
+            disabled={busy}
+            onClick={() => onRespond({ action: 'cancel' })}
+            size="composer"
+            type="button"
+            variant="outline"
+          >
+            取消
+          </Button>
+          <RejectButton busy={busy} disabled={busy} onClick={onReject} />
+        </ActionRow>
+      </RequestShell>
+    )
+  }
   if (params.mode === 'form' || params.mode === 'openai/form') {
     if (!params.form.supported) {
       return (

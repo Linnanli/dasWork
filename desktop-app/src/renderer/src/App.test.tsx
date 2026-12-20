@@ -521,12 +521,16 @@ function installDesktopApp(projects?: Partial<DesktopProjectsApi>): void {
           marketplaces: []
         }
       })),
+      changeMarketplace: vi.fn(),
+      trustPluginHooks: vi.fn(),
       addMarketplace: vi.fn(),
       installPlugin: vi.fn(),
+      installLocalPlugin: vi.fn(),
       uninstallPlugin: vi.fn(),
       setPluginEnabled: vi.fn(),
       setSkillEnabled: vi.fn(),
       setAppEnabled: vi.fn(),
+      loginMcpServer: vi.fn(),
       setMcpServerEnabled: vi.fn(),
       upsertMcpServer: vi.fn(),
       removeMcpServer: vi.fn()
@@ -2654,6 +2658,9 @@ describe('App composer', () => {
         new KeyboardEvent('keydown', { key: 'b', metaKey: true, bubbles: true })
       )
     })
+    await vi.waitFor(() =>
+      expect(container.querySelector('[aria-label="Browser address"]')).toBeTruthy()
+    )
     const address = container.querySelector<HTMLInputElement>('[aria-label="Browser address"]')!
     act(() => {
       const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set

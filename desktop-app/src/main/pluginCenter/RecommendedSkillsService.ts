@@ -406,7 +406,10 @@ async function assertInstallableSkillSource(sourceDirectory: string): Promise<vo
   }
 }
 
-async function copyDirectoryWithoutLinks(source: string, destination: string): Promise<void> {
+export async function copyDirectoryWithoutLinks(
+  source: string,
+  destination: string
+): Promise<void> {
   const sourceStats = await lstat(source)
   if (!sourceStats.isDirectory() || sourceStats.isSymbolicLink()) {
     throw new Error('Recommended skill source contains an unsupported directory')

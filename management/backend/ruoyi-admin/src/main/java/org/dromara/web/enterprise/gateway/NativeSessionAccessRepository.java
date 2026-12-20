@@ -16,10 +16,11 @@ public final class NativeSessionAccessRepository {
     record TeamAttempt(Instant started, boolean observeOnly) { }
     record TeamWork(long department, String batchId, NativeModelAccessContract.TeamScope scope) { }
     record MemberAccess(long user, String batchId, NativeV1Contracts.KeyBinding binding,
-                        NativeModelAccessContract.TeamScope team, List<String> routes) { }
-    record KeyAccess(NativeSessionKeyContract.AccessUpdate update, boolean writeKey, boolean sameTeam) { }
+                        NativeModelAccessContract.TeamScope team, List<String> routes, List<String> mcpServers, String publishing) { }
+    record KeyAccess(NativeSessionKeyContract.AccessUpdate update, boolean writeKey, boolean sameTeam,
+                     Set<String> pendingServers, boolean reconcile) { }
     record MemberWork(MemberAccess member, List<KeyAccess> keys, boolean checkOldMemberships) { }
-    private static final String LIVE="""
+    static final String LIVE="""
         s.purpose='NORMAL' and s.revoked_at is null and s.expires_at>clock_timestamp()
         and u.del_flag='0' and u.status='0' and u.account_status='ACTIVE' and u.credential_kind is null
         and s.auth_version=u.auth_version and (k.native_expires_at is null or k.native_expires_at>clock_timestamp())
@@ -187,18 +188,25 @@ public final class NativeSessionAccessRepository {
                 throw unavailable("SESSION_ACCESS_OPERATION_PENDING");
             var member = memberAccess(user);
             var current = new NativeSessionKeyContract.Specification(spec.sessionRef(), spec.durationSeconds(),
-                member.binding(), member.routes());
+                member.binding(), member.routes(), member.mcpServers());
             if (!current.equals(spec)) throw unavailable("SESSION_ACCESS_SOURCE_CHANGED");
             return member;
         });
     }
 
     Optional<MemberWork> beginMember(long user, String batch, String lateSession) {
+        return beginMember(user,batch,lateSession,null,Set.of());
+    }
+
+    Optional<MemberWork> beginMember(long user, String batch, String lateSession, String publishing, Set<String> preparedTeams) {
         return store.tx(() -> {
             store.lockInstance();
             if (batch != null && !isCurrent(batch)) return Optional.empty();
             if (owned("users", user)) return Optional.empty();
-            var member = memberAccess(user);
+            var member = memberAccess(user,publishing);
+            // Never add to a Key before its Team is ready. Removals must run even after a Team failure.
+            if (publishing!=null && member.mcpServers().contains(publishing) && !preparedTeams.contains(member.team().teamId()))
+                return Optional.empty();
             var rows = store.jdbc().queryForList("select k.* " + SESSION_ROWS + " where u.user_id=? and " + LIVE +
                 " order by k.session_ref", user);
             if (lateSession != null && rows.stream().noneMatch(row -> lateSession.equals(row.get("session_ref").toString())
@@ -213,15 +221,22 @@ public final class NativeSessionAccessRepository {
                 var applied = row.get("access_applied") == null ? original :
                     json.read(row.get("access_applied").toString(), NativeSessionKeyContract.Specification.class);
                 var desired = new NativeSessionKeyContract.Specification(original.sessionRef(), original.durationSeconds(),
-                    member.binding(), member.routes());
+                    member.binding(), member.routes(), member.mcpServers());
                 boolean unresolved = row.get("access_state") != null && !"APPLIED".equals(row.get("access_state"));
+                var pending = new TreeSet<String>();
+                if (unresolved && row.get("pending_mcp_servers")!=null)
+                    pending.addAll(Arrays.asList(json.read(row.get("pending_mcp_servers").toString(),String[].class)));
+                boolean reconcile = !pending.isEmpty();
+                for (var id : applied.mcpServers()) if (!desired.mcpServers().contains(id)) pending.add(id);
+                for (var id : desired.mcpServers()) if (!applied.mcpServers().contains(id)) pending.add(id);
+                if (publishing!=null && !pending.contains(publishing)) continue;
                 needed |= unresolved || !applied.sameAccess(desired);
                 boolean sameTeam = applied.binding().teamId().equals(member.binding().teamId());
                 checkOldMemberships |= unresolved || !sameTeam;
                 if (association.nativeKey() == null) continue;
-                var update = new NativeSessionKeyContract.AccessUpdate(original, association.nativeKey(), member.binding(), member.routes());
-                updates.add(new KeyAccess(update, unresolved || !applied.sameBinding(desired) || applied.blocked() != desired.blocked(),
-                    sameTeam));
+                var update = new NativeSessionKeyContract.AccessUpdate(original, association.nativeKey(), member.binding(), member.routes(), member.mcpServers());
+                updates.add(new KeyAccess(update, unresolved || !applied.sameBinding(desired) || !applied.mcpServers().equals(desired.mcpServers()) || applied.blocked() != desired.blocked(),
+                    sameTeam, pending, reconcile));
             }
             if (!needed) return Optional.empty();
             for (var key : updates) writeResult(member, key, "PENDING", null);
@@ -230,6 +245,10 @@ public final class NativeSessionAccessRepository {
     }
 
     MemberAccess memberAccess(long user) {
+        return memberAccess(user,null);
+    }
+
+    private MemberAccess memberAccess(long user, String publishing) {
         var desired = currentUserAccess(user);
         var binding = bindings.observeCurrentInTransaction(user);
         String department = store.user(user).get("dept_id").toString();
@@ -238,7 +257,7 @@ public final class NativeSessionAccessRepository {
             .orElseThrow(() -> unavailable("SESSION_ACCESS_SOURCE_UNAVAILABLE"));
         return new MemberAccess(user, desired.batchId(), binding,
             new NativeModelAccessContract.TeamScope(binding.teamId(), binding.organizationId(), team.scope().routes()),
-            desired.scope().routes().stream().distinct().sorted().toList());
+            desired.scope().routes().stream().distinct().sorted().toList(), ManagedMcpRepository.grants(store,user,publishing),publishing);
     }
 
     record OrganizationAccess(String batch, List<TeamWork> teams, List<MemberWork> members) { }
@@ -310,10 +329,10 @@ public final class NativeSessionAccessRepository {
                     if (row.get("native_fingerprint") == null) continue;
                     var association = keys.association(row);
                     var update = new NativeSessionKeyContract.AccessUpdate(association.specification(), association.nativeKey(),
-                        member.binding(), member.routes());
+                        member.binding(), member.routes(), member.mcpServers());
                     var applied = row.get("access_applied") == null ? association.specification() :
                         json.read(row.get("access_applied").toString(), NativeSessionKeyContract.Specification.class);
-                    planned.add(new KeyAccess(update, true, applied.binding().teamId().equals(member.binding().teamId())));
+                    planned.add(new KeyAccess(update, true, applied.binding().teamId().equals(member.binding().teamId()),Set.of(),false));
                 }
                 members.add(new MemberWork(member, List.copyOf(planned), true));
             }
@@ -355,7 +374,7 @@ public final class NativeSessionAccessRepository {
         String applied = json.write(key.update().target());
         store.jdbc().update("""
             update enterprise_ai_session_key set access_batch_id=?::uuid,access_state='APPLIED',access_failure=null,
-                access_checked_at=clock_timestamp(),access_applied=?::jsonb
+                access_checked_at=clock_timestamp(),access_applied=?::jsonb,pending_mcp_servers=null
             where session_ref=?::uuid and native_fingerprint=?
               and (access_state is distinct from 'APPLIED' or access_applied is distinct from ?::jsonb)
             """, member.batchId(), applied, session, key.update().key().fingerprint(), applied);
@@ -368,10 +387,12 @@ public final class NativeSessionAccessRepository {
             """, Boolean.class, session));
     }
 
+    List<String> teamGrants(String team) { return ManagedMcpRepository.teamGrants(store, team); }
+
     void requireCurrent(MemberAccess member) {
         store.tx(() -> {
             store.lockInstance();
-            if (!isCurrent(member.batchId())) throw unavailable("SESSION_ACCESS_SOURCE_CHANGED");
+            if (!isCurrent(member.batchId()) || !member.mcpServers().equals(ManagedMcpRepository.grants(store,member.user(),member.publishing()))) throw unavailable("SESSION_ACCESS_SOURCE_CHANGED");
             return null;
         });
     }
@@ -379,7 +400,7 @@ public final class NativeSessionAccessRepository {
     boolean canWriteKey(MemberAccess member, KeyAccess key) {
         return store.tx(() -> {
             store.lockInstance();
-            if (!isCurrent(member.batchId())) throw unavailable("SESSION_ACCESS_SOURCE_CHANGED");
+            if (!isCurrent(member.batchId()) || !member.mcpServers().equals(ManagedMcpRepository.grants(store,member.user(),member.publishing()))) throw unavailable("SESSION_ACCESS_SOURCE_CHANGED");
             return live(key.update().original().sessionRef());
         });
     }
@@ -397,17 +418,19 @@ public final class NativeSessionAccessRepository {
         if ("PENDING".equals(state)) {
             store.jdbc().update("""
                 update enterprise_ai_session_key set access_batch_id=?::uuid,access_state='PENDING',
-                    access_failure=null,access_checked_at=clock_timestamp()
+                    access_failure=null,access_checked_at=clock_timestamp(),pending_mcp_servers=?::jsonb
                 where session_ref=?::uuid and native_fingerprint=?
-                """, member.batchId(), session, key.update().key().fingerprint());
+                """, member.batchId(), key.pendingServers().isEmpty() ? null : json.write(key.pendingServers()),
+                session, key.update().key().fingerprint());
             return;
         }
         store.jdbc().update("""
             update enterprise_ai_session_key set access_state=?,access_failure=?,access_checked_at=clock_timestamp(),
-                access_applied=coalesce(?::jsonb,access_applied)
+                access_applied=coalesce(?::jsonb,access_applied),
+                pending_mcp_servers=case when ? then null else pending_mcp_servers end
             where session_ref=?::uuid and native_fingerprint=? and access_batch_id=?::uuid and access_state='PENDING'
             """, state, failure, "APPLIED".equals(state) ? json.write(key.update().target()) : null,
-            session, key.update().key().fingerprint(), member.batchId());
+            "APPLIED".equals(state), session, key.update().key().fingerprint(), member.batchId());
     }
 
     /** Only Java-managed department memberships can be removed. Include still-unknown creation attempts. */
@@ -421,7 +444,7 @@ public final class NativeSessionAccessRepository {
     boolean hasUnknownCreation(MemberAccess member, String team) {
         return store.tx(() -> {
             store.lockInstance();
-            if (!isCurrent(member.batchId())) throw unavailable("SESSION_ACCESS_SOURCE_CHANGED");
+            if (!isCurrent(member.batchId()) || !member.mcpServers().equals(ManagedMcpRepository.grants(store,member.user(),member.publishing()))) throw unavailable("SESSION_ACCESS_SOURCE_CHANGED");
             return Boolean.TRUE.equals(store.jdbc().queryForObject("""
                 select exists(select 1 from enterprise_ai_session_key k
                     join enterprise_ai_desktop_session s on s.ref=k.session_ref

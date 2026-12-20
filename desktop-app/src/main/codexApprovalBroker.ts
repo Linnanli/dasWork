@@ -257,6 +257,11 @@ function assertResponseAllowed(
   ) {
     throw new Error(`Action ${action} is not allowed for ${kind}`)
   }
+  if (request.params.mode === 'openai/userVerification') {
+    if (action !== 'decline' && action !== 'cancel')
+      throw new Error('Device verification cannot be accepted by the renderer')
+    return
+  }
   if (request.params.mode === 'form' || request.params.mode === 'openai/form') {
     if (action !== 'submitMcpForm' && action !== 'decline' && action !== 'cancel') {
       throw new Error('MCP form requests must be submitted with their form values')

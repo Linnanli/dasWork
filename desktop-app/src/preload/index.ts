@@ -67,6 +67,7 @@ import {
 import {
   rightWorkspaceIpcChannels,
   rightWorkspaceDisposeRequestSchema,
+  workspaceVisibilitySchema,
   rightWorkspacePrepareFileRootRequestSchema,
   type DesktopRightWorkspaceApi
 } from '../shared/rightWorkspaceApi'
@@ -128,6 +129,7 @@ import { createChatStreamBridge } from './chatStreamBridge'
 import { createComposerContextBridge } from './composerContextBridge'
 import { assertFollowUpSnapshotFitsIpc } from './followUpPayloadGuard'
 import { createMcpServerStatusBridge } from './mcpServerStatusBridge'
+import { createPluginPagesBridge } from './pluginPagesBridge'
 import { createPluginCenterBridge } from './pluginCenterBridge'
 
 // Electron's renderer CSP disallows Zod's optional dynamic parser compilation.
@@ -537,6 +539,11 @@ const desktopGit: DesktopGitApi = {
 }
 
 const desktopRightWorkspace: DesktopRightWorkspaceApi = {
+  setVisibility: (input) =>
+    ipcRenderer.invoke(
+      rightWorkspaceIpcChannels.setVisibility,
+      parseWorkspacePayload(workspaceVisibilitySchema, input)
+    ) as Promise<void>,
   dispose: (input) =>
     ipcRenderer.invoke(
       rightWorkspaceIpcChannels.disposeWorkspace,
@@ -833,6 +840,7 @@ const desktopApp = {
   codex: desktopCodex,
   chat: desktopCodexChat,
   composerContext: desktopComposerContext,
+  pluginPages: createPluginPagesBridge(ipcRenderer),
   plugins: desktopPlugins,
   projects: desktopProjects,
   conversations: desktopConversations,

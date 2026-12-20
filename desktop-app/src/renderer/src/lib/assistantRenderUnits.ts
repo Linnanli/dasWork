@@ -1,3 +1,4 @@
+import { pluginResources } from './pluginResources'
 import { pendingAssistantMessageText } from './assistantMessages'
 import { parseCodeCommentDirectives, type CodeComment } from './codeCommentDirectives'
 import {
@@ -12,6 +13,7 @@ import {
 } from './toolGroupSummary'
 import { ENTRY_ITEM_RENDER_MODES, type EntryRenderMode } from './renderUnitCapabilityMatrix'
 import { readCodexMessageMetadata } from '../../../shared/codexMessageMetadata'
+import { pluginResourceUri } from '../../../shared/pluginPages'
 
 type AssistantMessagePart = Record<string, unknown>
 
@@ -72,6 +74,7 @@ export type McpSourceMetadata = {
   server?: string
   appKey?: string
   resourceUri?: string
+  preferredModelDisplayMode?: 'inline' | 'fullscreen'
   pluginId?: string
   toolName?: string
   callIds: readonly string[]
@@ -402,7 +405,7 @@ type SubagentRenderContext = {
 }
 
 type DerivedEndResource = {
-  type: 'file' | 'website' | 'google-drive' | 'appgen-app'
+  type: 'file' | 'website' | 'google-drive' | 'appgen-app' | 'figma'
   path?: string
   url?: string
   title: string
@@ -604,6 +607,7 @@ function deriveEndResources(
     if (part.kind !== 'tool' || !part.item || isFailedToolPart(part.part, part.item)) continue
 
     const resources = [
+      ...pluginResources(part.item),
       endResourceForMcpItem(part.item),
       ...outputFileResourcesFromPart(part, workspaceCwd)
     ]
@@ -627,7 +631,7 @@ function deriveEndResources(
     (resource) => canOpenLocalPaths || !resource.path
   )
   resources.sort((left, right) => {
-    const rank = { 'appgen-app': 0, website: 1, file: 2, 'google-drive': 3 }
+    const rank = { 'appgen-app': 0, figma: 1, website: 2, file: 3, 'google-drive': 4 }
     const typeOrder = rank[left.type] - rank[right.type]
     if (typeOrder !== 0) return typeOrder
     return (left.path ?? left.url ?? left.title).localeCompare(
@@ -649,7 +653,8 @@ function addEndResource(
 
 function resourceKey(resource: DerivedEndResource): string {
   const value = resource.path ?? resource.url ?? resource.title
-  return `${resource.type}:${value.replace(/\\/g, '/')}`
+  const kind = resource.type === 'figma' ? 'website' : resource.type
+  return `${kind}:${value.replace(/\\/g, '/')}`
 }
 
 function endResourcesFromAssistantText(
@@ -2097,7 +2102,7 @@ function isErrorToolPart(
 ): boolean {
   const status = stringValue(item?.status)
   if (status === 'failed' || status === 'cancelled' || status === 'error') return true
-  if (item?.error !== undefined) return true
+  if (item?.error != null) return true
   if (part.isError === true) return true
   const partStatus = recordValue(part.status)
   if (partStatus?.type === 'incomplete' || partStatus?.type === 'error') {
@@ -2105,7 +2110,7 @@ function isErrorToolPart(
   }
   const result = recordValue(part.result)
   const output = recordValue(part.output)
-  if (result?.error !== undefined || output?.error !== undefined) return true
+  if (result?.error != null || output?.error != null) return true
   if (result?.isError === true || output?.isError === true) return true
   return part.state === 'output-error'
 }
@@ -3013,7 +3018,11 @@ function mcpSourceForPart(
   const server =
     stringValue(item?.server) ?? stringValue(invocation?.server) ?? parsedToolName?.server
   const connectorId = stringValue(appContext?.connectorId) ?? stringValue(appContext?.id)
-  const resourceUri = stringValue(appContext?.resourceUri) ?? stringValue(item?.mcpAppResourceUri)
+  const ui = recordValue(item?.mcpAppUi)
+  const preference = ui?.preferredModelDisplayMode
+  // Historical app:// identifiers still group related calls. Only ui://
+  // resources may be mounted by the page host.
+  const resourceUri = pluginResourceUri(item) ?? stringValue(appContext?.resourceUri)
   const pluginId = stringValue(item?.pluginId)
   const appKey = connectorId ?? resourceUri ?? pluginId
   const appLabel =
@@ -3039,6 +3048,9 @@ function mcpSourceForPart(
     label,
     server,
     appKey,
+    ...(preference === 'inline' || preference === 'fullscreen'
+      ? { preferredModelDisplayMode: preference }
+      : {}),
     resourceUri,
     pluginId,
     toolName: tool,

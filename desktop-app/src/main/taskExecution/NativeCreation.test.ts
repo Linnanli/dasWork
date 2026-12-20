@@ -3,7 +3,7 @@ import type { NativeRunContext } from '../codexRun/NativeRunContext'
 // @vitest-environment node
 import { execFile } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { chmod, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -298,6 +298,21 @@ describe('private native resources through the unified driver', () => {
       daswork_enterprise: { auth: { refresh_interval_ms: 1000 } }
     })
   })
+  it('keeps page requests on the retained owner and invalidates its access when closed', async () => {
+    const f = await fixture()
+    const creation = await start(f)
+    expect(() => creation.pluginPage('different')).toThrow()
+    const page = creation.pluginPage(creation.id)
+    mocks.request = async () => ({ data: [], nextCursor: null })
+    await expect(page.client.listServers()).resolves.toEqual([])
+    expect(mocks.hosts).toHaveLength(1)
+    expect(mocks.hosts[0].request.mock.calls.map(([method]) => method)).toEqual([
+      'thread/start',
+      'mcpServerStatus/list'
+    ])
+    await creation.close()
+    expect(() => creation.pluginPage(creation.id)).toThrow()
+  })
   it('loads the current account plugin store through native config without changing the provider file', async () => {
     const f = await fixture()
     const root = join(f.root, 'account', 'plugins')
@@ -353,6 +368,47 @@ describe('private native resources through the unified driver', () => {
             multi_agent_v2_dynamic_tools: true,
             plugins: false
           }
+        }
+      })
+    )
+  })
+  it('binds standalone MCP authorization without opening the disabled plugin store', async () => {
+    const f = await fixture()
+    const account = join(f.root, 'account')
+    await mkdir(account)
+    await writeFile(join(account, '.credentials.json'), 'account-only', { mode: 0o600 })
+    const mcpServers = {
+      docs: { url: 'https://docs.invalid/mcp' },
+      daswork_managed: {
+        url: 'https://gateway.test/mcp',
+        http_headers: { 'x-mcp-servers': 'example' }
+      }
+    }
+    f.input.workbench = {
+      cwd: f.root,
+      clientUserMessageId: 'input',
+      plugins: { root: join(account, 'plugins'), enabled: false, settings: {} },
+      threadConfig: { mcp_servers: mcpServers }
+    }
+    await start(f)
+    const { launch, request } = mocks.hosts[0]
+    const home = launch.env!.CODEX_HOME!
+    expect(await readFile(join(home, '.credentials.json'), 'utf8')).toBe('account-only')
+    await expect(realpath(join(home, 'plugins'))).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(request).toHaveBeenLastCalledWith(
+      'thread/start',
+      expect.objectContaining({
+        config: {
+          plugins: {},
+          features: {
+            goals: true,
+            apps: true,
+            multi_agent: true,
+            multi_agent_v2: true,
+            multi_agent_v2_dynamic_tools: true,
+            plugins: false
+          },
+          mcp_servers: mcpServers
         }
       })
     )
@@ -496,6 +552,7 @@ describe('private native resources through the unified driver', () => {
     expect(launch.env).not.toHaveProperty('OPENAI_API_KEY')
     expect(launch.env).not.toHaveProperty('HTTPS_PROXY')
     expect(launch.env).not.toHaveProperty('CODEX_ASP_DEBUG_PACKETS')
+    expect(launch.args).toContain('mcp_oauth_credentials_store="file"')
     expect(launch.env!.CODEX_HOME).not.toBe('/personal')
     expect(launch.env!.HOME).not.toBe('/personal')
   })
@@ -652,6 +709,112 @@ describe('private native resources through the unified driver', () => {
     expect(mocks.hosts[1].request.mock.calls.map(([method]) => method)).toEqual(['thread/read'])
     await cold.shutdown()
   })
+  it.each([
+    ['original', true],
+    ['original', false],
+    ['changed', true]
+  ] as const)(
+    'reopens a stored page once and verifies the %s workspace with plugins enabled = %s',
+    async (workspace, enabled) => {
+      const f = await fixture(),
+        creation = await start(f)
+      await creation.close()
+      const cold = new NativeThreadHost(f.root, process.env, paths)
+      managers.push(cold)
+      await cold.read(creation.id, f.source)
+      const host = mocks.hosts[1]
+      await expect(cold.pluginPage(creation.id, f.source)).rejects.toThrow(
+        'PLUGIN_THREAD_UNAVAILABLE'
+      )
+      mocks.request = async (method, { threadId }) => {
+        if (method === 'thread/resume')
+          return {
+            thread: {
+              id: threadId,
+              status: { type: 'idle' },
+              cwd: f.root,
+              ephemeral: false,
+              environments: [
+                {
+                  environmentId: 'local',
+                  cwd: f.root,
+                  runtimeWorkspaceRoots: [
+                    workspace === 'original' ? f.root : join(f.root, 'changed')
+                  ]
+                }
+              ]
+            },
+            sandbox: { type: 'readOnly', networkAccess: false }
+          }
+        if (method === 'mcpServerStatus/list') return { data: [], nextCursor: null }
+        throw new Error('Unexpected page request')
+      }
+      const account = join(f.root, 'account')
+      await mkdir(account)
+      await writeFile(join(account, '.credentials.json'), 'account-only', { mode: 0o600 })
+      const prepare = vi.fn(async () => ({
+        cwd: f.root,
+        runtimeWorkspaceRoots: [f.root],
+        capabilities: {
+          skills: { extraRoots: [], settings: {} },
+          plugins: {
+            root: join(account, 'plugins'),
+            enabled,
+            settings: { 'demo@local': { enabled: true } }
+          },
+          mcpServers: { docs: { url: 'https://docs.invalid/mcp' } }
+        }
+      }))
+      const input = { ...f.input, requestSignal: f.controller.signal, prepare }
+      const resumed = Promise.all([
+        cold.resumePluginPage(creation.id, f.source, input),
+        cold.resumePluginPage(creation.id, f.source, input)
+      ])
+      if (workspace === 'changed') {
+        await expect(resumed).rejects.toThrow('PLUGIN_THREAD_UNAVAILABLE')
+        expect(host.shutdown).toHaveBeenCalledOnce()
+        await expect(cold.pluginPage(creation.id, f.source)).rejects.toThrow(
+          'PLUGIN_THREAD_UNAVAILABLE'
+        )
+        return
+      }
+      await resumed
+      expect(prepare).toHaveBeenCalledOnce()
+      const home = host.launch.env!.CODEX_HOME!
+      expect(await readFile(join(home, '.credentials.json'), 'utf8')).toBe('account-only')
+      if (!enabled)
+        await expect(realpath(join(home, 'plugins'))).rejects.toMatchObject({ code: 'ENOENT' })
+      const page = await cold.pluginPage(creation.id, f.source)
+      await page.client.listServers()
+      expect(host.request.mock.calls.map(([method]) => method)).toEqual([
+        'thread/read',
+        'thread/resume',
+        'mcpServerStatus/list'
+      ])
+      expect(host.request.mock.calls[1][1]).toEqual({
+        threadId: creation.id,
+        excludeTurns: true,
+        cwd: f.root,
+        runtimeWorkspaceRoots: [f.root],
+        config: {
+          features: { plugins: enabled },
+          plugins: { 'demo@local': { enabled: true } },
+          mcp_servers: { docs: { url: 'https://docs.invalid/mcp' } }
+        },
+        approvalPolicy: 'on-request',
+        approvalsReviewer: 'user',
+        sandbox: 'read-only'
+      })
+      await expect(cold.pluginPage(randomUUID(), f.source)).rejects.toThrow(
+        'PLUGIN_THREAD_UNAVAILABLE'
+      )
+      f.controller.abort()
+      await vi.waitFor(() => expect(host.shutdown).toHaveBeenCalledOnce())
+      await expect(cold.pluginPage(creation.id, f.source)).rejects.toThrow(
+        'PLUGIN_THREAD_UNAVAILABLE'
+      )
+    }
+  )
   it('cold metadata reads never create missing original files', async () => {
     const f = await fixture()
     await expect(

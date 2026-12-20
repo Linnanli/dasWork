@@ -1,3 +1,4 @@
+import { pluginConversationContextSchema } from './pluginConversation'
 import { z } from 'zod'
 
 import {
@@ -140,6 +141,7 @@ export const queuedFollowUpTrustedContextSchema = z.object({
 export type QueuedFollowUpTrustedContext = z.infer<typeof queuedFollowUpTrustedContextSchema>
 
 const queuedUserMessageBaseSchema = z.object({
+  pluginContext: pluginConversationContextSchema.optional(),
   id: nonEmptyIdSchema,
   text: z.string().max(1_000_000),
   contextReferences: z.array(composerContextReferenceSchema).max(100).default([]),

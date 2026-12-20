@@ -1,3 +1,4 @@
+import { pluginContextForThread } from '../composer/pluginConversation'
 import type { Attachment } from '@assistant-ui/react'
 
 import type {
@@ -13,6 +14,7 @@ import {
 } from '../composer/imageAttachmentAdapter'
 
 export type QueuedFollowUpSnapshotInput = {
+  pluginPageId?: string
   id: string
   text: string
   attachments: readonly Attachment[]
@@ -23,8 +25,10 @@ export async function createQueuedFollowUpSnapshot({
   id,
   text,
   attachments,
+  pluginPageId,
   trustedContext
 }: QueuedFollowUpSnapshotInput): Promise<QueuedUserMessageSnapshotInput> {
+  const pluginContext = pluginContextForThread(trustedContext.threadId, pluginPageId)
   assertInlineAttachmentSizeLimit(attachments)
   const frozenAttachments: QueuedFollowUpAttachmentInput[] = []
   for (const attachment of attachments) {
@@ -35,6 +39,7 @@ export async function createQueuedFollowUpSnapshot({
     id,
     text,
     attachments: frozenAttachments,
+    ...(pluginContext ? { pluginContext } : {}),
     // Directives remain frozen in `text`. Rich catalog records are not trusted
     // from the renderer and are resolved again by main/provider when sent.
     contextReferences: [],

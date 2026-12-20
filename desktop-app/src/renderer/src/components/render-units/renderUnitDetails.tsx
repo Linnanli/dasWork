@@ -1912,6 +1912,9 @@ function resourceCardData(value: unknown): ResourceCardData {
       openUrl
     }
   }
+  if (type === 'figma') {
+    return { type, kind: 'Figma', label, icon: LinkIcon, openUrl }
+  }
   if (type === 'appgen-app') {
     return { type, kind: 'Site', label, icon: WrenchIcon, openUrl }
   }
