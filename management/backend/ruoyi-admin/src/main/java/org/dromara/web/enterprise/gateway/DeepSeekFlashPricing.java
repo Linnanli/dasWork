@@ -13,7 +13,9 @@ import java.util.Set;
 
 /** The verified official text tariff. LiteLLM applies these rates and retains them in its spend logs. */
 public final class DeepSeekFlashPricing {
-    private static final String MODEL = "deepseek/deepseek-flash";
+    private static final String PROVIDER = "deepseek";
+    private static final String MODEL = "deepseek-flash";
+    private static final String QUALIFIED_MODEL = PROVIDER + "/" + MODEL;
     private static final String ENDPOINT = "https://api.deepseek.com";
     private static final String INPUT = "input_cost_per_token";
     private static final String OUTPUT = "output_cost_per_token";
@@ -35,8 +37,13 @@ public final class DeepSeekFlashPricing {
 
     private DeepSeekFlashPricing() { }
 
-    public static boolean configuredTarget(Object model, Object endpoint) {
-        return MODEL.equals(model) && (ENDPOINT.equals(endpoint) || (ENDPOINT + "/").equals(endpoint));
+    public static boolean configuredTarget(Object model, Object endpoint, Object provider) {
+        return officialModel(model, provider) && (ENDPOINT.equals(endpoint) || (ENDPOINT + "/").equals(endpoint));
+    }
+
+    private static boolean officialModel(Object model, Object provider) {
+        return (provider == null || PROVIDER.equals(provider)) && QUALIFIED_MODEL.equals(model)
+            || PROVIDER.equals(provider) && MODEL.equals(model);
     }
 
     public static void supplyRates(Map<String, Object> parameters, Map<String, Object> modelInfo) {
@@ -62,7 +69,7 @@ public final class DeepSeekFlashPricing {
     }
 
     static boolean recordedRate(Map<String, Object> row, Instant start) {
-        if (!MODEL.equals(row.get("model")) || !"deepseek".equals(row.get("custom_llm_provider"))
+        if (!PROVIDER.equals(row.get("custom_llm_provider")) || !officialModel(row.get("model"), PROVIDER)
             || !(ENDPOINT + "/chat/completions").equals(row.get("api_base"))
             || !CHAT_CALLS.contains(Objects.toString(row.get("call_type"), ""))
             || !(row.get("metadata") instanceof Map<?, ?> metadata)

@@ -59,7 +59,47 @@ export interface NativeDeploymentInput {
 }
 export interface NativeBatchResult {
   completed: string[];
-  failure?: { index: number; deployment?: string; code: string; status: number } | null;
+  failure?: { index: number; deployment?: string; code: string; status: number; message?: string } | null;
+}
+
+export interface NativeProviderField {
+  key: string;
+  label: string;
+  field_type?: 'text' | 'password' | 'select' | 'upload' | 'textarea';
+  required?: boolean;
+  placeholder?: string | null;
+  tooltip?: string | null;
+  options?: string[] | null;
+  default_value?: string | null;
+}
+export interface NativeAddModelProvider {
+  provider: string;
+  provider_display_name: string;
+  litellm_provider: string;
+  default_model_placeholder?: string | null;
+  credential_fields: NativeProviderField[];
+}
+interface NativeOption {
+  value: string;
+  label: string;
+}
+export interface NativeAddModelOptions {
+  providers: NativeAddModelProvider[];
+  models: Record<string, string>;
+  teamByok: boolean;
+  teams: NativeOption[];
+  accessGroups: string[];
+}
+export interface NativeAddModelAdvanced {
+  guardrails: string[];
+  tags: string[];
+  vectorStores: NativeOption[];
+  ptuCostAttribution: boolean;
+}
+export interface NativeConnectionTest {
+  success: boolean;
+  message: string;
+  nativeStatus: number;
 }
 
 export type GrantSubject = 'ENTERPRISE' | 'DEPARTMENT' | 'USER';
@@ -85,7 +125,11 @@ export const getCatalogMigration = () => send<CatalogMigration>('/migration', 'g
 export const changeCatalogOwner = (revision: string, reason: string, rollback: boolean) =>
   send<{ owner: CatalogOwner }>(rollback ? '/migration/rollback' : '/migration', 'post', { revision, reason });
 export const listNativeDeployments = () => send<{ items: NativeDeployment[] }>('/deployments', 'get');
-export const createNativeDeployments = (deployments: NativeDeploymentInput[], reason: string) =>
+export const getNativeAddModelOptions = () => send<NativeAddModelOptions>('/add-model', 'get');
+export const getNativeAddModelAdvanced = () => send<NativeAddModelAdvanced>('/add-model/advanced', 'get');
+export const testNativeDeployment = ({ litellm_params, model_info }: NativeDeploymentInput) =>
+  send<NativeConnectionTest>('/deployments/test-connection', 'post', { litellmParams: litellm_params, modelInfo: model_info });
+export const createNativeDeployments = (deployments: NativeDeploymentInput[], reason?: string) =>
   send<NativeBatchResult>('/deployments', 'post', { deployments, reason });
 export const editNativeDeployment = (id: string, input: NativeDeploymentInput, reason: string) =>
   send<void>(at(id), 'patch', { input, reason });
@@ -97,7 +141,7 @@ export const setNativeRouting = (id: string, paused: boolean, reason: string) =>
 export const checkNativeDeployment = (id: string) =>
   send<{ healthy: number; unhealthy: number }>(at(id) + '/health', 'post');
 export const listNativeCredentials = () => send<{ items: NativeCredential[] }>('/credentials', 'get');
-export const saveNativeCredential = (name: string | undefined, input: object, reason: string) =>
+export const saveNativeCredential = (name: string | undefined, input: object, reason?: string) =>
   send<void>('/credentials', name ? 'patch' : 'post', { input, reason }, name ? { name } : undefined);
 export const deleteNativeCredential = (name: string, reason: string) =>
   send<void>('/credentials', 'delete', { reason }, { name });

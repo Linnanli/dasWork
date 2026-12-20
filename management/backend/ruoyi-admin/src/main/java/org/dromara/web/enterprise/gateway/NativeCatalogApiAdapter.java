@@ -15,6 +15,12 @@ public final class NativeCatalogApiAdapter {
     public record PriceReload(String revision, String timestamp, long modelsCount) { }
     public record Storage(boolean storedInDatabase, String source, boolean editable) { }
     public record RetrySettings(int defaultRetries, Map<String, Object> global, Map<String, Map<String, Object>> groups) { }
+    public record Option(String value, String label) { }
+    public record AddModelOptions(List<?> providers, Map<String, String> models, boolean teamByok,
+                                  List<Option> teams, List<String> accessGroups) { }
+    public record AddModelAdvanced(List<String> guardrails, List<String> tags, List<Option> vectorStores,
+                                   boolean ptuCostAttribution) { }
+    public record ConnectionTest(boolean success, String message, int nativeStatus) { }
     public record NativeDeployment(Deployment deployment, String endpoint, Long inputTokens, Long outputTokens,
                                    Boolean useChatCompletions, Map<String, Object> pricing, Map<String, Object> priceOverrides,
                                    Map<String, Object> effectivePricing, String providerOverride) { }
@@ -38,6 +44,50 @@ public final class NativeCatalogApiAdapter {
 
     public Map<String, Object> modelCandidates() {
         return object(catalog("/public/litellm_model_cost_map?catalog_only=true"));
+    }
+
+    public AddModelOptions addModelOptions() {
+        var providers = providers();
+        var models = new LinkedHashMap<String, String>();
+        modelCandidates().forEach((name, value) -> {
+            if (value instanceof Map<?, ?> model && model.get("litellm_provider") instanceof String provider)
+                models.put(name, provider);
+        });
+        boolean teamByok = "enterprise".equals(optionalCatalogObject("/health/license").get("license_type"));
+        var teams = teamByok ? options(optionalCatalog("/team/list"), "team_id", "team_alias") : List.<Option>of();
+        return new AddModelOptions(providers, models, teamByok, teams,
+            names(optionalCatalogObject("/models?include_model_access_groups=True&only_model_access_groups=True").get("data"), "id"));
+    }
+
+    public AddModelAdvanced addModelAdvanced() {
+        var guardrailResponse = optionalCatalog("/v2/guardrails/list");
+        if (guardrailResponse == null) guardrailResponse = optionalCatalog("/guardrails/list");
+        var guardrails = names(nullableObject(guardrailResponse).get("guardrails"), "guardrail_name");
+        var tags = names(optionalCatalog("/tag/list"), "name");
+        var vectorStores = options(optionalCatalogObject("/vector_store/list").get("data"), "vector_store_id", "vector_store_name");
+        var settings = nullableObject(optionalCatalogObject("/get/ui_settings").get("values"));
+        return new AddModelAdvanced(guardrails, tags, vectorStores, Boolean.TRUE.equals(settings.get("enable_ptu_cost_attribution")));
+    }
+
+    public ConnectionTest testConnection(Map<String, Object> draft) {
+        var result = transport.exchange("POST", "/health/test_connection", json.write(draft));
+        try {
+            if (result.status() == 200) {
+                var response = transport.decode(result.body());
+                if ("success".equals(response.get("status"))) return new ConnectionTest(true, "连接测试成功", 200);
+                var error = nullableObject(response.get("result")).get("error");
+                return new ConnectionTest(false, "Timeout exceeded".equals(error) ? "上游连接超时" : "上游模型连接失败", 200);
+            }
+            String message = switch (result.status()) {
+                case 400, 422 -> "LiteLLM 拒绝测试参数，请检查模型、认证和模式";
+                case 401, 403 -> "LiteLLM 拒绝发起连接测试";
+                case 404 -> "LiteLLM 未找到测试所需的模型或凭证";
+                default -> "LiteLLM 未完成连接测试";
+            };
+            return new ConnectionTest(false, message, result.status());
+        } finally {
+            Arrays.fill(result.body(), (byte) 0);
+        }
     }
 
     /** The projection enumerates only fields needed for identity, scope and display. */
@@ -205,6 +255,32 @@ public final class NativeCatalogApiAdapter {
             throw unavailable("CATALOG_READ");
         }
         return decode(result, "CATALOG_READ");
+    }
+
+    /** Native optional catalogs can be unavailable under the current license. */
+    private Object optionalCatalog(String path) {
+        var result = transport.catalog(path);
+        if (result.status() == 403 || result.status() == 404) {
+            Arrays.fill(result.body(), (byte) 0);
+            return null;
+        }
+        return decode(result, "CATALOG_READ");
+    }
+
+    private Map<String, Object> optionalCatalogObject(String path) {
+        return nullableObject(optionalCatalog(path));
+    }
+
+    private static List<Option> options(Object rows, String key, String label) {
+        if (!(rows instanceof List<?> list)) return List.of();
+        return list.stream().filter(Map.class::isInstance).map(row -> (Map<?, ?>) row)
+            .filter(row -> row.get(key) instanceof String)
+            .map(row -> new Option((String) row.get(key), row.get(label) instanceof String name && !name.isBlank()
+                ? name : (String) row.get(key))).distinct().toList();
+    }
+
+    private static List<String> names(Object rows, String key) {
+        return options(rows, key, key).stream().map(Option::value).toList();
     }
 
     private Map<String, Object> exchange(String method, String path, Object body, String checkpoint) {

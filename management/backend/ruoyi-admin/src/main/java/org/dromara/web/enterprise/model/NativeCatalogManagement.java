@@ -24,12 +24,16 @@ public class NativeCatalogManagement {
         "input_cost_per_second", "output_cost_per_second");
     private static final Set<String> CREDENTIAL_VALUES = Set.of("api_key", "api_base");
     private static final Set<String> PRICING_TARGET = Set.of("model", "api_base", "custom_llm_provider");
+    private static final Set<String> FEDERATED_SECRET_REFERENCES = Set.of("anthropic_issuer_signing_key_ref",
+        "anthropic_keycloak_client_secret_ref");
+    private static final String ADD_MODEL_REASON = "模型与凭证：添加部署";
     public record Command(String reason, Map<String, Object> input) { }
     public record Delete(String reason) { }
     public record CancelRename(String reason, String destination) { }
     public record Batch(String reason, List<Map<String, Object>> deployments) { }
     public record Routing(String reason, boolean paused) { }
-    public record Failure(int index, String deployment, String code, int status, Map<String, Object> details) { }
+    public record ConnectionDraft(Map<String, Object> litellmParams, Map<String, Object> modelInfo) { }
+    public record Failure(int index, String deployment, String code, int status, String message, Map<String, Object> details) { }
     public record BatchResult(List<String> completed, Failure failure) { }
     public record Row(String id, String group, String enterpriseGroupId, String upstream, String endpoint, String credential,
                       String source, boolean paused, String mode, Long inputTokens, Long outputTokens,
@@ -76,14 +80,36 @@ public class NativeCatalogManagement {
         }).toList();
     }
 
+    public NativeCatalogApiAdapter.AddModelOptions addModelOptions(EnterpriseActor actor) {
+        requireNative(actor);
+        return models.addModelOptions();
+    }
+
+    public NativeCatalogApiAdapter.AddModelAdvanced addModelAdvanced(EnterpriseActor actor) {
+        requireNative(actor);
+        return models.addModelAdvanced();
+    }
+
+    public NativeCatalogApiAdapter.ConnectionTest testConnection(EnterpriseActor actor, ConnectionDraft draft) {
+        requireNative(actor);
+        var payload = new LinkedHashMap<String, Object>();
+        payload.put("litellm_params", nativeParameters(object(draft.litellmParams())));
+        var info = object(draft.modelInfo());
+        rejectEnvironmentReferences(info);
+        payload.put("model_info", info);
+        if (info.get("mode") != null) payload.put("mode", info.get("mode"));
+        return models.testConnection(payload);
+    }
+
     public BatchResult create(EnterpriseActor actor, Batch input) {
         if (input.deployments() == null || input.deployments().isEmpty() || input.deployments().size() > 100) throw AiJson.invalid();
-        return write(actor, input.reason(), () -> {
+        String reason = input.reason() == null ? ADD_MODEL_REASON : input.reason();
+        return write(actor, reason, () -> {
             var completed = new ArrayList<String>();
-            for (var submitted : input.deployments()) {
+            for (int index = 0; index < input.deployments().size(); index++) {
                 String id = null;
                 try {
-                    var payload = model(submitted, true, Map.of());
+                    var payload = model(input.deployments().get(index), true, Map.of());
                     var info = new LinkedHashMap<>(object(payload.get("model_info")));
                     id = string(info.get("id"));
                     if (id == null) id = UUID.randomUUID().toString();
@@ -98,11 +124,11 @@ public class NativeCatalogManagement {
                     beforeWrite(actor);
                     models.createDeployment(payload);
                     completed.add(id);
-                    audit(actor, "AI_NATIVE_DEPLOYMENT_CREATE", "DEPLOYMENT", id, input.reason());
+                    audit(actor, "AI_NATIVE_DEPLOYMENT_CREATE", "DEPLOYMENT", id, reason);
                     refresh(inventory());
                 } catch (EnterpriseException failure) {
-                    return new BatchResult(List.copyOf(completed), new Failure(completed.size() + (id != null && completed.contains(id) ? 0 : 1),
-                        id, failure.code(), failure.status(), failure.details()));
+                    return new BatchResult(List.copyOf(completed), new Failure(index + 1,
+                        id, failure.code(), failure.status(), failure.getMessage(), failure.details()));
                 }
             }
             return new BatchResult(List.copyOf(completed), null);
@@ -151,7 +177,7 @@ public class NativeCatalogManagement {
             if (!input.paused()) {
                 var row = models.nativeDeployments().stream().filter(item -> id.equals(item.deployment().id()))
                     .findFirst().orElseThrow(NativeCatalogManagement::absent);
-                if (DeepSeekFlashPricing.configuredTarget(row.deployment().model(), row.endpoint()) && officialProvider(row.providerOverride()))
+                if (DeepSeekFlashPricing.configuredTarget(row.deployment().model(), row.endpoint(), row.providerOverride()))
                     DeepSeekFlashPricing.requireRates(row.priceOverrides(), row.effectivePricing(), Instant.now());
             }
             beforeWrite(actor);
@@ -184,12 +210,13 @@ public class NativeCatalogManagement {
     }
 
     public void saveCredential(EnterpriseActor actor, String name, Command input) {
-        write(actor, input.reason(), () -> {
+        String reason = name == null && input.reason() == null ? ADD_MODEL_REASON + " / 新建凭证" : input.reason();
+        write(actor, reason, () -> {
             var payload = credential(input.input(), name == null);
             beforeWrite(actor);
             if (name == null) credentials.createNativeNamed(payload);
             else credentials.patchNativeNamed(name, payload);
-            audit(actor, "AI_NATIVE_NAMED_CREDENTIAL_SAVE", "CREDENTIAL", name == null ? string(payload.get("credential_name")) : name, input.reason());
+            audit(actor, "AI_NATIVE_NAMED_CREDENTIAL_SAVE", "CREDENTIAL", name == null ? string(payload.get("credential_name")) : name, reason);
             return null;
         });
     }
@@ -365,10 +392,17 @@ public class NativeCatalogManagement {
 
     private Map<String, Object> model(Map<String, Object> submitted, boolean create, Map<String, Object> currentPrices) {
         var payload = fields(submitted, Set.of("model_name", "litellm_params", "model_info", "price_edit"));
-        if (payload.containsKey("litellm_params")) payload.put("litellm_params", providerFields(object(payload.get("litellm_params")), PARAMS));
+        if (payload.containsKey("litellm_params")) {
+            var params = object(payload.get("litellm_params"));
+            payload.put("litellm_params", create ? nativeParameters(params) : providerFields(params, PARAMS));
+        }
         if (payload.containsKey("model_info")) {
-            var info = providerFields(object(payload.get("model_info")), MODEL_INFO);
-            if (!create && info.containsKey("id")) throw AiJson.invalid();
+            var info = object(payload.get("model_info"));
+            if (create) rejectEnvironmentReferences(info);
+            else {
+                if (info.containsKey("id")) throw AiJson.invalid();
+                info = providerFields(info, MODEL_INFO);
+            }
             payload.put("model_info", info);
         }
         if (payload.containsKey("model_name")) string(payload.get("model_name"));
@@ -388,12 +422,8 @@ public class NativeCatalogManagement {
         return payload;
     }
 
-    private static boolean officialProvider(Object override) {
-        return override == null || "deepseek".equals(override);
-    }
-
     private static boolean hasVerifiedRate(NativeCatalogApiAdapter.NativeDeployment row, Instant now) {
-        return DeepSeekFlashPricing.configuredTarget(row.deployment().model(), row.endpoint()) && officialProvider(row.providerOverride())
+        return DeepSeekFlashPricing.configuredTarget(row.deployment().model(), row.endpoint(), row.providerOverride())
             && DeepSeekFlashPricing.configuredRates(row.priceOverrides(), row.effectivePricing(), now);
     }
 
@@ -402,7 +432,7 @@ public class NativeCatalogManagement {
         Object model = params.getOrDefault("model", current == null ? null : current.deployment().model());
         Object endpoint = params.getOrDefault("api_base", current == null ? null : current.endpoint());
         Object provider = params.getOrDefault("custom_llm_provider", current == null ? null : current.providerOverride());
-        if (!DeepSeekFlashPricing.configuredTarget(model, endpoint) || !officialProvider(provider)) return;
+        if (!DeepSeekFlashPricing.configuredTarget(model, endpoint, provider)) return;
         var info = new LinkedHashMap<>(object(payload.get("model_info")));
         if (current == null) {
             DeepSeekFlashPricing.supplyRates(params, info);
@@ -430,11 +460,30 @@ public class NativeCatalogManagement {
         if (create) NativeCredentialApiAdapter.stableName(string(payload.get("credential_name")));
         if (payload.containsKey("credential_info")) payload.put("credential_info",
             providerFields(object(payload.get("credential_info")), Set.of("custom_llm_provider")));
-        if (payload.containsKey("credential_values")) payload.put("credential_values",
-            providerFields(object(payload.get("credential_values")), CREDENTIAL_VALUES));
+        if (payload.containsKey("credential_values")) {
+            var values = object(payload.get("credential_values"));
+            payload.put("credential_values", create ? nativeParameters(values) : providerFields(values, CREDENTIAL_VALUES));
+        }
         if (payload.containsKey("credential_values_to_delete") && (!(payload.get("credential_values_to_delete") instanceof List<?> deleted)
             || !CREDENTIAL_VALUES.containsAll(deleted))) throw AiJson.invalid();
         return payload;
+    }
+
+    private Map<String, Object> nativeParameters(Map<String, Object> submitted) {
+        submitted.forEach((name, value) -> {
+            if (!FEDERATED_SECRET_REFERENCES.contains(name) || !(value instanceof String)) rejectEnvironmentReferences(value);
+        });
+        var result = new LinkedHashMap<>(submitted);
+        for (String key : List.of("api_base", "token_exchange_endpoint", "anthropic_keycloak_token_url")) {
+            if (result.get(key) != null) result.put(key, egress.endpoint(string(result.get(key))));
+        }
+        return result;
+    }
+
+    private static void rejectEnvironmentReferences(Object value) {
+        if (value instanceof String text && text.startsWith("os.environ/")) throw AiJson.invalid();
+        if (value instanceof Map<?, ?> map) map.values().forEach(NativeCatalogManagement::rejectEnvironmentReferences);
+        if (value instanceof List<?> list) list.forEach(NativeCatalogManagement::rejectEnvironmentReferences);
     }
 
     private Map<String, Object> providerFields(Map<String, Object> submitted, Set<String> permitted) {

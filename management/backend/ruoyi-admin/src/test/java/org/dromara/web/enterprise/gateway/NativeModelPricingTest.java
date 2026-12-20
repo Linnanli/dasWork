@@ -9,6 +9,14 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.dromara.web.enterprise.gateway.NativeModelPricing.*;
 
 class NativeModelPricingTest {
+    @Test void officialDeepSeekTariffRecognizesNativeCustomModelNames() {
+        String official = "https://api.deepseek.com";
+        assertTrue(DeepSeekFlashPricing.configuredTarget("deepseek/deepseek-flash", official, null));
+        assertTrue(DeepSeekFlashPricing.configuredTarget("deepseek-flash", official, "deepseek"));
+        assertFalse(DeepSeekFlashPricing.configuredTarget("deepseek-flash", official, "openai"));
+        assertFalse(DeepSeekFlashPricing.configuredTarget("deepseek-flash", official + "/beta", "deepseek"));
+    }
+
     @Test void verifiedDeepSeekTariffRequiresExplicitRatesAndTheReviewedCalendar() {
         var params = new LinkedHashMap<String, Object>();
         var info = new LinkedHashMap<String, Object>();

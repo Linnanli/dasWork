@@ -70,6 +70,22 @@ public class NativeCatalogManagementController {
         return R.ok(Map.of("items", gateway(catalog).deployments(actor)));
     }
 
+    @GetMapping("/add-model")
+    public R<?> addModelOptions() {
+        return R.ok(gateway(catalog).addModelOptions(sessions.requireAiAdmin()));
+    }
+
+    @GetMapping("/add-model/advanced")
+    public R<?> addModelAdvanced() {
+        return R.ok(gateway(catalog).addModelAdvanced(sessions.requireAiAdmin()));
+    }
+
+    @PostMapping("/deployments/test-connection")
+    public R<?> testConnection(@RequestBody String body) {
+        var actor = sessions.requireAiAdmin();
+        return R.ok(gateway(catalog).testConnection(actor, json.read(body, NativeCatalogManagement.ConnectionDraft.class)));
+    }
+
     @PostMapping("/deployments")
     public R<?> create(@RequestBody String body) {
         var actor = sessions.requireAiAdmin();

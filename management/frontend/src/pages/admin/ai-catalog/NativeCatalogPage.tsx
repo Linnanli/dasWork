@@ -17,6 +17,7 @@ import AiTable from './AiTable';
 import { sourceLabels, validated } from './catalogForm';
 import { CatalogPriceEditor, CatalogRetryEditor } from './CatalogSettingsEditor';
 import DefaultEditor from './DefaultEditor';
+import NativeAddDeployment from './NativeAddDeployment';
 import {
   NativeCatalogAction,
   NativeCredentialEditor,
@@ -30,7 +31,8 @@ import OperationDetail from './OperationDetail';
 import { useAiRead } from './useAiRead';
 
 type Modal =
-  | { view: 'deployment'; row?: NativeDeployment }
+  | { view: 'add-deployment' }
+  | { view: 'deployment'; row: NativeDeployment }
   | { view: 'credential'; row?: NativeCredential; deployment?: NativeDeployment }
   | { view: 'health'; row: NativeDeployment }
   | { view: 'retry'; id?: string }
@@ -133,7 +135,7 @@ export default function NativeCatalogPage({
                           setModelPage(1);
                         }}
                       />
-                      <Button type="primary" onClick={() => setModal({ view: 'deployment' })}>
+                      <Button type="primary" onClick={() => setModal({ view: 'add-deployment' })}>
                         添加部署
                       </Button>
                       <Button onClick={() => setModal({ view: 'grants' })}>模型授权</Button>
@@ -343,6 +345,9 @@ export default function NativeCatalogPage({
             ]}
           />
         )
+      )}
+      {modal?.view === 'add-deployment' && (
+        <NativeAddDeployment credentials={credentialRows} onChanged={refresh} onClose={close} />
       )}
       {modal?.view === 'deployment' && (
         <NativeDeploymentEditor
