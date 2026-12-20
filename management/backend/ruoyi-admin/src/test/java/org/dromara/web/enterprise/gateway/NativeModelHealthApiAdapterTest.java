@@ -44,6 +44,21 @@ class NativeModelHealthApiAdapterTest {
         assertEquals("FAILED",value.state());assertEquals("NATIVE_MODEL_ENDPOINT_UNHEALTHY",value.errorCode());
         assertFalse(value.toString().contains("sensitive"));assertEquals(1,healthCalls.get());
     }
+    @Test void catalogOnlyReportsHealthForTheRequestedDeployment() throws Exception {
+        start();
+        String id = spec.identity().deploymentId();
+        var catalog = new NativeCatalogApiAdapter(transport, JSON);
+        assertEquals(Map.of("healthy", 1, "unhealthy", 0), catalog.checkDeployment(id));
+        status.set(503);
+        result.set(body(false, id));
+        assertEquals(Map.of("healthy", 0, "unhealthy", 1, "errorCode", "NATIVE_MODEL_ENDPOINT_UNHEALTHY"),
+            catalog.checkDeployment(id));
+        result.set(body(false, uuid()));
+        assertEquals("NATIVE_MODEL_HEALTH_UNVERIFIED", assertThrows(EnterpriseException.class,
+            () -> catalog.checkDeployment(id)).code());
+        assertEquals(3, healthCalls.get());
+    }
+
     @Test void httpSuccessAloneWrongIdentityEmptyMixedAndInconsistentCountsNeverPass() throws Exception {
         start();var endpoint=Map.of("model_id",spec.identity().deploymentId());
         for(Object invalid:List.of(Map.of("healthy",true),body(true,uuid()),Map.of("healthy_endpoints",List.of(),"unhealthy_endpoints",List.of(),"healthy_count",0,"unhealthy_count",0),

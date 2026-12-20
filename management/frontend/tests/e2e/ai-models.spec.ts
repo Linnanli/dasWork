@@ -3,7 +3,7 @@ import { test, expect, loginPage, command } from '../fixtures/enterprise.js';
 test('空目录从模型页签打开，旧授权链接也进入现有目录', async ({ page, admin }) => {
   expect((await admin.get('/enterprise/ai/default-model')).modelId).toBeNull();
   await loginPage(page, 'test.admin');
-  await page.getByRole('menuitem').getByRole('button', { name: /模型与凭证/ }).click();
+  await page.getByRole('menuitem', { name: '模型与凭证', exact: true }).click();
   await expect(page.getByRole('heading', { name: '模型与凭证', exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: '模型', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab')).toHaveCount(2);
@@ -33,7 +33,7 @@ test('部门管理员无入口，直达也不请求 AI 数据', async ({ page, a
     })
   );
   await loginPage(page, 'ai.reader');
-  await expect(page.getByRole('menuitem').getByRole('button', { name: /模型与凭证/ })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: '模型与凭证', exact: true })).toHaveCount(0);
   let aiReads = 0;
   page.on('request', request => {
     if (new URL(request.url()).pathname.startsWith('/api/enterprise/ai/')) aiReads++;

@@ -1,79 +1,42 @@
-import { Button, Form, Select, Spin, Typography } from 'antd';
-import { useState } from 'react';
-import type { CatalogProvider } from '@/api/enterprise/modelCredentialCatalog';
+import { Select } from 'antd';
+import type { NativeAddModelProvider } from '@/api/enterprise/nativeCatalog';
 
 export function CatalogProviderSelect({
   value,
   onChange,
   providers,
-  disabled,
-  loading,
-  error,
-  onReload,
-  id
+  id,
+  credential
 }: {
   value?: string;
-  onChange?: (value: string) => void;
-  providers?: CatalogProvider[];
-  disabled?: boolean;
-  loading: boolean;
-  error?: string;
-  onReload: () => void;
+  onChange?: (value?: string) => void;
+  providers: NativeAddModelProvider[];
   id?: string;
+  credential?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const options: Array<{ value: string; label: string; terms: string; disabled: boolean; provider?: CatalogProvider }> =
-    (providers ?? []).map(provider => ({
-      value: provider.id,
-      label: provider.name,
-      terms: [provider.name, provider.nativeName, provider.id, provider.slug].join(' ').toLowerCase(),
-      disabled: !provider.available,
-      provider
-    }));
-  if (value && !options.some(option => option.value === value))
-    options.unshift({ value, label: value, terms: value.toLowerCase(), disabled: true });
+  const options = providers
+    .map(item => {
+      const compatible = credential && item.provider === 'OpenAI_Compatible';
+      const label = compatible ? 'OpenAI 兼容端点' : item.provider_display_name;
+      return {
+        value: item.provider,
+        label,
+        terms: [label, item.provider_display_name, item.provider, item.litellm_provider].join(' ').toLowerCase(),
+        priority: compatible ? 0 : 1
+      };
+    })
+    .sort((a, b) => a.priority - b.priority || a.label.localeCompare(b.label));
+
   return (
-    <>
-      <Select
-        id={id}
-        aria-label="供应商"
-        showSearch={{ filterOption: (search, option) => !!option?.terms.includes(search.trim().toLowerCase()) }}
-        open={!disabled && open}
-        onFocus={() => setOpen(true)}
-        onOpenChange={setOpen}
-        onChange={onChange}
-        value={value}
-        disabled={disabled}
-        loading={loading}
-        placeholder="选择供应商"
-        options={options}
-        optionRender={({ data }) => (
-          <div>
-            <div>{data.label}</div>
-            {data.provider && (
-              <Typography.Text type="secondary">
-                {data.provider.nativeName} · {data.value}
-                {data.provider.reason ? ' · ' + data.provider.reason : ''}
-              </Typography.Text>
-            )}
-          </div>
-        )}
-        notFoundContent={
-          <span role="status">
-            {loading ? (
-              <><Spin size="small" /> 正在读取供应商</>
-            ) : error ? '读取供应商失败' : '没有匹配的供应商'}
-          </span>
-        }
-      />
-      {error && (
-        <Typography.Paragraph type="danger" role="alert">
-          {error}{' '}
-          <Button type="link" onClick={onReload}>
-            重新读取供应商
-          </Button>
-        </Typography.Paragraph>
-      )}
-    </>
+    <Select
+      id={id}
+      aria-label="供应商"
+      placeholder="选择供应商"
+      value={value}
+      options={options}
+      allowClear={credential}
+      onChange={onChange}
+      showSearch={{ filterOption: (search, option) => !!option?.terms.includes(search.trim().toLowerCase()) }}
+    />
   );
 }

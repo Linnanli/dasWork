@@ -10,6 +10,7 @@ import {
   type NativeCredential
 } from '@/api/enterprise/nativeCatalog';
 import AiEditorModal from './AiEditorModal';
+import { CatalogProviderSelect } from './CatalogProviderFields';
 import { validated } from './catalogForm';
 import NativeAddCredential, { supportsFederation, type CredentialPreset } from './NativeAddCredential';
 import NativeAddModelAdvanced from './NativeAddModelAdvanced';
@@ -167,7 +168,7 @@ export default function NativeAddDeployment({ credentials, onClose, onChanged }:
   };
 
   const chooseProvider = () => {
-    form.setFieldsValue({ model: undefined, authType: undefined, authValues: undefined, customModel: undefined, publicNames: undefined });
+    form.setFieldsValue({ model: undefined, credential: undefined, authType: undefined, authValues: undefined, customModel: undefined, publicNames: undefined });
   };
   const choosePublicName = (name: string) => {
     if (providerId === DEFAULT_PROVIDER && name.endsWith('-1m')
@@ -218,9 +219,7 @@ export default function NativeAddDeployment({ credentials, onClose, onChanged }:
         {config && (
           <Form form={form} layout="vertical" disabled={busy} onFinish={() => { if (!unknown) void submit(); }}>
             <Form.Item name="provider" label="供应商" rules={required}>
-              <Select aria-label="供应商" showSearch={{ optionFilterProp: 'label' }} placeholder="选择供应商" onChange={chooseProvider}
-                options={config.providers.map(item => ({ value: item.provider, label: item.provider_display_name }))
-                  .sort((first, second) => first.label.localeCompare(second.label))} />
+              <CatalogProviderSelect providers={config.providers} onChange={chooseProvider} />
             </Form.Item>
             <Form.Item name="model" label="LiteLLM 模型名" rules={modelRequired} required>
               {candidates.length ? (

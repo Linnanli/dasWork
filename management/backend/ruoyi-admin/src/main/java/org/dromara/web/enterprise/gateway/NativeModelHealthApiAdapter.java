@@ -20,22 +20,29 @@ public final class NativeModelHealthApiAdapter {
         LiteLlmAdminAdapter.Response response;
         try{response=transport.exchange("GET","/health?model_id="+spec.identity().deploymentId(),null);}
         catch(EnterpriseException failure){throw unavailable();}
-        String state,error;
-        try{
-            var body=transport.decode(response.body());
-            if(!(body.get("healthy_endpoints") instanceof List<?> healthy) || !(body.get("unhealthy_endpoints") instanceof List<?> unhealthy)
-                || !count(body.get("healthy_count"),healthy.size()) || !count(body.get("unhealthy_count"),unhealthy.size())
-                || healthy.size()+unhealthy.size()!=1)throw unavailable();
-            Object endpoint=healthy.isEmpty()?unhealthy.getFirst():healthy.getFirst();
-            if(!(endpoint instanceof Map<?,?> row) || !spec.identity().deploymentId().equals(row.get("model_id")))throw unavailable();
-            if(response.status()==200 && healthy.size()==1 && unhealthy.isEmpty() && !row.containsKey("error")){
-                state="PASSED";error=null;
-            }else if(Set.of(200,503).contains(response.status()) && healthy.isEmpty() && unhealthy.size()==1){
-                state="FAILED";error="NATIVE_MODEL_ENDPOINT_UNHEALTHY";
-            }else throw unavailable();
-        }catch(EnterpriseException failure){throw unavailable();}
-        finally{Arrays.fill(response.body(),(byte)0);}
-        return new Observation(spec.identity(),spec.commandId(),state,error,clock.instant());
+        String error = endpointFailure(transport, response, spec.identity().deploymentId());
+        return new Observation(spec.identity(), spec.commandId(), error == null ? "PASSED" : "FAILED",
+            error == null ? null : "NATIVE_MODEL_ENDPOINT_UNHEALTHY", clock.instant());
+    }
+
+    /** A targeted LiteLLM check can return HTTP 503 with a valid, unhealthy endpoint. */
+    static String endpointFailure(LiteLlmAdminAdapter transport, LiteLlmAdminAdapter.Response response, String id) {
+        try {
+            var body = transport.decode(response.body());
+            if (!(body.get("healthy_endpoints") instanceof List<?> healthy)
+                || !(body.get("unhealthy_endpoints") instanceof List<?> unhealthy)
+                || !count(body.get("healthy_count"), healthy.size()) || !count(body.get("unhealthy_count"), unhealthy.size())
+                || healthy.size() + unhealthy.size() != 1) throw unavailable();
+            Object endpoint = healthy.isEmpty() ? unhealthy.getFirst() : healthy.getFirst();
+            if (!(endpoint instanceof Map<?, ?> row) || !id.equals(row.get("model_id"))) throw unavailable();
+            if (response.status() == 200 && !healthy.isEmpty() && !row.containsKey("error")) return null;
+            if ((response.status() == 200 || response.status() == 503) && !unhealthy.isEmpty()) return classify(row.get("error"));
+            throw unavailable();
+        } catch (EnterpriseException failure) {
+            throw unavailable();
+        } finally {
+            Arrays.fill(response.body(), (byte) 0);
+        }
     }
 
     public DraftObservation testDraft(String upstream, String endpoint, String credential, char[] key, String deploymentId) {

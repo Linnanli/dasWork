@@ -39,6 +39,12 @@ export interface PriceReceipt {
   timestamp: string;
   modelsCount: number;
 }
+export interface ModelStorage {
+  storedInDatabase: boolean;
+  source: string;
+  editable: boolean;
+}
+
 const headers = { 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_V1' };
 const url = (path: string) => '/enterprise/ai/catalog' + path;
 const get = <T>(path: string, params?: object) =>
@@ -52,3 +58,7 @@ export const saveRetrySettings = (data: { revision: string; custom: boolean; cha
   write<RetrySettings>('/retry-settings', data, 'put');
 export const readPriceSource = () => get<PriceSource>('/prices/source');
 export const reloadPriceSource = (revision: string) => write<PriceReceipt>('/prices/reload', { revision });
+
+export const readModelStorage = () => get<ModelStorage>('/model-storage');
+export const updateModelStorage = (storedInDatabase: boolean) =>
+  write<ModelStorage>('/model-storage', { storedInDatabase }, 'put');

@@ -1,10 +1,9 @@
 import { history, useLocation } from '@umijs/max';
-import { Alert, Button, Descriptions, Form, Input, Space, Table, Tabs, Tag, Typography } from 'antd';
+import { Alert, Button, Descriptions, Form, Input, Space, Table, Tabs, Typography } from 'antd';
 import { useState } from 'react';
 import { getAiDefaultModel } from '@/api/enterprise/ai';
 import {
   changeCatalogOwner,
-  checkNativeDeployment,
   getCatalogMigration,
   listNativeCredentials,
   listNativeDeployments,
@@ -13,20 +12,15 @@ import {
   type NativeDeployment
 } from '@/api/enterprise/nativeCatalog';
 import AiEditorModal from './AiEditorModal';
-import AiTable from './AiTable';
 import { sourceLabels, validated } from './catalogForm';
-import { CatalogPriceEditor, CatalogRetryEditor } from './CatalogSettingsEditor';
+import { CatalogPriceEditor, CatalogRetryEditor, CatalogStorageEditor } from './CatalogSettingsEditor';
 import DefaultEditor from './DefaultEditor';
+import { NativeCredentialEditor } from './NativeAddCredential';
 import NativeAddDeployment from './NativeAddDeployment';
-import {
-  NativeCatalogAction,
-  NativeCredentialEditor,
-  NativeDeploymentEditor,
-  useNativeWrite,
-  type NativeAction
-} from './NativeCatalogEditors';
+import { NativeCatalogAction, NativeDeploymentEditor, useNativeWrite, type NativeAction } from './NativeCatalogEditors';
+import { CredentialList, DeploymentDetail, DeploymentList } from './NativeCatalogLists';
 import NativeGrantEditor from './NativeGrantEditor';
-import { millionTokenDisplay } from './NativeModelPriceFields';
+import NativeHealth, { useCatalogHealth } from './NativeHealth';
 import OperationDetail from './OperationDetail';
 import { useAiRead } from './useAiRead';
 
@@ -34,10 +28,12 @@ type Modal =
   | { view: 'add-deployment' }
   | { view: 'deployment'; row: NativeDeployment }
   | { view: 'credential'; row?: NativeCredential; deployment?: NativeDeployment }
-  | { view: 'health'; row: NativeDeployment }
+  | { view: 'health'; rows: NativeDeployment[]; batch: boolean }
+  | { view: 'detail'; row: NativeDeployment }
+  | { view: 'credential-detail'; row: NativeCredential }
   | { view: 'retry'; id?: string }
   | { view: 'action'; action: NativeAction }
-  | { view: 'price' | 'default' | 'migration' | 'grants' };
+  | { view: 'storage' | 'price' | 'default' | 'migration' | 'grants' };
 
 export default function NativeCatalogPage({
   ownership,
@@ -58,12 +54,12 @@ export default function NativeCatalogPage({
   };
   const active = ownership.owner === 'LITELLM';
   const [modal, setModal] = useState<Modal>();
-  const [modelPage, setModelPage] = useState(1);
-  const [modelSize, setModelSize] = useState(20);
-  const [credentialPage, setCredentialPage] = useState(1);
-  const [credentialSize, setCredentialSize] = useState(20);
-  const [search, setSearch] = useState('');
-  const [credentialSearch, setCredentialSearch] = useState('');
+  const [target, setTarget] = useState<{ tab: string; name: string; version: number }>();
+  const follow = (tab: string, name: string) => {
+    setModal(undefined);
+    setTarget(previous => ({ tab, name, version: (previous?.version ?? 0) + 1 }));
+    changeRoute('tab', tab);
+  };
   const deployments = useAiRead('native-deployments:' + active, () =>
     active ? listNativeDeployments() : Promise.resolve(undefined)
   );
@@ -77,9 +73,11 @@ export default function NativeCatalogPage({
   const refresh = () => {
     void deployments.refresh();
     void credentials.refresh();
+    void health.refresh();
   };
   const deploymentRows = deployments.data?.items ?? [];
   const credentialRows = credentials.data?.items ?? [];
+  const health = useCatalogHealth(active, deploymentRows);
   const defaultOptions = new Map<string, { value: string; label: string; disabled: boolean }>();
   for (const row of deploymentRows) {
     const id = row.enterpriseGroupId;
@@ -87,10 +85,72 @@ export default function NativeCatalogPage({
     if (!defaultOptions.has(id) || !row.paused)
       defaultOptions.set(id, { value: id, label: row.group, disabled: row.paused });
   }
-  const models = deploymentRows.filter(row => matches(search, row.group, row.upstream, row.credential, row.id));
-  const keys = credentialRows.filter(row =>
-    matches(credentialSearch, row.credential.name, row.credential.displayName, row.credential.provider)
+  const check = (rows: NativeDeployment[], batch: boolean) => setModal({ view: 'health', rows, batch });
+  const deploymentActions = (row: NativeDeployment) => (
+    <Space wrap>
+      {row.source === 'DB' && (
+        <Button type="link" onClick={() => setModal({ view: 'deployment', row })}>
+          编辑
+        </Button>
+      )}
+      {row.pendingRename && (
+        <Button
+          type="link"
+          onClick={() =>
+            setModal({
+              view: 'action',
+              action: { type: 'cancelRename', deployment: row, destination: row.pendingRename! }
+            })
+          }
+        >
+          取消改名
+        </Button>
+      )}
+      <Button type="link" onClick={() => check([row], false)}>
+        健康检查
+      </Button>
+      <Button type="link" onClick={() => setModal({ view: 'retry', id: row.id })}>
+        重试设置
+      </Button>
+      <Button type="link" onClick={() => setModal({ view: 'action', action: { type: 'routing', deployment: row } })}>
+        {row.paused ? '恢复' : '暂停'}
+      </Button>
+      <Button type="link" onClick={() => setModal({ view: 'credential', deployment: row })}>
+        另存凭证
+      </Button>
+      {row.source === 'DB' && (
+        <Button
+          type="link"
+          danger
+          onClick={() => setModal({ view: 'action', action: { type: 'deleteDeployment', deployment: row } })}
+        >
+          删除
+        </Button>
+      )}
+    </Space>
   );
+  const credentialActions = (row: NativeCredential) =>
+    row.credential.source === 'DB' ? (
+      <Space>
+        <Button type="link" onClick={() => setModal({ view: 'credential', row })}>
+          编辑
+        </Button>
+        <Button
+          type="link"
+          danger
+          onClick={() =>
+            setModal({
+              view: 'action',
+              action: { type: 'deleteCredential', entry: row }
+            })
+          }
+        >
+          删除
+        </Button>
+      </Space>
+    ) : (
+      <Typography.Text type="secondary">配置文件维护</Typography.Text>
+    );
   return (
     <main className="ai-models-page" tabIndex={-1}>
       <Typography.Title level={2} className="ai-catalog-title">
@@ -126,220 +186,64 @@ export default function NativeCatalogPage({
                 key: 'models',
                 label: '模型',
                 children: (
-                  <>
-                    <Space wrap>
-                      <Input.Search
-                        placeholder="搜索模型组、部署或凭证"
-                        onSearch={value => {
-                          setSearch(value);
-                          setModelPage(1);
-                        }}
-                      />
-                      <Button type="primary" onClick={() => setModal({ view: 'add-deployment' })}>
-                        添加部署
-                      </Button>
-                      <Button onClick={() => setModal({ view: 'grants' })}>模型授权</Button>
-                      <Button onClick={() => setModal({ view: 'default' })}>企业默认模型</Button>
-                      {ownership.manageGateway && <Button onClick={() => setModal({ view: 'retry' })}>全局重试</Button>}
-                      {ownership.manageGateway && <Button onClick={() => setModal({ view: 'price' })}>价格来源</Button>}
-                      {ownership.manageGateway && ownership.hasMigration && (
-                        <Button onClick={() => setModal({ view: 'migration' })}>目录切换记录</Button>
-                      )}
-                      <Button onClick={refresh}>刷新</Button>
-                    </Space>
-                    {deployments.error && <Alert type="error" showIcon title={deployments.error} />}
-                    <AiTable
-                      rowKey="id"
-                      data={page(models, modelPage, modelSize)}
-                      page={modelPage}
-                      pageSize={modelSize}
-                      onPage={(next, size) => {
-                        setModelPage(size === modelSize ? next : 1);
-                        setModelSize(size);
-                      }}
-                      loading={deployments.loading}
-                      columns={[
-                        { title: '模型组', dataIndex: 'group' },
-                        { title: '部署 ID', render: (_, row) => <Typography.Text copyable>{row.id}</Typography.Text> },
-                        { title: '上游模型', render: (_, row) => row.upstream ?? '—' },
-                        {
-                          title: '凭证',
-                          render: (_, row) =>
-                            row.credential ? (
-                              <Button
-                                type="link"
-                                onClick={() => {
-                                  setCredentialSearch(row.credential!);
-                                  setCredentialPage(1);
-                                  changeRoute('tab', 'credentials');
-                                }}
-                              >
-                                {row.credential}
-                              </Button>
-                            ) : (
-                              '—'
-                            )
-                        },
-                        { title: '来源', render: (_, row) => sourceLabels[row.source] ?? row.source },
-                        {
-                          title: '路由状态',
-                          render: (_, row) => (row.paused ? <Tag>已暂停</Tag> : <Tag color="green">可路由</Tag>)
-                        },
-                        {
-                          title: '费率 / 百万 token',
-                          render: (_, row) => (
-                            <>
-                              <Typography.Text type="secondary">{row.currency === 'CNY' ? 'CNY' : '币种待核验'}</Typography.Text>
-                              <br />
-                              输入 {millionTokenDisplay(row.pricing.input_cost_per_token)}
-                              <br />
-                              输出 {millionTokenDisplay(row.pricing.output_cost_per_token)}
-                            </>
-                          )
-                        },
-                        {
-                          title: '操作',
-                          render: (_, row) => (
-                            <Space>
-                              {row.source === 'DB' && (
-                                <Button type="link" onClick={() => setModal({ view: 'deployment', row })}>
-                                  编辑
-                                </Button>
-                              )}
-                              {row.pendingRename && (
-                                <Button
-                                  type="link"
-                                  onClick={() =>
-                                    setModal({
-                                      view: 'action',
-                                      action: { type: 'cancelRename', deployment: row, destination: row.pendingRename! }
-                                    })
-                                  }
-                                >
-                                  取消改名
-                                </Button>
-                              )}
-                              <Button type="link" onClick={() => setModal({ view: 'health', row })}>
-                                健康检查
-                              </Button>
-                              <Button type="link" onClick={() => setModal({ view: 'retry', id: row.id })}>
-                                重试设置
-                              </Button>
-                              <Button
-                                type="link"
-                                onClick={() =>
-                                  setModal({ view: 'action', action: { type: 'routing', deployment: row } })
-                                }
-                              >
-                                {row.paused ? '恢复' : '暂停'}
-                              </Button>
-                              <Button type="link" onClick={() => setModal({ view: 'credential', deployment: row })}>
-                                另存凭证
-                              </Button>
-                              {row.source === 'DB' && (
-                                <Button
-                                  type="link"
-                                  danger
-                                  onClick={() =>
-                                    setModal({ view: 'action', action: { type: 'deleteDeployment', deployment: row } })
-                                  }
-                                >
-                                  删除
-                                </Button>
-                              )}
-                            </Space>
-                          )
-                        }
-                      ]}
-                    />
-                  </>
+                  <DeploymentList
+                    key={target?.tab === 'models' ? target.version : 'all'}
+                    initialCredential={target?.tab === 'models' ? target.name : undefined}
+                    rows={deploymentRows}
+                    error={deployments.error}
+                    loading={deployments.loading}
+                    health={health}
+                    check={check}
+                    onLink={name => follow('credentials', name)}
+                    actions={deploymentActions}
+                    onDetail={row => setModal({ view: 'detail', row })}
+                    toolbar={
+                      <>
+                        <Button type="primary" onClick={() => setModal({ view: 'add-deployment' })}>
+                          添加部署
+                        </Button>
+                        <Button onClick={() => setModal({ view: 'grants' })}>模型授权</Button>
+                        <Button onClick={() => setModal({ view: 'default' })}>企业默认模型</Button>
+                        {ownership.manageGateway && (
+                          <Button onClick={() => setModal({ view: 'retry' })}>全局重试</Button>
+                        )}
+                        {ownership.manageGateway && (
+                          <Button onClick={() => setModal({ view: 'price' })}>价格来源</Button>
+                        )}
+                        {ownership.manageGateway && (
+                          <Button onClick={() => setModal({ view: 'storage' })}>模型存储设置</Button>
+                        )}
+                        {ownership.manageGateway && ownership.hasMigration && (
+                          <Button onClick={() => setModal({ view: 'migration' })}>目录切换记录</Button>
+                        )}
+                        <Button onClick={refresh}>刷新</Button>
+                      </>
+                    }
+                  />
                 )
               },
               {
                 key: 'credentials',
                 label: '凭证',
                 children: (
-                  <>
-                    <Space wrap>
-                      <Input.Search
-                        key={credentialSearch}
-                        defaultValue={credentialSearch}
-                        placeholder="搜索凭证名称或供应商"
-                        onSearch={value => {
-                          setCredentialSearch(value);
-                          setCredentialPage(1);
-                        }}
-                      />
-                      <Button type="primary" onClick={() => setModal({ view: 'credential' })}>
-                        添加凭证
-                      </Button>
-                      <Button onClick={refresh}>刷新</Button>
-                    </Space>
-                    {credentials.error && <Alert type="error" showIcon title={credentials.error} />}
-                    <AiTable
-                      rowKey={row => row.credential.name}
-                      data={page(keys, credentialPage, credentialSize)}
-                      page={credentialPage}
-                      pageSize={credentialSize}
-                      loading={credentials.loading}
-                      onPage={(next, size) => {
-                        setCredentialPage(size === credentialSize ? next : 1);
-                        setCredentialSize(size);
-                      }}
-                      columns={[
-                        { title: '凭证名称', render: (_, row) => row.credential.name },
-                        { title: '显示名称', render: (_, row) => row.credential.displayName ?? '—' },
-                        { title: '供应商', render: (_, row) => row.credential.provider ?? '—' },
-                        {
-                          title: '来源',
-                          render: (_, row) => sourceLabels[row.credential.source] ?? row.credential.source
-                        },
-                        {
-                          title: '关联部署',
-                          render: (_, row) =>
-                            row.deployments.length ? (
-                              <Button
-                                type="link"
-                                onClick={() => {
-                                  setSearch(row.credential.name);
-                                  setModelPage(1);
-                                  changeRoute('tab', 'models');
-                                }}
-                              >
-                                {row.deployments.length} 个
-                              </Button>
-                            ) : (
-                              '—'
-                            )
-                        },
-                        {
-                          title: '操作',
-                          render: (_, row) =>
-                            row.credential.source === 'DB' ? (
-                              <Space>
-                                <Button type="link" onClick={() => setModal({ view: 'credential', row })}>
-                                  编辑
-                                </Button>
-                                <Button
-                                  type="link"
-                                  danger
-                                  onClick={() =>
-                                    setModal({
-                                      view: 'action',
-                                      action: { type: 'deleteCredential', name: row.credential.name }
-                                    })
-                                  }
-                                >
-                                  删除
-                                </Button>
-                              </Space>
-                            ) : (
-                              <Typography.Text type="secondary">配置文件维护</Typography.Text>
-                            )
-                        }
-                      ]}
-                    />
-                  </>
+                  <CredentialList
+                    key={target?.tab === 'credentials' ? target.version : 'all'}
+                    initialCredential={target?.tab === 'credentials' ? target.name : undefined}
+                    rows={credentialRows}
+                    error={credentials.error}
+                    loading={credentials.loading}
+                    onLink={name => follow('models', name)}
+                    actions={credentialActions}
+                    onDetail={row => setModal({ view: 'credential-detail', row })}
+                    toolbar={
+                      <>
+                        <Button type="primary" onClick={() => setModal({ view: 'credential' })}>
+                          添加凭证
+                        </Button>
+                        <Button onClick={refresh}>刷新</Button>
+                      </>
+                    }
+                  />
                 )
               }
             ]}
@@ -353,15 +257,57 @@ export default function NativeCatalogPage({
         <NativeDeploymentEditor
           deployment={modal.row}
           credentials={credentialRows}
-          onChanged={refresh}
+          onChanged={() => {
+            health.invalidate([modal.row.id]);
+            refresh();
+          }}
           onClose={close}
         />
       )}
       {modal?.view === 'credential' && (
-        <NativeCredentialEditor entry={modal.row} deployment={modal.deployment} onChanged={refresh} onClose={close} />
+        <NativeCredentialEditor
+          entry={modal.row}
+          deployment={modal.deployment}
+          onChanged={() => {
+            if (modal.row) health.invalidate(modal.row.deployments);
+            refresh();
+          }}
+          onClose={close}
+        />
       )}
       {modal?.view === 'action' && <NativeCatalogAction action={modal.action} onChanged={refresh} onClose={close} />}
-      {modal?.view === 'health' && <NativeHealth row={modal.row} onClose={close} />}
+      {modal?.view === 'health' && (
+        <NativeHealth rows={modal.rows} batch={modal.batch} health={health} onClose={close} />
+      )}
+      {modal?.view === 'storage' && <CatalogStorageEditor onClose={close} />}
+      {modal?.view === 'detail' && (
+        <DeploymentDetail row={modal.row} actions={deploymentActions(modal.row)} onClose={close} />
+      )}
+      {modal?.view === 'credential-detail' && (
+        <AiEditorModal title="凭证详情" closeLabel="关闭" onClose={close} footer={credentialActions(modal.row)}>
+          <Descriptions
+            size="small"
+            column={1}
+            items={[
+              { label: '凭证名称', children: <Typography.Text copyable>{modal.row.credential.name}</Typography.Text> },
+              { label: '显示名称', children: modal.row.credential.displayName || '—' },
+              { label: '供应商', children: modal.row.credential.provider ?? '—' },
+              { label: '来源', children: sourceLabels[modal.row.credential.source] },
+              { label: '已配置字段', children: modal.row.credential.fields.join('、') || '—' },
+              {
+                label: '关联部署',
+                children: modal.row.deployments.length ? (
+                  <Button type="link" onClick={() => follow('models', modal.row.credential.name)}>
+                    查看 {modal.row.deployments.length} 个部署
+                  </Button>
+                ) : (
+                  '无'
+                )
+              }
+            ]}
+          />
+        </AiEditorModal>
+      )}
       {modal?.view === 'retry' && <CatalogRetryEditor id={modal.id} onClose={close} onSaved={refresh} />}
       {modal?.view === 'price' && <CatalogPriceEditor onClose={close} />}
       {modal?.view === 'grants' && (
@@ -402,56 +348,6 @@ export default function NativeCatalogPage({
         />
       )}
     </main>
-  );
-}
-
-function matches(search: string, ...fields: Array<string | null>) {
-  return fields.some(value => value?.toLowerCase().includes(search.trim().toLowerCase()));
-}
-
-function page<T>(rows: T[], page: number, pageSize: number) {
-  return {
-    items: rows.slice((page - 1) * pageSize, page * pageSize),
-    page,
-    pageSize,
-    total: rows.length,
-    asOf: new Date().toLocaleString()
-  };
-}
-
-function NativeHealth({ row, onClose }: { row: NativeDeployment; onClose: () => void }) {
-  const [result, setResult] = useState<{ healthy: number; unhealthy: number }>();
-  const write = useNativeWrite();
-  return (
-    <AiEditorModal
-      title="部署健康检查"
-      onClose={onClose}
-      closeLabel="关闭"
-      confirmLoading={write.busy}
-      footer={
-        <Button
-          type="primary"
-          loading={write.busy}
-          onClick={() => void write.send(() => checkNativeDeployment(row.id), setResult)}
-        >
-          执行检查
-        </Button>
-      }
-    >
-      <Typography.Paragraph>
-        {row.group} · {row.id}
-      </Typography.Paragraph>
-      {write.failure && <Alert type="error" title={write.failure.message} />}
-      {result && (
-        <Descriptions
-          size="small"
-          items={[
-            { label: '健康', children: result.healthy },
-            { label: '异常', children: result.unhealthy }
-          ]}
-        />
-      )}
-    </AiEditorModal>
   );
 }
 

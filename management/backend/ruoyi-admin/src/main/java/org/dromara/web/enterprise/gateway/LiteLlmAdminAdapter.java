@@ -66,7 +66,7 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
     /** The fixed catalog and deployment inventory can exceed the ordinary API response budget. */
     Response catalog(String path) {
         if (!Set.of("/public/providers/fields", "/public/litellm_model_cost_map?catalog_only=true", "/credentials",
-            "/config/list?config_type=general_settings", "/health/license", "/team/list", "/get/ui_settings",
+            "/config/list?config_type=general_settings", "/health/license", "/health/latest", "/team/list", "/get/ui_settings",
             "/models?include_model_access_groups=True&only_model_access_groups=True", "/v2/guardrails/list", "/guardrails/list", "/tag/list",
             "/vector_store/list").contains(path)
             && !path.matches("/v2/model/info\\?size=100&page=[1-9][0-9]{0,2}")

@@ -22,7 +22,7 @@ public class NativeCatalogManagement {
         "base_model", "supports_function_calling", "supports_parallel_function_calling", "supports_vision",
         "input_cost_per_token", "output_cost_per_token", "cache_read_input_token_cost", "cache_creation_input_token_cost",
         "input_cost_per_second", "output_cost_per_second");
-    private static final Set<String> CREDENTIAL_VALUES = Set.of("api_key", "api_base");
+    private static final java.util.regex.Pattern CREDENTIAL_FIELD = java.util.regex.Pattern.compile("[A-Za-z][A-Za-z0-9_]{0,63}");
     private static final Set<String> PRICING_TARGET = Set.of("model", "api_base", "custom_llm_provider");
     private static final Set<String> FEDERATED_SECRET_REFERENCES = Set.of("anthropic_issuer_signing_key_ref",
         "anthropic_keycloak_client_secret_ref");
@@ -37,7 +37,8 @@ public class NativeCatalogManagement {
     public record BatchResult(List<String> completed, Failure failure) { }
     public record Row(String id, String group, String enterpriseGroupId, String upstream, String endpoint, String credential,
                       String source, boolean paused, String mode, Long inputTokens, Long outputTokens,
-                      Boolean useChatCompletions, Map<String, Object> pricing, String currency, String pendingRename) { }
+                      Boolean useChatCompletions, Map<String, Object> pricing, String currency, String pendingRename,
+                      String provider, String createdBy, String updatedAt, String teamId, List<String> accessGroups) { }
     public record Credential(NativeCredentialApiAdapter.NamedObservation credential, List<String> deployments) { }
 
     private final EnterpriseStore store;
@@ -76,7 +77,8 @@ public class NativeCatalogManagement {
             String pendingRename = group != null && !group.sent() && model.id().equals(group.pendingDeployment()) ? group.pendingName() : null;
             return new Row(model.id(), model.group(), id, model.model(), disclosedEndpoint(row.endpoint()), model.credential(),
                 model.database() ? "DB" : "CONFIG", model.blocked(), model.mode(), row.inputTokens(), row.outputTokens(),
-                row.useChatCompletions(), row.pricing(), hasVerifiedRate(row, now) ? "CNY" : null, pendingRename);
+                row.useChatCompletions(), row.pricing(), hasVerifiedRate(row, now) ? "CNY" : null, pendingRename,
+                row.providerOverride(), model.createdBy(), model.updatedAt(), model.teamId(), model.accessGroups());
         }).toList();
     }
 
@@ -187,6 +189,11 @@ public class NativeCatalogManagement {
         });
     }
 
+    public List<NativeCatalogApiAdapter.Health> latestHealth(EnterpriseActor actor) {
+        requireNative(actor);
+        return models.latestHealth();
+    }
+
     public Map<String, Object> check(EnterpriseActor actor, String id) {
         requireNative(actor);
         return models.checkDeployment(id);
@@ -194,8 +201,13 @@ public class NativeCatalogManagement {
 
     public List<Credential> credentials(EnterpriseActor actor) {
         requireNative(actor);
-        var deployments = inventory();
-        return credentials.listNamed().stream().map(item -> credential(item, deployments)).toList();
+        var references = new HashMap<String, List<String>>();
+        for (var row : inventory()) {
+            if (row.credential() != null) references.computeIfAbsent(row.credential(), key -> new ArrayList<>()).add(row.id());
+        }
+        references.values().forEach(Collections::sort);
+        return credentials.listNamed().stream()
+            .map(item -> new Credential(item, references.getOrDefault(item.name(), List.of()))).toList();
     }
 
     public Credential credential(EnterpriseActor actor, String name) {
@@ -460,12 +472,14 @@ public class NativeCatalogManagement {
         if (create) NativeCredentialApiAdapter.stableName(string(payload.get("credential_name")));
         if (payload.containsKey("credential_info")) payload.put("credential_info",
             providerFields(object(payload.get("credential_info")), Set.of("custom_llm_provider")));
+        var values = object(payload.get("credential_values"));
         if (payload.containsKey("credential_values")) {
-            var values = object(payload.get("credential_values"));
-            payload.put("credential_values", create ? nativeParameters(values) : providerFields(values, CREDENTIAL_VALUES));
+            if (values.keySet().stream().anyMatch(key -> !CREDENTIAL_FIELD.matcher(key).matches())) throw AiJson.invalid();
+            payload.put("credential_values", nativeParameters(values));
         }
         if (payload.containsKey("credential_values_to_delete") && (!(payload.get("credential_values_to_delete") instanceof List<?> deleted)
-            || !CREDENTIAL_VALUES.containsAll(deleted))) throw AiJson.invalid();
+            || deleted.stream().anyMatch(key -> !(key instanceof String field) || !CREDENTIAL_FIELD.matcher(field).matches()
+                || values.containsKey(field)))) throw AiJson.invalid();
         return payload;
     }
 

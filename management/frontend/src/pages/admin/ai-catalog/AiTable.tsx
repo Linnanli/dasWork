@@ -3,6 +3,7 @@ import type { AiPage } from '@/api/enterprise/aiTypes';
 
 export default function AiTable<T extends object>({
   data,
+  rows,
   columns,
   rowKey,
   page,
@@ -13,6 +14,8 @@ export default function AiTable<T extends object>({
   onChange
 }: {
   data?: AiPage<T>;
+  /** Let Table sort the complete local inventory before pagination. */
+  rows?: T[];
   columns: TableColumnsType<T>;
   rowKey: string | ((row: T) => string);
   page: number;
@@ -26,40 +29,53 @@ export default function AiTable<T extends object>({
     <>
       <Table<T>
         rowKey={rowKey}
-        dataSource={data?.items ?? []}
+        dataSource={rows ?? data?.items ?? []}
         columns={columns}
         loading={loading}
         rowSelection={rowSelection}
         onChange={onChange}
-        pagination={false}
+        pagination={
+          rows
+            ? {
+                current: Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize))),
+                pageSize,
+                showSizeChanger: true,
+                pageSizeOptions: [20, 50, 100],
+                showTotal: total => `共 ${total} 条`,
+                onChange: onPage
+              }
+            : false
+        }
         size="small"
         scroll={{ x: 'max-content' }}
         locale={{ emptyText: '暂无记录' }}
       />
-      <Space wrap style={{ marginTop: 16 }}>
-        {data?.total === null ? (
-          <>
-            <Button disabled={page <= 1} onClick={() => onPage(page - 1, pageSize)}>
-              上一页
-            </Button>
-            <span>第 {page} 页</span>
-            <Button disabled={data.items.length < pageSize} onClick={() => onPage(page + 1, pageSize)}>
-              下一页
-            </Button>
-          </>
-        ) : (
-          <Pagination
-            current={page}
-            pageSize={pageSize}
-            total={data?.total ?? 0}
-            showSizeChanger
-            pageSizeOptions={[20, 50, 100]}
-            showTotal={total => `共 ${total} 条`}
-            onChange={onPage}
-          />
-        )}
-        {data && <Typography.Text type="secondary">截至 {data.asOf}</Typography.Text>}
-      </Space>
+      {!rows && (
+        <Space wrap style={{ marginTop: 16 }}>
+          {data?.total === null ? (
+            <>
+              <Button disabled={page <= 1} onClick={() => onPage(page - 1, pageSize)}>
+                上一页
+              </Button>
+              <span>第 {page} 页</span>
+              <Button disabled={data.items.length < pageSize} onClick={() => onPage(page + 1, pageSize)}>
+                下一页
+              </Button>
+            </>
+          ) : (
+            <Pagination
+              current={page}
+              pageSize={pageSize}
+              total={data?.total ?? 0}
+              showSizeChanger
+              pageSizeOptions={[20, 50, 100]}
+              showTotal={total => `共 ${total} 条`}
+              onChange={onPage}
+            />
+          )}
+          {data && <Typography.Text type="secondary">截至 {data.asOf}</Typography.Text>}
+        </Space>
+      )}
     </>
   );
 }

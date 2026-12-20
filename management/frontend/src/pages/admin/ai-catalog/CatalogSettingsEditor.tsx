@@ -2,6 +2,9 @@ import { Alert, Button, Collapse, Descriptions, Form, Input, Select, Space, Swit
 import { useRef, useState } from 'react';
 import {
   getRetrySettings,
+  readModelStorage,
+  updateModelStorage,
+  type ModelStorage,
   readPriceSource,
   reloadPriceSource,
   saveRetrySettings,
@@ -91,6 +94,7 @@ export function CatalogRetryEditor({ id, onClose, onSaved }: Common & { id?: str
       key={key}
       name={['values', key]}
       label={label}
+      extra={id && current ? `全局设置 ${current.global[key] ?? '未单独设置'}` : undefined}
       rules={[
         {
           validator: (_, value) =>
@@ -267,6 +271,55 @@ export function CatalogPriceEditor({ onClose }: Common) {
           description={'版本 ' + receipt.revision + ' · ' + receipt.timestamp + ' · ' + receipt.modelsCount + ' 条'}
         />
       )}
+    </AiEditorModal>
+  );
+}
+
+export function CatalogStorageEditor({ onClose }: Common) {
+  const read = useAiRead<ModelStorage>('catalog-model-storage', readModelStorage);
+  const { busy, error, send } = useWrite();
+  const [desired, setDesired] = useState<boolean>();
+  const [receipt, setReceipt] = useState<ModelStorage>();
+  const value = receipt ?? read.data;
+  return (
+    <AiEditorModal
+      title="模型存储设置"
+      closeLabel="关闭"
+      onClose={onClose}
+      confirmLoading={busy}
+      dirty={desired !== undefined && desired !== value?.storedInDatabase}
+      footer={
+        value?.editable && (
+          <Button
+            type="primary"
+            loading={busy}
+            disabled={desired === undefined || desired === value.storedInDatabase}
+            onClick={() => void send(() => updateModelStorage(desired!), setReceipt)}
+          >
+            保存
+          </Button>
+        )
+      }
+    >
+      {value ? (
+        <Space orientation="vertical">
+          <span>配置来源 {value.source}</span>
+          <Space>
+            <span>在网关数据库管理模型</span>
+            <Switch
+              aria-label="在网关数据库管理模型"
+              checked={desired ?? value.storedInDatabase}
+              disabled={!value.editable || busy}
+              onChange={setDesired}
+            />
+          </Space>
+          {!value.editable && <Alert type="info" title="此设置由网关部署配置管理，或当前会话没有整网关权限" />}
+        </Space>
+      ) : (
+        <ReadNotice {...read} />
+      )}
+      {error && <Alert type="error" title={error} />}
+      {receipt && <Alert type="success" title="已回读模型存储设置" />}
     </AiEditorModal>
   );
 }

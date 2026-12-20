@@ -120,6 +120,11 @@ public class NativeCatalogManagementController {
         return R.ok();
     }
 
+    @GetMapping("/health/latest")
+    public R<?> latestHealth() {
+        return R.ok(gateway(catalog).latestHealth(sessions.requireAiAdmin()));
+    }
+
     @PostMapping("/deployments/{id}/health")
     public R<?> health(@PathVariable String id) {
         var actor = sessions.requireAiAdmin();

@@ -448,6 +448,20 @@ class NativeV1AdminAdapterTest {
         assertEquals("NATIVE_RESULT_UNKNOWN",assertThrows(EnterpriseException.class,()->adapter.createBudget("dw-budget",new BigDecimal("100"),Subject.ORGANIZATION)).code());
         assertEquals(1,posts.get());assertEquals("1mo",payload.get().get("budget_duration"));assertEquals(RESET.toString(),payload.get().get("budget_reset_at"));
     }
+    @Test void latestHealthReadsOnlyDatedDeploymentResultsWithoutProviderDetails() throws Exception {
+        start(exchange -> {
+            assertEquals("GET", exchange.getRequestMethod());
+            assertEquals("/health/latest", exchange.getRequestURI().toString());
+            var check = Map.of("model_id", "a", "status", "unhealthy", "checked_at", "2026-12-20T07:15:00+00:00",
+                "error_message", "private", "details", Map.of("api_key", "private"));
+            reply(exchange, Map.of("latest_health_checks", Map.of("a", check, "another-id", check,
+                "group", Map.of("model_name", "group", "status", "healthy", "checked_at", "2026-12-20T07:15:00Z"))));
+        });
+        var latest = new NativeCatalogApiAdapter(transport, JSON).latestHealth();
+        assertEquals(List.of(new NativeCatalogApiAdapter.Health("a", "unhealthy", "2026-12-20T07:15:00Z")), latest);
+        assertFalse(JSON.write(latest).contains("private"));
+    }
+
     @Test void nativeCallsCannotRunInsideAnOwnerTransaction() throws Exception {
         start(exchange->{posts.incrementAndGet();reply(exchange,Map.of());});TransactionSynchronizationManager.setActualTransactionActive(true);
         try{assertThrows(IllegalStateException.class,()->adapter.observeBudget(Subject.DEPARTMENT,"dw-tag"));assertEquals(0,posts.get());}

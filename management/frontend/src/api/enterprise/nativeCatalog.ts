@@ -40,6 +40,16 @@ export interface NativeDeployment {
   pricing: Record<string, string>;
   currency?: 'CNY' | null;
   pendingRename?: string | null;
+  provider: string | null;
+  createdBy: string | null;
+  updatedAt: string | null;
+  teamId: string | null;
+  accessGroups: string[];
+}
+export interface NativeHealthRecord {
+  id: string;
+  status: 'healthy' | 'unhealthy';
+  checkedAt: string;
 }
 export interface NativeCredential {
   credential: {
@@ -138,8 +148,9 @@ export const cancelNativeRename = (id: string, destination: string, reason: stri
   send<void>(at(id) + '/pending-rename', 'delete', { reason, destination });
 export const setNativeRouting = (id: string, paused: boolean, reason: string) =>
   send<void>(at(id) + '/routing', 'put', { paused, reason });
+export const getNativeHealth = () => send<NativeHealthRecord[]>('/health/latest', 'get');
 export const checkNativeDeployment = (id: string) =>
-  send<{ healthy: number; unhealthy: number }>(at(id) + '/health', 'post');
+  send<{ healthy: number; unhealthy: number; errorCode?: string }>(at(id) + '/health', 'post');
 export const listNativeCredentials = () => send<{ items: NativeCredential[] }>('/credentials', 'get');
 export const saveNativeCredential = (name: string | undefined, input: object, reason?: string) =>
   send<void>('/credentials', name ? 'patch' : 'post', { input, reason }, name ? { name } : undefined);

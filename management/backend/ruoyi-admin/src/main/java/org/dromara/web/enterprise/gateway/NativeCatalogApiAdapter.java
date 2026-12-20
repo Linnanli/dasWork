@@ -4,6 +4,8 @@ import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.integration.AiJson;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 
 /** Fixed-version catalog and configuration operations on the existing pinned management channel. */
@@ -11,6 +13,7 @@ public final class NativeCatalogApiAdapter {
     public record Deployment(String id, String group, String model, String credential, String businessModel,
                              boolean database, boolean blocked, String mode, String createdBy, String updatedAt,
                              String teamId, List<String> accessGroups) { }
+    public record Health(String id, String status, String checkedAt) { }
     public record PriceSource(String source, boolean localOnly, String revision, String loadedAt, Long count) { }
     public record PriceReload(String revision, String timestamp, long modelsCount) { }
     public record Storage(boolean storedInDatabase, String source, boolean editable) { }
@@ -137,15 +140,30 @@ public final class NativeCatalogApiAdapter {
 
     public void deleteDeployment(String id) { mutate("POST", "/model/delete", Map.of("id", id), "MODEL_DELETE"); }
 
-    public Map<String, Object> checkDeployment(String id) {
-        var response = object(catalog("/health?model_id=" + pathComponent(id)));
-        // Health examples, routing parameters, credentials and upstream error text never enter the Web response.
-        return Map.of("healthy", healthCount(response, "healthy_count"), "unhealthy", healthCount(response, "unhealthy_count"));
+    /** Read stored results only. Older group-only records cannot identify a particular deployment. */
+    public List<Health> latestHealth() {
+        var latest = object(object(catalog("/health/latest")).get("latest_health_checks"));
+        var checks = new ArrayList<Health>();
+        latest.forEach((key, value) -> {
+            var row = object(value);
+            String status = text(row, "status");
+            String checkedAt = text(row, "checked_at");
+            if (!key.equals(text(row, "model_id")) || checkedAt == null
+                || !("healthy".equals(status) || "unhealthy".equals(status))) return;
+            try {
+                checks.add(new Health(key, status, Instant.parse(checkedAt).toString()));
+            } catch (DateTimeParseException invalidTime) {
+                throw unavailable("HEALTH_LATEST_TIMESTAMP");
+            }
+        });
+        return List.copyOf(checks);
     }
 
-    private static long healthCount(Map<String, Object> response, String field) {
-        if (response.get(field) instanceof Number value) return value.longValue();
-        throw unavailable("HEALTH_READ");
+    public Map<String, Object> checkDeployment(String id) {
+        var response = transport.catalog("/health?model_id=" + pathComponent(id));
+        String error = NativeModelHealthApiAdapter.endpointFailure(transport, response, id);
+        return error == null ? Map.of("healthy", 1, "unhealthy", 0)
+            : Map.of("healthy", 0, "unhealthy", 1, "errorCode", error);
     }
 
     private static String pathComponent(String value) {
