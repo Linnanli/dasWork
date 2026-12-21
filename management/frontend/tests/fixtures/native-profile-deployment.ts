@@ -48,7 +48,7 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
       ENTERPRISE_COMMAND_KEY_ID: this.env.TEST_COMMAND_KEY_ID,
       ENTERPRISE_COMMAND_KEYS: this.env.TEST_COMMAND_KEYS,
       ENTERPRISE_POSTGRES_VOLUME: this.project + '-pg', ENTERPRISE_REDIS_VOLUME: this.project + '-redis',
-      ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS: 'api.provider.test', ENTERPRISE_AI_SETTLEMENT_CURRENCY: 'CNY',
+      ENTERPRISE_AI_SETTLEMENT_CURRENCY: 'CNY',
       ENTERPRISE_IMPORT_VALIDATED: 'true',
       TEST_NATIVE_REDIS_APPENDONLY: this.useProductBudgetConfig ? 'yes' : 'no',
       TEST_NATIVE_RESOURCES_ROOT: this.nativeResourcesRoot

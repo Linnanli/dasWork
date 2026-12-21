@@ -292,42 +292,20 @@ test(
       await admin.activate(employee);
       checkpoint('real-business-employee-active');
       const rootDepartment = await deployment.sql('select root_dept_id::text from enterprise_instance where id=1');
-      const provision = async (subject: string, subjectId: string) => {
-        const mapping = await native(
-          'POST',
-          '/native-subjects',
-          {
-            ...contract,
-            commandId: randomUUID(),
-            reason: '显式隔离会话整链主体',
-            subject,
-            subjectId,
-            initialBudgetAction: subject === 'USER' ? 'REMOVE' : 'LIMIT',
-            initialLimit: subject === 'USER' ? null : '1'
-          },
-          201
+      const checkMapping = async (subject: string, subjectId: string) => {
+        expect(subjectId).toMatch(/^[1-9][0-9]*$/);
+        expect(subject).toMatch(/^(ORGANIZATION|DEPARTMENT|USER)$/);
+        const state = await deployment.sql(
+          "select state from enterprise_ai_native_subject where initial_limit is null and subject_type='" + subject + "' and subject_id=" + subjectId
         );
-        await native(
-          'POST',
-          '/native-subjects/' + mapping.id + ':provision',
-          { ...contract, commandId: randomUUID(), reason: '显式隔离原生主体初始化', expectedVersion: mapping.version },
-          202
-        );
-        const observed = await native('GET', '/native-subjects/' + mapping.id);
-        if (gitCommitMessage || gitFaults || gitRaces) {
-          (proof.subjectProvisionObservations ??= []).push({
-            subject, state: observed.subject.state,
-            steps: observed.steps.map((step: { action: string; state: string }) => ({ action: step.action, state: step.state }))
-          });
-        }
-        expect(observed.subject.state, 'native subject ' + subject).toBe('VERIFIED');
+        expect(state, 'automatic LiteLLM mapping for ' + subject).toBe('VERIFIED');
       };
-      await provision('ORGANIZATION', '1');
-      await provision('DEPARTMENT', rootDepartment);
-      if (budgetParent) await provision('DEPARTMENT', budgetParent.id);
-      if (nativeBudgetAttribution) await provision('DEPARTMENT', destinationParent!.id);
-      if (historyParents) await provision('DEPARTMENT', historyParents.destination.id);
-      await provision('DEPARTMENT', department.id);
+      await checkMapping('ORGANIZATION', '1');
+      await checkMapping('DEPARTMENT', rootDepartment);
+      if (budgetParent) await checkMapping('DEPARTMENT', budgetParent.id);
+      if (nativeBudgetAttribution) await checkMapping('DEPARTMENT', destinationParent!.id);
+      if (historyParents) await checkMapping('DEPARTMENT', historyParents.destination.id);
+      await checkMapping('DEPARTMENT', department.id);
       let crashSessions: Awaited<ReturnType<typeof loginBeforeNativeKeyProvisioning>>[] | undefined;
       if (nativeProfileKeyDeliveryCrash) {
         crashSessions = [];
@@ -338,19 +316,19 @@ test(
       }
       const cutoverPending = nativeProfileKeyCutover
         ? await loginBeforeNativeKeyProvisioning(deployment as NativeProfileDeployment, 'native.employee') : null;
-      await provision('USER', employee.id);
+      await checkMapping('USER', employee.id);
       const independentLogin = 'native.independent';
       const budgetSibling = nativeBudgetConcurrency ? await admin.department('SESSION-SIBLING', { parentId: budgetParent!.id }) : null;
-      if (budgetSibling) await provision('DEPARTMENT', budgetSibling.id);
+      if (budgetSibling) await checkMapping('DEPARTMENT', budgetSibling.id);
       if (nativeProfileKeyDeliveryRace || budgetSibling) {
         const independent = await admin.person(independentLogin, budgetSibling?.id ?? department.id);
         await admin.activate(independent);
-        await provision('USER', independent.id);
+        await checkMapping('USER', independent.id);
       }
       const destination = access
         ? await admin.department('SESSION-DEST', destinationParent ? { parentId: destinationParent.id } : {})
         : null;
-      if (destination) await provision('DEPARTMENT', destination.id);
+      if (destination) await checkMapping('DEPARTMENT', destination.id);
       checkpoint('actual-native-budget-subjects-verified');
 
       const configureLegacyCatalog = async () => {
@@ -1133,7 +1111,7 @@ test(
           { timeout: 20_000 }).toBe('1');
         checkpoint('actual-codex-responses-with-original-key-and-renamed-native-group');
         const destination = await admin.department('RESTART-TRANSFER');
-        await provision('DEPARTMENT', destination.id);
+        await checkMapping('DEPARTMENT', destination.id);
         await verifyNativeTransferRestart({ deployment: deployment as NativeProfileDeployment, admin,
           employeeId: employee.id, destination: destination.id, modelRoute: renamed });
         checkpoint('worker-restart-readback-kept-the-original-key-with-one-native-write');
@@ -1252,7 +1230,7 @@ test(
           deployment, admin, managementPage, primaryPage: page,
           employeeId: employee.id, departmentId: department.id, modelName: model.displayName,
           workspaceRoot: join(root, 'workspace'), launchClient,
-          provisionUser: id => provision('USER', id),
+          provisionUser: id => checkMapping('USER', id),
           onGate: id => { activeGate = id; }, checkpoint, proof: proof.securityRevocation
         });
         if (profile) proof.nativeProfile.accepted = true;
@@ -1730,6 +1708,10 @@ test(
             return nativeState();
           };
           const initial = await accounted(1);
+          const initialTagLimit = (id: string) => {
+            const value = tag(initial, id).max_budget;
+            return value === null ? null : String(value);
+          };
           expect(tag(initial, oldTag).spend).toBeGreaterThan(0);
           expect(tag(initial, expected.native_id).spend).toBe(0);
           proof.budgetInitial = initial;
@@ -1964,7 +1946,7 @@ test(
             : leafTarget;
           await adjust(destinationTarget, belowRecordedSpend);
           await reject(destinationTarget, belowRecordedSpend, 4);
-          await adjust(destinationTarget, String(tag(initial, destinationTarget.nativeId).max_budget));
+          await adjust(destinationTarget, initialTagLimit(destinationTarget.nativeId));
           await success(primary.model.displayName, false, page);
           const restored = await accounted(5);
           expect(tag(restored, oldTag).spend).toBe(tag(late, oldTag).spend);
@@ -2032,8 +2014,8 @@ test(
           checkpoint('remove-leaf-budget-allows-original-key-with-other-applicable-limits-retained');
           await adjust(rootTarget, belowRecordedSpend);
           await reject(rootTarget, belowRecordedSpend, acceptedRequests);
-          await recover(rootTarget, String(tag(initial, newTags[0]).max_budget));
-          await recover(leafTarget, String(tag(initial, expected.native_id).max_budget));
+          await recover(rootTarget, initialTagLimit(newTags[0]));
+          await recover(leafTarget, initialTagLimit(expected.native_id));
           const final = await accounted(acceptedRequests);
           expect(tag(final, oldTag).spend).toBe(tag(late, oldTag).spend);
           expect(final.logs.filter((row: any) => row.team_id === before.team_id)).toHaveLength(2);

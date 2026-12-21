@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { loginPage } from '../fixtures/enterprise.js';
 import { test, expect } from '../fixtures/native-management.js';
@@ -7,29 +7,19 @@ import type { UsageOverview } from '../../src/api/enterprise/usageTypes.js';
 test.skip(process.env.MANAGEMENT_NATIVE_BROWSER !== 'true' || process.env.MANAGEMENT_NATIVE_TAG_USAGE !== 'true',
   'Requires a pinned installed runtime and isolated diagnostic mapping');
 
-// Real browser/public Java/pinned TLS/native query, with explicit synthetic mapping and daily rows. No model calls.
+// Real browser/public Java/pinned TLS/native query, with automatic mapping and synthetic daily rows. No model calls.
 test('企业缓存与三种原生分组同筛选，跨日多 Key 不截总计，页面排行明细及来源丢失', async ({ page, admin, deployment }, testInfo) => {
   test.setTimeout(240_000);
-  const reset = "(date_trunc('month',clock_timestamp() at time zone 'Asia/Shanghai')+interval '1 month') at time zone 'Asia/Shanghai'";
-  await deployment.sql(`begin;
-    insert into enterprise_ai_native_subject(id,subject_type,subject_id,native_id,organization_id,budget_id,initial_limit,initial_reset_at)
-    values('${randomUUID()}','ORGANIZATION',1,'dw-groups-business','dw-groups-business','dw-groups-budget',100,${reset});
-    insert into enterprise_ai_native_write(id,subject_ref,action)
-    select gen_random_uuid(),s.id,a.action from enterprise_ai_native_subject s cross join(values('CREATE_BUDGET'),('CREATE_ENTITY')) a(action) where native_id='dw-groups-business';
-    update enterprise_ai_native_write set state='SEND_CLAIMED',version=version+1,claimed_at=clock_timestamp();
-    update enterprise_ai_native_write set state='OBSERVED',version=version+1,observed_at=clock_timestamp();
-    update enterprise_ai_native_subject set state='VERIFIED',version=version+1,verified_at=clock_timestamp();commit;`);
+  const org = await deployment.subject('ORGANIZATION', '1');
   const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'litellm-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
-  await nativeSql(`insert into "LiteLLM_BudgetTable"(budget_id,max_budget,created_by,updated_by) values('dw-groups-budget',100,'fixture','fixture');
-    insert into "LiteLLM_OrganizationTable"(organization_id,organization_alias,budget_id,models,created_by,updated_by)
-    values('dw-groups-business','Synthetic usage grouping','dw-groups-budget','{}','fixture','fixture');
+  await nativeSql(`update "LiteLLM_OrganizationTable" set organization_alias='Synthetic usage grouping' where organization_id='${org.nativeId}';
     insert into "LiteLLM_DailyOrganizationSpend"(id,organization_id,date,api_key,model,model_group,custom_llm_provider,spend,prompt_tokens,completion_tokens,api_requests,successful_requests,failed_requests,cache_read_input_tokens,cache_creation_input_tokens,total_response_time_ms,timed_requests,updated_at)
-    values('groups-a1','dw-groups-business','2026-10-21','synthetic-private-a','native-a','route-a','openai',0.125,9007199254740993,2,3,2,1,7,2,1000,2,now()),
-    ('groups-a2','dw-groups-business','2026-10-22','synthetic-private-b','native-a','route-a','openai',0.25,10,2,1,1,0,2,1,900,1,now()),
-    ('groups-b','dw-groups-business','2026-10-22','synthetic-private-c','native-b','route-b','azure',0.000000001,20,3,2,1,1,0,3,300,1,now()),
-    ('groups-unassigned','dw-groups-business','2026-10-22','synthetic-private-d',null,null,null,0.5,2,0,1,1,0,0,0,0,1,now()),
+    values('groups-a1','${org.nativeId}','2026-10-21','synthetic-private-a','native-a','route-a','openai',0.125,9007199254740993,2,3,2,1,7,2,1000,2,now()),
+    ('groups-a2','${org.nativeId}','2026-10-22','synthetic-private-b','native-a','route-a','openai',0.25,10,2,1,1,0,2,1,900,1,now()),
+    ('groups-b','${org.nativeId}','2026-10-22','synthetic-private-c','native-b','route-b','azure',0.000000001,20,3,2,1,1,0,3,300,1,now()),
+    ('groups-unassigned','${org.nativeId}','2026-10-22','synthetic-private-d',null,null,null,0.5,2,0,1,1,0,0,0,0,1,now()),
     ('groups-foreign','dw-groups-foreign','2026-10-22','synthetic-private-foreign','foreign-model','foreign-route','foreign-provider',999,999,0,99,99,0,0,0,0,0,now()),
-    ('groups-before','dw-groups-business','2026-09-30','synthetic-private-before','before-model','before-route','before-provider',888,888,0,88,88,0,0,0,0,0,now()),
+    ('groups-before','${org.nativeId}','2026-09-30','synthetic-private-before','before-model','before-route','before-provider',888,888,0,88,88,0,0,0,0,0,now()),
     ('groups-diagnostic','dw-diagnostic-tag-browser','2026-10-22','synthetic-private-diagnostic','diagnostic-model','diagnostic-route','diagnostic-provider',777,777,0,77,77,0,0,0,0,0,now());`);
   const range = { startDate: '2026-10-21', endDate: '2026-10-22' }, path = deployment.baseURL + '/api/enterprise/ai/overview?' + new URLSearchParams(range);
   const headers = { Authorization: 'Bearer ' + admin.token, 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_V1' };
@@ -46,7 +36,7 @@ test('企业缓存与三种原生分组同筛选，跨日多 Key 不截总计，
   expect(reference.groupings.find(group => group.dimension === 'PROVIDER')!.groups.map(group => group.value)).toEqual(['azure', 'openai', 'unknown']);
   expect(view.nativeCnyCost).toBeNull();expect(view.shanghaiTrendState).toBe('UNAVAILABLE');
   const serialized = JSON.stringify(view);
-  for (const forbidden of ['synthetic-private', 'foreign-model', 'before-model', 'diagnostic-model', 'api_key_breakdown', 'dw-groups-business']) expect(serialized).not.toContain(forbidden);
+  for (const forbidden of ['synthetic-private', 'foreign-model', 'before-model', 'diagnostic-model', 'api_key_breakdown', org.nativeId]) expect(serialized).not.toContain(forbidden);
   expect((await fetch(path + '&model=native-a', { headers })).status).toBe(400);
   const department = await admin.department('GROUPS-AUTH'), person = await admin.person('groups.employee', department.id), employee = await admin.activate(person);
   expect((await fetch(path, { headers: { ...headers, Authorization: 'Bearer ' + employee.token } })).status).toBe(403);
@@ -57,7 +47,7 @@ from decimal import Decimal
 def metrics(row): return {k:format(Decimal(str(v)),'f') for k,v in row.items()}
 files=['proxy/management_endpoints/common_daily_activity.py','repositories/daily_activity_sql.py','repositories/daily_activity_repository.py','types/proxy/management_endpoints/common_daily_activity.py']
 source={name:hashlib.sha256((Path(litellm.__file__).resolve().parent/name).read_bytes()).hexdigest() for name in files}
-r=urllib.request.Request('https://localhost:4000/organization/daily/activity/aggregated?organization_ids=dw-groups-business&exclude_organization_ids=dw-diagnostic-tag-browser&start_date=2026-10-21&end_date=2026-10-22&api_key_limit=1',headers={'Authorization':'Bearer '+os.environ['LITELLM_MASTER_KEY']})
+r=urllib.request.Request('https://localhost:4000/organization/daily/activity/aggregated?organization_ids=${org.nativeId}&exclude_organization_ids=dw-diagnostic-tag-browser&start_date=2026-10-21&end_date=2026-10-22&api_key_limit=1',headers={'Authorization':'Bearer '+os.environ['LITELLM_MASTER_KEY']})
 with urllib.request.urlopen(r,context=ssl.create_default_context(cafile='/test-native/ca.crt'),timeout=15) as response: data=json.load(response)
 print(json.dumps({'core':importlib.metadata.version('litellm'),'enterprise':importlib.metadata.version('litellm-enterprise'),'sourceSha256':source,'metadata':{k:(v if isinstance(v,bool) or k=='api_key_limit' else format(Decimal(str(v)),'f')) for k,v in data['metadata'].items() if k.startswith('total_') or k in ['api_key_limit','has_more']},'days':[{'date':d['date'],'metrics':metrics(d['metrics']),'groupings':{name:{label:metrics(row['metrics']) for label,row in d['breakdown'][name].items()} for name in ['models','model_groups','providers']}} for d in data['results']]}))
 `]));

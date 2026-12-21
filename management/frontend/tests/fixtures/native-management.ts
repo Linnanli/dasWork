@@ -238,6 +238,16 @@ litellm_settings:
     expect(await this.docker(['container', 'inspect', '--format', '{{.Image}}', id])).toBe(imageId);
     await this.verifyNativeRuntime(id);
   }
+  async subject(type: 'ORGANIZATION' | 'DEPARTMENT' | 'USER', id: string) {
+    expect(id).toMatch(/^[1-9][0-9]*$/);
+    const row = await this.sql(
+      "select native_id,coalesce(team_id,'') from enterprise_ai_native_subject where state='VERIFIED' and subject_type='" + type + "' and subject_id=" + id
+    );
+    const [nativeId, team] = row.split('|');
+    expect(nativeId).toMatch(/^dw-[a-z]+-[0-9a-f-]+$/);
+    if (type === 'DEPARTMENT') expect(team).toMatch(/^dw-team-[0-9a-f-]+$/);
+    return { nativeId, team };
+  }
   async nativeRuntime() {
     return JSON.parse(await this.compose(['exec', '-T', 'litellm', 'python', '-c', [
       'import json, os',

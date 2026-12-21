@@ -2,7 +2,6 @@ package org.dromara.web.enterprise.gateway;
 
 import org.dromara.web.enterprise.deployment.DeploymentTestTls;
 import org.dromara.web.enterprise.integration.AiJson;
-import org.dromara.web.enterprise.model.AiCatalogPolicy;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -212,7 +211,7 @@ class NativeManagedPricingIT {
     private static void install(NativeModelApiAdapter models,LiteLlmAdminAdapter transport,NativeModelApiAdapter.ManagedSpecification spec){
         new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC()).saveApiKey(spec.credential(),"native-price-fixture".toCharArray());models.createManaged(spec);
     }
-    private static NativeModelApiAdapter models(LiteLlmAdminAdapter transport){return new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("api.provider.test","CNY"),Clock.systemUTC());}
+    private static NativeModelApiAdapter models(LiteLlmAdminAdapter transport){return new NativeModelApiAdapter(transport,JSON,Clock.systemUTC());}
     private static Run run(NativeModelApiAdapter.ManagedSpecification spec,String usageCase,BigDecimal expected) throws Exception {
         var result=run(spec,usageCase);assertAmount(expected,result.amount());return result;
     }

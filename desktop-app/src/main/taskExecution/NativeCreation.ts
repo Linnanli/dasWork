@@ -132,6 +132,7 @@ export type NativeCreationPaths = {
   helperPath: string
   nodeExecutable?: string
   appServerSupervisor?: CodexAppServerSupervisor
+  localInferenceCaPath?: string
 }
 const unavailable = (): Error => new Error('Enterprise native creation unavailable')
 const threadId = z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/)
@@ -343,6 +344,22 @@ export async function nativeCreationLaunch(
       (key) => (inherited[key] ? [[key, inherited[key]]] : [])
     )
   )
+  // Only Main can select the development CA. Never inherit a global CA override or
+  // apply it to metadata readers, a remote provider, or another local deployment.
+  const caPath = paths.localInferenceCaPath
+  if (
+    activeAuth &&
+    caPath &&
+    isAbsolute(caPath) &&
+    inherited.DASWORK_ENTERPRISE_INFERENCE_BASE_URL?.trim() === receipt.inferenceBaseUrl &&
+    ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(receipt.inferenceBaseUrl).hostname)
+  ) {
+    const info = await lstat(caPath).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error
+      return undefined
+    })
+    if (info?.isFile()) env.CODEX_CA_CERTIFICATE = caPath
+  }
   Object.assign(env, {
     HOME: profile,
     USERPROFILE: profile,

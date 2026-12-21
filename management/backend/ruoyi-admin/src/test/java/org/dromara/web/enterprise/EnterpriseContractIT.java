@@ -5,7 +5,12 @@ import org.dromara.web.enterprise.execution.DesktopTaskProof;
 import org.dromara.web.enterprise.execution.ExecutionInstanceService;
 import org.dromara.web.enterprise.execution.HistoricalDesktopTaskServiceFixture;
 import org.dromara.web.enterprise.execution.HistoricalTaskExecutionLimitFixture;
+import org.dromara.web.enterprise.gateway.NativeSubjectService;
+import org.dromara.web.enterprise.gateway.NativeV1AdminAdapter;
+import org.dromara.web.enterprise.integration.AiJson;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -38,12 +43,13 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
-/** Real HTTP, PostgreSQL transactions and Redis sessions; no mocked business dependencies. */
+/** Real HTTP, PostgreSQL transactions and Redis sessions; only the external LiteLLM creation adapter is stubbed. */
 @Tag("integration")
 @Testcontainers
 @ActiveProfiles({"management", "enterprise"})
-@SpringBootTest(classes = org.dromara.DromaraApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(classes = {org.dromara.DromaraApplication.class, EnterpriseContractIT.CreationFixture.class}, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class EnterpriseContractIT {
     private static final String PASSWORD = "测试 密码 8Q!mZn7#rT4-Star";
     private static final String SERVICE_PASSWORD = UUID.randomUUID().toString();
@@ -90,7 +96,6 @@ class EnterpriseContractIT {
         properties.add("enterprise.delivery.redis.host", deliveryRedis::getHost);
         properties.add("enterprise.delivery.redis.port", () -> deliveryRedis.getMappedPort(6379));
         properties.add("enterprise.import.validated", () -> true);
-        properties.add("enterprise.ai.allowed-provider-hosts", () -> "api.provider.test");
         properties.add("enterprise.native-secret-content.current-key-id", () -> "it-native-content");
         properties.add("enterprise.native-secret-content.keys", () -> "it-native-content:"+Base64.getEncoder().encodeToString(new byte[32]));
         properties.add("enterprise.ai.settlement-currency", () -> "USD");
@@ -100,6 +105,17 @@ class EnterpriseContractIT {
         properties.add("logging.file.path", () -> "target/integration-logs");
     }
 
+    @TestConfiguration(proxyBeanMethods = false)
+    static class CreationFixture {
+        final NativeV1AdminAdapter gateway = mock(NativeV1AdminAdapter.class);
+
+        @Bean
+        NativeSubjectService creationSubjects(EnterpriseStore store, AiJson json) {
+            return new NativeSubjectService(store, json, gateway);
+        }
+    }
+
+    @Autowired CreationFixture creation;
     @Autowired JdbcTemplate jdbc;
     @Autowired EnterpriseSessions enterpriseSessions;
     @Autowired EnterpriseStore enterpriseStore;
@@ -110,21 +126,26 @@ class EnterpriseContractIT {
 
     @BeforeEach
     void reset() throws Exception {
+        org.mockito.Mockito.reset(creation.gateway);
         try(var migrations=Files.list(DATABASE.resolve("migrations"))){
             String expected=migrations.map(p->p.getFileName().toString()).filter(n->n.matches("V[0-9]{3}__[a-z0-9_]+\\.sql")).sorted().map(n->n.substring(0,n.indexOf("__"))).collect(java.util.stream.Collectors.joining(","));
             assertEquals(expected,jdbc.queryForObject("select string_agg(version, ',' order by version) from enterprise_schema_history",String.class));
         }
-        jdbc.execute("""
-            truncate enterprise_ai_task,enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
-              enterprise_ai_price_source_ref,enterprise_ai_price_revision,enterprise_ai_price_source,
-              enterprise_ai_model_revision,enterprise_ai_model,enterprise_ai_provider_config_revision,enterprise_ai_provider,
-              enterprise_management_scope,enterprise_delivery,
-              enterprise_command,enterprise_command_claim,enterprise_audit,enterprise_import_batch,
-              sys_user_role,sys_user_post,sys_user,sys_post,sys_dept,sys_oper_log,sys_login_info restart identity cascade
-            """);
-        jdbc.update("update enterprise_instance set state='NOT_INITIALIZED',first_admin_id=null,root_dept_id=null,organization_version=1,version=1,initialized_at=null where id=1");
-        jdbc.update("update enterprise_ai_control_state set version=1,policy_epoch=1,catalog_version=1,organization_version=1,catalog_owner=default,catalog_migration=null where instance_id=1");
-        jdbc.update("insert into enterprise_ai_model_default(instance_id) values (1) on conflict(instance_id) do update set model_id=null,native_group_id=null,version=1");
+        enterpriseStore.tx(() -> {
+            enterpriseStore.lockInstance();
+            jdbc.execute("""
+                truncate enterprise_ai_native_subject,enterprise_ai_task,enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
+                  enterprise_ai_price_source_ref,enterprise_ai_price_revision,enterprise_ai_price_source,
+                  enterprise_ai_model_revision,enterprise_ai_model,enterprise_ai_provider_config_revision,enterprise_ai_provider,
+                  enterprise_management_scope,enterprise_delivery,
+                  enterprise_command,enterprise_command_claim,enterprise_audit,enterprise_import_batch,
+                  sys_user_role,sys_user_post,sys_user,sys_post,sys_dept,sys_oper_log,sys_login_info restart identity cascade
+                """);
+            jdbc.update("update enterprise_instance set state='NOT_INITIALIZED',setup_password_hash=null,first_admin_id=null,root_dept_id=null,organization_version=1,version=1,initialized_at=null where id=1");
+            jdbc.update("update enterprise_ai_control_state set version=1,policy_epoch=1,catalog_version=1,organization_version=1,catalog_owner=default,catalog_migration=null where instance_id=1");
+            jdbc.update("insert into enterprise_ai_model_default(instance_id) values (1) on conflict(instance_id) do update set model_id=null,native_group_id=null,version=1");
+            return null;
+        });
         for (GenericContainer<?> service : List.of(redis, deliveryRedis)) {
             assertEquals(0, service.execInContainer("redis-cli", "-a", SERVICE_PASSWORD, "FLUSHDB").getExitCode());
         }
@@ -167,8 +188,8 @@ class EnterpriseContractIT {
         jdbc.execute("create function fail_setup_audit() returns trigger language plpgsql as $$ begin raise exception 'injected setup failure'; end; $$");
         jdbc.execute("create trigger fail_setup_audit before insert on enterprise_audit for each row execute function fail_setup_audit()");
         try {
-            assertEquals(503, request("POST", "/enterprise/setup", null, Map.of("enterpriseName", "事务测试企业", "login", "it.admin",
-                "name", "管理员", "password", PASSWORD, "confirmPassword", PASSWORD, "commandId", UUID.randomUUID().toString())).status());
+            assertEquals(503, request("POST", "/enterprise/setup", null, Map.of("enterpriseName", "集成测试企业", "login", "it.admin",
+                "name", "集成测试管理员", "password", PASSWORD, "confirmPassword", PASSWORD, "commandId", UUID.randomUUID().toString())).status());
             assertEquals(0, jdbc.queryForObject("select count(*) from sys_dept", Integer.class));
             assertEquals(0, jdbc.queryForObject("select count(*) from sys_user", Integer.class));
             assertNull(jdbc.queryForObject("select root_dept_id from enterprise_instance", Long.class));
@@ -211,6 +232,43 @@ class EnterpriseContractIT {
         assertEquals(1, jdbc.queryForObject("select count(*) from sys_dept where parent_id=0 and del_flag='0'", Integer.class));
         assertThrows(org.springframework.dao.DataAccessException.class,
             () -> jdbc.update("update sys_dept set status='1' where dept_id=?", Long.valueOf(root.get("id").toString())));
+    }
+
+    @Test
+    void importReportsOnlyTheRejectedEmployeeAndCanReimportThatRow() throws Exception {
+        String admin = initialize();
+        department(admin, "IT-A");
+        var rows = java.util.stream.IntStream.rangeClosed(1, 10)
+            .mapToObj(i -> List.of("batch.person" + i, "员工" + i, "IT-A")).toList();
+        var batch = preview(admin, rows);
+        verify(creation.gateway).createUser(anyString()); // Only the initial administrator.
+        doNothing().doThrow(new EnterpriseException("NATIVE_WRITE_REJECTED_BEFORE_COMMIT", 422, "LiteLLM"))
+            .doNothing().when(creation.gateway).createUser(anyString());
+        var command = mutation(Map.of("expectedVersion", batch.get("version")));
+        String path = "/enterprise/imports/" + batch.get("batchId") + "/commit";
+        var result = data("POST", path, admin, command);
+        assertEquals(Map.of("added", 9, "updated", 0, "moved", 0, "errors", 1), result.get("counts"));
+        assertEquals("NATIVE_CREATION_FAILED", list(list(result.get("rows")).get(1).get("errors")).getFirst().get("code"));
+        assertEquals(9, jdbc.queryForObject("select count(*) from enterprise_delivery", Integer.class));
+        assertEquals(result, data("POST", path, admin, command));
+        verify(creation.gateway, times(11)).createUser(anyString());
+        var retry = preview(admin, List.of(rows.get(1)));
+        data("POST", "/enterprise/imports/" + retry.get("batchId") + "/commit", admin, mutation(Map.of("expectedVersion", retry.get("version"))));
+        assertEquals(10, jdbc.queryForObject("select count(*) from sys_user where user_name like 'batch.person%'", Integer.class));
+        assertEquals(10, jdbc.queryForObject("select count(*) from enterprise_delivery", Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from enterprise_ai_native_subject where state<>'VERIFIED'", Integer.class));
+    }
+
+    @Test
+    void importCannotAttachAChildToRootWhenParentSynchronizationFails() throws Exception {
+        String admin = initialize();
+        var batch = preview(admin, List.of(List.of("FAILED", "父部门", ""), List.of("CHILD", "子部门", "FAILED")), "DEPARTMENTS", "ADD");
+        doThrow(new EnterpriseException("NATIVE_REQUEST_NOT_SENT", 503, "LiteLLM"))
+            .when(creation.gateway).createDepartment(anyString(), anyString());
+        var result = data("POST", "/enterprise/imports/" + batch.get("batchId") + "/commit", admin,
+            mutation(Map.of("expectedVersion", batch.get("version"))));
+        assertEquals(Map.of("added", 0, "updated", 0, "moved", 0, "errors", 2), result.get("counts"));
+        assertEquals(1, jdbc.queryForObject("select count(*) from sys_dept", Integer.class));
     }
 
     @Test
@@ -672,37 +730,55 @@ class EnterpriseContractIT {
     }
 
     @Test
-    void aiNativeSubjectHttpKeepsReadOnlyRecoverySeparateFromManagementAndWebAuthority() throws Exception {
-        String admin=initialize(),base="/enterprise/ai/native-subjects";
-        var input=aiMutation(Map.of("contractVersion","LITELLM_NATIVE_V1","executionBackend","LITELLM_DB_API",
-            "subject","ORGANIZATION","subjectId","1","initialBudgetAction","LIMIT","initialLimit","100"));
-        var empty=nativeRead(base,admin);assertEquals(200,empty.status());
-        var page=map(empty.body().get("data"));assertEquals(0,page.get("total"));assertTrue(list(page.get("items")).isEmpty());assertNotNull(page.get("asOf"));
-        assertEquals(404,request("GET",base,admin,null).body().get("code"));
-        assertEquals(401,nativeRead(base,null).status());
-        for(String query:List.of("?nativeId=untrusted","?subjectId=1","?page=0","?pageSize=1"))assertEquals(400,nativeRead(base+query,admin).status());
-        assertEquals(404,nativeRead(base+"/"+UUID.randomUUID(),admin).status());assertEquals(400,nativeRead(base+"/invalid",admin).status());
-        var unavailable=nativePost(base,admin,input);assertEquals(503,unavailable.status());assertEquals("NATIVE_MANAGEMENT_UNAVAILABLE",unavailable.body().get("errorCode"));
-        for(String field:List.of("nativeId","spend","resetAt","tags")){
-            var invalid=new LinkedHashMap<>(input);invalid.put(field,"untrusted");assertEquals(400,nativePost(base,admin,invalid).status());
-        }
-        var numeric=new LinkedHashMap<>(input);numeric.put("initialLimit",100);assertEquals(400,nativePost(base,admin,numeric).status());
-        var mutation=aiMutation(Map.of("contractVersion","LITELLM_NATIVE_V1","executionBackend","LITELLM_DB_API","expectedVersion","1"));
-        for(String action:List.of(":provision",":reconcile"))assertEquals(404,nativePost(base+"/"+UUID.randomUUID()+action,admin,mutation).status());
-        String desktop=data("POST","/desktop/auth/login",null,Map.of("login","it.admin","password",PASSWORD)).get("token").toString();
-        assertEquals(403,nativeRead(base,desktop).status());assertEquals(403,nativePost(base,desktop,input).status());
-        var dept=department(admin,"native-subject-readers");var person=person(admin,"native.subject.reader",dept);String employee=activate(admin,person);
-        assertEquals(403,nativeRead(base,employee).status());assertEquals(403,nativePost(base,employee,input).status());
-        var current=data("GET","/enterprise/people/"+person.get("id"),admin,null);
-        data("PUT","/enterprise/people/"+person.get("id")+"/role",admin,mutation(Map.of("expectedVersion",current.get("version"),
-            "role",EnterpriseActor.DEPARTMENT_ADMIN,"managementScopes",List.of(Map.of("departmentId",dept.get("id"),"includeChildren",true)))));
-        String manager=login("native.subject.reader",PASSWORD);assertEquals(401,nativeRead(base,employee).status());
-        assertEquals(403,nativeRead(base,manager).status());assertEquals(403,nativePost(base,manager,input).status());
-        jdbc.update("update sys_user set auth_version=auth_version+1 where user_name='it.admin'");assertEquals(401,nativeRead(base,admin).status());
-        assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_subject",Long.class));
-        assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_write",Long.class));
-        assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_credential",Long.class));
-        assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_command where command_type like 'AI_NATIVE_SUBJECT_%'",Long.class));
+    void setupRequiresLiteLlmAndResumesOnlyWithOriginalAdministrator() throws Exception {
+        var setup = new LinkedHashMap<String, Object>(Map.of("enterpriseName", "集成测试企业", "login", "it.admin",
+            "name", "集成测试管理员", "password", PASSWORD, "confirmPassword", PASSWORD, "commandId", UUID.randomUUID().toString()));
+        doThrow(new EnterpriseException("NATIVE_MANAGEMENT_NOT_READY", 503, "LiteLLM")).doNothing()
+            .when(creation.gateway).requireDepartmentManagementReady();
+        assertEquals(503, request("POST", "/enterprise/setup", null, setup).status());
+        assertEquals(0, jdbc.queryForObject("select count(*) from enterprise_ai_native_subject", Integer.class));
+        doThrow(new EnterpriseException("NATIVE_REQUEST_NOT_SENT", 503, "LiteLLM")).doNothing()
+            .when(creation.gateway).createUser(anyString());
+        assertEquals(503, request("POST", "/enterprise/setup", null, setup).status());
+        assertEquals("NOT_INITIALIZED", data("GET", "/enterprise/setup/status", null, null).get("state"));
+        assertEquals(0, jdbc.queryForObject("select count(*) from sys_user", Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from sys_dept", Integer.class));
+        assertEquals(3, jdbc.queryForObject("select count(*) from enterprise_ai_native_subject where state='PLANNED'", Integer.class));
+        setup.put("login", "other.admin");
+        assertEquals(409, request("POST", "/enterprise/setup", null, setup).status());
+        setup.put("login", "it.admin");
+        setup.put("password", PASSWORD + "2");
+        setup.put("confirmPassword", PASSWORD + "2");
+        assertEquals(409, request("POST", "/enterprise/setup", null, setup).status());
+        String admin = initialize();
+        verify(creation.gateway).createOrganization(anyString(), anyString());
+        verify(creation.gateway).createTeam(anyString(), anyString());
+        assertEquals(3, jdbc.queryForObject("select count(*) from enterprise_ai_native_subject where state='VERIFIED' and initial_limit is null", Integer.class));
+        assertNull(jdbc.queryForObject("select setup_password_hash from enterprise_instance", String.class));
+        assertEquals(404, nativeRead("/enterprise/ai/native-subjects", admin).body().get("code"));
+    }
+
+    @Test
+    void failedCreationPublishesNeitherBusinessRecordNorPasswordAndRetryReusesMapping() throws Exception {
+        String admin = initialize();
+        var notSent = new EnterpriseException("NATIVE_REQUEST_NOT_SENT", 503, "LiteLLM");
+        doThrow(notSent).doNothing().when(creation.gateway).createTeam(anyString(), anyString());
+        var dept = mutation(Map.of("code", "RETRY", "name", "重试部门"));
+        assertEquals(503, request("POST", "/enterprise/departments", admin, dept).status());
+        assertEquals(1, jdbc.queryForObject("select count(*) from sys_dept", Integer.class));
+        var result = data("POST", "/enterprise/departments", admin, dept);
+        assertEquals(result, data("POST", "/enterprise/departments", admin, dept));
+        verify(creation.gateway, times(2)).createDepartment(anyString(), anyString());
+
+        doThrow(notSent).doNothing().when(creation.gateway).createUser(anyString());
+        var person = mutation(Map.of("login", "retry.user", "name", "员工", "departmentId", result.get("id")));
+        assertEquals(503, request("POST", "/enterprise/people", admin, person).status());
+        assertEquals(1, jdbc.queryForObject("select count(*) from sys_user", Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from enterprise_delivery", Integer.class));
+        var employee = person(admin, "retry.user", result);
+        assertNotNull(employee.get("deliveryId"));
+        assertEquals(5, jdbc.queryForObject("select count(*) from enterprise_ai_native_subject where state='VERIFIED' and initial_limit is null", Integer.class));
+        assertEquals(5, jdbc.queryForObject("select count(*) from enterprise_ai_native_subject", Integer.class));
     }
 
     @Test
@@ -1460,11 +1536,11 @@ class EnterpriseContractIT {
         assertEquals(404,nativeRead(base+"?subjectType=ENTERPRISE&subjectId=1",scoped).status());
         assertEquals(403,request("GET",target,scoped,null).status());assertEquals(403,nativePost(base,scoped,Map.of()).status());
         assertEquals(403,nativeRead(base+"/extra?subjectType=USER&subjectId="+member.get("id"),scoped).status());
-        for(String path:List.of("/enterprise/ai/models","/enterprise/ai/providers","/enterprise/ai/native-subjects"))assertEquals(403,nativeRead(path,scoped).status());
+        for(String path:List.of("/enterprise/ai/models","/enterprise/ai/providers"))assertEquals(403,nativeRead(path,scoped).status());
         assertEquals(403,nativeRead(target,employee).status());String desktop=data("POST","/desktop/auth/login",null,Map.of("login","it.admin","password",PASSWORD)).get("token").toString();
         assertEquals(403,nativeRead(target,desktop).status());assertEquals(401,nativeRead(target,"expired-session").status());
         jdbc.update("delete from enterprise_management_scope where user_id=?",Long.parseLong(manager.get("id").toString()));assertEquals(404,nativeRead(target,scoped).status());
-        assertEquals(0L,jdbc.queryForObject("select count(*) from enterprise_ai_native_subject",Long.class));
+        assertEquals(7L,jdbc.queryForObject("select count(*) from enterprise_ai_native_subject where state='VERIFIED'",Long.class));
     }
     @Test void nativeBudgetReadRejectsHistoricalAndAmbiguousFilters() throws Exception {
         String admin=initialize(),base="/enterprise/ai/budgets/effective?subjectType=ENTERPRISE&subjectId=1";
@@ -1483,7 +1559,7 @@ class EnterpriseContractIT {
         String admin=initialize(),base="/enterprise/ai/budgets/ENTERPRISE/1";
         var proposal=Map.<String,Object>of("contractVersion","LITELLM_NATIVE_V1","executionBackend","LITELLM_DB_API","expectedVersion","1","action","LIMIT","maxBudget","100");
         var adjustment=aiMutation(Map.of("contractVersion","LITELLM_NATIVE_V1","executionBackend","LITELLM_DB_API","expectedVersion","1","action","LIMIT","maxBudget","100","previewId",UUID.randomUUID().toString()));
-        assertEquals(409,nativeRead(base+"/control",admin).status());assertEquals(409,nativePost(base+":preview",admin,proposal).status());
+        assertEquals(200,nativeRead(base+"/control",admin).status());assertEquals(200,nativePost(base+":preview",admin,proposal).status());
         assertEquals(409,nativePost(base+":adjust",admin,adjustment).status());assertEquals(404,request("GET",base+"/control",admin,null).body().get("code"));
         String desktop=data("POST","/desktop/auth/login",null,Map.of("login","it.admin","password",PASSWORD)).get("token").toString();
         var dept=department(admin,"budget-writers");var person=person(admin,"budget.writer",dept);String employee=activate(admin,person);
@@ -1512,10 +1588,8 @@ class EnterpriseContractIT {
         }
         var zero = new LinkedHashMap<>(proposal);
         zero.put("maxBudget", "0");
-        var missingSubject = nativePost(base + ":preview", admin, zero);
-        assertEquals(409, missingSubject.status());
-        assertEquals("NATIVE_SUBJECT_NOT_READY", missingSubject.body().get("errorCode"));
-        var remove=new LinkedHashMap<>(proposal);remove.put("action","REMOVE");remove.put("maxBudget",null);assertEquals(400,nativePost(base+":preview",admin,remove).status());
+        assertEquals(200, nativePost(base + ":preview", admin, zero).status());
+        var remove=new LinkedHashMap<>(proposal);remove.put("action","REMOVE");remove.put("maxBudget",null);assertEquals(200,nativePost(base+":preview",admin,remove).status());
         assertEquals(400,nativePost(base+":preview?nativeId=untrusted",admin,proposal).status());
         for(String id:List.of("0","01","-1","9223372036854775808"))assertEquals(400,nativeRead("/enterprise/ai/budgets/USER/"+id+"/control",admin).status());
         var legacy=Map.of("action","BUDGET_ADJUST","targetId","ENTERPRISE:1","expectedVersion","1","proposed",Map.of("subjectType","ENTERPRISE","subjectId","1","budgetAction","LIMIT","budgetAmount","100"));

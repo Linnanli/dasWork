@@ -17,19 +17,8 @@ import static org.dromara.web.enterprise.model.AiCatalogContracts.*;
 @ConditionalOnProperty(name="enterprise.enabled", havingValue="true")
 public class AiCatalogPolicy {
     public static final String PROTOCOL = "OPENAI_CHAT_COMPLETIONS_V1";
-    private final Set<String> hosts;
     private final String settlementCurrency;
-    public AiCatalogPolicy(@Value("${enterprise.ai.allowed-provider-hosts:}") String allowedHosts,
-                           @Value("${enterprise.ai.settlement-currency:}") String settlementCurrency) {
-        this.hosts = new HashSet<>();
-        for (String host : allowedHosts.split(",")) if (!host.isBlank()) {
-            String normalized = host.strip().toLowerCase(Locale.ROOT);
-            // No wildcard, IP address, port or CIDR grants in this draft implementation.
-            if (!normalized.matches("[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+")
-                || normalized.matches("[0-9.]+") || normalized.endsWith(".localhost") || normalized.endsWith(".local"))
-                throw new IllegalArgumentException("AI Provider 出口白名单配置无效");
-            hosts.add(normalized);
-        }
+    public AiCatalogPolicy(@Value("${enterprise.ai.settlement-currency:}") String settlementCurrency) {
         this.settlementCurrency = settlementCurrency;
         if (!settlementCurrency.isEmpty() && !Set.of("CNY", "USD", "EUR", "GBP", "JPY").contains(settlementCurrency))
             throw new IllegalArgumentException("AI 结算币种配置无效");
@@ -39,14 +28,13 @@ public class AiCatalogPolicy {
         return new ProtocolProfile(PROTOCOL, "1", "OpenAI Chat Completions 草稿", "DRAFT_ONLY", List.of(new CredentialField("apiKey", true)),
             List.of("TEXT"), List.of("STREAMING", "TOOLS", "MULTI_TURN"), Integer.MAX_VALUE, Integer.MAX_VALUE);
     }
-    public String endpoint(String input) {
+    public static String endpoint(String input) {
         URI uri = https(input, false);
-        if (hosts.isEmpty()) throw new EnterpriseException("PROVIDER_EGRESS_NOT_CONFIGURED", 503, "尚未配置 Provider 出口白名单");
-        if (!hosts.contains(uri.getHost().toLowerCase(Locale.ROOT))) throw new EnterpriseException("ENDPOINT_NOT_ALLOWED", 400, "Provider 地址未获准");
+        String host = uri.getHost().toLowerCase(Locale.ROOT);
+        if (!host.contains(".") || host.endsWith(".") || host.contains(":") || host.matches("[0-9.]+")
+            || host.endsWith(".localhost") || host.endsWith(".local")) throw AiJson.invalid();
         return uri.normalize().toASCIIString();
     }
-    public boolean hasProviderHosts() { return !hosts.isEmpty(); }
-    public boolean allowsEndpoint(String input) { return hosts.contains(https(input, false).getHost().toLowerCase(Locale.ROOT)); }
     private static URI https(String input, boolean source) {
         if (input == null || input.isBlank() || input.length() > 2048 || input.codePoints().anyMatch(Character::isISOControl)) throw AiJson.invalid();
         try {
@@ -98,11 +86,10 @@ public class AiCatalogPolicy {
     public Capabilities capabilities() {
         // Configuration input readiness is separate from native execution qualification.
         List<String> blocked = new ArrayList<>(List.of("ONLINE_QUALIFICATION_NOT_CONNECTED"));
-        if (hosts.isEmpty()) blocked.add("PROVIDER_EGRESS_NOT_CONFIGURED");
         if (settlementCurrency.isEmpty()) blocked.add("SETTLEMENT_CURRENCY_NOT_CONFIGURED");
         return new Capabilities(List.of(profile(PROTOCOL)), List.of(new CredentialField("apiKey", true)), profile(PROTOCOL).capabilities(),
             List.of(),
             new Limits(80, 500, 2048, 64, 80, 256, 8000, 3, 20, List.of(20, 50, 100)),
-            new Readiness("CONFIGURATION_ONLY", !hosts.isEmpty(), false, false, false, List.copyOf(blocked)));
+            new Readiness("CONFIGURATION_ONLY", !settlementCurrency.isEmpty(), false, false, false, List.copyOf(blocked)));
     }
 }

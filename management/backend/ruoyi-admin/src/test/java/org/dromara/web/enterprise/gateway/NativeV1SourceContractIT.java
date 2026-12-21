@@ -119,7 +119,7 @@ class NativeV1SourceContractIT {
             var credentials=new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC());char[] material=("synthetic-"+UUID.randomUUID()).toCharArray();
             try{credentials.createApiKey(credential,material);}finally{Arrays.fill(material,'\0');}
             String first=UUID.randomUUID().toString(),second=UUID.randomUUID().toString();
-            var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.systemUTC());
+            var models=new NativeModelApiAdapter(transport,JSON,Clock.systemUTC());
             var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());
             var candidates=new ArrayList<NativeModelApiAdapter.Specification>();
             for(var candidate:List.of(Map.entry(first,1),Map.entry(second,2))){
@@ -173,7 +173,7 @@ class NativeV1SourceContractIT {
         try(var transport=transport()){
             var credentials=new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC());char[] material=("synthetic-"+UUID.randomUUID()).toCharArray();
             try{credentials.createApiKey(credential,material);}finally{Arrays.fill(material,'\0');}
-            var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.systemUTC());
+            var models=new NativeModelApiAdapter(transport,JSON,Clock.systemUTC());
             var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());
             var cost=new NativeModelApiAdapter.CostConfiguration(NativeCostSchema.CATALOG_ID,NativeCostSchema.CATALOG_VERSION,NativeCostSchema.CATALOG_SHA256,"CNY",Map.of(
                 "input_cost_per_token",new java.math.BigDecimal("0.000001"),"output_cost_per_token",new java.math.BigDecimal("0.000002"),"cache_read_input_token_cost",new java.math.BigDecimal("0.0000001")));
@@ -206,7 +206,7 @@ class NativeV1SourceContractIT {
         try(var transport=transport()){
             var credentials=new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC());
             credentials.saveApiKey(credential,"synthetic-native-current-model-key".toCharArray());
-            var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("api.provider.test","CNY"),Clock.systemUTC());
+            var models=new NativeModelApiAdapter(transport,JSON,Clock.systemUTC());
             var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());
             var initial=NativeModelPricing.resolve(new NativeModelPricing.Edit("CNY",Map.of(
                 "input_cost_per_token",new NativeModelPricing.Change(NativeModelPricing.Action.SET,NativeModelPricing.Unit.CNY_PER_MILLION_TOKENS,"2",null),
@@ -242,7 +242,7 @@ class NativeV1SourceContractIT {
         var credential=NativeCredentialApiAdapter.ManagedReference.forProvider(99512);
         try(var transport=transport()){
             new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC()).saveApiKey(credential,"synthetic-native-advanced-price-key".toCharArray());
-            var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("api.provider.test","CNY"),Clock.systemUTC());
+            var models=new NativeModelApiAdapter(transport,JSON,Clock.systemUTC());
             var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());
             var offPeak=Map.of("windows",List.of(Map.of("hours_utc",List.of("00:00-06:00"),"weekdays",List.of(1,2,3,4,5))),
                 "weekday_timezone","Asia/Shanghai","cache_creation_input_token_cost","0.000001","output_cost_per_reasoning_token","0.000002");

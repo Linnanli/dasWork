@@ -85,7 +85,7 @@ class AiOperationIT {
         jdbc.update("insert into enterprise_ai_origin_session(ref,token_fingerprint,actor_id,auth_version,expires_at,last_activity) values (?::uuid,repeat('a',64),1,1,now()+interval '8 hours',now())", origin);
         operations = new AiOperationService(store, sessions, json, List.of(handler));
         credentialImpacts = new AiImpactService(store, json, digest, List.of(new ProviderCredentialImpactSource(
-            store, json, new AiCatalogPolicy("api.provider.test", "CNY"), new NativeProviderCredentialQueryService(store))));
+            store, json, new AiCatalogPolicy("CNY"), new NativeProviderCredentialQueryService(store))));
         AiImpactSource impactSource = new AiImpactSource() {
             public Set<ImpactAction> actions() { return Set.of(ImpactAction.PROVIDER_DISABLE); }
             public Snapshot inspect(EnterpriseActor actor, PreviewRequest input) {

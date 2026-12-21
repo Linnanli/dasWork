@@ -167,7 +167,6 @@ public final class NativeDiagnosticSubjectResolver {
             || !Objects.equals(mapping.budgetId(),value.budgetId()) || !"1mo".equals(value.duration())
             || value.asOf()==null || value.asOf().isAfter(now.plusSeconds(5)) || value.asOf().isBefore(now.minusSeconds(30))
             || !nextReset(value.asOf()).equals(value.resetAt()) || !nextReset(now).equals(value.resetAt())
-            || value.limit()==null && mapping.subject()==Subject.ORGANIZATION
             || value.limit()!=null && (value.limit().signum()<=0 || value.limit().scale()>18
                 || value.limit().precision()-value.limit().scale()>20)
             || value.spend()!=null && value.spend().signum()<0)throw budgetUnavailable();

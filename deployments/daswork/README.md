@@ -27,6 +27,8 @@ LiteLLM 服务名为 `litellm`、`litellm-postgres`。Java 使用 `https://litel
 | `./scripts/start-backend.sh` | 首次启动、修改代码、切换分支或拉取更新 | 调用 `daswork up --dev`，仅在缺少配置时初始化，补齐缺失的基础镜像，从当前源码构建应用，再启动服务并检查健康状态。 |
 | `./scripts/start-backend.sh --no-build` | 直接运行已有镜像 | 调用 `daswork up`，要求已有配置和镜像，跳过初始化、拉取和构建，仍执行镜像与健康检查。未构建的代码改动不会生效。 |
 
+Docker Desktop 休眠后，首次查询镜像或数据卷可能需要几十秒才能唤醒引擎。启动前的每次 Docker 版本、镜像和数据卷查询最多等待 60 秒。如果提示超时，可先运行 `docker ps` 确认引擎能正常响应，再重试启动命令。
+
 开发启动每次都向 BuildKit 提交管理前后端的源码构建，命中缓存的步骤可跳过。构建仍可能联网查询基础镜像。仅开发启动的 Compose 构建关闭默认构建证明，避免时间戳改变本地镜像 ID。社区网关复用现有的构建输入摘要，只有当前标签指向本项目记录的镜像且输入一致时才跳过构建。已指定 `DASWORK_NATIVE_EXPECTED_IMAGE_ID` 的网关只做校验，不自动重建。
 
 构建失败时启动流程停止，已运行的容器可能仍提供旧版本。修复后重新执行默认命令。若已用 `build --artifacts` 打包本机产物，使用 `--no-build` 启动该版本。
@@ -37,7 +39,7 @@ LiteLLM 服务名为 `litellm`、`litellm-postgres`。Java 使用 `https://litel
 - 如果 `tls/` 含有文件或符号链接，或发现默认项目 `daswork` 的数据卷，脚本会停止。请从同一份备份恢复 `deployments/daswork/.local/deployment.env` 和配套的 `tls/`，或将 `DASWORK_ENV_FILE` 指向原配置后重试。仅删除空目录无法恢复数据库密码和密钥。
 - 如果无法查询数据卷，请检查 Docker 是否运行、当前用户是否有访问权限。可用 `docker volume ls --filter 'name=^daswork_'` 只读核对。属于其他 Compose 项目的卷会跳过，缺少项目标签的同前缀卷按可能的旧数据处理。
 
-也可在仓库根目录分步执行（`up` 前需已拉取 `postgres:17-alpine`、`redis:7.4-alpine` 和 `ubuntu/squid:6.6-24.04_beta`）：
+也可在仓库根目录分步执行。请先拉取 `postgres:17-alpine` 和 `redis:7.4-alpine` 两个基础镜像。
 
 ```bash
 ./deployments/daswork/daswork init
@@ -45,7 +47,9 @@ LiteLLM 服务名为 `litellm`、`litellm-postgres`。Java 使用 `https://litel
 ./deployments/daswork/daswork up
 ```
 
-进入 `http://127.0.0.1:8002/admin/setup` 创建首位管理员。新库没有演示账号；初始化只成功一次。
+进入 `http://127.0.0.1:8002/admin/setup` 创建首位管理员。全新部署时，LiteLLM 和管理通道必须可用，模型列表可以为空。提交后系统自动同步企业、根部门和首位管理员，后续新增部门、员工及导入新增行也会同步。同步失败时创建不生效。请检查 LiteLLM 后用原信息重新提交，导入只需重导失败行。
+
+企业、部门和员工初始均不限额。可在“当前预算”独立设置或移除各层上限。模型需要在“模型与凭证”配置并通过“模型授权”明确授予企业。自动同步不会给已有部署补建关联，也不会自动授权模型。
 
 `init` 生成独立随机密码、密钥和一年有效期的本地 CA/证书，已有配置保持不变。配置在 `.local/deployment.env`（0600），证书在 `.local/tls`，均被 Git 忽略。CA 私钥和历史 mTLS 客户端凭据保存在宿主机。后端挂载 PKCS12，LiteLLM 仅读取自身 HTTPS 证书、私钥和部署 CA。不要提交 `.local` 或公开完整 `docker inspect`／Compose 配置输出。
 
@@ -55,9 +59,11 @@ LiteLLM 服务名为 `litellm`、`litellm-postgres`。Java 使用 `https://litel
 
 前端容器的健康检查只访问首页，不受后端重建期间的短暂 `502` 影响。`up` 在容器就绪后仍通过 `smoke` 检查管理 API 和推理入口。
 
-新配置默认使用 `DASWORK_NATIVE_VARIANT=community-v109` 和社区镜像 `daswork/litellm-community:1.109.1`。管理端和网关都使用 1.109.1 的时段和星期价格规则。Java 同步、改绑并清理会话 Key。使用真实模型前，在私有配置中填写 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS`，再通过管理端配置供应商凭据和人民币报价。
+新配置默认使用 `DASWORK_NATIVE_VARIANT=community-v109` 和社区镜像 `daswork/litellm-community:1.109.1`。管理端和网关都使用 1.109.1 的时段和星期价格规则。Java 同步、改绑并清理会话 Key。使用真实模型前，通过管理端配置供应商凭据和人民币报价。
 
-LiteLLM 通过 Compose 的 `provider-egress` 访问外部供应商。代理按 `ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS` 校验 HTTPS 443 的实际连接主机，供应商默认地址和显式地址都用这份名单。空名单禁止外部供应商请求。首次增加出口代理时，使用 `./daswork up --prepare` 获取镜像。
+LiteLLM 通过 Compose 默认网络直接访问供应商。管理端校验显式填写的服务地址，要求使用 HTTPS 域名和默认端口或 443，地址中不能包含凭据、查询参数或片段。供应商默认地址由 LiteLLM 解析。
+
+**升级提醒**　升级后原有的供应商域名白名单不再生效。部署环境决定 LiteLLM 可访问的目标。需要限制出站流量时，请在升级前配置网络策略。重建前后端镜像后运行 `./daswork up`，启动器会移除旧的出口代理容器。
 
 使用 `deepseek/deepseek-flash` 和 `https://api.deepseek.com` 新建部署时，管理端通过 LiteLLM 写入已核验的官方人民币费率，当前分时日历覆盖 2026 年 12 月 4 日至 31 日。恢复路由和变更价格时会核对该服务的费率。预算和历史用量以原生日志留存的计价快照核对币种。[DeepSeek 官方定价](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)
 
@@ -78,13 +84,11 @@ Java 通过原生 Virtual Key API 签发和撤销员工会话 Key。已受理的
 
 | Compose 网络 | 类型 | 服务 |
 | --- | --- | --- |
-| `default` | bridge | frontend、backend |
+| `default` | bridge | frontend、backend、litellm |
 | `enterprise-data` | internal bridge | backend、postgres、redis、delivery-redis |
 | `litellm-data` | internal bridge | litellm、litellm-postgres、redis |
-| `litellm-control` | internal bridge | frontend、backend、litellm、provider-egress |
-| `provider-egress` | bridge | provider-egress |
 
-Compose 按项目命名网络，现有服务 DNS 名称继续使用。只有 Nginx 发布管理端口 `8002 → 80` 和推理端口 `4000 → 443`。LiteLLM 从专用出口代理访问模型供应商。
+Compose 按项目命名网络，现有服务 DNS 名称继续使用。只有 Nginx 发布管理端口 `8002 → 80` 和推理端口 `4000 → 443`。
 
 Java 的历史查询与清理通道默认开启，在私网使用 `9443` mTLS。无需历史通道的环境可在 `deployment.env` 设置 `ENTERPRISE_NATIVE_LEGACY_GATEWAY_ENABLED=false`。后端仍通过 `admin-trust.p12` 信任 LiteLLM 管理通道，桌面 V3 和会话 Key 继续使用已登记的网关身份。Nginx 的管理和推理入口均拒绝转发历史内部路径。
 
@@ -202,18 +206,17 @@ npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged -- --deploye
 
 单实例部署使用 LiteLLM 1.109.1。部署前按顺序应用管理库迁移 `V072__managed_mcp.sql`、`V073__pending_session_mcp.sql`，更新 Java、React、桌面端及两份 Nginx 配置。已有会话在发布时原地更新 Virtual Key。未发布给员工的连接器不应出现在该员工的工具列表里。
 
-在私有 `deployment.env` 中配置以下字段。示例域名需替换，保留已有模型供应商主机。
+在私有 `deployment.env` 中配置以下字段。请替换示例域名。
 
 ```dotenv
 ENTERPRISE_NATIVE_INFERENCE_BASE_URL=https://inference.example.com/v1
 ENTERPRISE_MCP_PUBLIC_BASE=https://work.example.com/api
-ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS=model.example.com,mcp.example.com,oauth.example.com
 ```
 
 - `ENTERPRISE_MCP_PUBLIC_BASE` 是桌面企业站点使用的 HTTPS API 基址。留空时不能发起员工 OAuth。`./daswork` 从推理地址去掉末尾 `/v1` 得出 `ENTERPRISE_MCP_GATEWAY_ORIGIN`，用于 LiteLLM 的 `PROXY_BASE_URL`。直接运行 Compose 时需同时提供这个派生值。
 - 在上游 OAuth 客户端登记 `https://inference.example.com/callback`。浏览器先访问企业站点的一次性链接，进入网关的 `GET /{alias}/authorize`。网关接收 `GET /callback`，再跳转回 `https://work.example.com/api/desktop/ai/mcp/callback`。LiteLLM 只从企业 API 基址提取受信来源。保留重定向中的参数和浏览器 Cookie，外层代理也应关闭这些路径的查询串日志。
 - 推理入口仅额外接收 `/mcp` 的 GET、POST、DELETE 和上述两条浏览器路由。不要向外开放 LiteLLM 管理、个人凭据或换令牌接口。Java 通过证书固定的内部管理通道分别使用管理员凭据和本人的会话 Key。
-- 出口代理按域名允许 HTTPS 443。把 MCP、OAuth 发现和换令牌需要的主机以及 OpenAPI 文档和服务主机逐个加入白名单。浏览器和桌面都要信任入口证书。
+- 确保 LiteLLM 能访问 MCP 服务、OAuth 发现和换令牌端点，以及 OpenAPI 文档和服务地址。浏览器和桌面都要信任入口证书。
 - 回调包含 `iss` 的服务建议在“授权服务器标识（Issuer）”中填写元数据里的完整 `issuer`，保留路径。LiteLLM 1.109.1 将从该发行者发现并验证授权及令牌端点。只手填两个端点和 Scopes 会跳过发行者发现，可能出现 `invalid_issuer`。更改发行者会让网关清除原客户端绑定。先停用并保存新的发行者，再录入对应的客户端凭据。服务地址与发行者不变时，清空手填端点可以恢复自动发现并保留原客户端凭据。
 
 ### 发布与回退

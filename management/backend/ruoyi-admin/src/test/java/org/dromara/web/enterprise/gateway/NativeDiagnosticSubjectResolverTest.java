@@ -87,8 +87,10 @@ class NativeDiagnosticSubjectResolverTest {
             TransactionSynchronizationManager.setActualTransactionActive(false);
         }
         when(subjects.verified(Subject.DEPARTMENT,42L)).thenReturn(leaf);
+        when(api.observeBudget(Subject.ORGANIZATION,"dw-org")).thenReturn(
+            budget(Subject.ORGANIZATION,"dw-org","b-org",null,nextReset(Instant.now()),Instant.now()));
+        assertDoesNotThrow(resolver::resolve);
         for(var invalid:List.of(
-            budget(Subject.ORGANIZATION,"dw-org","b-org",null,nextReset(Instant.now()),Instant.now()),
             budget(Subject.ORGANIZATION,"dw-org","b-org",BigDecimal.ZERO,nextReset(Instant.now()),Instant.now()),
             budget(Subject.ORGANIZATION,"dw-org","b-org",BigDecimal.ONE,Instant.now().plusSeconds(3600),Instant.now()),
             budget(Subject.ORGANIZATION,"dw-org","b-org",BigDecimal.ONE,nextReset(Instant.now()),Instant.now().minusSeconds(60)),

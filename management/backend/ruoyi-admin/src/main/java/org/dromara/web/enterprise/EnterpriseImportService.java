@@ -161,50 +161,61 @@ public class EnterpriseImportService {
                 Map<String, Object> rowInput = Map.of("kind", batch.get("kind"), "mode", batch.get("mode"), "values", row.get("values"),
                     "parseErrors", row.get("parseErrors"), "before", row.get("before"), "reason", reason);
                 try {
+                    String kind = string(batch.get("kind"));
+                    String mode = string(row.get("action"));
+                    EnterpriseOrganizationService.Creation pending;
+                    if ("ADD".equals(mode)) {
+                        pending = store.tx(() -> {
+                            store.lockInstance();
+                            store.requireCurrentActor(actor);
+                            if (savedRow(batchId, rowNumber) != null) return null;
+                            var validated = validatedRow(batchId, rowNumber, row, kind);
+                            if (validated == null) return null;
+                            var after = new LinkedHashMap<>(map(validated.get("after")));
+                            after.put("reason", reason);
+                            if ("DEPARTMENTS".equals(kind)) {
+                                after.put("parentId", departmentId(string(after.get("parentCode")), true));
+                                return organization.prepareDepartment(actor, after);
+                            }
+                            after.put("departmentId", departmentId(string(after.get("departmentCode")), false));
+                            return organization.preparePerson(actor, after);
+                        });
+                        if (pending == null) continue;
+                        organization.synchronize(actor, pending);
+                    } else {
+                        pending = null;
+                    }
                     store.command(actor, batchId + ":row:" + rowNumber, "IMPORT_ROW", batchId + ":" + rowNumber, rowInput, () -> {
                         Map<String, Object> prior = savedRow(batchId, rowNumber);
                         if (prior != null) return prior;
-                        List<Map<String, Object>> errors = new ArrayList<>(maps(row.get("parseErrors")));
-                        // File identity conflicts cannot disappear when the batch is revalidated one row at a time.
-                        maps(row.get("errors")).stream().filter(failure -> Set.of("DUPLICATE_LOGIN", "DUPLICATE_DEPARTMENT_CODE").contains(failure.get("code")))
-                            .forEach(errors::add);
-                        Map<String, Object> parsed = Map.of("rowNumber", rowNumber, "values", row.get("values"), "errors", errors);
-                        String kind = string(batch.get("kind"));
-                        String mode = string(row.get("action"));
-                        if (!Set.of("ADD", "UPDATE").contains(mode)) throw error("IMPORT_PREVIEW_EXPIRED", 409, "预览缺少保存动作，请重新上传");
-                        Map<String, Object> validated = validate(List.of(parsed), kind, mode, organization.departmentsSnapshot(), organization.peopleSnapshot()).getFirst();
-                        if (!maps(validated.get("errors")).isEmpty()) {
-                            Map<String, Object> result = Map.of("rowNumber", rowNumber, "object", row.get("object"), "state", "FAILED", "errors", validated.get("errors"));
-                            saveRow(batchId, rowNumber, result); return result;
+                        if (pending != null) {
+                            return saveSuccess(batchId, rowNumber, row, pending.insert().get(), false);
                         }
+                        var validated = validatedRow(batchId, rowNumber, row, kind);
+                        if (validated == null) return savedRow(batchId, rowNumber);
                         Map<String, Object> after = new LinkedHashMap<>(map(validated.get("after")));
                         Map<String, Object> before = map(validated.get("before"));
                         Map<String, Object> original = map(row.get("before"));
-                        if ("UPDATE".equals(mode) && (original.isEmpty() || !Objects.equals(before.get("id"), original.get("id")))) {
+                        if (original.isEmpty() || !Objects.equals(before.get("id"), original.get("id"))) {
                             throw error("VERSION_CONFLICT", 409, "更新目标已经变化，请重新预览");
                         }
-                        long version = "UPDATE".equals(mode) ? EnterpriseStore.number(original.get("version")) : 0;
+                        long version = EnterpriseStore.number(original.get("version"));
                         after.put("reason", reason);
                         var gateway = submission == null ? null : new org.dromara.web.enterprise.integration.GatewayWriteRecovery.Submission(
                             batchId + ":row:" + rowNumber, submission.origin());
                         Map<String, Object> object;
                         if ("DEPARTMENTS".equals(kind)) {
                             after.put("parentId", departmentId(string(after.get("parentCode")), true));
-                            object = "ADD".equals(mode) ? organization.createDepartmentInTransaction(actor, after)
-                                : gateway == null ? organization.updateDepartmentInTransaction(actor, EnterpriseStore.number(before.get("id")), after, version)
+                            object = gateway == null ? organization.updateDepartmentInTransaction(actor, EnterpriseStore.number(before.get("id")), after, version)
                                 : organization.updateDepartmentInTransaction(actor, EnterpriseStore.number(before.get("id")), after, version, gateway);
                         } else {
                             after.put("departmentId", departmentId(string(after.get("departmentCode")), false));
-                            object = "ADD".equals(mode) ? organization.createPersonInTransaction(actor, after)
-                                : gateway == null ? organization.updatePersonInTransaction(actor, EnterpriseStore.number(before.get("id")), after, version)
+                            object = gateway == null ? organization.updatePersonInTransaction(actor, EnterpriseStore.number(before.get("id")), after, version)
                                 : organization.updatePersonInTransaction(actor, EnterpriseStore.number(before.get("id")), after, version, gateway);
                         }
-                        Map<String, Object> result = new LinkedHashMap<>();
-                        result.put("rowNumber", rowNumber); result.put("object", row.get("object")); result.put("state", object.containsKey("operationId") ? "PENDING" : "SAVED"); result.put("action", mode);
-                        result.put("moved", !before.isEmpty() && (!Objects.equals(before.get("departmentCode"), after.get("departmentCode")) || !Objects.equals(before.get("parentCode"), after.get("parentCode"))));
-                        result.put("errors", List.of());
-                        for (String key : List.of("id", "login", "code", "deliveryId", "expiresAt", "operationId")) if (object.containsKey(key)) result.put(key, object.get(key));
-                        saveRow(batchId, rowNumber, result); return result;
+                        boolean moved = !Objects.equals(before.get("departmentCode"), after.get("departmentCode"))
+                            || !Objects.equals(before.get("parentCode"), after.get("parentCode"));
+                        return saveSuccess(batchId, rowNumber, row, object, moved);
                     });
                 } catch (EnterpriseException failure) {
                     if (Set.of("AUTH_REVOKED", "FORBIDDEN", "SERVICE_UNAVAILABLE", "COMMAND_VERIFICATION_UNAVAILABLE", "COMMAND_CONFLICT").contains(failure.code())) throw failure;
@@ -227,6 +238,32 @@ public class EnterpriseImportService {
         });
         return maps(committed.get("rows")).stream().anyMatch(row -> row.containsKey("operationId"))
             ? store.readSnapshot(() -> importOutcome(batchId, "COMMITTED", rowResults(batchId))) : committed;
+    }
+
+    private Map<String, Object> validatedRow(String batchId, int rowNumber, Map<String, Object> row, String kind) {
+        List<Map<String, Object>> errors = new ArrayList<>(maps(row.get("parseErrors")));
+        // File identity conflicts cannot disappear when the batch is revalidated one row at a time.
+        maps(row.get("errors")).stream().filter(failure -> Set.of("DUPLICATE_LOGIN", "DUPLICATE_DEPARTMENT_CODE").contains(failure.get("code")))
+            .forEach(errors::add);
+        Map<String, Object> parsed = Map.of("rowNumber", rowNumber, "values", row.get("values"), "errors", errors);
+        String mode = string(row.get("action"));
+        if (!Set.of("ADD", "UPDATE").contains(mode)) throw error("IMPORT_PREVIEW_EXPIRED", 409, "预览缺少保存动作，请重新上传");
+        Map<String, Object> validated = validate(List.of(parsed), kind, mode, organization.departmentsSnapshot(), organization.peopleSnapshot()).getFirst();
+        if (!maps(validated.get("errors")).isEmpty()) {
+            Map<String, Object> result = Map.of("rowNumber", rowNumber, "object", row.get("object"), "state", "FAILED", "errors", validated.get("errors"));
+            saveRow(batchId, rowNumber, result); return null;
+        }
+        return validated;
+    }
+
+    private Map<String, Object> saveSuccess(String batchId, int rowNumber, Map<String, Object> row,
+                                             Map<String, Object> object, boolean moved) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("rowNumber", rowNumber); result.put("object", row.get("object")); result.put("state", object.containsKey("operationId") ? "PENDING" : "SAVED"); result.put("action", row.get("action"));
+        result.put("moved", moved);
+        result.put("errors", List.of());
+        for (String key : List.of("id", "login", "code", "deliveryId", "expiresAt", "operationId")) if (object.containsKey(key)) result.put(key, object.get(key));
+        saveRow(batchId, rowNumber, result); return result;
     }
 
     private Map<String, Object> savedRow(String batchId, int rowNumber) {
@@ -288,6 +325,7 @@ public class EnterpriseImportService {
     private void recordRowFailure(EnterpriseActor actor, String batchId, int row, String object, String code, String message) {
         store.tx(() -> {
             store.lockInstance(); store.requireCurrentActor(actor);
+            if (savedRow(batchId, row) != null) return null;
             saveRow(batchId, row, Map.of("rowNumber", row, "object", object, "state", "FAILED", "errors", List.of(rowError(code, message))));
             return null;
         });

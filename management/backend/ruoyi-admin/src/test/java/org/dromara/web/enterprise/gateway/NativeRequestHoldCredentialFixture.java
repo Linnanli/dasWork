@@ -4,7 +4,6 @@ import org.dromara.web.enterprise.*;
 import org.dromara.web.enterprise.command.CommandDigest;
 import org.dromara.web.enterprise.integration.*;
 import org.dromara.web.enterprise.credential.*;
-import org.dromara.web.enterprise.model.AiCatalogPolicy;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.json.JsonMapper;
@@ -50,7 +49,7 @@ final class NativeRequestHoldCredentialFixture {
         if(subject==Subject.DEPARTMENT)for(long id:List.of(100L,101L,102L))ready(subject,id,null);
         if(subject==Subject.USER)ready(subject,1,null);
     }}
-    private void ready(Subject type,long id,BigDecimal amount){var plan=subjects.plan(ADMIN,uuid(),type,id,amount,"明确的原生主体测试夹具");assertEquals("VERIFIED",subjects.provision(ADMIN,plan.id()).state());}
+    private void ready(Subject type,long id,BigDecimal amount){var plan=NativeSubjectFixture.ready(store,subjects,type,id,amount);assertEquals("VERIFIED",plan.state());}
     private void nativeSources(){var credential=providerCredential();store.tx(()->{
         jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot,cost_source) values(12,200,2,1,'CNY',clock_timestamp(),'{}'::jsonb,'LITELLM_NATIVE')");
         jdbc.update("insert into enterprise_ai_native_model_revision(model_id,model_revision,price_revision,deployment_id,route,cost_catalog_id,cost_catalog_version,cost_catalog_digest,effective_cost_digest,effective_cost_snapshot,currency) values(200,1,2,?::uuid,'dw-model-200-r1-p2','synthetic','1',repeat('a',64),repeat('b',64),'{\"price\":1}'::jsonb,'CNY')",uuid());
@@ -58,7 +57,7 @@ final class NativeRequestHoldCredentialFixture {
         jdbc.update("update enterprise_ai_model set active_revision=1,active_price_revision=2 where id=200");return null;
     });}
     private NativeCredentialApiAdapter.Reference providerCredential(){
-        return NativeProviderCredentialFixture.acknowledged(store,JSON,30,"api.deepseek.com");
+        return NativeProviderCredentialFixture.acknowledged(store,JSON,30);
     }
     private static String uuid(){return UUID.randomUUID().toString();}
 }

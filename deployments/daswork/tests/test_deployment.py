@@ -208,8 +208,9 @@ class ConfigurationTest(unittest.TestCase):
     def test_volume_check_ignores_other_compose_projects_and_fails_closed(self, run):
         run.return_value = SimpleNamespace(stdout='daswork_ci_native-postgres-data\tdaswork_ci\n')
         deployment.check_initial_volumes()
+        self.assertEqual(run.call_args.kwargs['timeout'], 60)
         for error in (FileNotFoundError(), subprocess.CalledProcessError(1, ['docker']),
-                      subprocess.TimeoutExpired(['docker'], 15)):
+                      subprocess.TimeoutExpired(['docker'], 60)):
             run.side_effect = error
             with self.subTest(error=error), self.assertRaisesRegex(RuntimeError, '无法检查 Docker 数据卷'):
                 deployment.initialize()
@@ -313,6 +314,35 @@ class ConfigurationTest(unittest.TestCase):
                     deployment.main()
                 preflight.assert_called_with(deployment.load_config(), mode='--prepare')
             init.assert_called_once_with()
+
+    def test_docker_wakeup_can_follow_cached_version_during_image_probe(self):
+        responses = ['29.2.1', '5.0.2', IMAGE_ID]
+
+        def query(args, *, capture, timeout):
+            if args[:3] == ['docker', 'image', 'inspect'] and timeout < 18:
+                raise subprocess.TimeoutExpired(args, timeout)
+            return SimpleNamespace(stdout=responses.pop(0))
+
+        services = {'redis': {'image': 'redis:local'}}
+        with (patch.object(deployment, 'run', side_effect=query) as run,
+              patch.object(deployment, 'compose') as compose):
+            deployment.require_supported_docker()
+            deployment.ensure_images({}, services, mode='--dev')
+            compose.assert_not_called()
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual(run.call_args.kwargs['timeout'], 60)
+
+    def test_docker_timeout_reports_service_and_never_falls_back_to_pull_or_build(self):
+        services = {'backend': {'image': 'backend:local'}, 'redis': {'image': 'private-image:local'}}
+        timeout = subprocess.TimeoutExpired(['docker', 'private-image:local'], 60, stderr='secret-output')
+        with (patch.object(deployment, 'run', side_effect=timeout),
+              patch.object(deployment, 'compose') as compose, patch.object(deployment, 'build_images') as build,
+              self.assertRaisesRegex(RuntimeError, 'redis.*60 秒.*超时.*docker ps') as caught):
+            deployment.ensure_images({}, services, mode='--dev')
+        self.assertNotIn('private-image', str(caught.exception))
+        self.assertNotIn('secret-output', str(caught.exception))
+        compose.assert_not_called()
+        build.assert_not_called()
 
     def test_dev_builds_applications_and_only_pulls_missing_dependencies(self):
         services = {name: {'image': name + ':local'} for name in (*deployment.APPLICATION_SERVICES, 'postgres', 'redis')}
@@ -719,30 +749,27 @@ class ComposeTest(unittest.TestCase):
         return json.loads(result.stdout)
 
     def assert_networks(self, config):
-        membership = {'frontend': {'default', 'litellm-control'}, 'backend': {'default', 'enterprise-data', 'litellm-control'},
+        membership = {'frontend': {'default'}, 'backend': {'default', 'enterprise-data'},
                       'postgres': {'enterprise-data'}, 'redis': {'enterprise-data', 'litellm-data'},
-                      'delivery-redis': {'enterprise-data'}, 'litellm': {'litellm-control', 'litellm-data'},
-                      'litellm-postgres': {'litellm-data'}, 'backend-peer': {'default', 'enterprise-data', 'litellm-control'},
-                      'provider-egress': {'litellm-control', 'provider-egress'}, 'synthetic-provider': {'provider-egress'}}
+                      'delivery-redis': {'enterprise-data'}, 'litellm': {'default', 'litellm-data'},
+                      'litellm-postgres': {'litellm-data'}, 'backend-peer': {'default', 'enterprise-data'},
+                      'synthetic-provider': {'default'}}
+        self.assertEqual(set(config['networks']), {'default', 'enterprise-data', 'litellm-data'})
         for service, spec in config['services'].items():
             self.assertEqual(set(spec['networks']), membership[service], service)
         for name, spec in config['networks'].items():
             self.assertEqual(spec['driver'], 'bridge')
             self.assertEqual(spec['name'], self.values['DASWORK_PROJECT'] + '_' + name)
-            self.assertEqual(spec.get('internal', False), name not in {'default', 'provider-egress'})
+            self.assertEqual(spec.get('internal', False), name != 'default')
 
     def assert_test_labels(self, config):
-        names = ['enterprise-data', 'litellm-data', 'litellm-control']
-        if 'provider-egress' in config['services']:
-            names.append('provider-egress')
-        for name in names:
+        for name in config['networks']:
             self.assertEqual(config['networks'][name]['labels']['com.daswork.test-run'], 'abcdef12')
 
-    def test_default_deployment_isolates_native_egress(self):
-        self.env['ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS'] = 'api.example.com'
+    def test_default_deployment_connects_litellm_directly_and_keeps_data_private(self):
         config = self.config()
         self.assert_networks(config)
-        self.assertEqual(set(config['services']), {'postgres', 'redis', 'delivery-redis', 'litellm-postgres', 'backend', 'frontend', 'litellm', 'provider-egress'})
+        self.assertEqual(set(config['services']), {'postgres', 'redis', 'delivery-redis', 'litellm-postgres', 'backend', 'frontend', 'litellm'})
         for name, service in config['services'].items():
             self.assertNotIn('build', service)
             self.assertEqual(service['restart'], 'no')
@@ -769,13 +796,9 @@ class ComposeTest(unittest.TestCase):
         database_mount = config['services']['litellm-postgres']['volumes'][0]
         self.assertEqual(database_mount['source'], 'native-postgres-data')
         self.assertEqual(config['volumes']['native-postgres-data']['name'], 'daswork-config-test_native-postgres-data')
-        self.assertNotIn('native-management', (native['networks']['litellm-control'] or {}).get('aliases', []))
-        self.assertEqual(native['depends_on']['provider-egress']['condition'], 'service_healthy')
-        self.assertEqual(native['environment']['HTTPS_PROXY'], 'http://provider-egress:3128')
-        self.assertEqual(native['environment']['NO_PROXY'], 'localhost,127.0.0.1,::1')
-        self.assertEqual(native['environment']['no_proxy'], native['environment']['NO_PROXY'])
-        for service in ('backend', 'provider-egress'):
-            self.assertEqual(config['services'][service]['environment']['ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS'], 'api.example.com')
+        self.assertNotIn('native-management', (native['networks']['default'] or {}).get('aliases', []))
+        self.assertEqual(set(native['depends_on']), {'litellm-postgres', 'redis'})
+        self.assertTrue({'http_proxy', 'https_proxy', 'no_proxy'}.isdisjoint(k.lower() for k in native['environment']))
         self.assertNotIn('DASWORK_NATIVE_CONTROL_ORIGIN', native['environment'])
         self.assertEqual({v['target'] for v in native['volumes'] if v['target'].startswith('/run/daswork-native')},
                          {'/run/daswork-native/ca.crt', '/run/daswork-native/native.crt', '/run/daswork-native/native.key'})
@@ -839,15 +862,16 @@ class ComposeTest(unittest.TestCase):
             root / 'compose.native-health.yml', root / 'compose.native-session.yml')
         self.assert_networks(config)
         self.assert_test_labels(config)
-        self.assertEqual(set(config['services']), {'postgres', 'redis', 'delivery-redis', 'litellm-postgres', 'backend', 'frontend', 'litellm', 'provider-egress'})
+        self.assertEqual(set(config['services']), {'postgres', 'redis', 'delivery-redis', 'litellm-postgres', 'backend', 'frontend', 'litellm'})
         self.assertIn('@litellm-postgres:5432/', config['services']['litellm']['environment']['DATABASE_URL'])
+        self.assertEqual(config['services']['litellm']['extra_hosts'], ['api.provider.test=127.0.0.1'])
         config = self.config(root / 'compose.yml', root / 'compose.native-management.yml',
             root / 'compose.native-health.yml', root / 'compose.native-session.yml',
             root / 'compose.native-profile-session.yml', root / 'compose.native-budget-lease.yml',
             profiles=('budget-worker-peer',))
         self.assert_networks(config)
         self.assert_test_labels(config)
-        self.assertEqual(set(config['services']['backend-peer']['networks']), {'default', 'enterprise-data', 'litellm-control'})
+        self.assertEqual(set(config['services']['backend-peer']['networks']), {'default', 'enterprise-data'})
 
     def test_management_fixture_uses_product_base_and_owned_paths(self):
         self.env.update(MANAGEMENT_TEST_RUN_ID='abcdef12', TEST_SERVICE_PASSWORD='fixture', TEST_JWT_SECRET='fixture',
@@ -888,7 +912,7 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(gateway['depends_on']['synthetic-provider']['condition'], 'service_healthy')
         provider = config['services']['synthetic-provider']
         self.assertNotIn('ports', provider)
-        self.assertEqual(provider['networks']['provider-egress']['aliases'], ['api.provider.test'])
+        self.assertEqual(provider['networks']['default']['aliases'], ['api.provider.test'])
         for service in ('backend', 'frontend'):
             self.assertEqual(config['services'][service]['image'], IMAGE_ID)
             self.assertNotIn('build', config['services'][service])

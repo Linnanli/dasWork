@@ -15,12 +15,14 @@ class NativeV1ContractsTest {
         assertEquals(Instant.parse("2026-12-31T16:00:00Z"),nextReset(Instant.parse("2026-12-31T15:59:59Z")));
         assertEquals(Instant.parse("2028-02-29T16:00:00Z"),nextReset(Instant.parse("2028-02-01T00:00:00Z")));
     }
-    @Test void zeroNullAndRemoveRemainDistinctAndEnterpriseCannotRemove(){
+    @Test void zeroNullAndRemoveRemainDistinctAtEveryLayer(){
         for(Subject subject:Subject.values()){
             var zero=new BudgetChange(subject,BudgetAction.LIMIT,BigDecimal.ZERO);
             assertEquals(BigDecimal.ZERO,budgetAdjustment("dw-test",zero).get("max_budget"));
         }
-        assertThrows(EnterpriseException.class,()->new BudgetChange(Subject.ORGANIZATION,BudgetAction.REMOVE,null));
+        var unlimited = budgetInitialization("dw-enterprise", null, Subject.ORGANIZATION, Instant.now());
+        assertTrue(unlimited.containsKey("max_budget"));
+        assertNull(unlimited.get("max_budget"));
         assertThrows(EnterpriseException.class,()->new BudgetChange(Subject.USER,BudgetAction.LIMIT,null));
         assertThrows(EnterpriseException.class,()->new BudgetChange(Subject.DEPARTMENT,BudgetAction.LIMIT,new BigDecimal("-1")));
         assertThrows(EnterpriseException.class,()->new BudgetChange(Subject.USER,BudgetAction.REMOVE,BigDecimal.ONE));

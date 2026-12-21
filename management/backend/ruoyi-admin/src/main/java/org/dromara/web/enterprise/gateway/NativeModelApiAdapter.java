@@ -4,7 +4,6 @@ import org.dromara.web.enterprise.EnterpriseException;
 import org.dromara.web.enterprise.integration.AiJson;
 import org.dromara.web.enterprise.model.AiCatalogPolicy;
 import java.math.BigDecimal;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.*;
@@ -83,12 +82,7 @@ public final class NativeModelApiAdapter {
         public Specification {
             if(identity==null || providerConfigVersion<1 || credential==null || cost==null)throw AiJson.invalid();
             if(!AiCatalogPolicy.PROTOCOL.equals(protocolProfileId))throw new EnterpriseException("PROTOCOL_NOT_SUPPORTED",400,"协议尚未支持");
-            try {
-                var endpoint=URI.create(apiBase);
-                if(!"https".equals(endpoint.getScheme()) || endpoint.getHost()==null || endpoint.getRawUserInfo()!=null
-                    || endpoint.getRawQuery()!=null || endpoint.getRawFragment()!=null || endpoint.getPort()!=-1 && endpoint.getPort()!=443
-                    || apiBase.length()>2048 || apiBase.codePoints().anyMatch(Character::isISOControl))throw AiJson.invalid();
-            }catch(IllegalArgumentException | NullPointerException failure){throw AiJson.invalid();}
+            if(!AiCatalogPolicy.endpoint(apiBase).equals(apiBase))throw AiJson.invalid();
             if(upstreamModel==null || !upstreamModel.matches("openai/[A-Za-z0-9][A-Za-z0-9._/-]{0,255}"))throw AiJson.invalid();
         }
         Map<String,Object> metadata(){
@@ -138,7 +132,7 @@ public final class NativeModelApiAdapter {
         public ManagedSpecification {
             if(identity==null || mappingRevision<1 || pricing==null || providerType==null && credential==null)throw AiJson.invalid();commandId=AiJson.uuid(commandId).toString();
             String prefix=providerType==null?"openai":org.dromara.web.enterprise.model.NativeProviderCatalogService.slug(providerType);
-            if(apiBase==null || upstreamModel==null || !upstreamModel.matches(prefix+"/[A-Za-z0-9][A-Za-z0-9._/-]{0,255}"))throw AiJson.invalid();
+            if(!AiCatalogPolicy.endpoint(apiBase).equals(apiBase) || upstreamModel==null || !upstreamModel.matches(prefix+"/[A-Za-z0-9][A-Za-z0-9._/-]{0,255}"))throw AiJson.invalid();
         }
         Map<String,Object> metadata(){
             var info=new LinkedHashMap<String,Object>();info.put("id",identity.deploymentId());info.put("dw_contract",NativeV1Contracts.VERSION);
@@ -216,7 +210,7 @@ public final class NativeModelApiAdapter {
         if(spec==null)throw AiJson.invalid();return writeCurrent(spec,"PATCH","/model/"+spec.identity().deploymentId()+"/update",key);
     }
     private ManagedWriteAcknowledgement writeCurrent(ManagedSpecification spec,String method,String path,char[] key){
-        if(spec==null || !spec.apiBase().equals(policy.endpoint(spec.apiBase())))throw AiJson.invalid();
+        if(spec==null)throw AiJson.invalid();
         requireSupportedPricing(spec.pricing().modelInfo());
         var response=exchange(method,path,NativeCostSchema.writeValues(spec.body(key,"PATCH".equals(method))));
         try{
@@ -257,14 +251,13 @@ public final class NativeModelApiAdapter {
         Object raw=NativeProtocolJson.read(body);if(!(raw instanceof Map<?,?>))throw unknown();return (Map<String,Object>)raw;
     }
 
-    private final LiteLlmAdminAdapter transport;private final AiJson json;private final AiCatalogPolicy policy;private final Clock clock;
-    public NativeModelApiAdapter(LiteLlmAdminAdapter transport,AiJson json,AiCatalogPolicy policy,Clock clock){
-        this.transport=Objects.requireNonNull(transport);this.json=Objects.requireNonNull(json);this.policy=Objects.requireNonNull(policy);this.clock=Objects.requireNonNull(clock);
+    private final LiteLlmAdminAdapter transport;private final AiJson json;private final Clock clock;
+    public NativeModelApiAdapter(LiteLlmAdminAdapter transport,AiJson json,Clock clock){
+        this.transport=Objects.requireNonNull(transport);this.json=Objects.requireNonNull(json);this.clock=Objects.requireNonNull(clock);
     }
     /** Sends one request outside a business transaction, after a durable once-send claim. Never PATCH a used deployment. */
     public WriteAcknowledgement create(Specification specification){
         if(specification==null)throw AiJson.invalid();
-        if(!specification.apiBase().equals(policy.endpoint(specification.apiBase())))throw AiJson.invalid();
         requireSupportedPricing(specification.cost().pricing());
         var response=exchange("POST","/model/new",NativeCostSchema.writeValues(specification.body()));
         try {

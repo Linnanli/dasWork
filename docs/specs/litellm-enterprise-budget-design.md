@@ -14,7 +14,7 @@ LiteLLM 执行请求前预算检查/估算/共享预占及请求后费用更新/
 
 | 业务对象 | 原生对象 | 规则 |
 | --- | --- | --- |
-| 企业 | Organization + 独立 Budget | 必须配置额度，不支持 REMOVE；显式零值按原生零预算语义，不能作不限额 |
+| 企业 | Organization + 独立 Budget | 初始不限额，可设上限或移除上限。显式零值按原生零预算处理 |
 | 部门及任意深度祖先 | 每部门稳定 Tag + 独立 Budget | 每次请求包含当前部门及全部祖先的可信去重 Tags；不共享错误 Budget |
 | 直接部门容器 | Team，归属同企业 Organization | 不重复设置部门金额上限，默认 `max_budget=null` |
 | 员工 | User | 可选本层额度，启用并验证 `apply_user_budget_to_team_keys=true` |
@@ -24,13 +24,13 @@ Tag 用不可变企业/部门 ID 命名。部门重命名不换 ID、不清消�
 
 ## 3 创建、零值和调额
 
-初始化沿用现有原生主体工作流：Organization/Tag 显式建立 Budget，设置 `budget_duration=1mo` 和下一次 Asia/Shanghai 月初零点对应 UTC 的 `budget_reset_at`，再绑定主体；User 按适用原生合同初始化。原生重置任务及协调配置需核验。创建后核对稳定归属、周期、额度及重置时间，不仅凭 HTTP 200 判断就绪。
+首次提交企业初始化时，Java 同步企业、根部门及管理员。新增部门、员工和导入新增行也复用同一流程。初始额度均为 `null`。Organization/Tag 显式建立 Budget，设置 `budget_duration=1mo` 和下一次 Asia/Shanghai 月初零点对应 UTC 的 `budget_reset_at`，再绑定主体；User 按适用原生合同初始化。原生重置任务及协调配置需核验。创建后核对稳定归属、周期、额度及重置时间，不仅凭 HTTP 200 判断就绪。
 
 | 输入 | 原生映射 | 页面与执行含义 |
 | --- | --- | --- |
 | LIMIT 正数 | `max_budget=amount` | 本层上限，其他层仍约束 |
 | LIMIT 0 | `max_budget=0` | 零预算；不等于账号停用，不承诺消费为零/零成本请求均立即阻断 |
-| REMOVE（仅允许的部门/员工） | `max_budget=null` | 本层不限额；其他适用层继续约束 |
+| REMOVE（企业、部门或员工） | `max_budget=null` | 本层不限额，其他适用层继续约束 |
 | 缺失、无权或来源未知 | 不擅自写入 0/null | 分别拒绝无效输入或返回字段缺失状态 |
 
 后续调额只提交受信对象及 `max_budget`，不重发周期、不清 spend、不创建新 Budget/主体。允许下调至已消费以下，后续请求按原生规则处理。旧前后端曾对 0 返回 `REQUIREMENT_GAP`，不代表业务未定；当前实现及适用验证见实施计划。

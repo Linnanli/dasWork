@@ -83,8 +83,10 @@ async def update_organization(
         raise HTTPException(500, {"error": CommonProxyErrors.db_not_connected_error.value})
     if actor.user_id is None:
         raise HTTPException(400, {"error": "Cannot associate a user_id to this action. Check `/key/info` to validate if 'user_id' is set."})
-    if data.max_budget is None or not math.isfinite(data.max_budget) or data.max_budget < 0:
-        raise HTTPException(400, {"error": f"max_budget must be a non-negative finite number. Received: {data.max_budget}"})
+    if "max_budget" not in data.model_fields_set:
+        raise HTTPException(400, {"error": "max_budget is required"})
+    if data.max_budget is not None and (not math.isfinite(data.max_budget) or data.max_budget < 0):
+        raise HTTPException(400, {"error": "max_budget must be null or a non-negative finite number"})
     if data.organization_id is None:
         raise HTTPException(400, {"error": "organization_id is required"})
     await verify_org_access(data.organization_id, actor, database.prisma)

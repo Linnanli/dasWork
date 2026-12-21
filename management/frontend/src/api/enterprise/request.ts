@@ -99,5 +99,6 @@ export function errorText(error: unknown) {
 }
 
 export function isUnknownResult(error: unknown) {
-  return error instanceof EnterpriseError && (!error.status || error.status >= 500);
+  return error instanceof EnterpriseError && !['NATIVE_CREATION_FAILED', 'NATIVE_MANAGEMENT_NOT_READY', 'NATIVE_MANAGEMENT_UNAVAILABLE'].includes(error.code) &&
+    (!error.status || error.status >= 500);
 }

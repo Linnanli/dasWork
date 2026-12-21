@@ -23,9 +23,8 @@ class NativeBudgetManagementContractsTest {
     }
     @ParameterizedTest @ValueSource(strings={"-1","+1","01","1e3","1.",".1"," 1","1 ","100000000000000000000","1.0000000000000000001"})
     void rejectsNoncanonicalOrOutOfRangeAmounts(String amount){assertThrows(EnterpriseException.class,()->change(SubjectType.USER,BudgetAction.LIMIT,amount));}
-    @Test void removeIsExplicitNullAndOnlyOptionalSubjects(){
-        for(var type:List.of(SubjectType.USER,SubjectType.DEPARTMENT))assertNull(change(type,BudgetAction.REMOVE,null).amount());
-        assertThrows(EnterpriseException.class,()->change(SubjectType.ENTERPRISE,BudgetAction.REMOVE,null));
+    @Test void removeIsExplicitNullAtEveryLayer(){
+        for(var type:SubjectType.values())assertNull(change(type,BudgetAction.REMOVE,null).amount());
         assertThrows(EnterpriseException.class,()->change(SubjectType.USER,BudgetAction.REMOVE,"1"));
         assertThrows(EnterpriseException.class,()->change(SubjectType.USER,BudgetAction.LIMIT,null));
     }

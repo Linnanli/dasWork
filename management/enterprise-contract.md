@@ -56,7 +56,7 @@ A04 的 M1（T02–T07）旧目标已完成严格的 `/enterprise/ai/*` 配置�
 
 - sys_user 扩长 user_name64、nick_name80、email254、password255；新增 `job_number varchar(64), account_status varchar(16) NOT NULL DEFAULT 'PENDING', disabled_previous_status varchar(16), version bigint NOT NULL DEFAULT 1, auth_version bigint NOT NULL DEFAULT 1, credential_hash varchar(255), credential_kind varchar(16), credential_generation bigint NOT NULL DEFAULT 0, credential_expires_at timestamptz`。账号 lower(user_name) 唯一且不排除 disabled/deleted；非空工号唯一。
 - sys_dept 扩长 dept_name80、email254；新增 `dept_code varchar(64), version bigint NOT NULL DEFAULT 1`，code 唯一且不可变。
-- `enterprise_instance(id integer PRIMARY KEY CHECK(id=1), state varchar(24), first_admin_id bigint, root_dept_id bigint, organization_version bigint NOT NULL DEFAULT 1, version bigint NOT NULL DEFAULT 1, initialized_at timestamptz)`；新库显式插入 NOT_INITIALIZED 控制行。
+- `enterprise_instance(id integer PRIMARY KEY CHECK(id=1), state varchar(24), first_admin_id bigint, root_dept_id bigint, organization_version bigint NOT NULL DEFAULT 1, version bigint NOT NULL DEFAULT 1, initialized_at timestamptz, setup_password_hash text)`；新库显式插入 NOT_INITIALIZED 控制行。
 - `enterprise_management_scope(user_id bigint, dept_id bigint, include_children boolean NOT NULL DEFAULT true, PRIMARY KEY(user_id,dept_id))`。
 - `enterprise_command(command_id varchar(128) PRIMARY KEY, actor_id bigint, command_type varchar(64), target varchar(128), request_hash varchar(64), result jsonb, created_at timestamptz)`。
 - `enterprise_audit(id bigserial PRIMARY KEY, actor_id bigint, actor_login varchar(64), action varchar(64), object_type varchar(32), object_id varchar(128), before_value jsonb, after_value jsonb, reason varchar(500), result varchar(32), created_at timestamptz)`。
@@ -73,7 +73,7 @@ A04 的 M1（T02–T07）旧目标已完成严格的 `/enterprise/ai/*` 配置�
 ### 初始化、会话与凭据
 
 - GET `/setup/status` -> `{mode:'TEMPLATE'|'ENTERPRISE',state:'NOT_INITIALIZED'|'READY'|'BLOCKED'}`。模板模式此接口也公开可用。
-- POST `/setup` `{enterpriseName,login,name,password,confirmPassword,commandId}` -> `{state:'READY'}`，企业名称必填，1–80 字且不含控制字符。无额外口令或验证码；并发一成功。同一事务中创建以企业名称命名的唯一根部门、首位企业管理员及其部门归属，最后设置初始化完成标记；任何失败全部回滚。根部门可改名，不能删除、停用或移动。后续部门统一挂在根部门下，新增时未指定上级则默认根部门；新增人员必须选择存在且启用的主部门。
+- POST `/setup` `{enterpriseName,login,name,password,confirmPassword,commandId}` -> `{state:'READY'}`，企业名称必填，1–80 字且不含控制字符。全新部署需先启动 LiteLLM 并配置管理通道，可以暂时没有模型。后端先同步企业、根部门和首位管理员，核验原生标识、独立月度预算及直属 Team，再在一个事务中创建根部门和首位企业管理员，发布关联并标记 READY。并发提交仅一次生效。失败时不开放登录，保留已完成的网关步骤，使用原企业、管理员信息和密码重试。根部门可改名，不能删除、停用或移动。后续部门统一挂在根部门下，新增时未指定上级则默认根部门；新增人员必须选择存在且启用的主部门。
 - POST `/auth/login` `{login,password}` -> `{token,purpose:'NORMAL'|'PASSWORD_CHANGE',user:{id,login,name,role,state},expiresAt?}`。不将 token 写URL或日志。
 - GET `/auth/me` -> `{id,login,name,role,state,version,purpose,expiresAt?}`。
 - POST `/auth/activity` `{}`：只由真实界面交互触发续空闲，节流30秒；轮询/SSE不调用。
@@ -170,7 +170,9 @@ Main 在使用或恢复 bearer 前先持久写入 OPEN；正常关闭排空请�
 - GET/PUT `/profile`：正常会话本人资料；写入带命令和读取版本，只能修改本人姓名、手机、邮箱、性别及头像。POST `/profile/avatar` multipart 图片复用原 OSS 服务，校验 PNG/JPEG、5 MiB、4096×4096；需部署可用 OSS。
 - POST `/auth/own-password` `{oldPassword,password,expectedVersion,commandId}`：正常会话自主改密，15–128 字符策略，验证旧密码，旧会话撤销并换发正常会话；普通命令结果只存改密完成元数据，不存密码或令牌。
 - 企业成功写入同时产生脱敏 `sys_oper_log`，不复制密码、重置码或请求正文；事务提交后清除原姓名/部门缓存。企业登录结果接入原登录日志。
-- 导入预览不写业务数据；提交按文件顺序逐行重验并独立事务保存。行错误不阻止其他行，每行失败仅回滚该行。文件解析/容量错误拒绝上传，权限撤销或依赖不可用停止并保留已成功行。相同批次已完成行跳过，结果可重查；修复失败行需另开批次。更新空选填字段保持旧值，导入不修改角色、密码、状态或岗位。部门父行须先于子行。
+- 新增部门和员工必须通过 LiteLLM 同步，未通过时失败，业务记录和初始密码都不生效。V074 在既有主体表保留待创建对象的标识摘要，使新的命令号或导入批次可复用同一组标识。首次初始化另存临时密码哈希以核对重试者，完成时清除。网关调用在事务外执行，确认未发送或参数被明确拒绝的步骤允许再次提交，结果未知的步骤只读回原标识。没有后台重发和历史补录。
+- 企业、根部门、下级部门、员工初始均不限额。当前预算允许逐层设限、设为零或移除上限，不改其他层、已用金额和周期。模型授权需要另行配置。
+- 导入预览不写业务数据。提交按文件顺序逐行重验并独立事务保存。新增行在同步失败时记录该行错误，后续行继续核验，父部门失败不会把子部门挂到根部门。行错误不阻止其他行，每行失败仅回滚该行。文件解析/容量错误拒绝上传，权限撤销或本地存储不可用时停止并保留已成功行。相同批次已完成行跳过，结果可重查；修复失败行需另开批次。更新空选填字段保持旧值，导入不修改角色、密码、状态或岗位。部门父行须先于子行。
 - 导入开始前在独立事务中预留公共 `commandId` 及操作者/内容摘要，完成结果仍落在 `enterprise_command`。同编号用于另一批次或另一种操作时，在处理任何行之前拒绝；处理中查询命令结果返回不存在，可按原编号继续提交或查询批次行结果。V006 持久保存预留记录，不包含密码或令牌。
 - 人员模板原五列兼容，新下载模板增加可选 `phoneNumber/gender/remark`；不接受角色/密码列。批次结果、错误报告、普通日志不含凭据。
 

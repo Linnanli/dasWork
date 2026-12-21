@@ -4,6 +4,8 @@
 
 准备 Java 21、Node.js 22、pnpm 10.34.5、Python 3、OpenSSL 3 和 Docker。Java 集成测试和 Playwright 使用独立数据库与容器。若系统自带的 OpenSSL 无法生成已到期的测试证书，将 OpenSSL 3 放在 `PATH` 前面。
 
+Playwright 中完成企业初始化的用例使用独立 LiteLLM 容器。请先按[单机部署验证](../../deployments/daswork/README.md#隔离环境验证)准备包含当前扩展的社区镜像，设置 `MANAGEMENT_NATIVE_IMAGE` 和 `MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID`。首次自动同步的浏览器验收还需设置 `MANAGEMENT_NATIVE_BROWSER=true`，运行 `tests/e2e/automatic-native-creation.spec.ts`。Java 的 `EnterpriseContractIT` 仅替换创建时的外部网关适配器，`NativeManagementPublicHttpIT` 使用真实 LiteLLM 和本地模拟的上游服务。
+
 从仓库根目录运行。后端 `verify` 生成 Playwright 使用的 JAR，`gen` 显式启用代码生成模块。
 
 ```sh

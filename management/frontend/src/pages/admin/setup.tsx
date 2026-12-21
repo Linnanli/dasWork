@@ -27,7 +27,7 @@ export default function SetupPage() {
   return <AuthLayout>
     <LoginForm<SetupForm>
       title="初始化企业管理端"
-      subTitle="填写企业名称，创建企业根部门和首位管理员。完成后将关闭此初始化入口。"
+      subTitle="将企业、根部门和首位管理员同步到 LiteLLM，初始预算不限额。请确保 LiteLLM 服务可用。"
       form={form} layout="vertical" onFinish={submit} autoComplete="off" submitter={false}
     >
       <Feedback error={error}>{unknown && <Button onClick={() => void check().catch(failure => setError(errorText(failure)))}>查询初始化结果</Button>}</Feedback>

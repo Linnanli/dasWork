@@ -64,7 +64,7 @@ class NativeModelApiAdapterTest {
         start(exchange->{writes.incrementAndGet();assertEquals("/model/new",exchange.getRequestURI().toString());assertEquals("POST",exchange.getRequestMethod());captured.set(body(exchange));
             reply(exchange,200,Map.of("model_id",spec.identity().deploymentId(),"model_name",spec.identity().route(),"litellm_params","encrypted-return-must-not-be-retained","model_info",spec.metadata()));});
         var publicJson=new AiJson(JsonMapper.builder().addModule(new org.dromara.common.json.config.JacksonConfig().registerJavaTimeModule()).build());
-        adapter=new NativeModelApiAdapter(transport,publicJson,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.fixed(NOW,ZoneOffset.UTC));
+        adapter=new NativeModelApiAdapter(transport,publicJson,Clock.fixed(NOW,ZoneOffset.UTC));
         var ack=adapter.create(spec);assertEquals(spec.identity(),ack.identity());assertEquals(NOW,ack.acknowledgedAt());assertEquals(spec.cost().effectiveDigest(),ack.effectiveCostDigest());
         assertEquals(1,writes.get());assertEquals(spec.identity().route(),captured.get().get("model_name"));var params=(Map<?,?>)captured.get().get("litellm_params");
         assertEquals(spec.credential().name(),params.get("litellm_credential_name"));assertFalse(params.containsKey("api_key"));
@@ -231,10 +231,8 @@ class NativeModelApiAdapterTest {
         start(exchange->{if(exchange.getRequestMethod().equals("GET"))reply(exchange,200,visible(spec));else{writes.incrementAndGet();body(exchange);reply(exchange,503,Map.of("error","synthetic-sensitive-server-detail"));}});
         assertFalse(unknown(()->adapter.delete(spec)).getMessage().contains("sensitive"));assertEquals(1,writes.get());
     }
-    @Test void transactionAndEgressPolicyRejectBeforeAnyHttpRequest() throws Exception {
+    @Test void transactionRejectsBeforeAnyHttpRequest() throws Exception {
         var spec=specification();var calls=new AtomicInteger();start(exchange->{calls.incrementAndGet();reply(exchange,200,Map.of());});
-        var other=new NativeModelApiAdapter.Specification(spec.identity(),3,AiCatalogPolicy.PROTOCOL,"https://other.invalid/v1",spec.upstreamModel(),spec.credential(),spec.cost());
-        assertEquals("ENDPOINT_NOT_ALLOWED",assertThrows(EnterpriseException.class,()->adapter.create(other)).code());
         TransactionSynchronizationManager.setActualTransactionActive(true);
         try{assertThrows(IllegalStateException.class,()->adapter.create(spec));assertThrows(IllegalStateException.class,()->adapter.lookup(spec));assertThrows(IllegalStateException.class,()->adapter.delete(spec));assertThrows(IllegalStateException.class,()->adapter.observeDeletion(spec));}
         finally{TransactionSynchronizationManager.setActualTransactionActive(false);}assertEquals(0,calls.get());
@@ -267,7 +265,7 @@ class NativeModelApiAdapterTest {
         server=HttpsServer.create(new InetSocketAddress("localhost",0),0);server.setHttpsConfigurator(new HttpsConfigurator(ssl));server.createContext("/",handler);server.start();
         try(var input=Files.newInputStream(tls.root.resolve("server.crt"))){var cert=(java.security.cert.X509Certificate)java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(input);
             transport=new LiteLlmAdminAdapter(URI.create("https://localhost:"+server.getAddress().getPort()),tls.client(null).sslContext(),GatewayServiceIdentity.fingerprint(cert),("sk-"+"m".repeat(32)).toCharArray(),JSON);}
-        adapter=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.fixed(NOW,ZoneOffset.UTC));
+        adapter=new NativeModelApiAdapter(transport,JSON,Clock.fixed(NOW,ZoneOffset.UTC));
     }
     private static NativeModelApiAdapter.ManagedSpecification managed(){
         var patch=NativeModelPricing.resolve(new NativeModelPricing.Edit("CNY",Map.of(

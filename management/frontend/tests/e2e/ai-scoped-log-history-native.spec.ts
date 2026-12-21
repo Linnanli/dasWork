@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { command, loginPage } from '../fixtures/enterprise.js';
 import { test, expect } from '../fixtures/native-management.js';
@@ -21,29 +20,20 @@ test('部门历史日志按原直属 Team 与当前授权过滤，分页分组�
   await admin.api('PUT', `/enterprise/people/${managerPerson.id}/role`, command({ expectedVersion: managerPerson.version,
     role: 'DEPARTMENT_ADMIN', managementScopes: [{ departmentId: parent.id, includeChildren: false }] }));
   const manager = await admin.login('history.manager');
-  const reset = "(date_trunc('month',clock_timestamp() at time zone 'Asia/Shanghai')+interval '1 month') at time zone 'Asia/Shanghai'";
-  await deployment.sql(`begin;
-    insert into enterprise_ai_native_subject(id,subject_type,subject_id,native_id,organization_id,budget_id,team_id,initial_limit,initial_reset_at)
-    values('${randomUUID()}','ORGANIZATION',1,'dw-history-org','dw-history-org','dw-history-org-budget',null,100,${reset}),
-    ('${randomUUID()}','DEPARTMENT',${parent.id},'dw-history-parent','dw-history-org','dw-history-parent-budget','dw-history-parent-team',null,${reset}),
-    ('${randomUUID()}','DEPARTMENT',${child.id},'dw-history-child','dw-history-org','dw-history-child-budget','dw-history-child-team',null,${reset}),
-    ('${randomUUID()}','USER',${employee.id},'dw-history-user','dw-history-org',null,null,null,${reset});
-    insert into enterprise_ai_native_write(id,subject_ref,action)
-    select gen_random_uuid(),s.id,a.action from enterprise_ai_native_subject s cross join(values('CREATE_BUDGET'),('CREATE_ENTITY'),('CREATE_TEAM')) a(action)
-    where a.action='CREATE_ENTITY' or a.action='CREATE_BUDGET' and subject_type<>'USER' or a.action='CREATE_TEAM' and subject_type='DEPARTMENT';
-    update enterprise_ai_native_write set state='SEND_CLAIMED',version=version+1,claimed_at=clock_timestamp();
-    update enterprise_ai_native_write set state='OBSERVED',version=version+1,observed_at=clock_timestamp();
-    update enterprise_ai_native_subject set state='VERIFIED',version=version+1,verified_at=clock_timestamp();commit;`);
+  const org = await deployment.subject('ORGANIZATION', '1');
+  const parentTag = await deployment.subject('DEPARTMENT', parent.id);
+  const childTag = await deployment.subject('DEPARTMENT', child.id);
+  const user = await deployment.subject('USER', employee.id);
   const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'litellm-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
   await nativeSql(`insert into "LiteLLM_SpendLogs"(request_id,call_type,api_key,spend,prompt_tokens,completion_tokens,total_tokens,"startTime","endTime",model_group,model_id,"user",organization_id,team_id,request_tags,status)
     select 'history-'||i,'acompletion','synthetic-private-key',0.000000001,10,2,12,'2026-10-22 00:00:00'::timestamp+i*interval '1 second','2026-10-22 00:00:01'::timestamp+i*interval '1 second','history-route',
-    case when i<=22 then 'allowed-deployment' else 'private-deployment' end,'dw-history-user','dw-history-org',
-    case when i<=22 then 'dw-history-parent-team' else 'dw-history-child-team' end,
-    '["dw-history-parent","dw-history-child"]'::jsonb,'success' from generate_series(1,32) i;
+    case when i<=22 then 'allowed-deployment' else 'private-deployment' end,'${user.nativeId}','${org.nativeId}',
+    case when i<=22 then '${parentTag.team}' else '${childTag.team}' end,
+    '["${parentTag.nativeId}","${childTag.nativeId}"]'::jsonb,'success' from generate_series(1,32) i;
     insert into "LiteLLM_SpendLogs"(request_id,call_type,api_key,"startTime","endTime","user",organization_id,team_id,request_tags,status)
-    values('unknown-team','acompletion','','2026-10-22 00:05:00','2026-10-22 00:05:01','dw-history-user','dw-history-org','unknown-team','["dw-history-parent"]','success'),
-    ('missing-direct-tag','acompletion','','2026-10-22 00:05:02','2026-10-22 00:05:03','dw-history-user','dw-history-org','dw-history-parent-team','[]','success'),
-    ('foreign-org','acompletion','','2026-10-22 00:05:04','2026-10-22 00:05:05','dw-history-user','foreign-org','dw-history-parent-team','["dw-history-parent"]','success');`);
+    values('unknown-team','acompletion','','2026-10-22 00:05:00','2026-10-22 00:05:01','${user.nativeId}','${org.nativeId}','unknown-team','["${parentTag.nativeId}"]','success'),
+    ('missing-direct-tag','acompletion','','2026-10-22 00:05:02','2026-10-22 00:05:03','${user.nativeId}','${org.nativeId}','${parentTag.team}','[]','success'),
+    ('foreign-org','acompletion','','2026-10-22 00:05:04','2026-10-22 00:05:05','${user.nativeId}','foreign-org','${parentTag.team}','["${parentTag.nativeId}"]','success');`);
   const beforeWrites = await deployment.sql('select (select count(*) from enterprise_command)+(select count(*) from enterprise_audit)+(select count(*) from enterprise_ai_origin_session)');
   const path = `/api/enterprise/ai/native-logs?startDate=2026-10-22&endDate=2026-10-22&employeeId=${employee.id}`;
   const headers = { Authorization: 'Bearer ' + manager.token, 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_LOGS_V1' };
@@ -51,7 +41,7 @@ test('部门历史日志按原直属 Team 与当前授权过滤，分页分组�
     const response = await fetch(deployment.baseURL + path + suffix, { headers });
     expect(response.status).toBe(200);expect(response.headers.get('cache-control')).toBe('no-store');
     const raw = await response.text();
-    for (const privateValue of ['private-deployment', 'synthetic-private-key', 'dw-history-parent-team', 'dw-history-child-team', 'foreign-org', 'unknown-team', 'missing-direct-tag']) expect(raw).not.toContain(privateValue);
+    for (const privateValue of ['private-deployment', 'synthetic-private-key', parentTag.team, childTag.team, 'foreign-org', 'unknown-team', 'missing-direct-tag']) expect(raw).not.toContain(privateValue);
     return JSON.parse(raw).data as NativeLogView;
   };
   const first = await read('&page=1&pageSize=20'), last = await read('&page=2&pageSize=20');

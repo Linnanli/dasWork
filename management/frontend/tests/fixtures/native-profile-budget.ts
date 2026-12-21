@@ -11,12 +11,12 @@ type Diagnostics = {
 
 export type NativeBudgetControl = (method: string, path: string, body?: object, expected?: number) => Promise<any>;
 
-export async function setNativeDepartmentBudget(native: NativeBudgetControl, departmentId: string, amount: string, reason: string) {
+export async function setNativeDepartmentBudget(native: NativeBudgetControl, departmentId: string, amount: string | null, reason: string) {
   const path = '/budgets/DEPARTMENT/' + departmentId;
   const contract = { contractVersion: 'LITELLM_NATIVE_V1', executionBackend: 'LITELLM_DB_API' };
   const current = await native('GET', path + '/control');
   expect(current).toMatchObject({ ...contract, subjectType: 'DEPARTMENT', subjectId: departmentId });
-  const selection = { ...contract, expectedVersion: current.version, action: 'LIMIT', maxBudget: amount };
+  const selection = { ...contract, expectedVersion: current.version, action: amount === null ? 'REMOVE' : 'LIMIT', maxBudget: amount };
   const preview = await native('POST', path + ':preview', selection);
   expect(preview.blockedReasons).toEqual([]);
   const result = await native('POST', path + ':adjust', { ...selection, commandId: randomUUID(),
@@ -106,7 +106,7 @@ export async function verifyNativeProfileBudget({
     'budgetId',b.budget_id,'duration',b.budget_duration,'resetAt',b.budget_reset_at::text,'maximum',b.max_budget::text)
     from "LiteLLM_TagTable" t join "LiteLLM_BudgetTable" b using(budget_id) where t.tag_name='${nativeId}'`));
   const originalBudget = await budget();
-  expect(Number(originalBudget.maximum)).toBeGreaterThan(0);
+  expect(originalBudget.maximum).toBeNull();
   proof.originalBudget = originalBudget;
   const candidateFee = async (callId: string | null | undefined, requestStatus: 200 | 422) => {
     const callIdPattern = /^[a-f0-9-]{36}$/;
@@ -141,11 +141,11 @@ export async function verifyNativeProfileBudget({
     expect(initial).toMatchObject({ authorizationPresent: true, bearerPresent: true, status: 200 });
     proof.initialFee = await candidateFee(initial!.callId, 200);
   }
-  const adjust = async (amount: string) => {
+  const adjust = async (amount: string | null) => {
     const operation = await setNativeDepartmentBudget(native, departmentId, amount, '生产镜像隔离预算拒绝与原会话恢复验收');
     const observed = await budget();
     for (const field of ['budgetId', 'duration', 'resetAt']) expect(observed[field]).toBe(originalBudget[field]);
-    expect(Number(observed.maximum)).toBe(Number(amount));
+    expect(observed.maximum === null ? null : Number(observed.maximum)).toBe(amount === null ? null : Number(amount));
     proof.adjustments.push({ amount, operation, nativeBudget: observed, observedAt: Date.now() });
     await unchanged();
   };

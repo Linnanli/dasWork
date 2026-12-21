@@ -7,23 +7,6 @@ test.skip(process.env.MANAGEMENT_NATIVE_COMMUNITY_PROVIDER !== 'true', 'Requires
 
 test('真实 Java 和候选网关验证 CSV 行数、字节上限和导出期间的授权', async ({ admin, deployment }, testInfo) => {
   test.setTimeout(180_000);
-  const contract = { contractVersion: 'LITELLM_NATIVE_V1', executionBackend: 'LITELLM_DB_API' };
-  const subjects = '/api/enterprise/ai/native-subjects';
-  const orgRequest = async (method: string, path: string, status: number, body?: object) => {
-    const response = await fetch(deployment.baseURL + path, { method,
-      headers: { Authorization: 'Bearer ' + admin.token, clientid: 'enterprise-web',
-        'Content-Type': 'application/json', 'X-Daswork-AI-Contract': contract.contractVersion },
-      body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
-    const result = await response.json();
-    expect(response.status, result.errorCode ?? result.code).toBe(status);
-    return result.data;
-  };
-  const mapping = await orgRequest('POST', subjects, 201, { ...contract, commandId: randomUUID(),
-    reason: '独立 CSV 验收企业', subject: 'ORGANIZATION', subjectId: '1', initialBudgetAction: 'LIMIT', initialLimit: '1' });
-  await orgRequest('POST', `${subjects}/${mapping.id}:provision`, 202, { ...contract, commandId: randomUUID(),
-    reason: '独立 CSV 验收企业初始化', expectedVersion: mapping.version });
-  await expect.poll(async () => (await orgRequest('GET', `${subjects}/${mapping.id}`, 200)).subject.state,
-    { timeout: 45_000 }).toBe('VERIFIED');
   const org = await deployment.sql("select native_id from enterprise_ai_native_subject where subject_type='ORGANIZATION' and subject_id=1");
   expect(org).toMatch(/^[a-zA-Z0-9_-]+$/);
 

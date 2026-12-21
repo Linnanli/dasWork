@@ -86,7 +86,7 @@ public final class NativeModelCatalogService {
     private MappingDraft prepareMapping(SaveMapping request,long provider,long config){
         var rows=store.jdbc().queryForList("select protocol_profile_id,endpoint from enterprise_ai_provider_config_revision where provider_id=? and revision=?",provider,config);
         if(rows.size()!=1)throw notFound();var configuration=rows.getFirst();var profile=policy.profile(configuration.get("protocol_profile_id").toString());
-        String endpoint=policy.endpoint(configuration.get("endpoint").toString());
+        String endpoint=AiCatalogPolicy.endpoint(configuration.get("endpoint").toString());
         String upstream=request.upstreamModel()==null?null:AiCatalogPolicy.text(request.upstreamModel(),1,256);
         String upstreamVersion=request.upstreamVersionOrAlias()==null?null:AiCatalogPolicy.text(request.upstreamVersionOrAlias(),1,256);
         var inputs=AiCatalogPolicy.selections(request.inputTypes(),profile.inputTypes());var capabilities=AiCatalogPolicy.selections(request.requiredCapabilities(),profile.capabilities());

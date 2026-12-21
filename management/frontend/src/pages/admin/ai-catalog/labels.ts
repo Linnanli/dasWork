@@ -36,7 +36,6 @@ export const reasons: Record<string, string> = {
   CHECK_EXECUTOR_NOT_CONNECTED: '检查执行器尚未就绪',
   ONLINE_QUALIFICATION_NOT_CONNECTED: '在线资格尚未接入',
   SECRET_STORE_UNAVAILABLE: '凭据存储暂不可用',
-  PROVIDER_EGRESS_NOT_CONFIGURED: '尚未配置 Provider 出口白名单',
   SETTLEMENT_CURRENCY_NOT_CONFIGURED: '尚未配置结算币种',
   MODEL_DISABLED: '模型未启用',
   MODEL_NATIVE_DELETED: '模型配置已删除，历史记录保留',

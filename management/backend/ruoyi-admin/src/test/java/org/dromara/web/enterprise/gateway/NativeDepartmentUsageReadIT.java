@@ -109,8 +109,8 @@ class NativeDepartmentUsageReadIT {
         var adminApi=mock(NativeV1AdminAdapter.class);var subjects=new NativeSubjectService(store,new AiJson(MAPPER),adminApi);
         when(adminApi.observeBudget(any(),any())).thenAnswer(call->{String nativeId=call.getArgument(1);var row=jdbc.queryForMap("select * from enterprise_ai_native_subject where native_id=?",nativeId);
             return new NativeV1AdminAdapter.BudgetObservation(type,row.get("native_id").toString(),(String)row.get("budget_id"),(BigDecimal)row.get("initial_limit"),EnterpriseStore.instant(row.get("initial_reset_at")),"1mo",null,NativeV1Contracts.Presence.SOURCE_UNAVAILABLE,Instant.now());});
-        var planned=subjects.plan(ADMIN,UUID.randomUUID().toString(),type,id,type==NativeV1Contracts.Subject.ORGANIZATION?new BigDecimal("100"):null,"fixture mapping initialization");
-        var verified=subjects.provision(ADMIN,planned.id());assertEquals("VERIFIED",verified.state());return verified.nativeId();
+        var planned=NativeSubjectFixture.ready(store,subjects,type,id,type==NativeV1Contracts.Subject.ORGANIZATION?new BigDecimal("100"):null);
+        assertEquals("VERIFIED",planned.state());return planned.nativeId();
     }
     private long countWrites(){return jdbc.queryForObject("select (select count(*) from enterprise_command)+(select count(*) from enterprise_audit)+(select count(*) from enterprise_ai_native_subject)",Long.class);}
     private static Observation observation(){var counters=new Counters("3","2","1","100","20","120","7","2","0.125");return new Observation(counters,List.of(new Day("2026-10-22",counters)),2,Instant.now().toString());}

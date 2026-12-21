@@ -1,6 +1,7 @@
 package org.dromara.web.enterprise;
 
 import org.dromara.common.redis.utils.RedisUtils;
+import org.dromara.web.enterprise.gateway.NativeSubjectService;
 import org.redisson.api.RLock;
 import org.redisson.api.RMap;
 import org.redisson.api.RateType;
@@ -23,6 +24,8 @@ public class EnterpriseAuthService {
     private final CredentialDeliveryService deliveries;
     private final org.dromara.system.service.ISysDeptService departments;
     private final String dummyHash;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private NativeSubjectService nativeSubjects;
     private org.dromara.web.service.SysLoginService templateLogin;
     @org.springframework.beans.factory.annotation.Autowired
     public void setTemplateLogin(org.dromara.web.service.SysLoginService templateLogin) { this.templateLogin = templateLogin; }
@@ -67,16 +70,35 @@ public class EnterpriseAuthService {
         login = login(login); name = name(name);
         if (!Objects.equals(password, confirmation)) throw new EnterpriseException("VALIDATION_ERROR", "两次密码输入不一致");
         passwords.validatePersonal(password, login, name);
-        String hash = passwords.hash(password);
-        String account = login; String displayName = name;
-        // A public setup request cannot replay a finished setup to obtain account information.
+        EnterpriseStore.requireCommandId(commandId);
+        String account = login;
+        String displayName = name;
+        var subjects = NativeSubjectService.requireConfigured(nativeSubjects);
+        var instance = requireUninitialized();
+        String pending = (String) instance.get("setup_password_hash");
+        if (pending != null && !passwords.matches(password, pending)) throw NativeSubjectService.setupConflict();
+        String hash = pending == null ? passwords.hash(password) : pending;
+        subjects.checkDepartmentAccess();
+
+        var setup = store.tx(() -> {
+            var current = store.lockInstance();
+            checkSetupOwner(current, pending);
+            if (!"NOT_INITIALIZED".equals(setupStatus().get("state"))) throw blockedSetup();
+            if (pending == null) {
+                store.jdbc().update("update enterprise_instance set setup_password_hash=? where id=1", hash);
+            }
+            return subjects.reserveSetup(company, account, displayName);
+        });
+        var mappings = List.of(setup.enterprise(), setup.root(), setup.administrator());
+        for (var mapping : mappings) {
+            subjects.synchronize(mapping, current -> checkSetupOwner(current, hash));
+        }
+
         return store.tx(() -> {
-            Map<String, Object> instance = store.lockInstance();
-            if (!"NOT_INITIALIZED".equals(instance.get("state"))) throw new EnterpriseException("ALREADY_INITIALIZED", 409, "实例已经完成初始化");
-            if (!"NOT_INITIALIZED".equals(setupStatus().get("state"))) throw new EnterpriseException("INITIALIZATION_BLOCKED", 503, "初始化状态无法核对，请联系部署负责人");
-            EnterpriseStore.requireCommandId(commandId);
-            long id = store.nextId();
-            long rootId = store.nextId();
+            checkSetupOwner(store.lockInstance(), hash);
+            if (!"NOT_INITIALIZED".equals(setupStatus().get("state"))) throw blockedSetup();
+            long id = Long.parseLong(setup.administrator().subjectId());
+            long rootId = Long.parseLong(setup.root().subjectId());
             var root = new org.dromara.system.domain.bo.SysDeptBo();
             root.setDeptId(rootId); root.setParentId(0L); root.setDeptCode("ENTERPRISE_ROOT"); root.setDeptName(company);
             root.setOrderNum(0); root.setStatus("0");
@@ -89,12 +111,36 @@ public class EnterpriseAuthService {
                 """, id, rootId, account, displayName, hash, id, id);
             Long roleId = store.jdbc().queryForObject("select role_id from sys_role where role_key=? and status='0' and del_flag='0'", Long.class, EnterpriseActor.ADMIN);
             store.jdbc().update("insert into sys_user_role(user_id,role_id) values (?,?)", id, roleId);
-            store.jdbc().update("update enterprise_instance set state='READY',first_admin_id=?,root_dept_id=?,initialized_at=now() where id=1", id, rootId);
+            mappings.forEach(subjects::publish);
+            store.jdbc().update("update enterprise_instance set state='READY',setup_password_hash=null,first_admin_id=?,root_dept_id=?,initialized_at=now() where id=1", id, rootId);
             store.bumpOrgVersion();
             EnterpriseActor actor = new EnterpriseActor(id, account, EnterpriseActor.ADMIN, EnterpriseActor.NORMAL, 1);
             store.audit(actor, "INITIALIZE_INSTANCE", "INSTANCE", "1", Map.of("state", "NOT_INITIALIZED"), Map.of("state", "READY", "firstAdminId", String.valueOf(id), "rootDepartmentId", String.valueOf(rootId), "enterpriseName", company), "首次部署 Web 初始化");
             return Map.of("state", "READY");
         });
+    }
+
+    private Map<String, Object> setupInstance() {
+        return store.jdbc().queryForMap("select state,setup_password_hash from enterprise_instance where id=1");
+    }
+
+    private Map<String, Object> requireUninitialized() {
+        var instance = setupInstance();
+        if (!"NOT_INITIALIZED".equals(instance.get("state"))) throw alreadyInitialized();
+        return instance;
+    }
+
+    private static void checkSetupOwner(Map<String, Object> instance, String expected) {
+        if (!"NOT_INITIALIZED".equals(instance.get("state"))) throw alreadyInitialized();
+        if (!Objects.equals(expected, instance.get("setup_password_hash"))) throw NativeSubjectService.setupConflict();
+    }
+
+    private static EnterpriseException alreadyInitialized() {
+        return new EnterpriseException("ALREADY_INITIALIZED", 409, "实例已经完成初始化");
+    }
+
+    private static EnterpriseException blockedSetup() {
+        return new EnterpriseException("INITIALIZATION_BLOCKED", 503, "初始化状态无法核对，请联系部署负责人");
     }
 
     public Map<String, Object> login(String login, String password, String source) {

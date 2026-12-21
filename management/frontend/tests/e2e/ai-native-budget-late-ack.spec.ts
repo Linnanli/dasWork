@@ -45,36 +45,6 @@ test('真实成功回执在双 Java worker 接管后落库、只核对完成及�
     }
     return payload.data;
   };
-  const provision = async (subject: string, id: string) => {
-    const value = await api(
-      'POST',
-      '/ai/native-subjects',
-      {
-        ...contract,
-        commandId: randomUUID(),
-        reason: '明确隔离双 worker 租约预算主体',
-        subject,
-        subjectId: id,
-        initialBudgetAction: 'LIMIT',
-        initialLimit: '100'
-      },
-      201
-    );
-    await api(
-      'POST',
-      '/ai/native-subjects/' + value.id + ':provision',
-      {
-        ...contract,
-        commandId: randomUUID(),
-        expectedVersion: value.version,
-        reason: '明确原生预算初始化'
-      },
-      202
-    );
-    await expect
-      .poll(async () => (await api('GET', '/ai/native-subjects/' + value.id)).subject.state, { timeout: 45_000 })
-      .toBe('VERIFIED');
-  };
   const path = (id: string) => '/ai/budgets/DEPARTMENT/' + id;
   const control = (id: string) => api('GET', path(id) + '/control');
   const operation = (id: string) => api('GET', '/ai/operations/' + id);
@@ -260,12 +230,7 @@ test('真实成功回执在双 Java worker 接管后落库、只核对完成及�
       expect(process.env[flag]).not.toBe('true');
     const target = await admin.department('LATE-ACK');
     const witnessTarget = await admin.department('LATE-ACK-WITNESS');
-    await provision('ORGANIZATION', '1');
-    await provision(
-      'DEPARTMENT',
-      await deployment.sql('select root_dept_id::text from enterprise_instance where id=1')
-    );
-    for (const item of [target, witnessTarget]) await provision('DEPARTMENT', item.id);
+    expect(await deployment.sql("select count(*) from enterprise_ai_native_subject where state <> 'VERIFIED' or initial_limit is not null")).toBe('0');
     await loginPage(page, 'test.admin');
     const immutableContainers = await Promise.all(
       ['litellm', 'postgres', 'litellm-postgres'].map(service => deployment.compose(['ps', '-q', service]))

@@ -2,6 +2,9 @@ package org.dromara.web.enterprise;
 
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.mybatis.helper.DataPermissionHelper;
+import org.dromara.web.enterprise.gateway.NativeSubjectService;
+import org.dromara.web.enterprise.gateway.NativeSubjectService.Mapping;
+import org.dromara.web.enterprise.gateway.NativeV1Contracts.Subject;
 import org.dromara.web.enterprise.integration.AiContracts.Kind;
 import org.dromara.web.enterprise.integration.AiContracts.TargetType;
 import org.dromara.web.enterprise.integration.GatewayWriteRecovery;
@@ -25,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.function.Supplier;
 
 /** Enterprise policies and transactional evidence around the original RuoYi organization services. */
 @Service
@@ -44,6 +48,8 @@ public class EnterpriseOrganizationService {
     private final ISysDeptService departments;
     @Autowired(required = false)
     private GatewayWriteRecovery gatewayWrites;
+    @Autowired(required = false)
+    private NativeSubjectService nativeSubjects;
 
     GatewayWriteRecovery.Submission gatewaySubmission(EnterpriseActor actor, String commandId) {
         return gatewayWrites == null ? null : gatewayWrites.submission(actor, commandId);
@@ -152,8 +158,32 @@ public class EnterpriseOrganizationService {
 
     public Map<String, Object> createDepartment(EnterpriseActor actor, Map<String, Object> input) {
         scopes.requireEnterpriseAdmin(actor);
-        return store.command(actor, commandId(input), "CREATE_DEPARTMENT", "DEPARTMENT", input,
-            () -> createDepartmentInTransaction(actor, input));
+        return create(actor, input, "CREATE_DEPARTMENT", "DEPARTMENT", () -> prepareDepartment(actor, input));
+    }
+
+    record Creation(Mapping mapping, Supplier<Map<String, Object>> insert) { }
+
+    private Map<String, Object> create(EnterpriseActor actor, Map<String, Object> input, String operation,
+                                       String target, Supplier<Creation> prepare) {
+        String command = commandId(input);
+        record Attempt(Map<String, Object> replay, Creation creation) { }
+        var attempt = store.tx(() -> {
+            // reserveCommand locks the instance and authenticates the actor in this transaction.
+            var replay = store.reserveCommand(actor, command, operation, target, input);
+            return replay.isPresent() ? new Attempt(replay.get(), null) : new Attempt(null, prepare.get());
+        });
+        if (attempt.replay() != null) return attempt.replay();
+        synchronize(actor, attempt.creation());
+        return store.command(actor, command, operation, target, input, attempt.creation().insert());
+    }
+
+    void synchronize(EnterpriseActor actor, Creation creation) {
+        var subjects = NativeSubjectService.requireConfigured(nativeSubjects);
+        if (creation.mapping().subject() == Subject.DEPARTMENT) subjects.checkDepartmentAccess();
+        subjects.synchronize(creation.mapping(), ignored -> {
+            actor.requireEnterpriseAdmin();
+            store.requireCurrentActor(actor);
+        });
     }
 
     public Map<String, Object> updateDepartment(EnterpriseActor actor, long id, Map<String, Object> input) {
@@ -164,26 +194,35 @@ public class EnterpriseOrganizationService {
             () -> updateDepartmentInTransaction(actor, id, input, expectedVersion(input), submission));
     }
 
-    public Map<String, Object> createDepartmentInTransaction(EnterpriseActor actor, Map<String, Object> input) {
+    Creation prepareDepartment(EnterpriseActor actor, Map<String, Object> input) {
         scopes.requireEnterpriseAdmin(actor);
-        store.lockInstance();
         String code = required(input, "code", 64);
         if (!CODE.matcher(code).matches()) throw invalid("部门代码仅允许1–64位字母数字及._-");
         String name = required(input, "name", 80);
         String reason = reason(input);
         long parentId = departmentParent(optionalId(input.get("parentId")));
-        Map<String, Object> parent = activeParent(parentId);
+        validateNewDepartment(code, parentId);
+        SysDeptBo bo = departmentBo(input, Map.of());
+        var subjects = NativeSubjectService.requireConfigured(nativeSubjects);
+        var mapping = subjects.reserveMember(Subject.DEPARTMENT, code);
+        long id = Long.parseLong(mapping.subjectId());
+        bo.setDeptId(id); bo.setParentId(parentId); bo.setDeptCode(code); bo.setDeptName(name);
+        return new Creation(mapping, () -> {
+            validateNewDepartment(code, parentId);
+            departments.insertDept(bo);
+            subjects.publish(mapping);
+            bumpOrganizationVersion();
+            Map<String, Object> after = departmentDto(departmentRow(id));
+            store.audit(actor, "CREATE_DEPARTMENT", "DEPARTMENT", Long.toString(id), Map.of(), after, reason);
+            return after;
+        });
+    }
+
+    private void validateNewDepartment(String code, long parentId) {
+        activeParent(parentId);
         if (count("select count(*) from sys_dept where dept_code=?", code) > 0) {
             throw new EnterpriseException("DUPLICATE_DEPARTMENT_CODE", "部门代码已使用", 409);
         }
-        long id = store.nextId();
-        SysDeptBo bo = departmentBo(input, Map.of());
-        bo.setDeptId(id); bo.setParentId(parentId); bo.setDeptCode(code); bo.setDeptName(name);
-        departments.insertDept(bo);
-        bumpOrganizationVersion();
-        Map<String, Object> after = departmentDto(departmentRow(id));
-        store.audit(actor, "CREATE_DEPARTMENT", "DEPARTMENT", Long.toString(id), Map.of(), after, reason);
-        return after;
     }
 
     public Map<String, Object> updateDepartmentInTransaction(EnterpriseActor actor, long id,
@@ -323,8 +362,7 @@ public class EnterpriseOrganizationService {
 
     public Map<String, Object> createPerson(EnterpriseActor actor, Map<String, Object> input) {
         scopes.requireEnterpriseAdmin(actor);
-        return store.command(actor, commandId(input), "CREATE_PERSON", "PERSON", input,
-            () -> createPersonInTransaction(actor, input));
+        return create(actor, input, "CREATE_PERSON", "PERSON", () -> preparePerson(actor, input));
     }
 
     public Map<String, Object> updatePerson(EnterpriseActor actor, long id, Map<String, Object> input) {
@@ -335,9 +373,8 @@ public class EnterpriseOrganizationService {
             () -> updatePersonInTransaction(actor, id, input, expectedVersion(input), submission));
     }
 
-    public Map<String, Object> createPersonInTransaction(EnterpriseActor actor, Map<String, Object> input) {
+    Creation preparePerson(EnterpriseActor actor, Map<String, Object> input) {
         scopes.requireEnterpriseAdmin(actor);
-        store.lockInstance();
         String login = required(input, "login", 64);
         if (!LOGIN.matcher(login).matches()) throw invalid("账号仅允许4–64位字母数字及._-");
         String name = required(input, "name", 80);
@@ -347,19 +384,29 @@ public class EnterpriseOrganizationService {
         String jobNumber = optionalText(input.get("jobNumber"), "工号", 64);
         String email = email(input.get("email"));
         ensureUniquePerson(login, jobNumber, null);
-        long id = store.nextId();
         SysUserBo bo = personBo(input, Map.of());
-        bo.setUserId(id); bo.setDeptId(departmentId); bo.setUserName(login); bo.setNickName(name); bo.setEmail(email);
+        bo.setDeptId(departmentId); bo.setUserName(login); bo.setNickName(name); bo.setEmail(email);
         bo.setStatus("0"); bo.setCreateBy(actor.userId()); bo.setUpdateBy(actor.userId());
-        bo.setPostIds(validatedPosts(departmentId, input.get("postIds"))); bo.setRoleIds(new Long[] {fixedRoleId("EMPLOYEE")});
-        users.insertUser(bo);
-        jdbc.update("update sys_user set job_number=? where user_id=?", jobNumber, id);
-        Map<String, Object> delivery = credentials.issue(actor, id, "INITIAL");
-        bumpOrganizationVersion();
-        Map<String, Object> after = personDto(actor, personRow(id));
-        store.audit(actor, "CREATE_PERSON", "PERSON", Long.toString(id), Map.of(), snapshot(after), reason);
-        after.putAll(delivery);
-        return after;
+        bo.setPostIds(validatedPosts(departmentId, input.get("postIds")));
+        var subjects = NativeSubjectService.requireConfigured(nativeSubjects);
+        var mapping = subjects.reserveMember(Subject.USER, login);
+        long id = Long.parseLong(mapping.subjectId());
+        bo.setUserId(id);
+        return new Creation(mapping, () -> {
+            activeParent(departmentId);
+            ensureUniquePerson(login, jobNumber, null);
+            bo.setPostIds(validatedPosts(departmentId, input.get("postIds")));
+            bo.setRoleIds(new Long[] {fixedRoleId("EMPLOYEE")});
+            users.insertUser(bo);
+            jdbc.update("update sys_user set job_number=? where user_id=?", jobNumber, id);
+            subjects.publish(mapping);
+            Map<String, Object> delivery = credentials.issue(actor, id, "INITIAL");
+            bumpOrganizationVersion();
+            Map<String, Object> after = personDto(actor, personRow(id));
+            store.audit(actor, "CREATE_PERSON", "PERSON", Long.toString(id), Map.of(), snapshot(after), reason);
+            after.putAll(delivery);
+            return after;
+        });
     }
 
     public Map<String, Object> updatePersonInTransaction(EnterpriseActor actor, long id,

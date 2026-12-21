@@ -43,36 +43,6 @@ test('原生预算进程在发送前后崩溃，重启及页面核对保留原 c
     }
     return payload.data;
   };
-  const provision = async (subject: string, id: string) => {
-    const value = await api(
-      'POST',
-      '/ai/native-subjects',
-      {
-        ...contract,
-        commandId: randomUUID(),
-        reason: '明确隔离原生崩溃预算主体',
-        subject,
-        subjectId: id,
-        initialBudgetAction: 'LIMIT',
-        initialLimit: '100'
-      },
-      201
-    );
-    await api(
-      'POST',
-      '/ai/native-subjects/' + value.id + ':provision',
-      {
-        ...contract,
-        commandId: randomUUID(),
-        expectedVersion: value.version,
-        reason: '明确原生预算初始化'
-      },
-      202
-    );
-    await expect
-      .poll(async () => (await api('GET', '/ai/native-subjects/' + value.id)).subject.state, { timeout: 45_000 })
-      .toBe('VERIFIED');
-  };
   const path = (id: string) => '/ai/budgets/DEPARTMENT/' + id;
   const control = (id: string) => api('GET', path(id) + '/control');
   const operation = (id: string) => api('GET', '/ai/operations/' + id);
@@ -180,12 +150,7 @@ test('原生预算进程在发送前后崩溃，重启及页面核对保留原 c
     ])
       expect(process.env[flag]).not.toBe('true');
     const targets = [await admin.department('CRASH-BEFORE'), await admin.department('CRASH-AFTER')];
-    await provision('ORGANIZATION', '1');
-    await provision(
-      'DEPARTMENT',
-      await deployment.sql('select root_dept_id::text from enterprise_instance where id=1')
-    );
-    for (const target of targets) await provision('DEPARTMENT', target.id);
+    expect(await deployment.sql("select count(*) from enterprise_ai_native_subject where state <> 'VERIFIED' or initial_limit is not null")).toBe('0');
     await loginPage(page, 'test.admin');
     const backendId = await deployment.compose(['ps', '-q', 'backend']);
     const pgId = await deployment.compose(['ps', '-q', 'litellm-postgres']);
@@ -233,7 +198,7 @@ test('原生预算进程在发送前后崩溃，重启及页面核对保留原 c
       const whileDown = await facts(nativeId);
       scenario.whileNativeDown = whileDown;
       assertCycle(before, whileDown);
-      expect(Number(whileDown.maxBudget)).toBe(phase === 'BEFORE_NATIVE' ? 100 : 30);
+      expect(whileDown.maxBudget === null ? null : Number(whileDown.maxBudget)).toBe(phase === 'BEFORE_NATIVE' ? null : 30);
       scenario.newProcess = await deployment.restartOwnedNative();
       expect(scenario.newProcess.containerId).toBe(scenario.oldProcess.containerId);
       expect(scenario.newProcess.startedAt).not.toBe(scenario.oldProcess.startedAt);

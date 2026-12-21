@@ -26,6 +26,8 @@ RESTORE_CONFIG = ("请从备份恢复原部署配置（默认 .local/deployment.
                   "或用 DASWORK_ENV_FILE 指向原配置。")
 COMMUNITY_IMAGE = "daswork/litellm-community:1.109.1"
 APPLICATION_SERVICES = ("backend", "frontend", "litellm")
+# Docker Desktop may answer version from cache and only wake the VM on a later query.
+DOCKER_PROBE_TIMEOUT = 60
 
 
 @dataclass(frozen=True)
@@ -47,7 +49,17 @@ def run(arguments, *, capture=False, input_text=None, env=None, timeout=180):
 
 
 def command_failure(error):
-    return "退出码 " + str(error.returncode) if isinstance(error, subprocess.CalledProcessError) else "超时"
+    if isinstance(error, subprocess.TimeoutExpired):
+        return f"等待 {error.timeout} 秒后超时"
+    return "退出码 " + str(error.returncode) if isinstance(error, subprocess.CalledProcessError) else "子命令异常"
+
+
+def docker_probe(command, checkpoint):
+    try:
+        return run(command, capture=True, timeout=DOCKER_PROBE_TIMEOUT).stdout.strip()
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(f"{checkpoint}（{command_failure(error)}）。请确认 Docker 引擎已就绪，"
+                           "可运行 docker ps 检查响应后重试。") from None
 
 
 def load_config():
@@ -124,9 +136,9 @@ def private_write(path, content):
 def check_initial_volumes():
     # Restored volumes may have lost their Compose labels. Exclude other named projects.
     try:
-        volumes = run(["docker", "volume", "ls", "--filter", f"name=^{DEFAULT_PROJECT}_",
-                       "--format", '{{.Name}}\t{{.Label "com.docker.compose.project"}}'],
-                      capture=True, timeout=15).stdout
+        volumes = docker_probe(["docker", "volume", "ls", "--filter", f"name=^{DEFAULT_PROJECT}_",
+                                "--format", '{{.Name}}\t{{.Label "com.docker.compose.project"}}'],
+                               "无法检查 Docker 数据卷，已停止初始化")
     except (OSError, subprocess.SubprocessError) as error:
         raise RuntimeError("无法检查 Docker 数据卷，已停止初始化。请确认 Docker 正在运行且当前用户有访问权限。") from error
     for line in volumes.splitlines():
@@ -152,6 +164,7 @@ def initialize():
     tls = ENV_FILE.parent / "tls"
     if tls.exists() or tls.is_symlink():
         check_empty_tls(tls)
+    print("正在检查 Docker 数据卷，确认能否初始化。", flush=True)
     check_initial_volumes()
     ENV_FILE.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     # Generate files in a staging directory; failed initialization never leaves a half-written env.
@@ -206,7 +219,7 @@ def initialize():
             "ENTERPRISE_DELIVERY_REDIS_PASSWORD": secrets.token_hex(24), "ENTERPRISE_DELIVERY_KEY": base64.b64encode(secrets.token_bytes(32)).decode(),
             "ENTERPRISE_JWT_SECRET": secrets.token_hex(32), "ENTERPRISE_COMMAND_KEY_ID": "command-v1",
             "ENTERPRISE_COMMAND_KEYS": "command-v1:" + base64.b64encode(secrets.token_bytes(32)).decode(),
-            "ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS": "", "ENTERPRISE_AI_SETTLEMENT_CURRENCY": "CNY",
+            "ENTERPRISE_AI_SETTLEMENT_CURRENCY": "CNY",
             "ENTERPRISE_WEB_PORT": "8002", "NATIVE_PORT": "4000", "NATIVE_POSTGRES_DB": "litellm",
             "NATIVE_POSTGRES_USER": "litellm", "NATIVE_POSTGRES_PASSWORD": secrets.token_hex(24),
             "NATIVE_SALT_KEY": secrets.token_hex(32), "LITELLM_LICENSE": "",
@@ -273,7 +286,7 @@ def require_supported_docker():
         (["docker", "version", "--format", "{{.Server.Version}}"], (28, 0), "Docker Engine 28.0"),
         (["docker", "compose", "version", "--short"], (2, 36), "Docker Compose 2.36"),
     ]:
-        version = re.match(r"v?(\d+)\.(\d+)", run(command, capture=True, timeout=15).stdout.strip())
+        version = re.match(r"v?(\d+)\.(\d+)", docker_probe(command, "无法检查 " + name + " 版本"))
         require(version and tuple(map(int, version.groups())) >= minimum, "部署至少需要 " + name)
 
 
@@ -298,6 +311,7 @@ def preflight(values, *, mode=None):
     require(ingress.is_absolute() and all((ingress / name).is_file() for name in ("inference.key", "inference.crt", "ca.crt")),
             "请先按部署说明为 NATIVE_INGRESS_TLS_ROOT 配置推理证书、私钥及内部 LiteLLM CA，再运行 up。")
     probe = inference_probe(values)
+    print("正在检查 Docker 和本地镜像，Docker Desktop 从休眠恢复可能需要几十秒。", flush=True)
     require_supported_docker()
     config = resolved(values)
     project = values.get("DASWORK_PROJECT", DEFAULT_PROJECT)
@@ -310,10 +324,10 @@ def preflight(values, *, mode=None):
     return probe
 
 
-def local_image_id(image):
+def local_image_id(image, service):
     try:
-        return run(["docker", "image", "inspect", "--format", "{{.Id}}", image],
-                   capture=True, timeout=15).stdout.strip()
+        return docker_probe(["docker", "image", "inspect", "--format", "{{.Id}}", image],
+                            f"无法检查 {service} 的本地镜像")
     except subprocess.CalledProcessError:
         return None
 
@@ -329,7 +343,7 @@ def ensure_images(values, services, *, mode):
             continue
         image = service["image"]
         if image not in image_ids:
-            image_ids[image] = local_image_id(image)
+            image_ids[image] = local_image_id(image, name)
         current = image_ids[image]
         if pinned:
             require(current, "已验收的网关镜像缺失；请先导入。")
@@ -357,8 +371,8 @@ def ensure_images(values, services, *, mode):
 def native_image(values):
     variant = native_variant(values)
     image = values.get("DASWORK_NATIVE_IMAGE") or COMMUNITY_IMAGE
-    result = run(["docker", "image", "inspect", "--format", "{{json .}}", image], capture=True, timeout=15)
-    data = json.loads(result.stdout)
+    data = json.loads(docker_probe(["docker", "image", "inspect", "--format", "{{json .}}", image],
+                                   "无法检查 LiteLLM 网关镜像"))
     image_id = data.get("Id", "")
     require(re.fullmatch(r"sha256:[0-9a-f]{64}", image_id), "无法核对原生镜像摘要。")
     expected = values.get("DASWORK_NATIVE_EXPECTED_IMAGE_ID")

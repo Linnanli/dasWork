@@ -58,7 +58,7 @@ class NativeProviderCredentialIT {
         var control=new AiControlService(jdbc);store.setOrganizationListeners(List.of(control));
         store.tx(()->{jdbc.update("insert into enterprise_ai_provider(id,name,current_config_version) values (20,'provider',1)");jdbc.update("insert into enterprise_ai_provider_config_revision(provider_id,revision,protocol_profile_id,endpoint) values (20,1,'OPENAI_CHAT_COMPLETIONS_V1','https://api.provider.test/v1')");return null;});
         sessions=spy(new EnterpriseSessions(store));doReturn(admin).when(sessions).requireAiOrigin(1,1,origin);doReturn(recoveryAdmin).when(sessions).requireAiOrigin(2,1,recoveryOrigin);
-        var metadata=new NativeProviderCredentialQueryService(store);var policy=new AiCatalogPolicy("api.provider.test","CNY");
+        var metadata=new NativeProviderCredentialQueryService(store);var policy=new AiCatalogPolicy("CNY");
         impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,policy,metadata)));
         api=mock(NativeCredentialApiAdapter.class);beans=new DefaultListableBeanFactory();beans.registerSingleton("nativeApi",api);
         doAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());sends.incrementAndGet();char[] material=call.getArgument(1);sentBuffer.set(material);assertArrayEquals(SECRET.toCharArray(),material);

@@ -90,7 +90,7 @@ class NativeBudgetQueryIT {
         assertEquals("UNKNOWN",view.evidenceStatus());assertTrue(layer.reasonCodes().contains("NATIVE_MANAGEMENT_UNAVAILABLE"));verifyNoInteractions(api);
     }
     @Test void plannedAndMissingMappingsRemainUnknownWithoutNativeCalls(){
-        var planned=subjects.plan(ADMIN,UUID.randomUUID().toString(),Subject.DEPARTMENT,103,new BigDecimal("123"),"fixture subject plan");assertEquals("PLANNED",planned.state());
+        var planned=NativeSubjectFixture.pending(store,subjects,Subject.DEPARTMENT,103,new BigDecimal("123"));assertEquals("PLANNED",planned.state());
         var view=query(api).read(ADMIN,SubjectType.DEPARTMENT,103);var leaf=view.layers().getLast();assertNull(leaf.nativeValues());assertTrue(leaf.reasonCodes().contains("NATIVE_MAPPING_UNVERIFIED"));
         verify(api,never()).observeBudget(eq(Subject.DEPARTMENT),eq(planned.nativeId()));
         jdbc.update("insert into sys_dept(dept_id,parent_id,ancestors,dept_name,dept_code) values(104,100,'0,100','unmapped','UNMAPPED')");
@@ -153,7 +153,7 @@ class NativeBudgetQueryIT {
             assertEquals(403,denied(()->query(api).read(actor,SubjectType.USER,2)).status());verifyNoInteractions(api);
     }
     private NativeBudgetQueryService query(NativeV1AdminAdapter value){var beans=new DefaultListableBeanFactory();if(value!=null)beans.registerSingleton("nativeApi",value);return new NativeBudgetQueryService(store,new EnterpriseScopeService(store),beans.getBeanProvider(NativeV1AdminAdapter.class));}
-    private void ready(Subject subject,long id,BigDecimal limit){var planned=subjects.plan(ADMIN,UUID.randomUUID().toString(),subject,id,limit,"fixture subject initialization");assertEquals("VERIFIED",subjects.provision(ADMIN,planned.id()).state());}
+    private void ready(Subject subject,long id,BigDecimal limit){var planned=NativeSubjectFixture.ready(store,subjects,subject,id,limit);assertEquals("VERIFIED",planned.state());}
     private NativeV1AdminAdapter.BudgetObservation initial(Subject subject,String id){var row=jdbc.queryForMap("select * from enterprise_ai_native_subject where native_id=?",id);return new NativeV1AdminAdapter.BudgetObservation(subject,id,(String)row.get("budget_id"),(BigDecimal)row.get("initial_limit"),EnterpriseStore.instant(row.get("initial_reset_at")),"1mo",null,Presence.SOURCE_UNAVAILABLE,Instant.now());}
     private NativeV1AdminAdapter.BudgetObservation observation(Subject subject,String id){var old=initial(subject,id);return new NativeV1AdminAdapter.BudgetObservation(subject,id,old.budgetId(),subject==Subject.ORGANIZATION?new BigDecimal("700.123456789123456789"):null,old.resetAt(),"1mo",subject==Subject.ORGANIZATION?BigDecimal.ZERO:new BigDecimal("987.65"),Presence.KNOWN,Instant.now());}
     private void readAnswer(org.mockito.stubbing.Answer<NativeV1AdminAdapter.BudgetObservation> answer){doAnswer(answer).when(api).observeBudget(any(),any());}

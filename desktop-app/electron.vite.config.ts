@@ -5,10 +5,8 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 const ADMIN_BACKEND_ENV_KEYS = [
-  'ADMIN_BACKEND_URL',
-  'ADMIN_BACKEND_MODEL_USER_ID',
-  'ADMIN_BACKEND_MODEL_CACHE_TTL_MS',
-  'DASWORK_ENTERPRISE_API_BASE_URL'
+  'DASWORK_ENTERPRISE_API_BASE_URL',
+  'DASWORK_ENTERPRISE_INFERENCE_BASE_URL'
 ] as const
 
 export function applyLoadedAdminBackendEnv(

@@ -32,6 +32,10 @@
 
 模型列表为空或原模型不可用时，先查正常登录会话、管理端授权目录返回值及当前选择是否仍有效；不要通过编辑 `local-models.json` 绕过后台授权。能选模型但发送无回复时，再查 `codex-chat:start`、Main 的 schema 校验、`TaskService.prepareNativeRun` 的凭据就绪状态、原生连接初始化及 thread/turn 事件。已运行任务的界面重连走 `codex-chat:attach`，查原 run 的 journal 和 MessagePort，不重发模型请求。
 
+如果 app-server 反复记录 `stream connection failed`，而网关没有对应的推理请求，先核对推理入口的 TLS 证书。源码开发版从 `desktop-app/.env` 读取 `DASWORK_ENTERPRISE_INFERENCE_BASE_URL`，进程环境变量优先。该值需与服务端 `ENTERPRISE_NATIVE_INFERENCE_BASE_URL` 完全一致，包含端口和 `/v1`，默认值见[客户端环境变量示例](../desktop-app/.env.example)。修改后重启客户端。
+
+推理地址由管理端下发。仅当该地址是匹配的本机 HTTPS 回环地址时，开发版 Main 才会把本仓库的 `deployments/daswork/.local/tls/ca.crt` 通过 `CODEX_CA_CERTIFICATE` 传给执行推理的 app-server。可在该会话的 `codex_http_client::custom_ca` 日志中确认加载结果。打包版、未配置或地址不匹配时沿用系统信任。可在 `desktop-app/` 运行 `node scripts/verify-enterprise-session-task-service.mjs`，用临时证书和本地模拟上游验证对话及恢复。
+
 遇到“桌面工具不可用”“Primary Runtime 未生效”“bundled plugin 缺失”时按能力链排查：Primary Runtime diagnose/active pointer -> bundled plugin descriptor 与 reconcile -> `DesktopHostCapabilityRuntime.snapshot()` -> 新 thread 的 `dynamicTools` 与 desktop thread config -> app-server `item/tool/call` -> `DynamicAppToolRegistry.dispatch()`。不要在恢复旧 thread 时期待工具目录热更新，也不要用 MCP/Pipe 兼容链代替原生 dynamic tools 证据。
 
 账号技能、已安装本地插件或手动 MCP 在界面启用却未进入聊天时，检查 `WorkbenchCapabilities` 的当前账号投影、私有运行目录的插件绑定、`skills/extraRoots/set` 和线程配置。这里只提取能力相关字段，不复制模型 Provider 或完整配置；MCP 的空选项不能直接从 JSON `null` 传入 TOML。新业务执行刷新设置，同一连续 Goal 内保持本次能力快照。

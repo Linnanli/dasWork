@@ -29,6 +29,7 @@ final class NativeHttpFaults implements AutoCloseable {
     private final HttpsServer proxy;
     private final ServerSocket front;
     private final AtomicReference<KeyFault> keyFault = new AtomicReference<>();
+    private final AtomicReference<Fault> nextCreatedTeam = new AtomicReference<>();
     private final AtomicReference<TeamFault> teamFault = new AtomicReference<>();
     private final AtomicReference<String> lostCreation = new AtomicReference<>();
     private final AtomicBoolean rejectNextHandshake = new AtomicBoolean();
@@ -65,8 +66,8 @@ final class NativeHttpFaults implements AutoCloseable {
     int count() { return faultCount.get(); }
     void next(String key, Fault fault, int count) { keyFault.set(new KeyFault(key, fault, new AtomicInteger(count))); }
 
-    void firstTeamUpdate(String team, Fault fault) {
-        teamFault.set(new TeamFault(team, fault, new AtomicInteger()));
+    void firstUpdateOfNextCreatedTeam(Fault fault) {
+        if (!nextCreatedTeam.compareAndSet(null, fault)) throw new IllegalStateException("Team creation fault already armed");
     }
 
     int teamUpdates(String team) {
@@ -118,6 +119,14 @@ final class NativeHttpFaults implements AutoCloseable {
                     && active.key().equals(JSON.readValue(body, Map.class).get("key"))) fault = active.fault();
             }
             if (fault != null) active.remaining().decrementAndGet();
+            // Creation now publishes the Team before the create response reaches the test.
+            if (path.getPath().equals("/team/new")) {
+                var planned = nextCreatedTeam.getAndSet(null);
+                if (planned != null) {
+                    String teamId = JSON.readValue(body, Map.class).get("team_id").toString();
+                    teamFault.set(new TeamFault(teamId, planned, new AtomicInteger()));
+                }
+            }
             var team = teamFault.get();
             boolean trackedTeamUpdate = team != null && path.getPath().equals("/team/update") && body.length > 0
                 && team.team().equals(JSON.readValue(body, Map.class).get("team_id"));

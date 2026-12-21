@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { loginPage } from '../fixtures/enterprise.js';
 import { test, expect } from '../fixtures/native-management.js';
@@ -8,32 +8,22 @@ test.skip(process.env.MANAGEMENT_NATIVE_BROWSER !== 'true', 'Requires explicitly
 // Actual public Java/pinned TLS/native CSV and browser download. Seeded business mappings/daily rows are explicit fixtures.
 test('原生 CSV 两种分组原文下载、筛选和旧入口退出，安全失败与只读重试不创建文件', async ({ page, admin, deployment }, testInfo) => {
   test.setTimeout(240_000);
-  const reset = "(date_trunc('month',clock_timestamp() at time zone 'Asia/Shanghai')+interval '1 month') at time zone 'Asia/Shanghai'";
-  await deployment.sql(`begin;
-    insert into enterprise_ai_native_subject(id,subject_type,subject_id,native_id,organization_id,budget_id,initial_limit,initial_reset_at)
-    values('${randomUUID()}','ORGANIZATION',1,'dw-csv-business','dw-csv-business','dw-csv-budget',100,${reset});
-    insert into enterprise_ai_native_write(id,subject_ref,action)
-    select gen_random_uuid(),s.id,a.action from enterprise_ai_native_subject s cross join(values('CREATE_BUDGET'),('CREATE_ENTITY')) a(action) where native_id='dw-csv-business';
-    update enterprise_ai_native_write set state='SEND_CLAIMED',version=version+1,claimed_at=clock_timestamp();
-    update enterprise_ai_native_write set state='OBSERVED',version=version+1,observed_at=clock_timestamp();
-    update enterprise_ai_native_subject set state='VERIFIED',version=version+1,verified_at=clock_timestamp();commit;`);
+  const org = await deployment.subject('ORGANIZATION', '1');
   const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'litellm-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
-  await nativeSql(`insert into "LiteLLM_BudgetTable"(budget_id,max_budget,created_by,updated_by) values('dw-csv-budget',100,'fixture','fixture');
-    insert into "LiteLLM_OrganizationTable"(organization_id,organization_alias,budget_id,models,created_by,updated_by)
-    values('dw-csv-business','企业,原生 CSV','dw-csv-budget','{}','fixture','fixture');
+  await nativeSql(`update "LiteLLM_OrganizationTable" set organization_alias='企业,原生 CSV' where organization_id='${org.nativeId}';
     insert into "LiteLLM_DailyOrganizationSpend"(id,organization_id,date,api_key,model,spend,prompt_tokens,completion_tokens,api_requests,successful_requests,failed_requests,cache_read_input_tokens,cache_creation_input_tokens,updated_at)
-    values('csv-a','dw-csv-business','2026-10-21','synthetic-private-key-a','model-a',12.5,9007199254740993,2,3,2,1,7,2,now()),
-    ('csv-b','dw-csv-business','2026-10-22','synthetic-private-key-b','model-b',0.000000001,100,20,1,1,0,2,3,now()),
+    values('csv-a','${org.nativeId}','2026-10-21','synthetic-private-key-a','model-a',12.5,9007199254740993,2,3,2,1,7,2,now()),
+    ('csv-b','${org.nativeId}','2026-10-22','synthetic-private-key-b','model-b',0.000000001,100,20,1,1,0,2,3,now()),
     ('csv-foreign','dw-csv-foreign','2026-10-22','synthetic-private-foreign','model-foreign',999,999,0,99,99,0,0,0,now()),
-    ('csv-before','dw-csv-business','2026-09-30','synthetic-private-before','model-before',888,888,0,88,88,0,0,0,now());`);
+    ('csv-before','${org.nativeId}','2026-09-30','synthetic-private-before','model-before',888,888,0,88,88,0,0,0,now());`);
   const version = 'LITELLM_NATIVE_USAGE_V2', root = deployment.baseURL + '/api/enterprise/ai/usage/exports';
   const headers = { Authorization: 'Bearer ' + admin.token, 'Content-Type': 'application/json', 'X-Daswork-AI-Contract': version };
   const request = { contractVersion: version, startDate: '2026-10-21', endDate: '2026-10-22', grouping: 'daily' };
-  const proof: Record<string, unknown> = { explicitBusinessMappingFixtures: true, explicitSyntheticDailyRows: true, paidInferenceCalls: 0, licenseMock: false, formalAcceptance: false };
+  const proof: Record<string, unknown> = { automaticBusinessMappings: true, explicitSyntheticDailyRows: true, paidInferenceCalls: 0, licenseMock: false, formalAcceptance: false };
   for (const grouping of ['daily', 'daily_with_models']) {
     const native = JSON.parse(await deployment.compose(['exec', '-T', 'litellm', 'python', '-c', `
 import base64,hashlib,json,os,ssl,urllib.request
-r=urllib.request.Request('https://localhost:4000/organization/daily/activity/export?organization_ids=dw-csv-business&start_date=2026-10-21&end_date=2026-10-22&export_type=${grouping}&format=csv',headers={'Authorization':'Bearer '+os.environ['LITELLM_MASTER_KEY']})
+r=urllib.request.Request('https://localhost:4000/organization/daily/activity/export?organization_ids=${org.nativeId}&start_date=2026-10-21&end_date=2026-10-22&export_type=${grouping}&format=csv',headers={'Authorization':'Bearer '+os.environ['LITELLM_MASTER_KEY']})
 with urllib.request.urlopen(r,context=ssl.create_default_context(cafile='/test-native/ca.crt'),timeout=15) as response:
  raw=response.read(); print(json.dumps({'status':response.status,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'base64':base64.b64encode(raw).decode()}))
 `]));
@@ -59,11 +49,11 @@ with urllib.request.urlopen(r,context=ssl.create_default_context(cafile='/test-n
   expect(download.suggestedFilename()).toBe('organization-usage-2026-10-21-2026-10-22-daily.csv');
   expect(createHash('sha256').update(bytes).digest('hex')).toBe((proof.daily as { sha256: string }).sha256);
   // Native formula escaping is retained unchanged; native text with leading whitespace bypasses upstream escaping and must fail whole.
-  await nativeSql('update "LiteLLM_OrganizationTable" set organization_alias=\' =SUM(1)\' where organization_id=\'dw-csv-business\';');
+  await nativeSql(`update "LiteLLM_OrganizationTable" set organization_alias=' =SUM(1)' where organization_id='${org.nativeId}';`);
   const unsafe = await fetch(root, { method: 'POST', headers, body: JSON.stringify(request) });expect(unsafe.status).toBe(502);expect(await unsafe.text()).toContain('NATIVE_USAGE_EXPORT_UNSAFE');
   await card.getByRole('button', { name: '导出原生 CSV', exact: true }).click();
   await expect(card.getByText('原生 CSV 内容未通过安全核验，未下载文件', { exact: true })).toBeVisible();
-  await nativeSql('update "LiteLLM_OrganizationTable" set organization_alias=\'企业,原生 CSV\' where organization_id=\'dw-csv-business\';');
+  await nativeSql(`update "LiteLLM_OrganizationTable" set organization_alias='企业,原生 CSV' where organization_id='${org.nativeId}';`);
   const retry = page.waitForEvent('download');await card.getByRole('button', { name: '导出原生 CSV', exact: true }).click();await retry;
   expect(await deployment.sql('select count(*) from enterprise_ai_usage_export')).toBe('0');
   expect(await deployment.sql('select count(*) from enterprise_ai_native_request_hold')).toBe('0');

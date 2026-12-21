@@ -102,7 +102,7 @@ class NativeSessionAccessIT {
         var intents=new NativeCredentialIntentRepository(store,JSON);
         var operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
         var digest=new CommandDigest(MAPPER,"outer","outer:"+key);var metadata=new NativeProviderCredentialQueryService(store);
-        var impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,new AiCatalogPolicy("api.deepseek.com","CNY"),metadata)));
+        var impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,new AiCatalogPolicy("CNY"),metadata)));
         var credentials=new HistoricalNativeProviderCredentialServiceFixture(store,JSON,sessions,impacts,operations,new NativeSecretContentHmac("native-fixture","native-fixture:"+key),intents,beans.getBeanProvider(NativeCredentialApiAdapter.class));
         var preview=impacts.preview(admin,JSON.read(JSON.write(Map.of("action","CREDENTIAL_REPLACE","targetId","30","expectedVersion","1","proposed",Map.of("fields",List.of(Map.of("name","apiKey","action","REPLACE"))))),AiContracts.PreviewRequest.class));
         var accepted=credentials.replace(admin,origin,"30",new NativeProviderCredentialContracts.Replace(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"建立明确的原生凭据测试来源","1",null,preview.previewId(),
@@ -159,7 +159,7 @@ class NativeSessionAccessIT {
         var nativeModel=mock(NativeModelApiAdapter.class);
         when(nativeModel.updateManaged(any())).thenAnswer(call->{var spec=call.getArgument(0,NativeModelApiAdapter.ManagedSpecification.class);return new NativeModelApiAdapter.ManagedWriteAcknowledgement(spec.identity(),spec.commandId(),Instant.now());});
         var beans=new DefaultListableBeanFactory();beans.registerSingleton("nativeModel",nativeModel);
-        var configuration=new NativeModelConfigurationService(store,mock(EnterpriseSessions.class),JSON,new AiCatalogPolicy("api.deepseek.com","CNY"),new AiControlService(jdbc),beans.getBeanProvider(NativeModelApiAdapter.class),null);
+        var configuration=new NativeModelConfigurationService(store,mock(EnterpriseSessions.class),JSON,new AiControlService(jdbc),beans.getBeanProvider(NativeModelApiAdapter.class),null);
         String version=jdbc.queryForObject("select version::text from enterprise_ai_model where id=200",String.class);
         var result=configuration.save(admin,"fixture-origin","200",new NativeModelCatalogContracts.SaveConfiguration(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,
             UUID.randomUUID().toString(),"保存导入模型测试配置",version,"1",new NativeModelPricing.Edit("CNY",Map.of()),"明确的合成导入配置"));

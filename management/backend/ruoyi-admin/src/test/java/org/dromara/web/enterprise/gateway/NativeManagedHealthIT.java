@@ -2,7 +2,6 @@ package org.dromara.web.enterprise.gateway;
 
 import org.dromara.web.enterprise.deployment.DeploymentTestTls;
 import org.dromara.web.enterprise.integration.AiJson;
-import org.dromara.web.enterprise.model.AiCatalogPolicy;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -38,7 +37,7 @@ class NativeManagedHealthIT {
             try(var process=process(network,image,password,master,salt,tls,config)){
                 process.start();assertEquals(imageId,process.getDockerClient().inspectContainerCmd(process.getContainerId()).exec().getImageId());CommunityRuntimeTestImage.verify(process);
                 try(var transport=new LiteLlmAdminAdapter(URI.create("https://localhost:"+process.getMappedPort(4000)),tls.client(null).sslContext(),pin,master.toCharArray(),JSON)){
-                    var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("api.provider.test","CNY"),Clock.systemUTC());
+                    var models=new NativeModelApiAdapter(transport,JSON,Clock.systemUTC());
                     var health=new NativeModelHealthApiAdapter(transport,Clock.systemUTC());
                     install(transport,models,initial);var unrelated=spec(99802,"health-unrelated");install(transport,models,unrelated);
                     var first=health.check(initial);assertEquals("PASSED",first.state(),()->healthError(database));assertEquals(1,calls(process,"health-healthy"));assertEquals(0,calls(process,"health-unrelated"));

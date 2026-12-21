@@ -925,7 +925,7 @@ class NativeExecutionCredentialIT {
         if(subject==Subject.DEPARTMENT)for(long id:List.of(100L,101L,102L))ready(subject,id,null);
         if(subject==Subject.USER)ready(subject,1,null);
     }}
-    private void ready(Subject type,long id,BigDecimal amount){var plan=subjects.plan(ADMIN,uuid(),type,id,amount,"明确的原生主体测试夹具");assertEquals("VERIFIED",subjects.provision(ADMIN,plan.id()).state());}
+    private void ready(Subject type,long id,BigDecimal amount){var plan=NativeSubjectFixture.ready(store,subjects,type,id,amount);assertEquals("VERIFIED",plan.state());}
     private void nativeSources(){nativeSources("{}");}
     private void nativeSources(String priceSnapshot){var credential=providerCredential();store.tx(()->{
         jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot,cost_source) values(12,200,2,1,'CNY',clock_timestamp(),?::jsonb,'LITELLM_NATIVE')",priceSnapshot);
@@ -943,7 +943,7 @@ class NativeExecutionCredentialIT {
         var intents=new NativeCredentialIntentRepository(store,JSON);
         var operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
         var digest=new CommandDigest(MAPPER,"outer","outer:"+key);var metadata=new NativeProviderCredentialQueryService(store);
-        var impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,new AiCatalogPolicy("api.deepseek.com","CNY"),metadata)));
+        var impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,new AiCatalogPolicy("CNY"),metadata)));
         var credentials=new HistoricalNativeProviderCredentialServiceFixture(store,JSON,sessions,impacts,operations,new NativeSecretContentHmac("native-fixture","native-fixture:"+key),intents,beans.getBeanProvider(NativeCredentialApiAdapter.class));
         var preview=impacts.preview(ADMIN,JSON.read(JSON.write(Map.of("action","CREDENTIAL_REPLACE","targetId","30","expectedVersion","1","proposed",Map.of("fields",List.of(Map.of("name","apiKey","action","REPLACE"))))),AiContracts.PreviewRequest.class));
         var accepted=credentials.replace(ADMIN,origin,"30",new NativeProviderCredentialContracts.Replace(VERSION,ExecutionBackend.LITELLM_DB_API,uuid(),"建立明确的原生凭据测试来源","1",null,preview.previewId(),

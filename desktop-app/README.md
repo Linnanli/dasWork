@@ -31,7 +31,10 @@ If the CLI is missing, chat shows: `未找到 Codex CLI。请安装 Codex CLI、
 
 From the repository root, run `./scripts/start-client.sh`. It installs dependencies when needed and rebuilds the local Codex client if its build is missing or outdated.
 
-If `desktop-app/.env` is missing, the script copies [`.env.example`](.env.example) to create it. The template sets `DASWORK_ENTERPRISE_API_BASE_URL=http://127.0.0.1:8002/api` for local development. An exported value takes precedence over the file.
+If `desktop-app/.env` is missing, the script copies [`.env.example`](.env.example) to create it. Exported variables take precedence over the file. Restart the client after editing it.
+
+- `DASWORK_ENTERPRISE_API_BASE_URL` sets the management API endpoint for development.
+- `DASWORK_ENTERPRISE_INFERENCE_BASE_URL` identifies the local HTTPS inference endpoint that can use the development CA. Set it to the same URL as the server's `ENTERPRISE_NATIVE_INFERENCE_BASE_URL`, including the port and `/v1`. The backend supplies the actual request URL. The client uses system trust when this variable is absent, the URL differs, or the endpoint is remote.
 
 For manual startup, set up `.env` first, then run from `desktop-app`:
 

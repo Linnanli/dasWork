@@ -17,13 +17,13 @@ import static org.dromara.web.enterprise.gateway.NativeV1Contracts.ExecutionBack
 @ConditionalOnProperty(name="enterprise.enabled",havingValue="true")
 public final class NativeModelConfigurationService {
     private final EnterpriseStore store;private final EnterpriseSessions sessions;private final AiJson json;
-    private final AiCatalogPolicy policy;private final AiControlService control;private final ObjectProvider<NativeModelApiAdapter> api;
+    private final AiControlService control;private final ObjectProvider<NativeModelApiAdapter> api;
     private final NativeModelCatalogService catalog;
     private record Plan(String command,long model,long mapping,long version,String mode,NativeModelApiAdapter.ManagedSpecification spec) { }
     record HealthSource(String command,long model,long mapping,long provider,long credentialGeneration,NativeModelApiAdapter.ManagedSpecification spec) { }
-    public NativeModelConfigurationService(EnterpriseStore store,EnterpriseSessions sessions,AiJson json,AiCatalogPolicy policy,
+    public NativeModelConfigurationService(EnterpriseStore store,EnterpriseSessions sessions,AiJson json,
         AiControlService control,ObjectProvider<NativeModelApiAdapter> api,NativeModelCatalogService catalog){
-        this.store=store;this.sessions=sessions;this.json=json;this.policy=policy;this.control=control;this.api=api;this.catalog=catalog;
+        this.store=store;this.sessions=sessions;this.json=json;this.control=control;this.api=api;this.catalog=catalog;
     }
     public Map<String,Object> pricingSchema(EnterpriseActor actor){
         authorize(actor);var adapter=api.getIfAvailable();
@@ -93,7 +93,7 @@ public final class NativeModelConfigurationService {
             if(snapshot.upstreamModel()==null)throw new EnterpriseException("MODEL_CONFIGURATION_INCOMPLETE",409,"请先填写上游模型");
             String providerType=Objects.toString(binding.get("provider_type"),null);
             String upstream=NativeProviderCatalogService.upstream(providerType==null?NativeProviderCatalogService.COMPATIBLE:providerType,snapshot.upstreamModel());
-            String endpoint=policy.endpoint(binding.get("endpoint").toString());
+            String endpoint=binding.get("endpoint").toString();
             String credentialName=Objects.toString(binding.get("native_credential_name"),null);
             var credential=credentialName==null?null:new NativeCredentialApiAdapter.ManagedReference(EnterpriseStore.number(binding.get("provider_id")),credentialName);
             if(credential!=null && input.apiKey()!=null)throw AiJson.invalid();

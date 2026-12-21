@@ -35,7 +35,7 @@ def recover(values, arguments):
             keys = {"ENTERPRISE_POSTGRES_DB", "ENTERPRISE_POSTGRES_USER", "ENTERPRISE_POSTGRES_PASSWORD",
                     "ENTERPRISE_REDIS_PASSWORD", "ENTERPRISE_DELIVERY_REDIS_PASSWORD", "ENTERPRISE_DELIVERY_KEY",
                     "ENTERPRISE_JWT_SECRET", "ENTERPRISE_COMMAND_KEY_ID", "ENTERPRISE_COMMAND_KEYS",
-                    "ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS", "ENTERPRISE_AI_SETTLEMENT_CURRENCY"}
+                    "ENTERPRISE_AI_SETTLEMENT_CURRENCY"}
             recovery_values = {key: value for key, value in values.items() if key in keys}
             for service, key, port in stores:
                 address = invoke(["port", service, port], capture=True).stdout.strip()

@@ -58,32 +58,6 @@ test('actual native budget ACK/read faults, restart and concurrent commands reta
       'GET',
       path(id) + '/control'
     );
-  const provision = async (subject: string, id: string) => {
-    const created = await api<any>(
-      'POST',
-      '/ai/native-subjects',
-      {
-        ...contract,
-        commandId: randomUUID(),
-        reason: '明确隔离预算恢复主体',
-        subject,
-        subjectId: id,
-        initialBudgetAction: 'LIMIT',
-        initialLimit: '100'
-      },
-      201
-    );
-    await api(
-      'POST',
-      '/ai/native-subjects/' + created.id + ':provision',
-      { ...contract, commandId: randomUUID(), expectedVersion: created.version, reason: '明确原生预算初始化' },
-      202
-    );
-    await expect
-      .poll(async () => (await api<any>('GET', '/ai/native-subjects/' + created.id)).subject.state, { timeout: 45_000 })
-      .toBe('VERIFIED');
-    return created.id as string;
-  };
   const mapping = async (id: string) => {
     expect(id).toMatch(/^[1-9][0-9]*$/);
     const nativeId = await deployment.sql(
@@ -184,10 +158,7 @@ test('actual native budget ACK/read faults, restart and concurrent commands reta
     const ack = await admin.department('RECOVERY-ACK');
     const unknown = await admin.department('RECOVERY-UNKNOWN');
     const concurrent = await admin.department('RECOVERY-CONCURRENT');
-    await provision('ORGANIZATION', '1');
-    const rootId = await deployment.sql('select root_dept_id::text from enterprise_instance where id=1');
-    await provision('DEPARTMENT', rootId);
-    for (const target of [ack, unknown, concurrent]) await provision('DEPARTMENT', target.id);
+    expect(await deployment.sql("select count(*) from enterprise_ai_native_subject where state <> 'VERIFIED' or initial_limit is not null")).toBe('0');
     await loginPage(page, 'test.admin');
     checkpoint('real-native-budget-subjects-and-browser-ready');
 

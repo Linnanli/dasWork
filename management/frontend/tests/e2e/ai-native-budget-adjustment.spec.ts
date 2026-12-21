@@ -50,7 +50,7 @@ async function prepare(page: Page, value = amount) {
 test('页面响应夹具：写入完成后可再次调额，缓存未知不占用也不展示', async ({ page, admin }) => {
   void admin; const h = await fixture(page); h.completed = true; await loginPage(page, 'test.admin'); await page.goto('/admin/budgets');
   const dialog = await prepare(page);
-  await expect(dialog.getByRole('radio', { name: '移除此层上限' })).toHaveCount(0);
+  await expect(dialog.getByRole('radio', { name: '移除此层上限' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: '确认提交调额' })).toBeDisabled();
   await expect(dialog.getByText(/降低上限可能立即阻断/)).toBeVisible();
   await dialog.getByRole('checkbox').check(); await dialog.getByRole('button', { name: '确认提交调额' }).dblclick();

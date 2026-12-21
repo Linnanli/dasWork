@@ -467,6 +467,15 @@ class NativeV1AdminAdapterTest {
         try{assertThrows(IllegalStateException.class,()->adapter.observeBudget(Subject.DEPARTMENT,"dw-tag"));assertEquals(0,posts.get());}
         finally{TransactionSynchronizationManager.setActualTransactionActive(false);}
     }
+    @Test void missingBudgetLimitIsNotProofOfUnlimited() throws Exception {
+        start(exchange -> {
+            body(exchange);
+            reply(exchange, List.of(Map.of("budget_id", "dw-budget", "budget_duration", "1mo", "budget_reset_at", RESET.toString())));
+        });
+        assertEquals("NATIVE_RESULT_UNKNOWN", assertThrows(EnterpriseException.class,
+            () -> adapter.verifyBudget("dw-budget", null, RESET)).code());
+    }
+
     @Test void userInitializationCannotCreateAnImplicitKey() throws Exception {
         start(exchange->{if(exchange.getRequestURI().getPath().equals("/user/new")){posts.incrementAndGet();payload.set(body(exchange));reply(exchange,Map.of("user_id","dw-user"));}
             else {var user=new LinkedHashMap<String,Object>();user.put("user_id","dw-user");user.put("max_budget",null);user.put("budget_duration","1mo");user.put("budget_reset_at",RESET.toString());user.put("spend",60);reply(exchange,Map.of("user_info",user));}});

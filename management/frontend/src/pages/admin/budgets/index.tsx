@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation } from '@umijs/max';
-import { nativeSubjectUuid } from '@/api/enterprise/nativeSubjectTypes';
+import { budgetUuid } from '@/api/enterprise/budgetManagement';
 import BudgetView from './BudgetView';
 import BudgetManagement from './BudgetManagement';
 import DepartmentUsage from './DepartmentUsage';
@@ -80,7 +80,7 @@ function BudgetPage({ administrator }: { administrator: boolean }) {
       description={budget.data ? `保留上次读取结果和原读取时间，数据可能过期。${budget.error}` : budget.error} />}
     {budget.loading && <Spin tip="正在读取预算来源"><div className="budget-loading" /></Spin>}
     {administrator && subjectId && budget.data && <BudgetManagement key={`${type}:${subjectId}`} scope={{ subjectType: type, subjectId }} view={budget.data} sourceStale={!!budget.error}
-      initialOperation={initialScope?.type === type && initialScope.id === subjectId && nativeSubjectUuid(queryOperation) ? queryOperation : undefined}
+      initialOperation={initialScope?.type === type && initialScope.id === subjectId && budgetUuid(queryOperation) ? queryOperation : undefined}
       onRefresh={() => void budget.refresh()} onDenied={() => setDenied(true)} />}
     {budget.data && <BudgetView view={budget.data} retained={!!budget.error} />}
     {type === 'DEPARTMENT' && subjectId && <DepartmentUsage key={subjectId} departmentId={subjectId} onClear={clear} />}

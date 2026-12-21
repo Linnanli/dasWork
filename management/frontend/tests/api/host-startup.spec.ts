@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { Deployment, password } from '../fixtures/enterprise.js';
+import { Enterprise, password } from '../fixtures/enterprise.js';
+import { NativeManagementDeployment } from '../fixtures/native-management.js';
 
 const run = promisify(execFile);
 const launcher = fileURLToPath(new URL('../../../verification/run-enterprise-host.py', import.meta.url));
@@ -24,10 +25,15 @@ async function unusedPort() {
 }
 
 test('真实宿主启动器加载独立命令密钥，连接隔离 PG/Redis 并保留原回执', async () => {
-  test.setTimeout(300_000);
-  const deployment = new Deployment();
+  test.setTimeout(600_000);
   const directory = await realpath(await mkdtemp(join(tmpdir(), 'daswork-host-test-')));
   const override = join(directory, 'ports.yml');
+  class HostDeployment extends NativeManagementDeployment {
+    override compose(args: string[], input?: string, timeout?: number) {
+      return super.compose(['-f', override, ...args], input, timeout);
+    }
+  }
+  const deployment = new HostDeployment();
   const envFile = join(directory, 'private.env');
   const logFile = join(directory, 'backend.log');
   let pid: number | undefined;
@@ -47,9 +53,15 @@ networks:
 `,
       { mode: 0o600 }
     );
-    await deployment.compose(['-f', override, 'up', '--detach', '--wait', 'postgres', 'redis', 'delivery-redis']);
+    await deployment.start();
+    await deployment.reset();
+    const admin = await new Enterprise(deployment).initialize();
+    const commandId = randomUUID();
+    const input = { commandId, reason: '宿主接线验收', name: '宿主部门', code: 'HOST_ACCEPTANCE' };
+    const department = await admin.post('/enterprise/departments', input);
+    await deployment.compose(['stop', 'frontend', 'backend']);
     const servicePort = async (service: string, internal: string) =>
-      (await deployment.compose(['-f', override, 'port', service, internal])).split(':').at(-1)!;
+      (await deployment.compose(['port', service, internal])).split(':').at(-1)!;
     const values = {
       ENTERPRISE_POSTGRES_PORT: await servicePort('postgres', '5432'),
       ENTERPRISE_REDIS_PORT: await servicePort('redis', '6379'),
@@ -64,7 +76,6 @@ networks:
       ENTERPRISE_JWT_SECRET: deployment.env.TEST_JWT_SECRET,
       ENTERPRISE_COMMAND_KEY_ID: deployment.env.TEST_COMMAND_KEY_ID,
       ENTERPRISE_COMMAND_KEYS: deployment.env.TEST_COMMAND_KEYS,
-      ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS: 'api.provider.test',
       ENTERPRISE_AI_SETTLEMENT_CURRENCY: 'USD'
     };
     await writeFile(
@@ -111,24 +122,10 @@ networks:
       expect(result.code).toBe(code);
       return result.data;
     };
-    await api('POST', '/setup', {
-      enterpriseName: '宿主验收企业',
-      login: 'host.admin',
-      name: '宿主管理员',
-      password,
-      confirmPassword: password,
-      commandId: randomUUID()
-    });
-    token = (await api('POST', '/auth/login', { login: 'host.admin', password })).token;
-    expect((await api('GET', '/ai/capabilities')).readiness.credentialReady).toBe(false);
-    const commandId = randomUUID();
-    const input = {
-      commandId,
-      reason: '宿主接线验收',
-      name: '宿主部门',
-      code: 'HOST_ACCEPTANCE'
-    };
-    const department = await api('POST', '/departments', input);
+    token = (await api('POST', '/auth/login', { login: 'test.admin', password })).token;
+    // The disconnected host can replay a completed command but cannot accept new departments.
+    await api('POST', '/departments', { ...input, commandId: randomUUID(), code: 'HOST_OFFLINE' }, 503, 503);
+    expect(await deployment.sql("select count(*) from sys_dept where dept_code='HOST_OFFLINE'")).toBe('0');
     expect(await api('POST', '/departments', input)).toEqual(department);
     expect((await api('GET', '/commands/' + commandId)).result).toEqual(department);
     expect(await deployment.sql("select count(*) from sys_dept where dept_code='HOST_ACCEPTANCE'")).toBe('1');

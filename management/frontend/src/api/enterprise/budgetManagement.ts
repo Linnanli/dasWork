@@ -1,9 +1,10 @@
 import { enterpriseRequest, EnterpriseError } from './request';
-import { nativeSubjectUuid } from './nativeSubjectTypes';
 import type { BudgetScope } from './budgetTypes';
 import type { AiAccepted, ImpactPreview, OperationView } from './aiTypes';
 
-export { validBudgetLimit } from './nativeSubjectTypes';
+export const budgetUuid = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
+export const validBudgetLimit = (value: string) => /^(?:0|[1-9][0-9]{0,19})(?:\.[0-9]{1,18})?$/.test(value);
+
 export interface BudgetControl extends BudgetScope {
   contractVersion: 'LITELLM_NATIVE_V1'; executionBackend: 'LITELLM_DB_API'; version: string;
   subjectRef: string; mappingVersion: string; operationId: string | null; writeState: string; cacheState: string;
@@ -22,8 +23,8 @@ export async function getBudgetControl(scope: BudgetScope): Promise<BudgetContro
   const value = await enterpriseRequest<BudgetControl>({ url: path(scope) + '/control', method: 'get', headers });
   if (!value || value.contractVersion !== contract.contractVersion || value.executionBackend !== contract.executionBackend ||
       value.subjectType !== scope.subjectType || value.subjectId !== scope.subjectId || !version(value.version) ||
-      !nativeSubjectUuid(value.subjectRef) || !version(value.mappingVersion) ||
-      !(value.operationId === null || nativeSubjectUuid(value.operationId)) || typeof value.writeState !== 'string' ||
+      !budgetUuid(value.subjectRef) || !version(value.mappingVersion) ||
+      !(value.operationId === null || budgetUuid(value.operationId)) || typeof value.writeState !== 'string' ||
       typeof value.cacheState !== 'string' || !strings(value.reasonCodes)) throw changed();
   return value;
 }
@@ -33,7 +34,7 @@ const proposal = ({ expectedVersion, action, maxBudget }: BudgetProposal) => ({ 
 export async function previewBudget(scope: BudgetScope, input: BudgetProposal): Promise<ImpactPreview> {
   const value = await enterpriseRequest<ImpactPreview>({ url: path(scope) + ':preview', method: 'post', headers, data: proposal(input) });
   // The shared preview's grant field carries the native budget control version (the backend contract).
-  if (!value || !nativeSubjectUuid(value.previewId) || value.action !== 'BUDGET_ADJUST' || value.targetId !== target(scope) ||
+  if (!value || !budgetUuid(value.previewId) || value.action !== 'BUDGET_ADJUST' || value.targetId !== target(scope) ||
       value.versions?.grant !== input.expectedVersion || typeof value.expiresAt !== 'string' || !Number.isFinite(Date.parse(value.expiresAt)) ||
       !strings(value.warnings) || !strings(value.blockedReasons)) throw changed();
   return value;
@@ -46,7 +47,7 @@ export const adjustBudget = async (scope: BudgetScope, input: BudgetAdjustment) 
 export function budgetReceipt(scope: BudgetScope, commandId: string, value: unknown, operationId?: string): value is AiAccepted {
   if (!value || typeof value !== 'object') return false;
   const item = value as Partial<AiAccepted>;
-  return item.commandId === commandId && nativeSubjectUuid(item.operationId) && (!operationId || item.operationId === operationId) &&
+  return item.commandId === commandId && budgetUuid(item.operationId) && (!operationId || item.operationId === operationId) &&
     item.kind === 'BUDGET_ADJUST' && item.targetType === scope.subjectType && item.targetId === scope.subjectId && item.state === 'ACCEPTED' && typeof item.acceptedAt === 'string';
 }
 /** Old immutable receipts lack targetType. Bind them through the original operation; never rewrite or resend. */
@@ -75,7 +76,7 @@ export async function resolveBudgetReceipt(scope: BudgetScope | undefined, comma
 async function readBudgetOperation(id: string): Promise<OperationView> {
   const value = await enterpriseRequest<OperationView>({ url: `/enterprise/ai/operations/${encodeURIComponent(id)}`, method: 'get', headers });
   if (!value || value.id !== id || value.kind !== 'BUDGET_ADJUST' || !budgetReceiptScope(value) ||
-      value.executionBackend !== 'LITELLM_DB_API' || !nativeSubjectUuid(value.originCommandId) || !version(value.version) ||
+      value.executionBackend !== 'LITELLM_DB_API' || !budgetUuid(value.originCommandId) || !version(value.version) ||
       !strings(value.allowedActions) || !['ACCEPTED', 'RUNNING', 'UNKNOWN', 'RECOVERY_REQUIRED', 'SUCCEEDED', 'FAILED', 'CANCELLED'].includes(value.state)) throw changed();
   return value;
 }

@@ -20,7 +20,7 @@ public final class NativeProviderCredentialFixture {
     public static AiContracts.PreviewRequest replacementPreview(String providerId,String expectedVersion,Long baseVersion){
         return HistoricalNativeProviderCredentialServiceFixture.preview(providerId,expectedVersion,baseVersion);
     }
-    public static NativeCredentialApiAdapter.Reference acknowledged(EnterpriseStore store,AiJson json,long provider,String allowedHost){
+    public static NativeCredentialApiAdapter.Reference acknowledged(EnterpriseStore store,AiJson json,long provider){
         var jdbc=store.jdbc();
         jdbc.update("insert into sys_user(user_id,user_name,nick_name,account_status) values(2,'fixture.admin','管理员','ACTIVE') on conflict(user_id) do nothing");
         jdbc.update("insert into sys_user_role(user_id,role_id) select 2,role_id from sys_role where role_key='ENTERPRISE_ADMIN' on conflict do nothing");
@@ -35,7 +35,7 @@ public final class NativeProviderCredentialFixture {
         var intents=new NativeCredentialIntentRepository(store,json);
         var operations=new AiOperationService(store,sessions,json,List.of(new NativeProviderCredentialHandler(intents,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
         var digest=new CommandDigest(JsonMapper.builder().build(),"fixture","fixture:"+key);
-        var impacts=new AiImpactService(store,json,digest,List.of(new ProviderCredentialImpactSource(store,json,new AiCatalogPolicy(allowedHost,"CNY"),new NativeProviderCredentialQueryService(store))));
+        var impacts=new AiImpactService(store,json,digest,List.of(new ProviderCredentialImpactSource(store,json,new AiCatalogPolicy("CNY"),new NativeProviderCredentialQueryService(store))));
         var credentials=new HistoricalNativeProviderCredentialServiceFixture(store,json,sessions,impacts,operations,new NativeSecretContentHmac("native-fixture","native-fixture:"+key),intents,beans.getBeanProvider(NativeCredentialApiAdapter.class));
         String id=Long.toString(provider),expected=jdbc.queryForObject("select version::text from enterprise_ai_provider where id=?",String.class,provider);
         var preview=impacts.preview(actor,HistoricalNativeProviderCredentialServiceFixture.preview(id,expected,null));

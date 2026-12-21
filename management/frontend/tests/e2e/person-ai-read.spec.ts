@@ -5,6 +5,8 @@ test('真实后端：人员详情读取当前有效模型和逐层预算，缺�
   const parent = await admin.department('PERSON-AI-PARENT', { name: '人员模型父部门' });
   const child = await admin.department('PERSON-AI-CHILD', { name: '人员模型子部门', parentId: parent.id });
   const person = await admin.person('person.ai.member', child.id, { name: '人员模型员工' });
+  // Simulate missing source data after automatic creation in this isolated fixture.
+  await deployment.sql('truncate enterprise_ai_native_subject cascade');
   await loginPage(page, 'test.admin');
   const writes: string[] = [];
   page.on('request', request => {

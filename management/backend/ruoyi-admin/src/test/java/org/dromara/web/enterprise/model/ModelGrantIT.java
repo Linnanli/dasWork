@@ -360,7 +360,7 @@ class ModelGrantIT {
     @Test void firstCalculationIncludesRetainedNativeSubjectsMissingFromTheCurrentDirectory() {
         // Unverified original mapping fixtures exercise target discovery, not native Key enforcement or provision completion.
         var subjects=new org.dromara.web.enterprise.gateway.NativeSubjectService(store,json,null);
-        var organization=subjects.plan(actor,command(),NativeV1Contracts.Subject.ORGANIZATION,1,new java.math.BigDecimal("1"),"映射目标夹具");
+        var organization=org.dromara.web.enterprise.gateway.NativeSubjectFixture.pending(store,subjects,NativeV1Contracts.Subject.ORGANIZATION,1,new java.math.BigDecimal("1"));
         jdbc.update("""
             insert into enterprise_ai_native_subject(id,subject_type,subject_id,native_id,organization_id,initial_reset_at)
             values(?::uuid,'USER',777,'dw-removed-user',?,(date_trunc('month',clock_timestamp() at time zone 'Asia/Shanghai')+interval '1 month') at time zone 'Asia/Shanghai')
@@ -408,7 +408,7 @@ class ModelGrantIT {
         var repository=new NativeCredentialIntentRepository(store,json);
         var nativeOperations=new AiOperationService(store,sessions,json,List.of(new NativeProviderCredentialHandler(repository,beans.getBeanProvider(NativeCredentialApiAdapter.class))));
         var digest=new CommandDigest(JSON,"key","key:"+Base64.getEncoder().encodeToString(new byte[32]));
-        var credentialImpacts=new AiImpactService(store,json,digest,List.of(new ProviderCredentialImpactSource(store,json,new AiCatalogPolicy("api.provider.test","CNY"),new NativeProviderCredentialQueryService(store))));
+        var credentialImpacts=new AiImpactService(store,json,digest,List.of(new ProviderCredentialImpactSource(store,json,new AiCatalogPolicy("CNY"),new NativeProviderCredentialQueryService(store))));
         var credentials=new HistoricalNativeProviderCredentialServiceFixture(store,json,sessions,credentialImpacts,nativeOperations,new NativeSecretContentHmac("fixture","fixture:"+Base64.getEncoder().encodeToString(new byte[32])),repository,beans.getBeanProvider(NativeCredentialApiAdapter.class));
         var preview=credentialImpacts.preview(actor,json.read(json.write(Map.of("action","CREDENTIAL_REPLACE","targetId","20","expectedVersion","1","proposed",Map.of("fields",List.of(Map.of("name","apiKey","action","REPLACE"))))),PreviewRequest.class));
         var receipt=credentials.replace(actor,origin,"20",new NativeProviderCredentialContracts.Replace(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,command(),"合成原生授权算术凭据","1",null,preview.previewId(),List.of(new NativeProviderCredentialContracts.Field("apiKey",FieldAction.REPLACE,"synthetic-grant-key".toCharArray()))));

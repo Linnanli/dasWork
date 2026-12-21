@@ -57,7 +57,7 @@ class DesktopGenerationPreparationIT {
             tx.update("insert into enterprise_ai_model(id,alias,display_name) values(100,'fixture','模型')");
             tx.update("insert into enterprise_ai_model_revision(model_id,revision,provider_id,provider_config_version,config_digest,snapshot) values(100,1,20,1,?,'{}')","a".repeat(64));c.commit();
         }
-        var nativeCredential=NativeProviderCredentialFixture.acknowledged(store,new AiJson(JSON),20,"provider.test");
+        var nativeCredential=NativeProviderCredentialFixture.acknowledged(store,new AiJson(JSON),20);
         readySubjects();
         store.tx(()->{
             jdbc.update("insert into enterprise_ai_price_revision(id,model_id,revision,model_revision,currency,effective_at,snapshot,cost_source) values(1,100,1,1,'CNY',clock_timestamp(),'{}'::jsonb,'LITELLM_NATIVE')");
@@ -80,8 +80,8 @@ class DesktopGenerationPreparationIT {
         var admin=new EnterpriseActor(2,"fixture.admin",EnterpriseActor.ADMIN,EnterpriseActor.NORMAL,1,EnterpriseActor.WEB);
         for(var type:Subject.values()){
             long id=type==Subject.ORGANIZATION?1:type==Subject.DEPARTMENT?100:42;
-            var plan=subjects.plan(admin,uuid(),type,id,type==Subject.ORGANIZATION?new BigDecimal("100"):null,"明确的原生主体测试夹具");
-            assertEquals("VERIFIED",subjects.provision(admin,plan.id()).state());
+            var plan=org.dromara.web.enterprise.gateway.NativeSubjectFixture.ready(store,subjects,type,id,type==Subject.ORGANIZATION?new BigDecimal("100"):null);
+            assertEquals("VERIFIED",plan.state());
         }
     }
     /** Token login and catalog are explicit fixtures; original PG proof, Main signatures, preparation and receipts are real. */

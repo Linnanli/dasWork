@@ -4,8 +4,6 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 const compile = (path: string) => ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
 class AccessError extends Error { constructor(message: string, readonly code: string, readonly status?: number) { super(message); } }
-const types = {};
-runInNewContext(compile('../../src/api/enterprise/nativeSubjectTypes.ts'), { exports: types });
 const rejected = (value: Promise<unknown>) => Promise.resolve(value).then(() => undefined, error => error);
 const scope = { subjectType: 'USER', subjectId: '23' };
 const commandId = '11111111-1111-4111-8111-111111111111', operationId = '22222222-2222-4222-8222-222222222222';
@@ -13,7 +11,7 @@ const receipt = { commandId, operationId, kind: 'BUDGET_ADJUST', targetId: '23',
 const control = { contractVersion: 'LITELLM_NATIVE_V1', executionBackend: 'LITELLM_DB_API', ...scope, version: '1', subjectRef: operationId, mappingVersion: '1', operationId: null, writeState: 'UNVERIFIED', cacheState: 'UNKNOWN', reasonCodes: [], observedAt: null };
 function api(response: (config: Record<string, unknown>) => unknown) {
   const exports = {} as { getBudgetControl(scope: object): Promise<unknown>; previewBudget(scope: object, input: object): Promise<unknown>; adjustBudget(scope: object, input: object): Promise<unknown>; budgetReceipt(scope: object, id: string, value: unknown, operation?: string): boolean; getBudgetOperation(scope: object, id: string): Promise<unknown>; actOnBudgetOperation(scope: object, id: string, action: string, input: object): Promise<unknown>; resolveBudgetReceipt(scope: object | undefined, commandId: string, value: unknown, operationId?: string): Promise<unknown>; sameBudgetControl(a: object, b: object): boolean; validBudgetLimit(value: string): boolean };
-  runInNewContext(compile('../../src/api/enterprise/budgetManagement.ts'), { exports, require: (id: string) => id.includes('nativeSubjectTypes') ? types : { EnterpriseError: AccessError, enterpriseRequest: async (config: Record<string, unknown>) => response(config) } });
+  runInNewContext(compile('../../src/api/enterprise/budgetManagement.ts'), { exports, require: () => ({ EnterpriseError: AccessError, enterpriseRequest: async (config: Record<string, unknown>) => response(config) }) });
   return exports;
 }
 test('调额 API 精确投影业务字段，金额保持字符串，拒绝夹带原生、消费及周期字段', async () => {
@@ -52,12 +50,12 @@ test('原操作查询拒绝其他预算对象、旧后端和缺失原命令编�
     expect((await rejected(api(() => ({ ...value, ...wrong })).getBudgetOperation(scope, operationId))).status).toBe(409);
 });
 test('预算复用只查询命令状态机：500→404→错回执→原回执，始终没有重发入口', async () => {
-  const exports = {} as { nativeSubjectCommand(options: object): { begin(): string | undefined; fail(id: string, error: unknown): void; check(): Promise<void>; reset(): void } };
-  runInNewContext(compile('../../src/pages/admin/native-subjects/subjectCommand.ts'), { exports, require: () => ({ EnterpriseError: AccessError, errorText: (value: Error) => value.message }) });
+  const exports = {} as { budgetCommand(options: object): { begin(): string | undefined; fail(id: string, error: unknown): void; check(): Promise<void>; reset(): void } };
+  runInNewContext(compile('../../src/pages/admin/budgets/budgetCommand.ts'), { exports, require: () => ({ EnterpriseError: AccessError, errorText: (value: Error) => value.message }) });
   const accepted: unknown[] = [], queries: string[] = [];
   let attempt = 0, state = { pending: false, busy: false };
   const a = api(() => receipt);
-  const command = exports.nativeSubjectCommand({ current: () => true, nextId: () => commandId, changed: (value: typeof state) => { state = value; }, denied: () => {}, accepted: (value: unknown) => accepted.push(value), valid: (id: string, value: unknown) => a.budgetReceipt(scope, id, value),
+  const command = exports.budgetCommand({ current: () => true, nextId: () => commandId, changed: (value: typeof state) => { state = value; }, denied: () => {}, accepted: (value: unknown) => accepted.push(value), valid: (id: string, value: unknown) => a.budgetReceipt(scope, id, value),
     query: async (id: string) => { queries.push(id); if (++attempt === 1) throw new AccessError('missing', 'NOT_FOUND', 404); return { commandId: id, result: attempt === 2 ? { ...receipt, targetType: 'DEPARTMENT' } : receipt }; } });
   expect(command.begin()).toBe(commandId); expect(command.begin()).toBeUndefined(); command.fail(commandId, new AccessError('unknown', 'UNKNOWN', 500));
   command.reset(); expect(command.begin()).toBeUndefined();

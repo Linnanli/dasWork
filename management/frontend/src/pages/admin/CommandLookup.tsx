@@ -3,7 +3,6 @@ import { Button, Form, Input, Modal, Typography } from 'antd';
 import { useRef, useState } from 'react';
 import { queryCommand, type DeliveryReference } from '@/api/enterprise';
 import { budgetReceipt, budgetReceiptScope, resolveBudgetReceipt } from '@/api/enterprise/budgetManagement';
-import { nativeSubjectResultReference } from '@/api/enterprise/nativeSubjectTypes';
 import { errorText } from '@/api/enterprise/request';
 import { useEnterpriseStore } from '@/stores/enterpriseStore';
 import { Feedback } from './common';
@@ -55,7 +54,6 @@ export default function CommandLookup() {
   const budgetScope = budgetReceiptScope(result);
   const budgetAccepted = Boolean(budgetScope && result && typeof result === 'object' && 'commandId' in result && typeof result.commandId === 'string' && budgetReceipt(budgetScope, result.commandId, result));
   const budgetResult = Boolean(result && typeof result === 'object' && 'kind' in result && result.kind === 'BUDGET_ADJUST');
-  const subjectRef = nativeSubjectResultReference(result);
   const reference =
     result && typeof result === 'object' && 'deliveryId' in result && 'expiresAt' in result
       ? (result as DeliveryReference)
@@ -101,7 +99,6 @@ export default function CommandLookup() {
             查看当前操作进度
           </Button>
         )}
-        {subjectRef && <Button onClick={() => { close(); history.push('/admin/native-subjects?subjectRef=' + encodeURIComponent(subjectRef)); }}>查看当前主体步骤</Button>}
         {reference && (
           <Button
             onClick={() => {

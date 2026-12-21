@@ -64,8 +64,8 @@ public class NativeManagementConfiguration {
         NativeV1AdminAdapter nativeSubjectAdminApi,NativeDiagnosticSubjectPin nativeDiagnosticSubjectPin) {
         return new NativeDiagnosticSubjectResolver(store,nativeSubjects,nativeSubjectAdminApi,nativeDiagnosticSubjectPin);
     }
-    @Bean NativeModelApiAdapter nativeModelApi(LiteLlmAdminAdapter nativeManagementTransport,AiJson json,org.dromara.web.enterprise.model.AiCatalogPolicy policy){
-        return new NativeModelApiAdapter(nativeManagementTransport,json,policy,Clock.systemUTC());
+    @Bean NativeModelApiAdapter nativeModelApi(LiteLlmAdminAdapter nativeManagementTransport,AiJson json){
+        return new NativeModelApiAdapter(nativeManagementTransport,json,Clock.systemUTC());
     }
     @Bean NativeCatalogApiAdapter nativeCatalogApi(LiteLlmAdminAdapter nativeManagementTransport, AiJson json) {
         return new NativeCatalogApiAdapter(nativeManagementTransport, json);

@@ -9,7 +9,7 @@ test.skip(process.env.MANAGEMENT_NATIVE_BROWSER !== 'true', 'Requires explicitly
 
 test('上海午夜毫秒边界、跨日迟到记录及跨分页日汇总保持实际开始日期', async ({ page, admin, deployment }, testInfo) => {
   test.setTimeout(300_000);
-  const proof: Record<string, unknown> = { explicitSyntheticSpendLogs: true, explicitBusinessMappingFixtures: true,
+  const proof: Record<string, unknown> = { explicitSyntheticSpendLogs: true, automaticBusinessMappings: true,
     paidInferenceCalls: 0, modelCalls: 0, writerExercised: false, licenseMock: false, formalAcceptance: false,
     day: '2026-11-06', lowerInclusiveUtc: '2026-11-05T16:00:00Z', upperExclusiveUtc: '2026-11-06T16:00:00Z' };
   let checkpoint = 'runtime';
@@ -41,18 +41,10 @@ test('上海午夜毫秒边界、跨日迟到记录及跨分页日汇总保持�
     const rootId = await deployment.sql('select root_dept_id from enterprise_instance where id=1');
     const userId = await deployment.sql('select first_admin_id from enterprise_instance where id=1');
     expect(rootId).toMatch(/^[1-9][0-9]*$/);expect(userId).toMatch(/^[1-9][0-9]*$/);
-    const reset = "(date_trunc('month',clock_timestamp() at time zone 'Asia/Shanghai')+interval '1 month') at time zone 'Asia/Shanghai'";
+    const org = await deployment.subject('ORGANIZATION', '1');
+    const rootTag = await deployment.subject('DEPARTMENT', rootId);
+    const user = await deployment.subject('USER', userId);
     await deployment.sql(`begin;
-      insert into enterprise_ai_native_subject(id,subject_type,subject_id,native_id,organization_id,budget_id,team_id,initial_limit,initial_reset_at)
-      values('${randomUUID()}','ORGANIZATION',1,'dw-log-org','dw-log-org','dw-log-org-budget',null,100,${reset}),
-      ('${randomUUID()}','DEPARTMENT',${rootId},'dw-log-root','dw-log-org','dw-log-root-budget','dw-log-current-team',100,${reset}),
-      ('${randomUUID()}','USER',${userId},'dw-log-user','dw-log-org',null,null,null,${reset});
-      insert into enterprise_ai_native_write(id,subject_ref,action)
-      select gen_random_uuid(),s.id,a.action from enterprise_ai_native_subject s cross join(values('CREATE_BUDGET'),('CREATE_ENTITY'),('CREATE_TEAM')) a(action)
-      where a.action='CREATE_ENTITY' or a.action='CREATE_BUDGET' and subject_type<>'USER' or a.action='CREATE_TEAM' and subject_type='DEPARTMENT';
-      update enterprise_ai_native_write set state='SEND_CLAIMED',version=version+1,claimed_at=clock_timestamp();
-      update enterprise_ai_native_write set state='OBSERVED',version=version+1,observed_at=clock_timestamp();
-      update enterprise_ai_native_subject set state='VERIFIED',version=version+1,verified_at=clock_timestamp();
       insert into enterprise_ai_model(id,alias,display_name,native_model_id,native_model_route)
       values(51,'boundary-model','午夜日志模型','${randomUUID()}','dw-model-51');commit;`);
     const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'litellm-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
@@ -60,19 +52,19 @@ test('上海午夜毫秒边界、跨日迟到记录及跨分页日汇总保持�
       where table_name='LiteLLM_SpendLogs' and column_name in('startTime','endTime');`));
     expect(proof.storagePrecision).toEqual({ startTime: 3, endTime: 3 });
     const insert = (rows: string) => nativeSql(`insert into "LiteLLM_SpendLogs"(request_id,litellm_call_id,call_type,api_key,spend,prompt_tokens,completion_tokens,total_tokens,"startTime","endTime",model,model_group,model_id,"user",organization_id,team_id,request_tags,status,metadata,messages,response)
-      select id,'call-'||id,'acompletion','synthetic-private-key',0.000000001,10,2,12,started,ended,'private-provider-model','dw-model-51','boundary-deployment','dw-log-user',org,'dw-log-old-team',
-      '["dw-log-root","dw-log-child"]'::jsonb,case when id='middle-01' then 'failure' else 'success' end,
+      select id,'call-'||id,'acompletion','synthetic-private-key',0.000000001,10,2,12,started,ended,'private-provider-model','dw-model-51','boundary-deployment','${user.nativeId}',org,'dw-log-old-team',
+      '["${rootTag.nativeId}","dw-log-child"]'::jsonb,case when id='middle-01' then 'failure' else 'success' end,
       '{"error_information":{"error_code":"429","error_message":"boundary-private-canary"}}','{"prompt":"boundary-private-canary"}','{"answer":"boundary-private-canary"}'
       from (${rows}) fixtures(id,started,ended,org);`);
     await insert(`values
-      ('before-lower','2026-11-05 15:59:59.999'::timestamp,'2026-11-05 16:00:01'::timestamp,'dw-log-org'),
-      ('exact-lower','2026-11-05 16:00:00'::timestamp,'2026-11-05 16:00:01'::timestamp,'dw-log-org'),
-      ('after-lower','2026-11-05 16:00:00.001'::timestamp,'2026-11-05 16:00:01'::timestamp,'dw-log-org'),
-      ('before-upper','2026-11-06 15:59:59.999'::timestamp,'2026-11-06 16:00:01'::timestamp,'dw-log-org'),
-      ('exact-upper','2026-11-06 16:00:00'::timestamp,'2026-11-06 16:00:01'::timestamp,'dw-log-org'),
+      ('before-lower','2026-11-05 15:59:59.999'::timestamp,'2026-11-05 16:00:01'::timestamp,'${org.nativeId}'),
+      ('exact-lower','2026-11-05 16:00:00'::timestamp,'2026-11-05 16:00:01'::timestamp,'${org.nativeId}'),
+      ('after-lower','2026-11-05 16:00:00.001'::timestamp,'2026-11-05 16:00:01'::timestamp,'${org.nativeId}'),
+      ('before-upper','2026-11-06 15:59:59.999'::timestamp,'2026-11-06 16:00:01'::timestamp,'${org.nativeId}'),
+      ('exact-upper','2026-11-06 16:00:00'::timestamp,'2026-11-06 16:00:01'::timestamp,'${org.nativeId}'),
       ('foreign-request','2026-11-06 00:05:00'::timestamp,'2026-11-06 00:05:01'::timestamp,'foreign-org')
       union all select 'middle-'||lpad(i::text,2,'0'),'2026-11-06 00:00:00'::timestamp+i*interval '1 second',
-      '2026-11-06 00:00:01'::timestamp+i*interval '1 second','dw-log-org' from generate_series(1,19) i`);
+      '2026-11-06 00:00:01'::timestamp+i*interval '1 second','${org.nativeId}' from generate_series(1,19) i`);
     const stored = async () => JSON.parse(await nativeSql(`select json_agg(t order by id) from(select request_id id,"startTime"::text started,"endTime"::text ended,organization_id organization from "LiteLLM_SpendLogs")t;`));
     proof.initialStored = await stored();
     const headers = { clientid: 'enterprise-web', Authorization: 'Bearer ' + admin.token, 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_LOGS_V1' };
@@ -112,7 +104,7 @@ test('上海午夜毫秒边界、跨日迟到记录及跨分页日汇总保持�
     await page.screenshot({ path: testInfo.outputPath('before-late.png'), fullPage: true });
 
     checkpoint = 'late-insert';
-    await insert(`values('late-old-start','2026-11-05 16:00:00.002'::timestamp,'2026-11-07 16:00:00.001'::timestamp,'dw-log-org')`);
+    await insert(`values('late-old-start','2026-11-05 16:00:00.002'::timestamp,'2026-11-07 16:00:00.001'::timestamp,'${org.nativeId}')`);
     proof.finalStored = await stored();
     // A new source record does not alter the old manual view until another explicit read.
     await expect(panel).toContainText('匹配的已核验日志 22 条');

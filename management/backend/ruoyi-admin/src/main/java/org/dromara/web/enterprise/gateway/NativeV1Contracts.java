@@ -22,7 +22,7 @@ public final class NativeV1Contracts {
         public BudgetChange {
             if(subject==null || action==null)throw AiJson.invalid();
             if(action==BudgetAction.LIMIT && (amount==null || amount.signum()<0 || amount.precision()-amount.scale()>20 || amount.scale()>18)
-                || action==BudgetAction.REMOVE && (amount!=null || subject==Subject.ORGANIZATION))throw AiJson.invalid();
+                || action==BudgetAction.REMOVE && amount!=null)throw AiJson.invalid();
         }
     }
     public static Instant nextReset(Instant now) {

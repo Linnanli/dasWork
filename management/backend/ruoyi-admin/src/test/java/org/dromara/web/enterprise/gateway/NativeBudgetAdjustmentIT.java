@@ -94,7 +94,19 @@ class NativeBudgetAdjustmentIT {
     @Test void optionalDepartmentRemoveChangesOnlyItsOwnLimitAndRetainsOriginalReferences(){
         var receipt=adjust(SubjectType.DEPARTMENT,"102",request(SubjectType.DEPARTMENT,"102",BudgetAction.REMOVE,null));drain();
         assertEquals(1,sends.get());verify(api).sendBudgetAdjustment(eq(department.nativeId()),eq(new BudgetChange(Subject.DEPARTMENT,BudgetAction.REMOVE,null)),eq(Instant.parse(department.initialResetAt())));
-        assertEquals(department,subjects.read(ADMIN,department.id()));assertEquals(State.SUCCEEDED,operations.get(ADMIN,receipt.operationId()).state());
+        assertEquals(department,subjects.verified(Subject.DEPARTMENT,102));assertEquals(State.SUCCEEDED,operations.get(ADMIN,receipt.operationId()).state());
+    }
+    @Test void enterpriseCanRemoveAndRestoreItsLimitWithoutChangingTheCycleOrSpend() {
+        var remove = adjust(SubjectType.ENTERPRISE, "1", request(SubjectType.ENTERPRISE, "1", BudgetAction.REMOVE, null));
+        drain();
+        assertEquals(State.SUCCEEDED, operations.get(ADMIN, remove.operationId()).state());
+        assertNull(limits.get(enterprise.nativeId()));
+        var restore = adjust(SubjectType.ENTERPRISE, "1", request(SubjectType.ENTERPRISE, "1", BudgetAction.LIMIT, "100"));
+        drain();
+        assertEquals(State.SUCCEEDED, operations.get(ADMIN, restore.operationId()).state());
+        assertEquals("60", intents.get(restore.operationId()).baseline().minimumSpend());
+        assertEquals(enterprise, subjects.verified(Subject.ORGANIZATION, 1));
+        assertEquals(0, new BigDecimal("100").compareTo(limits.get(enterprise.nativeId())));
     }
     @Test void positiveEnterpriseLimitAndLoweringBelowSpendRetainSpentSixty(){
         var receipt=adjust(SubjectType.ENTERPRISE,"1",request(SubjectType.ENTERPRISE,"1",BudgetAction.LIMIT,"20"));drain();
@@ -106,7 +118,7 @@ class NativeBudgetAdjustmentIT {
         assertEquals("60",intents.get(receipt.operationId()).baseline().minimumSpend());
         assertEquals("VERIFIED",budgets.get(ADMIN,SubjectType.ENTERPRISE,"1").writeState());
         verify(api).sendBudgetAdjustment(eq(enterprise.nativeId()),argThat(change->change.subject()==Subject.ORGANIZATION && change.action()==BudgetAction.LIMIT && change.amount()!=null && change.amount().signum()==0),eq(Instant.parse(enterprise.initialResetAt())));
-        assertEquals(enterprise,subjects.read(ADMIN,enterprise.id()));
+        assertEquals(enterprise,subjects.verified(Subject.ORGANIZATION,1));
     }
     @Test void lostAckCanOnlyObserveOriginalAndNeverBeReplacedByAMatchingRead(){
         lostAck.set(true);var receipt=adjust(SubjectType.USER,"2",request(SubjectType.USER,"2",BudgetAction.LIMIT,"100"));drain();
@@ -296,7 +308,7 @@ class NativeBudgetAdjustmentIT {
     }
     private MockMvc http(){return MockMvcBuilders.standaloneSetup(new NativeBudgetManagementController(sessions,budgets,JSON)).setControllerAdvice(new Faults()).build();}
     @RestControllerAdvice static class Faults {@ExceptionHandler(EnterpriseException.class) org.springframework.http.ResponseEntity<Map<String,Object>> failure(EnterpriseException failure){return org.springframework.http.ResponseEntity.status(failure.status()).body(Map.of("errorCode",failure.code()));}}
-    private NativeSubjectService.Mapping ready(Subject subject,long id,BigDecimal limit){var mapping=subjects.plan(ADMIN,UUID.randomUUID().toString(),subject,id,limit,"synthetic initialized subject");return subjects.provision(ADMIN,mapping.id());}
+    private NativeSubjectService.Mapping ready(Subject subject,long id,BigDecimal limit){return NativeSubjectFixture.ready(store,subjects,subject,id,limit);}
     private NativeV1AdminAdapter.BudgetObservation initial(Subject subject,String id){var row=jdbc.queryForMap("select * from enterprise_ai_native_subject where native_id=?",id);return new NativeV1AdminAdapter.BudgetObservation(subject,id,(String)row.get("budget_id"),(BigDecimal)row.get("initial_limit"),EnterpriseStore.instant(row.get("initial_reset_at")),"1mo",subject==Subject.DEPARTMENT?null:new BigDecimal("60"),subject==Subject.DEPARTMENT?Presence.SOURCE_UNAVAILABLE:Presence.KNOWN,Instant.now());}
     private NativeV1AdminAdapter.BudgetObservation current(Subject subject,String id){var old=initial(subject,id);return new NativeV1AdminAdapter.BudgetObservation(subject,id,old.budgetId(),limits.get(id),old.resetAt(),old.duration(),old.spend(),old.spendPresence(),Instant.now());}
     private Proposal proposal(String version,BudgetAction action,String amount){return new Proposal(VERSION,ExecutionBackend.LITELLM_DB_API,version,action,amount);}

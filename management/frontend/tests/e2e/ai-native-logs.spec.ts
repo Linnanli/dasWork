@@ -10,30 +10,22 @@ test('独立原生日志实际分页、历史归属、筛选及安全输出，�
   const rootId = await deployment.sql('select root_dept_id from enterprise_instance where id=1');
   const userId = await deployment.sql('select first_admin_id from enterprise_instance where id=1');
   expect(rootId).toMatch(/^[1-9][0-9]*$/);expect(userId).toMatch(/^[1-9][0-9]*$/);
-  const reset = "(date_trunc('month',clock_timestamp() at time zone 'Asia/Shanghai')+interval '1 month') at time zone 'Asia/Shanghai'";
+  const org = await deployment.subject('ORGANIZATION', '1');
+  const rootTag = await deployment.subject('DEPARTMENT', rootId);
+  const user = await deployment.subject('USER', userId);
   await deployment.sql(`begin;
-    insert into enterprise_ai_native_subject(id,subject_type,subject_id,native_id,organization_id,budget_id,team_id,initial_limit,initial_reset_at)
-    values('${randomUUID()}','ORGANIZATION',1,'dw-log-org','dw-log-org','dw-log-org-budget',null,100,${reset}),
-    ('${randomUUID()}','DEPARTMENT',${rootId},'dw-log-root','dw-log-org','dw-log-root-budget','dw-log-current-team',100,${reset}),
-    ('${randomUUID()}','USER',${userId},'dw-log-user','dw-log-org',null,null,null,${reset});
-    insert into enterprise_ai_native_write(id,subject_ref,action)
-    select gen_random_uuid(),s.id,a.action from enterprise_ai_native_subject s cross join(values('CREATE_BUDGET'),('CREATE_ENTITY'),('CREATE_TEAM')) a(action)
-    where a.action='CREATE_ENTITY' or a.action='CREATE_BUDGET' and subject_type<>'USER' or a.action='CREATE_TEAM' and subject_type='DEPARTMENT';
-    update enterprise_ai_native_write set state='SEND_CLAIMED',version=version+1,claimed_at=clock_timestamp();
-    update enterprise_ai_native_write set state='OBSERVED',version=version+1,observed_at=clock_timestamp();
-    update enterprise_ai_native_subject set state='VERIFIED',version=version+1,verified_at=clock_timestamp();
     insert into enterprise_ai_model(id,alias,display_name,native_model_id,native_model_route)
     values(51,'log-model','日志模型','${randomUUID()}','dw-model-51');commit;`);
   const nativeSql = (sql: string) => deployment.compose(['exec', '-T', 'litellm-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'native_keys', '-d', 'native_keys', '-At'], sql);
   await nativeSql(`insert into "LiteLLM_SpendLogs"(request_id,litellm_call_id,call_type,api_key,spend,prompt_tokens,completion_tokens,total_tokens,"startTime","endTime",request_duration_ms,model,model_group,model_id,"user",organization_id,team_id,request_tags,status,metadata,messages,response)
-    select 'log-'||i,'call-'||i,'acompletion','synthetic-private-key',0.000000001,10,2,12,'2026-10-22 00:00:00'::timestamp+i*interval '1 second','2026-10-22 00:00:01'::timestamp+i*interval '1 second',1000,'private-provider-model','dw-model-51',case when i<=12 then 'deployment-a' else 'deployment-b' end,'dw-log-user','dw-log-org','dw-log-old-team',
-    '["dw-log-root","dw-log-child"]'::jsonb,case when i=1 then 'failure' else 'success' end,
+    select 'log-'||i,'call-'||i,'acompletion','synthetic-private-key',0.000000001,10,2,12,'2026-10-22 00:00:00'::timestamp+i*interval '1 second','2026-10-22 00:00:01'::timestamp+i*interval '1 second',1000,'private-provider-model','dw-model-51',case when i<=12 then 'deployment-a' else 'deployment-b' end,'${user.nativeId}','${org.nativeId}','dw-log-old-team',
+    '["${rootTag.nativeId}","dw-log-child"]'::jsonb,case when i=1 then 'failure' else 'success' end,
     '{"error_information":{"error_code":"429","error_message":"private-canary"}}','{"prompt":"private-canary"}','{"answer":"private-canary"}' from generate_series(1,22) i;
-    update "LiteLLM_SpendLogs" set request_tags='["dw-log-root","dw-log-child"]'::jsonb;
+    update "LiteLLM_SpendLogs" set request_tags='["${rootTag.nativeId}","dw-log-child"]'::jsonb;
     insert into "LiteLLM_SpendLogs"(request_id,call_type,api_key,"startTime","endTime",organization_id,request_tags,status)
     values('foreign-request','acompletion','synthetic-private-foreign','2026-10-22 00:05:00','2026-10-22 00:05:01','foreign-org','[]','success'),
-    ('before-start','acompletion','','2026-10-21 15:59:59.999','2026-10-21 16:00:00','dw-log-org','[]','success'),
-    ('next-midnight','acompletion','','2026-10-22 16:00:00','2026-10-22 16:00:01','dw-log-org','[]','success');`);
+    ('before-start','acompletion','','2026-10-21 15:59:59.999','2026-10-21 16:00:00','${org.nativeId}','[]','success'),
+    ('next-midnight','acompletion','','2026-10-22 16:00:00','2026-10-22 16:00:01','${org.nativeId}','[]','success');`);
   const headers = { Authorization: 'Bearer ' + admin.token, 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_LOGS_V1' };
   const url = deployment.baseURL + '/api/enterprise/ai/native-logs?startDate=2026-10-22&endDate=2026-10-22';
   const read = async (suffix: string) => {
@@ -55,7 +47,7 @@ for page in (1,2):
     query=urllib.parse.urlencode(dict(start_date='2026-10-21 16:00:00',end_date='2026-10-22 16:00:00',page=page,page_size=20,sort_by='startTime',sort_order='desc'))
     request=urllib.request.Request('https://localhost:4000/spend/logs/v2?'+query,headers={'Authorization':'Bearer '+os.environ['LITELLM_MASTER_KEY']})
     data=json.load(urllib.request.urlopen(request,context=ssl.create_default_context(cafile='/test-native/ca.crt'),timeout=10))
-    rows.extend(r for r in data['data'] if r.get('organization_id')=='dw-log-org' and r['request_id'].startswith('log-'))
+    rows.extend(r for r in data['data'] if r.get('organization_id')=='${org.nativeId}' and r['request_id'].startswith('log-'))
 groups=[]
 for deployment in sorted(set(r['model_id'] for r in rows)):
     selected=[r for r in rows if r['model_id']==deployment]
@@ -113,7 +105,7 @@ print(json.dumps(dict(sourceSha256=hashlib.sha256(source.read_bytes()).hexdigest
   await expect(personLogs).toContainText('匹配的已核验日志 1 条');
   await expect(personLogs).toContainText('RATE_LIMIT');
   await page.screenshot({ path: testInfo.outputPath('person-native-logs.png'), fullPage: true });
-  const proof = { explicitBusinessMappingFixtures: true, explicitSyntheticSpendLogs: true, paidInferenceCalls: 0, licenseMock: false, formalAcceptance: false,
+  const proof = { automaticBusinessMappings: true, explicitSyntheticSpendLogs: true, paidInferenceCalls: 0, licenseMock: false, formalAcceptance: false,
     firstPageRows: first.rows.length, lastPageRows: last.rows.length, organizationTotal: first.total, historicalTagsMatched: filtered.total === 1,
     shanghaiRangeExcludesAdjacentRecords: first.total === 22, errorCategory: filtered.rows[0].errorCategory, currencyEvidence: filtered.currencyEvidence,
     noTaskOrSessionKeyPrerequisite: true, rawPrivateFieldsDisclosed: false, deploymentsCoverBothBusinessPages: true,

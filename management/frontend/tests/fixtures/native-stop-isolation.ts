@@ -297,7 +297,7 @@ async function observeCandidateDepartmentBudget(
   const tag = await deployment.sql(`select native_id from enterprise_ai_native_subject
     where subject_type='DEPARTMENT' and subject_id=${departmentId}`);
   expect(tag).toMatch(/^[A-Za-z0-9_-]{1,128}$/);
-  const budget = async (): Promise<{ maximum: string; settled: number }> =>
+  const budget = async (): Promise<{ maximum: string | null; settled: number }> =>
     JSON.parse(await deployment.nativeSql(`select json_build_object('maximum',b.max_budget::text,'settled',coalesce(w.spend,0))
       from "LiteLLM_TagTable" t join "LiteLLM_BudgetTable" b using(budget_id)
       left join "LiteLLM_BudgetWindowSpend" w on w.entity_type='tag' and w.entity_id=t.tag_name and w.window_duration='1mo'
@@ -326,9 +326,10 @@ async function observeCandidateDepartmentBudget(
     releasedWithin30Seconds: false, nativeDisconnectedAfterStreamStarted: false, nativeProcessPreserved: false,
     selectedSpend: null as SpendRows | null, backgroundSpend: null as SpendRows | null };
   let tightenedBudget: string | undefined;
-  const adjust = async (amount: string) => {
+  const adjust = async (amount: string | null) => {
     await setNativeDepartmentBudget(native, departmentId, amount, reason);
-    expect(Number((await budget()).maximum)).toBe(Number(amount));
+    const { maximum } = await budget();
+    expect(maximum === null ? null : Number(maximum)).toBe(amount === null ? null : Number(amount));
   };
   let calibrationCalls = 0;
   const spend = async (callId: string) => JSON.parse(await deployment.nativeSql(`select json_build_object('rows',count(*),

@@ -1206,6 +1206,9 @@ app.whenReady().then(async () => {
     new ThreadOwnerStore(app.getPath('userData'), safeStorage),
     new NativeThreadHost(app.getPath('userData'), process.env, {
       helperPath: join(enterpriseNativeResources, 'credential-helper.mjs'),
+      localInferenceCaPath: app.isPackaged
+        ? undefined
+        : join(app.getAppPath(), '../deployments/daswork/.local/tls/ca.crt'),
       appServerSupervisor: new CodexAppServerSupervisor(
         join(enterpriseNativeResources, 'app-server-supervisor.mjs')
       )

@@ -43,36 +43,6 @@ test('两个实际 Java worker 自然租约接管、在途迟到提交及旧进�
     }
     return payload.data;
   };
-  const provision = async (subject: string, id: string) => {
-    const value = await api(
-      'POST',
-      '/ai/native-subjects',
-      {
-        ...contract,
-        commandId: randomUUID(),
-        reason: '明确隔离双 worker 租约预算主体',
-        subject,
-        subjectId: id,
-        initialBudgetAction: 'LIMIT',
-        initialLimit: '100'
-      },
-      201
-    );
-    await api(
-      'POST',
-      '/ai/native-subjects/' + value.id + ':provision',
-      {
-        ...contract,
-        commandId: randomUUID(),
-        expectedVersion: value.version,
-        reason: '明确原生预算初始化'
-      },
-      202
-    );
-    await expect
-      .poll(async () => (await api('GET', '/ai/native-subjects/' + value.id)).subject.state, { timeout: 45_000 })
-      .toBe('VERIFIED');
-  };
   const path = (id: string) => '/ai/budgets/DEPARTMENT/' + id;
   const control = (id: string) => api('GET', path(id) + '/control');
   const operation = (id: string) => api('GET', '/ai/operations/' + id);
@@ -249,12 +219,7 @@ test('两个实际 Java worker 自然租约接管、在途迟到提交及旧进�
       await admin.department('LEASE-AFTER'),
       await admin.department('LEASE-WITNESS')
     ];
-    await provision('ORGANIZATION', '1');
-    await provision(
-      'DEPARTMENT',
-      await deployment.sql('select root_dept_id::text from enterprise_instance where id=1')
-    );
-    for (const target of targets) await provision('DEPARTMENT', target.id);
+    expect(await deployment.sql("select count(*) from enterprise_ai_native_subject where state <> 'VERIFIED' or initial_limit is not null")).toBe('0');
     await loginPage(page, 'test.admin');
     const nativeContainer = await deployment.compose(['ps', '-q', 'litellm']);
     const pgContainer = await deployment.compose(['ps', '-q', 'postgres']);
@@ -295,7 +260,7 @@ test('两个实际 Java worker 自然租约接管、在途迟到提交及旧进�
       const atHandoff = await facts(nativeId);
       scenario.nativeAtHandoff = atHandoff;
       assertCycle(before, atHandoff);
-      expect(Number(atHandoff.maxBudget)).toBe(index === 0 ? 100 : 30);
+      expect(atHandoff.maxBudget === null ? null : Number(atHandoff.maxBudget)).toBe(index === 0 ? null : 30);
       await assertBlocked(target.id);
       expect(await api('POST', path(target.id) + ':adjust', command.payload, 202)).toEqual(command.receipt);
       await deployment.releaseLease(holdId);

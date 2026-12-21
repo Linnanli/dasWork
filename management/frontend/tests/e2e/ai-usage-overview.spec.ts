@@ -2,6 +2,9 @@ import type { UsageOverview, UsageRange, UsageTiming } from '../../src/api/enter
 import { test, expect, loginPage, command } from '../fixtures/enterprise.js';
 
 test('真实 HTTP：企业统计缺少原生映射时保持未知，拒绝筛选覆盖、错误日期及部门全局读取', async ({ page, admin, deployment }) => {
+  const department = await admin.department('USAGE-MANAGER');
+  let manager = await admin.person('usage.manager', department.id);
+  await deployment.sql('truncate enterprise_ai_native_subject cascade');
   const path = deployment.baseURL + '/api/enterprise/ai/overview?startDate=2026-10-01&endDate=2026-10-22';
   const headers = { Authorization: 'Bearer ' + admin.token, 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_V1' };
   const response = await fetch(path, { headers }); expect(response.status).toBe(200);
@@ -13,8 +16,6 @@ test('真实 HTTP：企业统计缺少原生映射时保持未知，拒绝筛选
   expect((await fetch(path + '&timezone=-480', { headers })).status).toBe(400);
   expect((await fetch(path.replace('2026-10-01', '2026-09-01'), { headers })).status).toBe(400);
   expect((await fetch(path.replace('2026-10-22', '2026-02-30'), { headers })).status).toBe(400);
-  const department = await admin.department('USAGE-MANAGER');
-  let manager = await admin.person('usage.manager', department.id);
   const employeeSession = await admin.activate(manager);
   expect((await fetch(path, { headers: { ...headers, Authorization: 'Bearer ' + employeeSession.token } })).status).toBe(403);
   const exportPath = deployment.baseURL + '/api/enterprise/ai/usage/exports';
@@ -33,6 +34,7 @@ test('真实 HTTP：企业统计缺少原生映射时保持未知，拒绝筛选
 });
 
 test('真实 HTTP：旧快照停止创建，原生 CSV 映射缺失明确拒绝且不落新文件', async ({ page, admin, deployment }) => {
+  await deployment.sql('truncate enterprise_ai_native_subject cascade');
   const root = deployment.baseURL + '/api/enterprise/ai/usage/exports';
   const headers = { Authorization: 'Bearer ' + admin.token, 'Content-Type': 'application/json', 'X-Daswork-AI-Contract': 'LITELLM_NATIVE_V1' };
   expect((await fetch(root, { method: 'POST', headers, body: '{}' })).status).toBe(410);

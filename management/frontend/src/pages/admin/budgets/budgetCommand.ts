@@ -1,17 +1,17 @@
 import { EnterpriseError, errorText } from '@/api/enterprise/request';
 
-export interface SubjectCommandState { commandId?: string; busy: boolean; pending: boolean; conflict: boolean; error?: string }
-export const subjectCommandInitial: SubjectCommandState = { busy: false, pending: false, conflict: false };
+export interface BudgetCommandState { commandId?: string; busy: boolean; pending: boolean; conflict: boolean; error?: string }
+export const budgetCommandInitial: BudgetCommandState = { busy: false, pending: false, conflict: false };
 
 /** Keeps only original public command identity. It cannot retain a POST callback or replay submitted input. */
-export function nativeSubjectCommand<T>(options: {
+export function budgetCommand<T>(options: {
   current: () => boolean; nextId: () => string; query: (id: string) => Promise<{ commandId: string; result: unknown }>;
   valid: (id: string, value: unknown) => value is T;
-  changed: (state: SubjectCommandState) => void; accepted: (value: T) => void; denied: () => void;
+  changed: (state: BudgetCommandState) => void; accepted: (value: T) => void; denied: () => void;
 }) {
-  let state = { ...subjectCommandInitial };
+  let state = { ...budgetCommandInitial };
   const active = (id: string) => options.current() && state.commandId === id;
-  const publish = (next: SubjectCommandState) => { state = next; if (options.current()) options.changed({ ...state }); };
+  const publish = (next: BudgetCommandState) => { state = next; if (options.current()) options.changed({ ...state }); };
   const deny = (failure: unknown) => failure instanceof EnterpriseError && [401, 403].includes(failure.status ?? 0);
   const accept = (id: string, value: unknown) => {
     if (!active(id)) return;
@@ -26,7 +26,7 @@ export function nativeSubjectCommand<T>(options: {
     accept,
     fail(id: string, failure: unknown) {
       if (!active(id)) return;
-      if (deny(failure)) { state = { ...subjectCommandInitial }; options.denied(); return; }
+      if (deny(failure)) { state = { ...budgetCommandInitial }; options.denied(); return; }
       const conflict = failure instanceof EnterpriseError && failure.status === 409;
       publish({ ...state, busy: false, pending: !conflict, conflict, error: errorText(failure) });
     },
@@ -41,11 +41,11 @@ export function nativeSubjectCommand<T>(options: {
         accept(id, response.result);
       } catch (failure) {
         if (!active(id)) return;
-        if (deny(failure)) { state = { ...subjectCommandInitial }; options.denied(); return; }
+        if (deny(failure)) { state = { ...budgetCommandInitial }; options.denied(); return; }
         publish({ ...state, busy: false, pending: true, error: failure instanceof EnterpriseError && failure.status === 404 ? '尚未查到原命令。404 不证明没有提交，请继续查询；不会重发。' : errorText(failure) });
       }
     },
-    reset() { if (!state.busy && !state.pending) publish({ ...subjectCommandInitial }); },
-    stop() { state = { ...subjectCommandInitial }; }
+    reset() { if (!state.busy && !state.pending) publish({ ...budgetCommandInitial }); },
+    stop() { state = { ...budgetCommandInitial }; }
   };
 }

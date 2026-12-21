@@ -24,7 +24,7 @@ class OrganizationStore(Protocol):
     async def find(self, organization_id: str) -> LiteLLM_OrganizationTableWithMembers | None: ...
 
     async def set_limit(
-        self, organization_id: str, max_budget: float, actor_id: str
+        self, organization_id: str, max_budget: float | None, actor_id: str
     ) -> LiteLLM_OrganizationTableWithMembers | None: ...
 
 
@@ -68,7 +68,7 @@ class DasWorkOrganizationRepository:
         return None if row is None else LiteLLM_OrganizationTableWithMembers.model_validate(row.model_dump())
 
     async def set_limit(
-        self, organization_id: str, max_budget: float, actor_id: str
+        self, organization_id: str, max_budget: float | None, actor_id: str
     ) -> LiteLLM_OrganizationTableWithMembers | None:
         # A nested write resolves and updates the current budget in the same transaction as the organization.
         row = await self._table.update(

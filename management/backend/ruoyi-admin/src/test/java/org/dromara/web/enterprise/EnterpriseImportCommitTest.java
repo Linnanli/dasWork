@@ -80,8 +80,8 @@ class EnterpriseImportCommitTest {
             "status", "0", "del_flag", "0", "version", 1L)));
         when(organization.departmentsSnapshot()).thenAnswer(call -> List.copyOf(departments));
         when(organization.peopleSnapshot()).thenAnswer(call -> List.copyOf(people));
-        when(organization.createPersonInTransaction(eq(admin), anyMap())).thenAnswer(call -> create("PEOPLE", call.getArgument(1)));
-        when(organization.createDepartmentInTransaction(eq(admin), anyMap())).thenAnswer(call -> create("DEPARTMENTS", call.getArgument(1)));
+        when(organization.preparePerson(eq(admin), anyMap())).thenAnswer(call -> new EnterpriseOrganizationService.Creation(null, () -> create("PEOPLE", call.getArgument(1))));
+        when(organization.prepareDepartment(eq(admin), anyMap())).thenAnswer(call -> new EnterpriseOrganizationService.Creation(null, () -> create("DEPARTMENTS", call.getArgument(1))));
         when(organization.updatePersonInTransaction(eq(admin), anyLong(), anyMap(), anyLong())).thenAnswer(call -> update("PEOPLE", call.getArgument(1), call.getArgument(2), call.getArgument(3)));
         when(organization.updateDepartmentInTransaction(eq(admin), anyLong(), anyMap(), anyLong())).thenAnswer(call -> update("DEPARTMENTS", call.getArgument(1), call.getArgument(2), call.getArgument(3)));
         imports = new EnterpriseImportService(store, organization, 1_048_576, 100, true);
@@ -171,7 +171,7 @@ class EnterpriseImportCommitTest {
         assertEquals("SAVED", maps(view.get("rows")).getFirst().get("state"));
         assertFalse(maps(view.get("rows")).getLast().containsKey("state"));
         assertEquals("delivery-10", maps(progress.get("items")).getFirst().get("deliveryId"));
-        when(organization.createPersonInTransaction(eq(admin), anyMap())).thenAnswer(call -> create("PEOPLE", call.getArgument(1)));
+        when(organization.preparePerson(eq(admin), anyMap())).thenAnswer(call -> new EnterpriseOrganizationService.Creation(null, () -> create("PEOPLE", call.getArgument(1))));
         var result = commit(preview);
         assertEquals(Map.of("added", 2, "updated", 0, "moved", 0, "errors", 0), result.get("counts"));
         assertEquals(2, people.size());
@@ -185,7 +185,7 @@ class EnterpriseImportCommitTest {
         var preview = interruptAfterFirstRow();
         batch.put("state", "VALIDATED"); expire();
         assertEquals("COMMITTING", imports.get(admin, (String) preview.get("batchId")).get("state"));
-        when(organization.createPersonInTransaction(eq(admin), anyMap())).thenAnswer(call -> create("PEOPLE", call.getArgument(1)));
+        when(organization.preparePerson(eq(admin), anyMap())).thenAnswer(call -> new EnterpriseOrganizationService.Creation(null, () -> create("PEOPLE", call.getArgument(1))));
         assertEquals(2, map(commit(preview).get("counts")).get("added"));
     }
 
@@ -218,7 +218,7 @@ class EnterpriseImportCommitTest {
 
     private Map<String, Object> interruptAfterFirstRow() {
         var preview = preview("PEOPLE", "ADD", List.of(row("PEOPLE", "object.first", "第一行"), row("PEOPLE", "object.second", "第二行")));
-        when(organization.createPersonInTransaction(eq(admin), argThat(value -> value != null && "object.second".equals(value.get("login")))))
+        when(organization.preparePerson(eq(admin), argThat(value -> value != null && "object.second".equals(value.get("login")))))
             .thenThrow(new EnterpriseException("SERVICE_UNAVAILABLE", 503, "模拟提交中断"));
         assertEquals("SERVICE_UNAVAILABLE", assertThrows(EnterpriseException.class, () -> commit(preview)).code());
         assertEquals("COMMITTING", batch.get("state")); assertEquals(1, rowResults.size());

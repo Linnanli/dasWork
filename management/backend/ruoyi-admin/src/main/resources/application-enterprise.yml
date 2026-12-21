@@ -10,7 +10,6 @@ enterprise:
     execution:
       # Only TRUSTED_MAIN_V1 is supported. Obsolete values fail startup; this is not a mode switch.
       admission-profile: ${ENTERPRISE_AI_EXECUTION_ADMISSION_PROFILE:TRUSTED_MAIN_V1}
-    allowed-provider-hosts: ${ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS:}
     settlement-currency: ${ENTERPRISE_AI_SETTLEMENT_CURRENCY:}
     gateway:
       enabled: ${ENTERPRISE_AI_GATEWAY_SERVICE_ENABLED:false}

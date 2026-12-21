@@ -60,8 +60,8 @@ class NativeProviderCredentialDeletionIT {
         api=mock(NativeCredentialApiAdapter.class);models=mock(NativeModelApiAdapter.class);var beans=new StaticListableBeanFactory();beans.addBean("credential",api);beans.addBean("model",models);
         deletions=new NativeProviderCredentialDeletionService(store,sessions,json,beans.getBeanProvider(NativeCredentialApiAdapter.class),io);
         saves=new NativeProviderCredentialService(store,sessions,beans.getBeanProvider(NativeCredentialApiAdapter.class),io);
-        catalog=new NativeModelCatalogService(store,sessions,json,new AiCatalogPolicy("offline.invalid","CNY"),digest,new AiControlService(jdbc));
-        configurations=new NativeModelConfigurationService(store,sessions,json,new AiCatalogPolicy("offline.invalid","CNY"),new AiControlService(jdbc),beans.getBeanProvider(NativeModelApiAdapter.class),catalog);
+        catalog=new NativeModelCatalogService(store,sessions,json,new AiCatalogPolicy("CNY"),digest,new AiControlService(jdbc));
+        configurations=new NativeModelConfigurationService(store,sessions,json,new AiControlService(jdbc),beans.getBeanProvider(NativeModelApiAdapter.class),catalog);
         modelDeletions=new NativeModelDeletionService(store,sessions,json,new AiControlService(jdbc),beans.getBeanProvider(NativeModelApiAdapter.class));
         doAnswer(call->{outsideTransaction();return new NativeCredentialApiAdapter.ManagedDeleteAcknowledgement(call.getArgument(0),Instant.now());}).when(api).deleteManaged(any());
         doAnswer(call->{outsideTransaction();return new NativeCredentialApiAdapter.ManagedObservation(call.getArgument(0),false,List.of(),Instant.now());}).when(api).inspect(any());

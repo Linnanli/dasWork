@@ -533,22 +533,53 @@ describe('private native resources through the unified driver', () => {
       expect(result.stderr).toBe('')
     }
   })
+  it('uses the development CA only for active turns on the exact local gateway, including resume', async () => {
+    const f = await fixture()
+    const baseUrl = 'https://localhost:4812/v1'
+    const path = join(f.root, 'ca.crt')
+    f.source.receipt!.inferenceBaseUrl = baseUrl
+    const local = { ...paths, localInferenceCaPath: path }
+    const env: NodeJS.ProcessEnv = { DASWORK_ENTERPRISE_INFERENCE_BASE_URL: baseUrl }
+    const launch = (
+      create: boolean,
+      activeAuth?: 'session' | 'task'
+    ): Promise<CodexAppServerLaunchOptions> =>
+      nativeCreationLaunch(f.root, f.source, local, env, create, undefined, activeAuth)
+
+    expect((await launch(true, 'session')).env).not.toHaveProperty('CODEX_CA_CERTIFICATE')
+    await writeFile(path, 'test-only CA path')
+    const resumed = await launch(false, 'session')
+    expect(resumed.env?.CODEX_CA_CERTIFICATE).toBe(path)
+    expect(resumed.env).not.toHaveProperty('DASWORK_ENTERPRISE_INFERENCE_BASE_URL')
+    expect((await launch(false)).env).not.toHaveProperty('CODEX_CA_CERTIFICATE')
+    env.DASWORK_ENTERPRISE_INFERENCE_BASE_URL = 'https://localhost:4813/v1'
+    expect((await launch(false, 'session')).env).not.toHaveProperty('CODEX_CA_CERTIFICATE')
+    delete env.DASWORK_ENTERPRISE_INFERENCE_BASE_URL
+    expect((await launch(false, 'session')).env).not.toHaveProperty('CODEX_CA_CERTIFICATE')
+  })
   it('does not inherit external provider credentials, proxies, personal config or debug packet logging', async () => {
     const f = await fixture()
     const launch = await nativeCreationLaunch(
       f.root,
       f.source,
-      paths,
+      { ...paths, localInferenceCaPath: helper },
       {
         PATH: process.env.PATH,
+        DASWORK_ENTERPRISE_INFERENCE_BASE_URL: f.source.receipt!.inferenceBaseUrl,
+        CODEX_CA_CERTIFICATE: '/external/ca.crt',
+        SSL_CERT_FILE: '/external/ssl.crt',
         OPENAI_API_KEY: 'synthetic',
         HTTPS_PROXY: 'http://fixture.invalid',
         CODEX_HOME: '/personal',
         CODEX_ASP_DEBUG_PACKETS: '1',
         HOME: '/personal'
       },
-      true
+      true,
+      undefined,
+      'session'
     )
+    expect(launch.env).not.toHaveProperty('CODEX_CA_CERTIFICATE')
+    expect(launch.env).not.toHaveProperty('SSL_CERT_FILE')
     expect(launch.env).not.toHaveProperty('OPENAI_API_KEY')
     expect(launch.env).not.toHaveProperty('HTTPS_PROXY')
     expect(launch.env).not.toHaveProperty('CODEX_ASP_DEBUG_PACKETS')

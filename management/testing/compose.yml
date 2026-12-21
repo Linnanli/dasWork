@@ -61,7 +61,6 @@ services:
       MANAGEMENT_JWT_SECRET: ${TEST_JWT_SECRET}
       ENTERPRISE_COMMAND_KEY_ID: ${TEST_COMMAND_KEY_ID:?Managed by the test fixture}
       ENTERPRISE_COMMAND_KEYS: ${TEST_COMMAND_KEYS:?Managed by the test fixture}
-      ENTERPRISE_AI_ALLOWED_PROVIDER_HOSTS: api.provider.test
       ENTERPRISE_AI_SETTLEMENT_CURRENCY: USD
       ENTERPRISE_AI_TASKS_MAX_CALLS: ${TEST_TASK_MAX_CALLS:-}
       ENTERPRISE_AI_TASKS_MAX_ACTIVE_SECONDS: ${TEST_TASK_MAX_ACTIVE_SECONDS:-}
@@ -86,11 +85,7 @@ services:
     profiles: [native]
   litellm:
     profiles: [native]
-  provider-egress:
-    profiles: [native]
-    labels: *test-labels
-    volumes:
-      - ../../deployments/daswork/scripts/provider-egress.sh:/etc/daswork/provider-egress.sh:ro
+
 volumes:
   test-database:
     labels: *test-labels
@@ -100,8 +95,4 @@ networks:
   enterprise-data:
     labels: *test-labels
   litellm-data:
-    labels: *test-labels
-  litellm-control:
-    labels: *test-labels
-  provider-egress:
     labels: *test-labels

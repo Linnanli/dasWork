@@ -232,7 +232,7 @@ try {
   const wrapper = join(scratch, 'native-app-server')
   writeFileSync(
     wrapper,
-    `#!/bin/sh\nif [ "$1" = "--version" ]; then exec ${quote(native)} --version; fi\nprintf '%s\\n' "$$" >> ${quote(pidFile)}\nSSL_CERT_FILE=${quote(ca)} exec ${quote(native)} app-server "$@"\n`,
+    `#!/bin/sh\nif [ "$1" = "--version" ]; then exec ${quote(native)} --version; fi\nprintf '%s\\n' "$$" >> ${quote(pidFile)}\nexec ${quote(native)} app-server "$@"\n`,
     { mode: 0o700 }
   )
   const session = {
@@ -356,6 +356,7 @@ try {
     }
   )
   const port = await listen(server)
+  const inferenceBaseUrl = 'https://127.0.0.1:' + port + '/v1'
   const root = join(scratch, 'user-data')
   mkdirSync(root, { mode: 0o700 })
   const encryptionKey = randomBytes(32)
@@ -422,7 +423,7 @@ try {
             authVersion: '1',
             serviceId: 'fixture',
             gatewayId: 'fixture',
-            inferenceBaseUrl: 'https://127.0.0.1:' + port + '/v1',
+            inferenceBaseUrl,
             credentialContract: 'LITELLM_SESSION_V1',
             requestAdmissionProfile: 'LITELLM_SESSION_ADMISSION_V1',
             providerId: 'daswork_enterprise',
@@ -444,8 +445,12 @@ try {
   const make = () => {
     host = new NativeThreadHost(
       root,
-      { ...process.env, CODEX_APP_SERVER_BIN: wrapper },
-      { helperPath: helper, nodeExecutable: process.execPath }
+      {
+        ...process.env,
+        CODEX_APP_SERVER_BIN: wrapper,
+        DASWORK_ENTERPRISE_INFERENCE_BASE_URL: inferenceBaseUrl
+      },
+      { helperPath: helper, nodeExecutable: process.execPath, localInferenceCaPath: ca }
     )
     identity = new ExecutionIdentity({
       allowLoopback: false,

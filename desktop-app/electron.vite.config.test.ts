@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { applyLoadedAdminBackendEnv, loadAdminBackendDotEnv } from './electron.vite.config'
 
 describe('applyLoadedAdminBackendEnv', () => {
-  it('copies supported admin backend values from loaded env when process env is missing', () => {
+  it('copies only the two enterprise URLs and ignores obsolete admin settings', () => {
     const env: NodeJS.ProcessEnv = {}
 
     applyLoadedAdminBackendEnv(env, {
@@ -14,39 +14,37 @@ describe('applyLoadedAdminBackendEnv', () => {
       ADMIN_BACKEND_MODEL_USER_ID: 'user-1',
       ADMIN_BACKEND_MODEL_CACHE_TTL_MS: '5',
       DASWORK_ENTERPRISE_API_BASE_URL: 'http://127.0.0.1:8002/api',
+      DASWORK_ENTERPRISE_INFERENCE_BASE_URL: 'https://localhost:4812/v1',
       OTHER_VALUE: 'ignored'
     })
 
     expect(env).toEqual({
-      ADMIN_BACKEND_URL: 'https://admin.example.com',
-      ADMIN_BACKEND_MODEL_USER_ID: 'user-1',
-      ADMIN_BACKEND_MODEL_CACHE_TTL_MS: '5',
-      DASWORK_ENTERPRISE_API_BASE_URL: 'http://127.0.0.1:8002/api'
+      DASWORK_ENTERPRISE_API_BASE_URL: 'http://127.0.0.1:8002/api',
+      DASWORK_ENTERPRISE_INFERENCE_BASE_URL: 'https://localhost:4812/v1'
     })
   })
 
   it('does not overwrite explicit backend URLs from process env', () => {
     const env: NodeJS.ProcessEnv = {
-      ADMIN_BACKEND_URL: 'https://shell.example.com',
-      DASWORK_ENTERPRISE_API_BASE_URL: 'https://shell.example.com/api'
+      DASWORK_ENTERPRISE_API_BASE_URL: 'https://shell.example.com/api',
+      DASWORK_ENTERPRISE_INFERENCE_BASE_URL: 'https://localhost:4711/v1'
     }
 
     applyLoadedAdminBackendEnv(env, {
-      ADMIN_BACKEND_URL: 'https://dotenv.example.com',
-      DASWORK_ENTERPRISE_API_BASE_URL: 'http://127.0.0.1:8002/api'
+      DASWORK_ENTERPRISE_API_BASE_URL: 'http://127.0.0.1:8002/api',
+      DASWORK_ENTERPRISE_INFERENCE_BASE_URL: 'https://localhost:4822/v1'
     })
 
-    expect(env['ADMIN_BACKEND_URL']).toBe('https://shell.example.com')
     expect(env['DASWORK_ENTERPRISE_API_BASE_URL']).toBe('https://shell.example.com/api')
+    expect(env['DASWORK_ENTERPRISE_INFERENCE_BASE_URL']).toBe('https://localhost:4711/v1')
   })
 
-  it('ignores blank loaded admin backend values', () => {
+  it('ignores blank enterprise URLs', () => {
     const env: NodeJS.ProcessEnv = {}
 
     applyLoadedAdminBackendEnv(env, {
-      ADMIN_BACKEND_URL: '   ',
-      ADMIN_BACKEND_MODEL_USER_ID: '   ',
-      ADMIN_BACKEND_MODEL_CACHE_TTL_MS: '   '
+      DASWORK_ENTERPRISE_API_BASE_URL: '   ',
+      DASWORK_ENTERPRISE_INFERENCE_BASE_URL: '   '
     })
 
     expect(env).toEqual({})
@@ -61,10 +59,8 @@ describe('loadAdminBackendDotEnv', () => {
       await writeFile(
         join(fixtureDir, '.env'),
         [
-          'ADMIN_BACKEND_URL=https://env.example.com',
-          'ADMIN_BACKEND_MODEL_USER_ID=user-1',
-          'ADMIN_BACKEND_MODEL_CACHE_TTL_MS=5',
           'DASWORK_ENTERPRISE_API_BASE_URL=http://127.0.0.1:8002/api',
+          'DASWORK_ENTERPRISE_INFERENCE_BASE_URL=https://127.0.0.1:4812/v1',
           ''
         ].join('\n')
       )
@@ -72,10 +68,8 @@ describe('loadAdminBackendDotEnv', () => {
 
       loadAdminBackendDotEnv('development', fixtureDir, env)
 
-      expect(env['ADMIN_BACKEND_URL']).toBe('https://env.example.com')
-      expect(env['ADMIN_BACKEND_MODEL_USER_ID']).toBe('user-1')
-      expect(env['ADMIN_BACKEND_MODEL_CACHE_TTL_MS']).toBe('5')
       expect(env['DASWORK_ENTERPRISE_API_BASE_URL']).toBe('http://127.0.0.1:8002/api')
+      expect(env['DASWORK_ENTERPRISE_INFERENCE_BASE_URL']).toBe('https://127.0.0.1:4812/v1')
     } finally {
       await rm(fixtureDir, { recursive: true, force: true })
     }

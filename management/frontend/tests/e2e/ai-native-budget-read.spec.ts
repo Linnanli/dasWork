@@ -40,6 +40,8 @@ test('真实后端：企业管理员可逐层查询当前业务对象，缺失�
   const parent = await admin.department('BUDGET-PARENT', { name: '预算父部门' });
   const child = await admin.department('BUDGET-CHILD', { name: '预算子部门', parentId: parent.id });
   const person = await admin.person('budget.member', child.id, { name: '预算员工' });
+  // Simulate missing source data after automatic creation in this isolated fixture.
+  await deployment.sql('truncate enterprise_ai_native_subject cascade');
   await loginPage(page, 'test.admin');
   const mutations: string[] = [];
   page.on('request', request => { if (request.method() !== 'GET' && new URL(request.url()).pathname.startsWith('/api/enterprise/ai/budgets/')) mutations.push(request.method()); });

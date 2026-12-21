@@ -34,35 +34,46 @@ public final class NativeV1AdminAdapter {
     }
 
     /** Caller commits a single-send intent first. Response loss is UNKNOWN; never retry this create. */
+    private void createSubject(String path, Map<String, ?> body) {
+        // Only the create call may prove non-delivery. A failed read after a create cannot.
+        var response = transport.exchangeForWrite("POST", path, NativeProtocolJson.write(body), path);
+        try {
+            if (response.status() != 200) throw NativeWriteOutcome.failure(transport, response, path);
+            decode(response.body());
+        } finally {
+            Arrays.fill(response.body(), (byte) 0);
+        }
+    }
+
     public void createBudget(String id,BigDecimal limit,Subject subject){
         createBudget(id,limit,subject,clock.instant());
     }
     public void createBudget(String id,BigDecimal limit,Subject subject,Instant intentTime){
         var body=budgetInitialization(id,limit,subject,intentTime);if(!nextReset(intentTime).isAfter(clock.instant()))throw unknown();
-        request("POST","/budget/new",body);verifyBudget(id,limit,nextReset(intentTime));
+        createSubject("/budget/new",body);verifyBudget(id,limit,nextReset(intentTime));
     }
     public void verifyBudget(String id,BigDecimal limit,Instant reset){nativeId(id);verifyCycle(budget(id),limit,reset);if(!reset.isAfter(clock.instant()))throw unknown();}
     public void createOrganization(String organizationId,String budgetId){
         nativeId(organizationId);nativeId(budgetId);
-        request("POST","/organization/new",Map.of("organization_id",organizationId,"organization_alias",organizationId,"budget_id",budgetId));
+        createSubject("/organization/new",Map.of("organization_id",organizationId,"organization_alias",organizationId,"budget_id",budgetId));
         if(!budgetId.equals(observeBudget(Subject.ORGANIZATION,organizationId).budgetId()))throw unknown();
     }
     /** Check before claiming Tag creation: the pinned endpoint requires an initialized Router, even for a tag without models. */
     public void requireDepartmentManagementReady(){
         try {if(!(map(request("GET","/model/info",null)).get("data") instanceof List<?>))throw unknown();}
-        catch(EnterpriseException unavailable){throw new EnterpriseException("NATIVE_MANAGEMENT_NOT_READY",503,"原生部门管理前置条件尚未核验");}
+        catch(EnterpriseException unavailable){throw new EnterpriseException("NATIVE_MANAGEMENT_NOT_READY",503,"无法连接 LiteLLM 或部门管理服务尚未就绪，请检查服务配置后重试");}
     }
     public void createDepartment(String tag,String budgetId){
-        nativeId(tag);nativeId(budgetId);request("POST","/tag/new",Map.of("name",tag,"budget_id",budgetId));
+        nativeId(tag);nativeId(budgetId);createSubject("/tag/new",Map.of("name",tag,"budget_id",budgetId));
         if(!budgetId.equals(observeBudget(Subject.DEPARTMENT,tag).budgetId()))throw unknown();
     }
     public void createUser(String userId){
         nativeId(userId);var body=new LinkedHashMap<String,Object>();body.put("user_id",userId);body.put("max_budget",null);body.put("budget_duration","1mo");
-        body.put("auto_create_key",false);body.put("send_invite_email",false);body.put("user_role","internal_user");request("POST","/user/new",body);
+        body.put("auto_create_key",false);body.put("send_invite_email",false);body.put("user_role","internal_user");createSubject("/user/new",body);
         var observed=observeBudget(Subject.USER,userId);if(observed.limit()!=null || !"1mo".equals(observed.duration()) || !observed.resetAt().equals(nextReset(clock.instant())))throw unknown();
     }
     public void createTeam(String teamId,String organizationId){
-        nativeId(teamId);nativeId(organizationId);request("POST","/team/new",Map.of("team_id",teamId,"team_alias",teamId,"organization_id",organizationId));
+        nativeId(teamId);nativeId(organizationId);createSubject("/team/new",Map.of("team_id",teamId,"team_alias",teamId,"organization_id",organizationId));
         verifyTeam(teamId,organizationId);
     }
     public void verifyTeam(String teamId,String organizationId){
@@ -240,6 +251,7 @@ public final class NativeV1AdminAdapter {
             case USER -> {entity=map(map(request("GET","/user/info?user_id="+id,null)).get("user_info"));if(!id.equals(entity.get("user_id")))throw unknown();cycle=entity;budgetId=null;}
             default -> throw AiJson.invalid();
         }
+        if (!cycle.containsKey("max_budget")) throw unknown();
         var spend=subject==Subject.DEPARTMENT?null:decimal(entity.get("spend"));
         return new BudgetObservation(subject,id,budgetId,decimal(cycle.get("max_budget")),instant(cycle.get("budget_reset_at")),text(cycle.get("budget_duration")),
             spend,spend==null?Presence.SOURCE_UNAVAILABLE:Presence.KNOWN,clock.instant());
@@ -249,7 +261,7 @@ public final class NativeV1AdminAdapter {
         if(!(result instanceof List<?> rows) || rows.size()!=1)throw unknown();var row=map(rows.getFirst());if(!id.equals(row.get("budget_id")))throw unknown();return row;
     }
     private static void verifyCycle(Map<String,Object> row,BigDecimal limit,Instant reset){
-        if(!sameAmount(limit,decimal(row.get("max_budget"))) || !"1mo".equals(row.get("budget_duration")) || !reset.equals(instant(row.get("budget_reset_at"))))throw unknown();
+        if(!row.containsKey("max_budget") || !sameAmount(limit,decimal(row.get("max_budget"))) || !"1mo".equals(row.get("budget_duration")) || !reset.equals(instant(row.get("budget_reset_at"))))throw unknown();
     }
     /** One native create attempt. The caller must persist issuance ownership before sending it. */
     public void generateSession(NativeSessionKeyContract.Specification spec,LiteLlmAdminAdapter.KeyConsumer consumer){

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.*;
 
-/** The gateway supplies the provider form and candidate catalog. This service applies the enterprise rollout and egress policy. */
+/** The gateway supplies the provider form and candidate catalog. This service applies the enterprise rollout policy. */
 @Service
 @ConditionalOnProperty(name = "enterprise.enabled", havingValue = "true")
 public final class NativeProviderCatalogService {
@@ -29,12 +29,10 @@ public final class NativeProviderCatalogService {
 
     private final EnterpriseStore store;
     private final ObjectProvider<NativeCatalogApiAdapter> api;
-    private final AiCatalogPolicy policy;
 
-    public NativeProviderCatalogService(EnterpriseStore store, ObjectProvider<NativeCatalogApiAdapter> api, AiCatalogPolicy policy) {
+    public NativeProviderCatalogService(EnterpriseStore store, ObjectProvider<NativeCatalogApiAdapter> api) {
         this.store = store;
         this.api = api;
-        this.policy = policy;
     }
 
     public List<Provider> list(EnterpriseActor actor) {
@@ -54,10 +52,9 @@ public final class NativeProviderCatalogService {
         String id = text(row, "provider"), slug = text(row, "litellm_provider"), nativeName = text(row, "provider_display_name");
         if (id == null || nativeName == null)
             throw new EnterpriseException("NATIVE_PROVIDER_CATALOG_INVALID", 503, "网关供应商目录结构无法识别");
-        boolean verified = OPEN.containsKey(id) && Objects.equals(slug, OPEN.get(id));
+        boolean available = OPEN.containsKey(id) && Objects.equals(slug, OPEN.get(id));
         String endpoint = DEEPSEEK.equals(id) ? DEEPSEEK_ENDPOINT : null;
-        boolean available = verified && (endpoint == null ? policy.hasProviderHosts() : policy.allowsEndpoint(endpoint));
-        String reason = available ? null : verified ? "当前网关尚未配置此供应商的出口" : "当前批次尚未验证此供应商";
+        String reason = available ? null : "当前批次尚未验证此供应商";
         var fields = nativeFields.stream().map(raw -> {
             if (!(raw instanceof Map<?, ?> field) || text(field, "key") == null || text(field, "label") == null)
                 throw new EnterpriseException("NATIVE_PROVIDER_CATALOG_INVALID", 503, "网关认证字段结构无法识别");
@@ -65,7 +62,7 @@ public final class NativeProviderCatalogService {
                 Boolean.TRUE.equals(field.get("required")), text(field, "placeholder"), field.get("default_value"));
         }).toList();
         // The fixed Dashboard requests a custom model ID for OpenAI-compatible endpoints.
-        var candidates = verified && !COMPATIBLE.equals(id) ? models.entrySet().stream()
+        var candidates = available && !COMPATIBLE.equals(id) ? models.entrySet().stream()
             .filter(entry -> entry.getValue() instanceof Map<?, ?> model && providerMatches(slug, text(model, "litellm_provider")))
             .map(entry -> {
                 var model = (Map<?, ?>) entry.getValue();
@@ -85,7 +82,7 @@ public final class NativeProviderCatalogService {
     public String endpoint(String provider, String requested) {
         slug(provider);
         var value = DEEPSEEK.equals(provider) && (requested == null || requested.isBlank()) ? DEEPSEEK_ENDPOINT : requested;
-        return policy.endpoint(value);
+        return AiCatalogPolicy.endpoint(value);
     }
 
     public static String upstream(String provider, String model) {

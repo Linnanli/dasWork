@@ -112,7 +112,7 @@ class NativeProcessConfigurationIT {
                         assertEquals(imageId,nativeProcess.getDockerClient().inspectContainerCmd(nativeProcess.getContainerId()).exec().getImageId());
                         CommunityRuntimeTestImage.verify(nativeProcess);
                         var credentials=new NativeCredentialApiAdapter(transport,JSON,Clock.systemUTC());
-                        var models=new NativeModelApiAdapter(transport,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),Clock.systemUTC());
+                        var models=new NativeModelApiAdapter(transport,JSON,Clock.systemUTC());
                         var observations=new NativeModelCostApiAdapter(transport,Clock.systemUTC());
                         if(attempt==0) {
                             credentials.createApiKey(credential,secret);

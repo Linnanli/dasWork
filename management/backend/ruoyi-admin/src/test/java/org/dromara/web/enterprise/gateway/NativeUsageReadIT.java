@@ -53,8 +53,8 @@ class NativeUsageReadIT {
         var subjectApi=mock(NativeV1AdminAdapter.class);var subjects=new NativeSubjectService(store,JSON,subjectApi);
         doAnswer(call->{String nativeId=call.getArgument(1);var row=jdbc.queryForMap("select * from enterprise_ai_native_subject where native_id=?",nativeId);
             return new NativeV1AdminAdapter.BudgetObservation(Subject.ORGANIZATION,nativeId,(String)row.get("budget_id"),(BigDecimal)row.get("initial_limit"),EnterpriseStore.instant(row.get("initial_reset_at")),"1mo",null,Presence.SOURCE_UNAVAILABLE,Instant.now());}).when(subjectApi).observeBudget(any(),any());
-        var planned=subjects.plan(ADMIN,UUID.randomUUID().toString(),Subject.ORGANIZATION,1,new BigDecimal("100"),"fixture organization initialization");
-        organization=subjects.provision(ADMIN,planned.id());assertEquals("VERIFIED",organization.state());
+        organization=NativeSubjectFixture.ready(store,subjects,Subject.ORGANIZATION,1,new BigDecimal("100"));
+        assertEquals("VERIFIED",organization.state());
         sessions=mock(EnterpriseSessions.class);when(sessions.aiOriginReference()).thenReturn("fixture-origin");when(sessions.requireAiAdmin()).thenReturn(ADMIN);
         when(sessions.requireAiOrigin(1,1,"fixture-origin")).thenReturn(ADMIN);when(sessions.requireManagement()).thenReturn(ADMIN);when(sessions.resolve(any())).thenReturn(ADMIN);
         org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(new org.springframework.web.context.request.ServletRequestAttributes(new org.springframework.mock.web.MockHttpServletRequest()));
@@ -250,7 +250,7 @@ class NativeUsageReadIT {
         var adminApi=mock(NativeV1AdminAdapter.class);var subjects=new NativeSubjectService(store,JSON,adminApi);
         when(adminApi.observeBudget(any(),any())).thenAnswer(call->{String nativeId=call.getArgument(1);var row=jdbc.queryForMap("select * from enterprise_ai_native_subject where native_id=?",nativeId);
             return new NativeV1AdminAdapter.BudgetObservation(type,nativeId,(String)row.get("budget_id"),(BigDecimal)row.get("initial_limit"),EnterpriseStore.instant(row.get("initial_reset_at")),"1mo",null,Presence.SOURCE_UNAVAILABLE,Instant.now());});
-        return subjects.provision(ADMIN,subjects.plan(ADMIN,UUID.randomUUID().toString(),type,id,null,"fixture historical mapping").id());
+        return NativeSubjectFixture.ready(store,subjects,type,id,null);
     }
     private static NativeLogContracts.View logView(NativeLogContracts.Query query){return new NativeLogContracts.View(NativeLogContracts.VERSION,query,List.of(),0,0,
         "LITELLM_SPEND_LOGS_V2","Asia/Shanghai","UNCONFIRMED","UNVERIFIED",Instant.now().toString(),List.of(),NativeLogDeploymentSummary.build(List.of()),null);}

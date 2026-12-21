@@ -47,11 +47,10 @@ public class NativeCatalogManagement {
     private final NativeCredentialApiAdapter credentials;
     private final NativeModelGroupRepository groups;
     private final CatalogWriteBoundary boundary;
-    private final AiCatalogPolicy egress;
     private final ObjectProvider<NativeSessionAccessService> access;
 
     public NativeCatalogManagement(EnterpriseStore store, AiJson json, NativeCatalogApiAdapter models, NativeCredentialApiAdapter credentials,
-                                   NativeModelGroupRepository groups, CatalogWriteBoundary boundary, AiCatalogPolicy egress,
+                                   NativeModelGroupRepository groups, CatalogWriteBoundary boundary,
                                    ObjectProvider<NativeSessionAccessService> access) {
         this.store = store;
         this.json = json;
@@ -59,7 +58,6 @@ public class NativeCatalogManagement {
         this.credentials = credentials;
         this.groups = groups;
         this.boundary = boundary;
-        this.egress = egress;
         this.access = access;
     }
 
@@ -489,7 +487,7 @@ public class NativeCatalogManagement {
         });
         var result = new LinkedHashMap<>(submitted);
         for (String key : List.of("api_base", "token_exchange_endpoint", "anthropic_keycloak_token_url")) {
-            if (result.get(key) != null) result.put(key, egress.endpoint(string(result.get(key))));
+            if (result.get(key) != null) result.put(key, AiCatalogPolicy.endpoint(string(result.get(key))));
         }
         return result;
     }
@@ -506,12 +504,12 @@ public class NativeCatalogManagement {
             if (value != null && !(value instanceof String || value instanceof Number || value instanceof Boolean)) throw AiJson.invalid();
             if (value instanceof String text && (text.startsWith("os.environ/") || text.codePoints().anyMatch(Character::isISOControl))) throw AiJson.invalid();
         }
-        if (result.get("api_base") != null) result.put("api_base", egress.endpoint(string(result.get("api_base"))));
+        if (result.get("api_base") != null) result.put("api_base", AiCatalogPolicy.endpoint(string(result.get("api_base"))));
         return result;
     }
 
     private String disclosedEndpoint(String endpoint) {
-        try { return endpoint == null ? null : egress.endpoint(endpoint); }
+        try { return endpoint == null ? null : AiCatalogPolicy.endpoint(endpoint); }
         catch (EnterpriseException invalid) { return null; }
     }
 

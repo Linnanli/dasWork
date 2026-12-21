@@ -81,7 +81,7 @@ export default function BudgetEditor({ control: initial, layer, sourceStale, onC
     <Form form={form} layout="vertical" initialValues={{ action: 'LIMIT' }} disabled={locked}
       onValuesChange={() => { setDirty(true); invalidatePreview(); }}>
       <Form.Item name="action" label="上限动作" rules={[{ required: true }]}>
-        <Radio.Group options={[{ value: 'LIMIT', label: '设置上限（含零预算）' }, ...(initial.subjectType === 'ENTERPRISE' ? [] : [{ value: 'REMOVE', label: '移除此层上限' }])]} />
+        <Radio.Group options={[{ value: 'LIMIT', label: '设置上限（含零预算）' }, { value: 'REMOVE', label: '移除此层上限' }]} />
       </Form.Item>
       {action === 'LIMIT' && <Form.Item name="maxBudget" label="新上限（原生数值）" extra="0 表示零预算；移除此层上限需明确选择移除，其他层仍会约束。零预算的请求限制遵循原生行为。" rules={[{ required: true, message: '请输入非负上限' },
         { validator: (_, value: unknown) => typeof value === 'string' && validBudgetLimit(value) ? Promise.resolve() : Promise.reject(new Error('请输入最多 20 位整数、18 位小数的非负普通十进制字符串。')) }]}>

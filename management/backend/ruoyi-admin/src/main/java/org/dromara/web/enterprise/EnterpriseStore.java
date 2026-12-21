@@ -142,9 +142,9 @@ public class EnterpriseStore {
     }
 
     /** Claims the public command before independently staged import or secret work. Caller may join a local transaction. */
-    public void reserveCommand(EnterpriseActor actor, String commandId, String type, String target, Map<String, Object> input) {
+    public Optional<Map<String, Object>> reserveCommand(EnterpriseActor actor, String commandId, String type, String target, Map<String, Object> input) {
         requireCommandId(commandId);
-        tx(() -> {
+        return tx(() -> {
             lockInstance(); requireCurrentActor(actor); actor.requireEnterpriseAdmin();
             if (type.startsWith("AI_")) actor.requireAiAdmin();
             List<Map<String, Object>> prior = commandRecords(commandId);
@@ -155,7 +155,7 @@ public class EnterpriseStore {
                       command_hash_key_id,hash_algorithm,canonical_version) values(?,?,?,?,?,?)
                     """, commandId, actor.userId(), stamp.hash(), stamp.keyId(), stamp.algorithm(), stamp.canonicalVersion());
             }
-            return null;
+            return prior.stream().filter(row -> row.get("result") != null).findFirst().map(row -> jsonMap(row.get("result")));
         });
     }
 

@@ -168,13 +168,13 @@ export class Deployment {
     await this
       .sql(`begin;
       select id from enterprise_instance where id=1 for update;
-      truncate enterprise_ai_native_permission_batch,enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
+      truncate enterprise_ai_native_subject,enterprise_ai_native_permission_batch,enterprise_ai_control_outbox,enterprise_ai_model_grant_item,enterprise_ai_model_grant,enterprise_ai_integration_outbox,enterprise_ai_operation,enterprise_ai_impact_item,enterprise_ai_impact_preview,enterprise_ai_origin_session,enterprise_ai_session_revocation,
       enterprise_ai_price_source_ref,enterprise_ai_price_revision,enterprise_ai_price_source,
       enterprise_ai_model_revision,enterprise_ai_model,enterprise_ai_provider_config_revision,enterprise_ai_provider,enterprise_ai_task,
       enterprise_management_scope,enterprise_delivery,
       enterprise_command,enterprise_command_claim,enterprise_audit,enterprise_import_batch,
       sys_user_role,sys_user_post,sys_user,sys_post,sys_dept,sys_oper_log,sys_login_info restart identity cascade;
-      update enterprise_instance set state='NOT_INITIALIZED',first_admin_id=null,root_dept_id=null,organization_version=1,version=1,initialized_at=null where id=1;
+      update enterprise_instance set state='NOT_INITIALIZED',setup_password_hash=null,first_admin_id=null,root_dept_id=null,organization_version=1,version=1,initialized_at=null where id=1;
       insert into enterprise_ai_model_default(instance_id) values (1) on conflict(instance_id) do update set model_id=null,version=1;
       update enterprise_ai_control_state set version=1,policy_epoch=1,catalog_version=1,organization_version=1 where instance_id=1;
       commit;`);
@@ -309,7 +309,9 @@ export const test = base.extend<Fixtures, Workers>({
   deployment: [
     // oxlint-disable-next-line no-empty-pattern
     async ({}, use) => {
-      const deployment = new Deployment();
+      // Import after fixture registration, as native-management also extends this test.
+      const { NativeManagementDeployment } = await import('./native-management.js');
+      const deployment = new NativeManagementDeployment();
       try {
         await deployment.start();
         await use(deployment);

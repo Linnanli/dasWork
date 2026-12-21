@@ -73,12 +73,12 @@ class NativeModelRegistrationIT {
         var credentialIntents=new NativeCredentialIntentRepository(store,JSON);intents=new NativeModelIntentRepository(store,sessions,JSON);
         operations=new AiOperationService(store,sessions,JSON,List.of(new NativeProviderCredentialHandler(credentialIntents,beans.getBeanProvider(NativeCredentialApiAdapter.class)),new HistoricalModelRegistrationFixture(store,intents,beans.getBeanProvider(NativeModelApiAdapter.class),this::readSample)));
         worker=new AiOperationWorker(operations);models=new HistoricalNativeModelRegistrationServiceFixture(store,sessions,JSON,operations,intents);
-        var metadata=new NativeProviderCredentialQueryService(store);var impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,new AiCatalogPolicy("offline-contract.invalid","CNY"),metadata)));
+        var metadata=new NativeProviderCredentialQueryService(store);var impacts=new AiImpactService(store,JSON,digest,List.of(new ProviderCredentialImpactSource(store,JSON,new AiCatalogPolicy("CNY"),metadata)));
         var credentials=new HistoricalNativeProviderCredentialServiceFixture(store,JSON,sessions,impacts,operations,new NativeSecretContentHmac("test-native","test-native:"+KEY),credentialIntents,beans.getBeanProvider(NativeCredentialApiAdapter.class));
         var preview=impacts.preview(admin,JSON.read(JSON.write(Map.of("action","CREDENTIAL_REPLACE","targetId","20","expectedVersion","1","proposed",Map.of("fields",List.of(Map.of("name","apiKey","action","REPLACE"))))),PreviewRequest.class));
         var receipt=credentials.replace(admin,origin,"20",new NativeProviderCredentialContracts.Replace(NativeV1Contracts.VERSION,NativeV1Contracts.ExecutionBackend.LITELLM_DB_API,UUID.randomUUID().toString(),"创建测试原生命名凭据","1",null,preview.previewId(),List.of(new NativeProviderCredentialContracts.Field("apiKey",FieldAction.REPLACE,"synthetic-native-key".toCharArray()))));
         credential=credentialIntents.get(receipt.operationId()).reference();drain();candidate(1);sends.set(0);lookups.set(0);
-        var control=new AiControlService(jdbc);var policy=new AiCatalogPolicy("offline-contract.invalid","CNY");
+        var control=new AiControlService(jdbc);var policy=new AiCatalogPolicy("CNY");
         catalog=new NativeModelCatalogService(store,sessions,JSON,policy,digest,control);
         historicalCatalog=new HistoricalNativeModelCatalogFixture(store,sessions,JSON,policy,digest,control,models,new NativeModelCredentialReferences(store));
         store.tx(()->{store.lockInstance();jdbc.update("insert into enterprise_ai_model(id,alias,display_name) values(902,'public-native-model','原生公共入口测试')");return null;});
