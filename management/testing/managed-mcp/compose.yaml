@@ -30,6 +30,9 @@ services:
     command: [--config, /etc/daswork/native.yaml, --host, 0.0.0.0, --port, '4000', --num_workers, '1']
   fixture:
     image: ${MCP_TEST_IMAGE:-daswork/litellm-community:1.114.2}
+    networks:
+      default:
+        aliases: [model-provider]
     volumes: ['./:/test:ro']
     entrypoint: [python, /test/oauth_service.py]
 networks:

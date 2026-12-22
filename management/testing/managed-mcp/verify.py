@@ -106,7 +106,7 @@ server = api('/v1/mcp/server',dict(server_name=alias,alias=alias,url='http://fix
 sid=server['server_id']
 model='model-'+suffix
 api('/model/new',dict(model_name=model,litellm_params=dict(model='openai/gpt-4o',
-    api_key='fixture-only-provider',api_base='http://fixture:8100/v1')))
+    api_key='fixture-only-provider',api_base='http://model-provider:8100/v1')))
 team=api('/team/new',dict(team_alias=alias,models=[model]))['team_id']
 api('/team/update',dict(team_id=team,object_permission=dict(mcp_servers=[sid])))
 info=api('/team/info?team_id='+team)['team_info']

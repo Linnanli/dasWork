@@ -12,7 +12,7 @@ python3 management/testing/managed-mcp/native_test.py
 
 | 范围 | 实际断言 |
 | --- | --- |
-| 入口 | 使用产品 `native.yaml` 的隔离副本和 `inference.nginx.conf`，Nginx 校验网关证书。外部管理、个人凭据和带查询串的 MCP 路径返回 404 |
+| 入口 | 使用产品 `native.yaml` 的隔离副本和 `inference.nginx.conf`，Nginx 校验网关证书。外部管理、Skills Hub 页面和 API、Claude Code 市场、个人凭据和带查询串的 MCP 路径返回 404 |
 | 配置 | 用预先生成的服务 ID 创建，验证 `mcp_info` 的中文名称和图标经过新增和编辑后均可从列表读回，HTTP 和 OpenAPI 双向切换会清空旧地址 |
 | 身份 | 两名同部门员工各持一把 Key。原 Key 从仅推理升级为推理与指定 MCP 共用，期限不延长。员工访问管理路由失败 |
 | OAuth | 经浏览器等价的 Cookie 容器和重定向，验证 state、PKCE、网关回调、原生存储、过期刷新和重连覆盖单份凭据 |
@@ -21,6 +21,8 @@ python3 management/testing/managed-mcp/native_test.py
 | 敏感信息 | 检查临时 Codex 目录、进程输出与服务日志。测试上游核对收到的路径、请求头和请求体，拒绝会话 Key、发往模型的测试 OAuth 令牌或授权码、发往其他服务的模型凭据以及令牌端点以外的明文客户端密钥 |
 
 `oauth_service.py` 使用本地 HTTP 服务实现授权码、PKCE、刷新、Streamable HTTP MCP 和确定性的 Responses 回复。签发的首个访问令牌在一秒后必须刷新。浏览器在最终跳回企业 API 时截取回调，随后通过内部 API 用员工 Key 换令牌。该测试不访问外部模型或企业账号。
+
+1.114.2 会用供应商凭据读取模型目录。测试网络为同一个模拟服务设置两个主机名，`fixture:8100` 负责 OAuth 和 MCP，`model-provider:8100` 负责模型。模型凭据只允许在后者的 `GET /v1/models` 和 `POST /v1/responses` 中作为唯一的 Bearer 凭据发送。检查失败时仅报告 HTTP 方法、路径类别、凭据类别及所在位置。
 
 ## 其他检查
 

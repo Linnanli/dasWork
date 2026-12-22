@@ -14,6 +14,9 @@ refreshes = {}
 accounts = 0
 issued = set()
 issuer = 'http://fixture:8100'
+provider_host = 'model-provider:8100'
+provider_auth = 'Bearer fixture-only-provider'
+provider_routes = {('GET', '/v1/models'), ('POST', '/v1/responses')}
 gateway = 'https://gateway.test' if os.getenv('MCP_TEST_INGRESS') else 'http://gateway:4000'
 
 
@@ -23,19 +26,41 @@ class Service(BaseHTTPRequestHandler):
 
     def check_destination(self, raw=b''):
         # Only the gateway receives virtual keys. Check all headers, not just Authorization.
-        request = unquote_to_bytes(self.path) + b'\n' + self.headers.as_bytes() + b'\n' + raw
-        wrong = bool(re.search(rb'(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{16,}', request))
-        if self.path == '/v1/responses':
-            wrong |= any(value in request for value in issued.copy())
-        else:
-            wrong |= b'fixture-only-provider' in request
-        if self.path != '/token':
-            wrong |= b'test-fixture-secret' in request
+        parts = {'url': unquote_to_bytes(self.path), 'headers': self.headers.as_bytes(), 'body': raw}
+        wrong = set()
+        host = self.headers.get('Host')
+        route = (self.command, self.path)
+        provider_call = host == provider_host and route in provider_routes
+        tokens_to_check = issued.copy() if host == provider_host or route in provider_routes else ()
+        token_call = host == urlsplit(issuer).netloc and route == ('POST', '/token')
+        for location, data in parts.items():
+            if re.search(rb'(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{16,}', data):
+                wrong.add(('virtual-key', location))
+            if any(value in data for value in tokens_to_check):
+                wrong.add(('oauth-token', location))
+            if b'fixture-only-provider' in data and not (
+                provider_call and location == 'headers' and self.headers.get('Authorization') == provider_auth
+                and data.count(b'fixture-only-provider') == 1
+            ):
+                wrong.add(('provider', location))
+            if not token_call and b'test-fixture-secret' in data:
+                wrong.add(('oauth-client', location))
         if wrong:
             # A gateway can swallow failed discovery requests. Fail the test via a safe marker too.
-            print('FIXTURE_WRONG_CREDENTIAL_DESTINATION', flush=True)
+            path = urlsplit(self.path).path
+            if path.startswith('/.well-known/'):
+                path = 'discovery'
+            elif path not in ('/authorize', '/token', '/revoke', '/register', '/mcp', '/openapi.json', '/ping',
+                              '/v1/responses', '/v1/models', '/v1/chat/completions', '/v1/embeddings', '/v1', '/'):
+                path = 'other'
+            for kind, location in sorted(wrong):
+                print('FIXTURE_WRONG_CREDENTIAL_DESTINATION', self.command, path, kind, location, flush=True)
             self.reply({}, 403)
-        return not wrong
+            return False
+        if route in provider_routes and (not provider_call or self.headers.get('Authorization') != provider_auth):
+            self.reply({}, 401)
+            return False
+        return True
 
     def reply(self, data, status=200):
         raw = json.dumps(data).encode()
@@ -48,6 +73,9 @@ class Service(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.check_destination():
             return
+        if self.path == '/v1/models':
+            print('FIXTURE_PROVIDER_MODEL_LIST_AUTHORIZED', flush=True)
+            return self.reply(dict(object='list', data=[dict(id='gpt-4o', object='model', owned_by='fixture')]))
         path = urlsplit(self.path)
         if path.path == '/openapi.json':
             return self.reply(dict(openapi='3.0.0',info=dict(title='Fixture',version='1'),
@@ -77,8 +105,6 @@ class Service(BaseHTTPRequestHandler):
         if not self.check_destination(raw):
             return
         if self.path == '/v1/responses':
-            if self.headers.get('Authorization') != 'Bearer fixture-only-provider':
-                return self.reply({}, 401)
             result=dict(id='resp_fixture', object='response', created_at=1730000000,
                 status='completed', model='gpt-4o', output=[dict(id='msg_fixture',type='message',
                     role='assistant',status='completed',content=[dict(type='output_text',text='pong',annotations=[])])],

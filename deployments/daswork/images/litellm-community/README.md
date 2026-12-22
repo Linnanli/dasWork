@@ -2,7 +2,7 @@
 
 ## 社区版 1.114.2
 
-上游 [v1.114.2](https://github.com/BerriAI/litellm/releases/tag/v1.114.2) 的提交为 `262abf4f94f480c68fa062ce63c3765d0ed68903`。仓库内的基线提交 `6ea05df540989c837c841330504544ec6f499253` 在 `litellm/` 下保留了该标签的完整文件树。构建时从基线导出锁定依赖，核对官方 wheel 的接口源码，再应用项目改动。
+上游 [v1.114.2](https://github.com/BerriAI/litellm/releases/tag/v1.114.2) 的提交为 `262abf4f94f480c68fa062ce63c3765d0ed68903`。仓库内的基线提交 `6ea05df540989c837c841330504544ec6f499253` 在 `litellm/` 下保留了该标签的完整文件树。构建时从基线导出锁定依赖，核对官方 wheel 的接口源码，再应用项目改动。合并时请保留基线提交，CI 需要完整的 Git 历史才能读取它。
 
 新部署使用单实例社区 Proxy、原生 CLI 和 `litellm/daswork_enterprise`。在仓库根目录执行 `./deployments/daswork/daswork init` 和 `./deployments/daswork/daswork build litellm`。构建程序需要 Git、tar、Docker、Python 3.9 以上、uv、Node.js 24.14.1 以上和 npm 11.10.0 以上。CI 使用 uv 0.10.9，Node.js 版本跟随上游的 `.nvmrc`。授权版 1.109.1 使用固定摘要的官方镜像做行为对照，部署变体、许可和验收准备见[单机部署](../../README.md#启动)。
 

@@ -1,6 +1,7 @@
 """Drive the pinned Codex app-server over stdio. Secrets exist only in private pipes and disposable memory."""
 import json
 import os
+import re
 import select
 import secrets
 import subprocess
@@ -175,9 +176,14 @@ except URLError as exc:
                 flow.stdin.close()
     logs = subprocess.check_output(compose+['logs','--no-color','gateway','edge','fixture'])
     if b'FIXTURE_WRONG_CREDENTIAL_DESTINATION' in logs:
-        raise AssertionError('test upstream received a credential for another destination')
+        failures = set(re.findall(
+            rb'FIXTURE_WRONG_CREDENTIAL_DESTINATION ((?:GET|POST) [a-z0-9./]+ [a-z-]+ (?:url|headers|body))', logs))
+        raise AssertionError('test upstream received a credential for another destination: ' +
+                             ', '.join(item.decode('ascii') for item in sorted(failures)))
     if any(secret in logs for secret in secrets_in_test):
         raise AssertionError('sensitive material in the test service logs')
+    if b'FIXTURE_PROVIDER_MODEL_LIST_AUTHORIZED' in logs:
+        print('PASS authenticated model discovery at the provider origin')
     print('PASS upstream credential isolation and redacted service logs')
 
 
