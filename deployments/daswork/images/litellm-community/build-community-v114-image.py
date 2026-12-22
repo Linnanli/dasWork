@@ -10,12 +10,12 @@ import subprocess
 import sys
 import tempfile
 
-from community_v109_source import BASELINE, REPO, SOURCE_TREE, git, verify_source_tree
+from community_v114_source import BASELINE, REPO, SOURCE_TREE, git, verify_source_tree
 
 
 RUNTIME = Path(__file__).resolve().parent
-REFERENCE = "b822a984fa8f7a610f6be9f6652e4353ec9636f4"
-EXTRAS_PATH = "litellm-proxy-extras"
+REFERENCE = "d5f6ce018444e29d8a6a104e77d52fef86632100"
+EXTRAS_PATH = "litellm/proxy-extras"
 CORE_OVERLAYS = (
     "litellm/proxy/proxy_server.py",
     "litellm/proxy/management_endpoints/key_management_endpoints.py",
@@ -35,7 +35,7 @@ def prepare_context(context, base_only, revision=None):
         target = baseline / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(git("show", f"{SOURCE_TREE}:{name}").stdout)
-    (context / "schema.prisma").write_bytes(git("show", f"{SOURCE_TREE}:schema.prisma").stdout)
+    (context / "schema.prisma").write_bytes(git("show", f"{SOURCE_TREE}:litellm/schema.prisma").stdout)
     def copy_input(source, destination):
         destination.parent.mkdir(parents=True, exist_ok=True)
         if revision is None:
@@ -44,17 +44,18 @@ def prepare_context(context, base_only, revision=None):
             destination.write_bytes(git("show", f"{revision}:{source}").stdout)
 
     runtime = RUNTIME.relative_to(REPO)
-    copy_input(runtime / "community-v109.Dockerfile", context / "Dockerfile")
-    copy_input(runtime / "prepare-community-v109-wheel.py", context / "prepare-wheel.py")
+    copy_input(runtime / "community-v114.Dockerfile", context / "Dockerfile")
+    copy_input(runtime / "prepare-community-v114-wheel.py", context / "prepare-wheel.py")
 
     # Only read workspace metadata to export the immutable lock. The enterprise
     # package and its dependency subtree are pruned before creating the context.
     workspace_args = ["uv", "--no-cache", "export", "--frozen", "--offline", "--no-default-groups",
                       "--extra", "proxy", "--extra", "extra_proxy", "--extra", "proxy-runtime",
                       "--prune", "litellm-enterprise", "--no-emit-workspace", "--no-header", "--no-annotate"]
-    with tempfile.TemporaryDirectory(prefix="daswork-community-v109-lock-") as lock_dir:
+    with tempfile.TemporaryDirectory(prefix="daswork-community-v114-lock-") as lock_dir:
         lock = Path(lock_dir)
-        for name in ("pyproject.toml", "uv.lock", "enterprise/pyproject.toml", f"{EXTRAS_PATH}/pyproject.toml"):
+        for name in ("pyproject.toml", "uv.lock", "litellm/enterprise/pyproject.toml",
+                     f"{EXTRAS_PATH}/pyproject.toml", "litellm/packaging/litellm-proxy/pyproject.toml"):
             target = lock / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(git("show", f"{BASELINE}:litellm/{name}").stdout)
@@ -110,7 +111,7 @@ def main():
         parser.error("--reuse-image-id is only supported for local development builds")
     revision = git("rev-parse", "--verify", "--end-of-options", f"{args.source_commit}^{{commit}}").stdout.decode().strip() if args.source_commit else None
 
-    with tempfile.TemporaryDirectory(prefix="daswork-community-v109-build-") as directory:
+    with tempfile.TemporaryDirectory(prefix="daswork-community-v114-build-") as directory:
         context = Path(directory) / "context"
         context.mkdir()
         iid_file = args.iidfile or Path(directory) / "image-id"
@@ -119,7 +120,7 @@ def main():
             iid_file.write_text(args.reuse_image_id)
             print("LiteLLM 构建输入未变化，复用本地镜像。")
             return
-        variant = "community-v109-base" if args.base_only else "community-v109"
+        variant = "community-v114-base" if args.base_only else "community-v114"
         labels = ["--label", f"org.daswork.litellm-runtime={variant}",
                   "--label", f"org.daswork.source-commit={BASELINE}",
                   "--label", f"org.daswork.source-tree={SOURCE_TREE}",
@@ -129,7 +130,7 @@ def main():
         subprocess.run(["docker", "build", "--platform", "linux/amd64", "--progress", "plain",
                         *labels, "--iidfile", str(iid_file), "--tag", args.image_tag, str(context)], check=True)
         if args.audit_output:
-            evidence = subprocess.check_output([sys.executable, RUNTIME / "verify-community-v109-image.py",
+            evidence = subprocess.check_output([sys.executable, RUNTIME / "verify-community-v114-image.py",
                 iid_file.read_text().strip(), "--runtime", variant])
             with tempfile.NamedTemporaryFile(dir=args.audit_output.parent, delete=False) as output:
                 output.write(evidence)

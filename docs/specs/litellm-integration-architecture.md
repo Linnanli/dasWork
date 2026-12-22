@@ -1,6 +1,6 @@
 # LiteLLM 接入架构设计
 
-新部署使用单实例 LiteLLM 社区版 1.109.1、原生 Proxy 和项目扩展 `litellm/daswork_enterprise`。官方授权版 1.109.1 用于行为对照。多实例、跨节点预算及权限协调留在 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)。[部署说明](../../deployments/daswork/README.md)
+新部署使用单实例 LiteLLM 社区版 1.114.2、原生 Proxy 和项目扩展 `litellm/daswork_enterprise`。官方授权版 1.109.1 用于行为对照。多实例、跨节点预算及权限协调留在 [Issue #8](https://github.com/Linnanli/dasWork/issues/8)。[部署说明](../../deployments/daswork/README.md)
 
 社区版部署和验收状态见[现行执行计划](litellm-enterprise-license-free-execution-plan-20261127.md)。早期设计见[历史快照](litellm-integration-architecture-history-20261030.md)。
 
@@ -73,7 +73,7 @@ Main 得知登录失效或用户停止时通过 app-server 中断受影响执行
 
 ## 5 管理与查询
 
-- L02/L03 添加与编辑单模型价格。Java 按固定源码生成的 1.109.1 字段清单校验输入和单位。LiteLLM 管理生效价格与费用日志，改价沿用当前 deployment。指定日期价格能力在管理接口明确拒绝。
+- L02/L03 添加与编辑单模型价格。Java 按固定源码生成的 1.114.2 字段清单校验输入和单位。LiteLLM 管理生效价格与费用日志，改价沿用当前 deployment。指定日期价格能力在管理接口明确拒绝。
 - L04/S03：直接调用原生凭据保存，允许管理员覆盖，不需要专用预登记/HMAC 同值恢复。未知写查询原生现状，查到对象存在不证明本次秘密保存成功。
 - S01/L14/L15：当前原生部署基础 `/health` 检查和必要业务条件满足后启用；诊断报告、费用到达状态独立展示，不等待延期的 L12/L13/S02。
 - L16：停用、凭据更新、绑定生效、明确恢复分别确认；正常改凭据不强制停用，停用恢复不强制改凭据，不自动恢复其他共享凭据的模型。
@@ -93,7 +93,7 @@ Main 得知登录失效或用户停止时通过 app-server 中断受影响执行
 
 ## 6 实现与发布边界
 
-社区构建与定价字段清单共用 LiteLLM 1.109.1 固定源码。发布时按不可变镜像 ID 核对依赖、许可证状态、原生运行组件和镜像内的定价源码。实际供应商费用、预算以及部署范围分别验收。独立设备及进程证明延期，AT-PIPE 和 AT-BUNDLE 门禁继续适用。[社区运行时构建](../../deployments/daswork/images/litellm-community/README.md)
+社区构建与定价字段清单共用 LiteLLM 1.114.2 固定源码。发布时按不可变镜像 ID 核对依赖、许可证状态、原生运行组件和镜像内的定价源码。实际供应商费用、预算以及部署范围分别验收。独立设备及进程证明延期，AT-PIPE 和 AT-BUNDLE 门禁继续适用。[社区运行时构建](../../deployments/daswork/images/litellm-community/README.md)
 
 当前会话流程复用会话、Key 管理和交付服务，持久化必要关联及状态。历史任务凭据和请求控制依照原用途查询与清理。[存量退出方案](litellm-legacy-exit-plan-20261030.md)
 

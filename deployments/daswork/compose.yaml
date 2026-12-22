@@ -187,7 +187,7 @@ services:
       retries: 30
   litellm:
     platform: linux/amd64
-    image: ${DASWORK_NATIVE_IMAGE:-daswork/litellm-community:1.109.1}
+    image: ${DASWORK_NATIVE_IMAGE:-daswork/litellm-community:1.114.2}
     restart: ${DASWORK_RESTART_POLICY:-no}
     networks: [default, litellm-data]
     environment:

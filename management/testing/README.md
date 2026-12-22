@@ -45,7 +45,7 @@ Java 和 Playwright 共用 [5 份 Excel 样本](fixtures/import/)。样本覆盖
 
 ## 网关与桌面联验
 
-当前开发验证使用固定镜像 ID 的 LiteLLM 1.109.1 社区版。前端真实网关夹具用 `MANAGEMENT_NATIVE_IMAGE` 和 `MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID` 核对镜像、项目扩展和许可状态。Java 专项、定价字段清单和原生用量验证见 [原生 API 合同](native-source-contract/README.md#现行社区版合同)。
+当前开发验证使用固定镜像 ID 的 LiteLLM 1.114.2 社区版。前端真实网关夹具用 `MANAGEMENT_NATIVE_IMAGE` 和 `MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID` 核对镜像、项目扩展和许可状态。Java 专项、定价字段清单和原生用量验证见 [原生 API 合同](native-source-contract/README.md#现行社区版合同)。
 
 产品启动器、Compose 和 TLS 检查，以及真实 Desktop 登录、会话 Key 和合成上游联验，统一按 [单机部署验证](../../deployments/daswork/README.md#验证) 执行。网关启动、管理审计和会话 Key 的本轮结果见 [2026-11-29 验收记录](../../docs/verification/litellm-enterprise-rewrite/2026-11-29-v109-legacy-retirement.json)。
 
@@ -53,7 +53,7 @@ Java 和 Playwright 共用 [5 份 Excel 样本](fixtures/import/)。样本覆盖
 
 ### 企业双写恢复与原生目录切换
 
-在 `management/backend` 运行以下命令。`native_image` 使用仓库固定的 1.109.1 社区版镜像，`native_image_id` 使用该镜像的完整 ID。用例启动独立的 PostgreSQL、Redis 和 LiteLLM，经在线管理接口提交调岗、部门层级、XLSX 导入和授权命令。测试通过 PostgreSQL 约束及真实 TLS 故障控制提交与回包边界，并核对两侧状态。
+在 `management/backend` 运行以下命令。`native_image` 使用仓库固定的 1.114.2 社区版镜像，`native_image_id` 使用该镜像的完整 ID。用例启动独立的 PostgreSQL、Redis 和 LiteLLM，经在线管理接口提交调岗、部门层级、XLSX 导入和授权命令。测试通过 PostgreSQL 约束及真实 TLS 故障控制提交与回包边界，并核对两侧状态。
 
 ```sh
 ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \

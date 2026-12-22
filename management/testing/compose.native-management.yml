@@ -21,7 +21,7 @@ services:
     ports: !reset []
     labels:
       com.daswork.test-run: ${MANAGEMENT_TEST_RUN_ID:?Managed by Playwright}
-    image: ${TEST_NATIVE_IMAGE:-daswork/litellm-community:1.109.1}
+    image: ${TEST_NATIVE_IMAGE:-daswork/litellm-community:1.114.2}
     environment:
       DATABASE_URL: postgresql://native_keys:${TEST_SERVICE_PASSWORD}@litellm-postgres:5432/native_keys
       STORE_MODEL_IN_DB: 'True'

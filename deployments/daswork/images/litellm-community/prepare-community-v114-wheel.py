@@ -35,7 +35,7 @@ def prepare(wheel, target, baseline, overlays):
             if original.read(name) != content:
                 raise RuntimeError(f"Public wheel differs from the fixed source for {name}")
         if overlays:
-            record = "litellm-1.109.1.dist-info/RECORD"
+            record = "litellm-1.114.2.dist-info/RECORD"
             updates = {**overlays, record: patched_record(original.read(record), overlays)}
             with ZipFile(target, "w") as patched:
                 for item in original.infolist():

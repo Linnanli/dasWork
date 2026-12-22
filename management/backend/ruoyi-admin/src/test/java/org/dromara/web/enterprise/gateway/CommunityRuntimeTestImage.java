@@ -10,7 +10,7 @@ final class CommunityRuntimeTestImage {
     }
 
     static GenericContainer<?> container() {
-        String image = System.getProperty("daswork.native.image", "daswork/litellm-community:1.109.1");
+        String image = System.getProperty("daswork.native.image", "daswork/litellm-community:1.114.2");
         return new GenericContainer<>(image).withImagePullPolicy(ignored -> false);
     }
 
@@ -23,17 +23,17 @@ final class CommunityRuntimeTestImage {
 
     static void verify(GenericContainer<?> container) throws Exception {
         var labels = container.getDockerClient().inspectContainerCmd(container.getContainerId()).exec().getConfig().getLabels();
-        assertEquals("community-v109", labels.get("org.daswork.litellm-runtime"));
+        assertEquals("community-v114", labels.get("org.daswork.litellm-runtime"));
         var check = container.execInContainer("python", "-c", """
             import os
             from importlib.metadata import version
             from importlib.util import find_spec
 
-            assert version("litellm") == "1.109.1"
+            assert version("litellm") == "1.114.2"
             assert find_spec("daswork_enterprise") is not None
             assert find_spec("litellm_enterprise") is None
             assert "LITELLM_LICENSE" not in os.environ
             """);
-        assertEquals(0, check.getExitCode(), "Expected LiteLLM 1.109.1 and the community extension");
+        assertEquals(0, check.getExitCode(), "Expected LiteLLM 1.114.2 and the community extension");
     }
 }

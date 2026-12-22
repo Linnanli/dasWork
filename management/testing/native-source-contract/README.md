@@ -2,12 +2,14 @@
 
 ## 现行社区版合同
 
-集成测试使用 1.109.1 社区镜像、原生 CLI 和隔离的 PostgreSQL。测试核对实际镜像 ID、项目扩展和许可状态。测试覆盖原生管理 API、组织与 Key 权限、用量、日志耗时、管理页面所用 HTTP 定价接口及关闭历史通道后的桌面 V3。
+集成测试使用 1.114.2 社区镜像、原生 CLI 和隔离的 PostgreSQL。测试核对实际镜像 ID、项目扩展和许可状态。测试覆盖原生管理 API、组织与 Key 权限、用量、日志耗时、管理页面所用 HTTP 定价接口及关闭历史通道后的桌面 V3。
+
+`NativeV1SourceContractIT` 在网关内部 HTTPS 接口验证 Skills Hub。测试上传和更新 ZIP、查询版本、发布和下架、检查私有授权、删除并校验下载内容。只有嵌套 Skill 的 Codex 插件样例应返回 422。加上根目录 `SKILL.md` 后，下载包应保留插件清单、Skill、MCP 和 hooks 文件。此测试不执行包内命令，也不开放桌面端分发入口。
 
 先提供本机社区镜像标签，然后在 `management/backend` 执行。没有付费供应商调用。
 
 ```sh
-native_image=daswork/litellm-community:1.109.1
+native_image=daswork/litellm-community:1.114.2
 native_image_id=$(docker image inspect --format '{{.Id}}' "$native_image")
 ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
   -Dtest=NoUnitTestsSelected -Dsurefire.failIfNoSpecifiedTests=false \
@@ -16,7 +18,7 @@ native_image_id=$(docker image inspect --format '{{.Id}}' "$native_image")
   -Ddaswork.native.image="$native_image" -Ddaswork.native.expected-image-id="$native_image_id" verify
 ```
 
-管理端字段清单可从仓库根目录离线核对并生成。[定价清单命令](../../../deployments/daswork/images/litellm-community/README.md#社区版-11091)
+管理端字段清单可从仓库根目录离线核对并生成。[定价清单命令](../../../deployments/daswork/images/litellm-community/README.md#社区版-11142)
 
 ## 1.106.0 历史记录
 

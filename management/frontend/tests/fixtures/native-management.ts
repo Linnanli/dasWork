@@ -53,7 +53,7 @@ export class NativeManagementDeployment extends Deployment {
     await chmod(this.tlsRoot, 0o700);
     const tlsPassword = randomBytes(32).toString('hex'),
       master = 'sk-' + randomBytes(32).toString('hex');
-    const nativeImage = process.env.MANAGEMENT_NATIVE_IMAGE ?? 'daswork/litellm-community:1.109.1';
+    const nativeImage = process.env.MANAGEMENT_NATIVE_IMAGE ?? 'daswork/litellm-community:1.114.2';
     Object.assign(this.env, {
       TEST_NATIVE_TLS_ROOT: this.tlsRoot,
       TEST_NATIVE_TLS_PASSWORD: tlsPassword,
@@ -260,8 +260,8 @@ litellm_settings:
 
   protected async verifyNativeRuntime(containerId: string) {
     const label = '{{index .Config.Labels "org.daswork.litellm-runtime"}}';
-    expect(await this.docker(['container', 'inspect', '--format', label, containerId])).toBe('community-v109');
-    expect(await this.nativeRuntime()).toEqual({ core: '1.109.1', extension: true, enterprise: false, license: false });
+    expect(await this.docker(['container', 'inspect', '--format', label, containerId])).toBe('community-v114');
+    expect(await this.nativeRuntime()).toEqual({ core: '1.114.2', extension: true, enterprise: false, license: false });
   }
   /** Specialized owned fixtures may configure the same backend before its first launch. */
   protected beforeBackendStart(): Promise<void> { return Promise.resolve(); }

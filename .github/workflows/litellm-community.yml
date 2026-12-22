@@ -48,7 +48,7 @@ jobs:
       - name: Check the pricing manifest and deployment configurations
         run: |
           python -m pip install uv==0.10.9
-          python -B deployments/daswork/images/litellm-community/generate-community-v109-pricing-schema.py --check
+          python -B deployments/daswork/images/litellm-community/generate-community-v114-pricing-schema.py --check
           DASWORK_COMPOSE_TEST=1 python -B -m unittest discover -s deployments/daswork/tests
       - name: Build and inspect the committed community image
         working-directory: deployments/daswork

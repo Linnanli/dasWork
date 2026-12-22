@@ -19,7 +19,7 @@ public final class NativeProviderCatalogService {
     public static final String DEEPSEEK = "Deepseek";
     private static final Map<String, String> OPEN = Map.of(COMPATIBLE, "openai", DEEPSEEK, "deepseek");
     private static final Map<String, String> NAMES = Map.of(COMPATIBLE, "OpenAI 兼容端点", DEEPSEEK, "深度求索");
-    // LiteLLM 1.109.1 DeepSeek chat fallback when no explicit API base is supplied.
+    // LiteLLM 1.114.2 DeepSeek chat fallback when no explicit API base is supplied.
     private static final String DEEPSEEK_ENDPOINT = "https://api.deepseek.com/beta";
 
     public record Field(String key, String label, String inputType, boolean required, String placeholder, Object defaultValue) { }

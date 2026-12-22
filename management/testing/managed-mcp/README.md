@@ -2,7 +2,7 @@
 
 ## 可重复执行的验证
 
-在仓库根目录运行。使用 Docker Compose、OpenSSL 3、Python 3.9 及以上版本和 `desktop-app` 锁定的 Codex CLI。先准备本地镜像 `postgres:17-alpine`、`redis:7.4-alpine`、`nginx:stable-alpine` 和 `daswork/litellm-community:1.109.1`。可用 `MCP_TEST_IMAGE` 指向同版本本地镜像。脚本校验安装包版本，禁止自动拉取。
+在仓库根目录运行。使用 Docker Compose、OpenSSL 3、Python 3.9 及以上版本和 `desktop-app` 锁定的 Codex CLI。先准备本地镜像 `postgres:17-alpine`、`redis:7.4-alpine`、`nginx:stable-alpine` 和 `daswork/litellm-community:1.114.2`。可用 `MCP_TEST_IMAGE` 指向同版本本地镜像。脚本校验安装包版本，禁止自动拉取。
 
 ```bash
 python3 management/testing/managed-mcp/native_test.py

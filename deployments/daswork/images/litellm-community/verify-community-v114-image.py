@@ -14,13 +14,13 @@ import sys
 import tarfile
 from zipfile import BadZipFile, ZipFile
 
-from community_v109_source import BASELINE, CORE_VERSION, PRICING_CATALOG, PRICING_TYPES, SOURCE_TREE, git, verify_source_tree
+from community_v114_source import BASELINE, CORE_VERSION, PRICING_CATALOG, PRICING_TYPES, SOURCE_TREE, git, verify_source_tree
 
 
 UPSTREAM_PACKAGE = re.compile(r"^litellm[-_.]+enterprise(?:$|[-_.])", re.IGNORECASE)
 UPSTREAM_REQUIREMENT = re.compile(r"^litellm[-_.]+enterprise(?=\s|[<>=!~;\[@(]|$)", re.IGNORECASE)
-COMMUNITY_RUNTIME = "community-v109"
-COMMUNITY_BASE = "community-v109-base"
+COMMUNITY_RUNTIME = "community-v114"
+COMMUNITY_BASE = "community-v114-base"
 OPTIONAL_PROXY_EXTRA = re.compile(r"extra\s*==\s*(?:'proxy'|\"proxy\")")
 PROBE_MARKER = "DASWORK_COMMUNITY_PROBE "
 
@@ -35,12 +35,12 @@ import sys
 
 import litellm
 from litellm.proxy import proxy_server
-from litellm.rust_bridge import _native as bridge
+from litellm.rust_bridge import _rust as bridge
 from prisma.client import BINARY_PATHS
 
 if 'LITELLM_LICENSE' in os.environ or proxy_server.premium_user:
     raise RuntimeError('The image is not running the community license state')
-for name in ('enterprise', 'litellm_enterprise', 'litellm.proxy.enterprise'):
+for name in ('enterprise', 'litellm_enterprise', 'litellm.enterprise', 'litellm.proxy.enterprise'):
     if importlib.util.find_spec(name) is not None:
         raise RuntimeError('An upstream enterprise module is importable: ' + name)
 try:
@@ -52,7 +52,7 @@ else:
 
 variant, core, pricing_files, marker = sys.argv[1:]
 versions = {name: metadata.version(name) for name in ('litellm', 'litellm-proxy-extras', 'prisma')}
-if versions != {'litellm': core, 'litellm-proxy-extras': '0.4.113', 'prisma': '0.11.0'}:
+if versions != {'litellm': core, 'litellm-proxy-extras': '0.4.126.post2', 'prisma': '0.11.0'}:
     raise RuntimeError('Unexpected community runtime package versions: ' + str(versions))
 package_root = Path(litellm.__file__).resolve().parent.parent
 for name, digest in json.loads(pricing_files).items():
@@ -71,7 +71,7 @@ if prisma_cli != '5.4.2':
 
 module = importlib.util.find_spec('daswork_enterprise')
 extension = None
-if variant == 'community-v109':
+if variant == 'community-v114':
     distribution = metadata.distribution('daswork-enterprise')
     expected = distribution.locate_file('daswork_enterprise/__init__.py').resolve()
     if module is None or Path(module.origin).resolve() != expected:

@@ -19,21 +19,21 @@ PY
 RUN /opt/node/node-v26.13.1-linux-x64/bin/node --version
 
 FROM runtime-base AS wheels
-ADD --checksum=sha256:1c8b4dd671fa0cd0850aa751678704ff77e595fb1e6085b2dc3be39ee19bdaaf \
-    https://files.pythonhosted.org/packages/30/5b/05ec8f224dd31cc294a5e0483fd6385d8991ffe4c0312978f5924ac053a5/litellm-1.109.1-cp310-abi3-manylinux_2_28_x86_64.whl /build/litellm.whl
-ADD --checksum=sha256:3f2aed527ba42128438945b947b706c21fc4f3aff8b45ab5274193d20618def6 \
-    https://files.pythonhosted.org/packages/02/dc/4a48937477833d77d942d81a55b955878ba486f877bc0180d2e2f5db2d4c/litellm_proxy_extras-0.4.113-py3-none-any.whl /wheels/litellm_proxy_extras-0.4.113-py3-none-any.whl
+ADD --checksum=sha256:7404d1d12086024416c90458cfda910bbc4822f6d35de9cf4fd2667cd6ff2d0c \
+    https://files.pythonhosted.org/packages/3e/db/d44f54960310fc4e53899b2b848da6fffef1fb48fc9cccc7605881aeb37c/litellm-1.114.2-cp310-abi3-manylinux_2_28_x86_64.whl /build/litellm.whl
+ADD --checksum=sha256:3d837555e2dc7709f6c67ec22f32a02fc206431a140e9ec589b318546e52747d \
+    https://files.pythonhosted.org/packages/92/d7/e35a8bd856ae05c4ca0196fb7d6295df23063c89837786f1aa9fb900fc80/litellm_proxy_extras-0.4.126.post2-py3-none-any.whl /wheels/litellm_proxy_extras-0.4.126.post2-py3-none-any.whl
 COPY prepare-wheel.py /build/prepare-wheel.py
 COPY baseline/ /build/baseline/
 COPY patched/ /build/patched/
 RUN python /build/prepare-wheel.py /build/litellm.whl \
-    /wheels/litellm-1.109.1-cp310-abi3-manylinux_2_28_x86_64.whl /build/baseline /build/patched
+    /wheels/litellm-1.114.2-cp310-abi3-manylinux_2_28_x86_64.whl /build/baseline /build/patched
 
 FROM runtime-base AS builder
 RUN apt-get -o Acquire::Retries=2 update && \
     apt-get install --yes --no-install-recommends g++-14=14.2.0-19 libc6-dev && \
     rm -rf /var/lib/apt/lists/*
-ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_HTTP_TIMEOUT=120 \
+ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_HTTP_TIMEOUT=180 UV_CONCURRENT_DOWNLOADS=4 \
     CC=/usr/bin/gcc-14 CXX=/usr/bin/g++-14 PATH="/app/.venv/bin:${PATH}"
 COPY requirements.txt /build/requirements.txt
 RUN --mount=type=cache,target=/root/.cache/uv \

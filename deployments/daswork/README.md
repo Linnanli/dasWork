@@ -59,7 +59,9 @@ Docker Desktop 休眠后，首次查询镜像或数据卷可能需要几十秒�
 
 前端容器的健康检查只访问首页，不受后端重建期间的短暂 `502` 影响。`up` 在容器就绪后仍通过 `smoke` 检查管理 API 和推理入口。
 
-新配置默认使用 `DASWORK_NATIVE_VARIANT=community-v109` 和社区镜像 `daswork/litellm-community:1.109.1`。管理端和网关都使用 1.109.1 的时段和星期价格规则。Java 同步、改绑并清理会话 Key。使用真实模型前，通过管理端配置供应商凭据和人民币报价。
+新配置默认使用 `DASWORK_NATIVE_VARIANT=community-v114` 和社区镜像 `daswork/litellm-community:1.114.2`。社区部署的管理端和网关都使用 1.114.2 的时段和星期价格规则。Java 同步、改绑并清理会话 Key。使用真实模型前，通过管理端配置供应商凭据和人民币报价。
+
+从 `community-v109` 升级时，先备份网关数据库，在独立副本上运行新镜像的原生迁移。保留原来的主密钥和加密盐。在部署配置中同步调整上面的两个字段，重新构建网关和管理端。若固定了 `DASWORK_NATIVE_EXPECTED_IMAGE_ID`，应更新为审核通过的新镜像 ID。回退时配套恢复迁移前的数据库备份、旧镜像和配置。
 
 LiteLLM 通过 Compose 默认网络直接访问供应商。管理端校验显式填写的服务地址，要求使用 HTTPS 域名和默认端口或 443，地址中不能包含凭据、查询参数或片段。供应商默认地址由 LiteLLM 解析。
 
@@ -70,9 +72,9 @@ LiteLLM 通过 Compose 默认网络直接访问供应商。管理端校验显式
 | 部署情形 | 配置与构建 |
 | --- | --- |
 | 新社区版 | `daswork build` 同时构建网关及前后端，也可单独 `daswork build litellm`。开发启动验证本次项目的网关构建记录；通过验收的交付镜像可直接指定完整 ID。 |
-| 官方授权对照 | 使用独立项目和独立镜像标签，设 `DASWORK_NATIVE_VARIANT=licensed-v109` 及有效的 `LITELLM_LICENSE`，执行 `daswork build litellm`。网关只在这个现代变体读入授权值。[授权镜像定义](images/native-licensed.Dockerfile) |
+| 官方授权对照 | 使用独立项目和独立镜像标签，设 `DASWORK_NATIVE_VARIANT=licensed-v109` 及有效的 `LITELLM_LICENSE`，执行 `daswork build litellm`。只有该对照镜像读取授权值。[授权镜像定义](images/native-licensed.Dockerfile) |
 
-社区版发布从干净提交执行 `daswork build --release litellm`。在所选私有配置中把 `DASWORK_NATIVE_EXPECTED_IMAGE_ID` 设为已验收的完整本机镜像 ID（`sha256:` 加 64 个十六进制字符），再执行 `daswork up --release`。启动器先验证所选标签指向这个 ID，再按 ID 启动容器。`smoke` 核对各服务的健康状态和网关容器实际运行的镜像 ID。发布使用的输入、逐层扫描与离线导入记录见[运行时构建说明](images/litellm-community/README.md#社区版-11091)。
+社区版发布从干净提交执行 `daswork build --release litellm`。在所选私有配置中把 `DASWORK_NATIVE_EXPECTED_IMAGE_ID` 设为已验收的完整本机镜像 ID（`sha256:` 加 64 个十六进制字符），再执行 `daswork up --release`。启动器先验证所选标签指向这个 ID，再按 ID 启动容器。`smoke` 核对各服务的健康状态和网关容器实际运行的镜像 ID。发布使用的输入、逐层扫描与离线导入记录见[运行时构建说明](images/litellm-community/README.md#社区版-11142)。
 
 Java 通过原生 Virtual Key API 签发和撤销员工会话 Key。已受理的请求、重试和缓存交付遵循 LiteLLM 的处理方式。撤权后的在途请求作为后续优化项跟踪。[Issue #19](https://github.com/Linnanli/dasWork/issues/19)
 
@@ -204,7 +206,7 @@ npm --prefix desktop-app run test:e2e:primary-runtime-feed:packaged -- --deploye
 
 ## 企业托管 MCP 连接器
 
-单实例部署使用 LiteLLM 1.109.1。部署前按顺序应用管理库迁移 `V072__managed_mcp.sql`、`V073__pending_session_mcp.sql`，更新 Java、React、桌面端及两份 Nginx 配置。已有会话在发布时原地更新 Virtual Key。未发布给员工的连接器不应出现在该员工的工具列表里。
+单实例部署使用 LiteLLM 1.114.2。部署前按顺序应用管理库迁移 `V072__managed_mcp.sql`、`V073__pending_session_mcp.sql`，更新 Java、React、桌面端及两份 Nginx 配置。已有会话在发布时原地更新 Virtual Key。未发布给员工的连接器不应出现在该员工的工具列表里。
 
 在私有 `deployment.env` 中配置以下字段。请替换示例域名。
 
@@ -217,7 +219,7 @@ ENTERPRISE_MCP_PUBLIC_BASE=https://work.example.com/api
 - 在上游 OAuth 客户端登记 `https://inference.example.com/callback`。浏览器先访问企业站点的一次性链接，进入网关的 `GET /{alias}/authorize`。网关接收 `GET /callback`，再跳转回 `https://work.example.com/api/desktop/ai/mcp/callback`。LiteLLM 只从企业 API 基址提取受信来源。保留重定向中的参数和浏览器 Cookie，外层代理也应关闭这些路径的查询串日志。
 - 推理入口仅额外接收 `/mcp` 的 GET、POST、DELETE 和上述两条浏览器路由。不要向外开放 LiteLLM 管理、个人凭据或换令牌接口。Java 通过证书固定的内部管理通道分别使用管理员凭据和本人的会话 Key。
 - 确保 LiteLLM 能访问 MCP 服务、OAuth 发现和换令牌端点，以及 OpenAPI 文档和服务地址。浏览器和桌面都要信任入口证书。
-- 回调包含 `iss` 的服务建议在“授权服务器标识（Issuer）”中填写元数据里的完整 `issuer`，保留路径。LiteLLM 1.109.1 将从该发行者发现并验证授权及令牌端点。只手填两个端点和 Scopes 会跳过发行者发现，可能出现 `invalid_issuer`。更改发行者会让网关清除原客户端绑定。先停用并保存新的发行者，再录入对应的客户端凭据。服务地址与发行者不变时，清空手填端点可以恢复自动发现并保留原客户端凭据。
+- 回调包含 `iss` 的服务建议在“授权服务器标识（Issuer）”中填写元数据里的完整 `issuer`，保留路径。LiteLLM 1.114.2 将从该发行者发现并验证授权及令牌端点。只手填两个端点和 Scopes 会跳过发行者发现，可能出现 `invalid_issuer`。更改发行者会让网关清除原客户端绑定。先停用并保存新的发行者，再录入对应的客户端凭据。服务地址与发行者不变时，清空手填端点可以恢复自动发现并保留原客户端凭据。
 
 ### 发布与回退
 
@@ -240,7 +242,7 @@ DASWORK_COMPOSE_TEST=1 python3 -m unittest discover -s deployments/daswork/tests
 ./deployments/daswork/daswork smoke
 ```
 
-`smoke` 核对各服务的健康状态、实际运行的网关镜像 ID 和两侧入口。管理首页和状态 API 返回 `200`，已退役的内部准入路径经管理入口返回 `404`。两条 Responses 路由对无 Key 请求返回 `401`。1.109.1 的两个变体均核对原生许可状态，社区版还检查项目扩展的安装来源。`up` 在启动阶段核对原生数据库迁移。推理 URL 使用标准端口 443 时省略端口号，使用其他端口时填写无前导零的十进制端口。
+`smoke` 核对各服务的健康状态、实际运行的网关镜像 ID 和两侧入口。管理首页和状态 API 返回 `200`，已退役的内部准入路径经管理入口返回 `404`。两条 Responses 路由对无 Key 请求返回 `401`。两种部署变体均核对原生许可状态，社区版还检查项目扩展的安装来源。`up` 在启动阶段核对原生数据库迁移。推理 URL 使用标准端口 443 时省略端口号，使用其他端口时填写无前导零的十进制端口。
 
 ### 统计与 CSV 来源核对
 

@@ -1,4 +1,4 @@
-"""Compare management writes on isolated LiteLLM 1.109.1 fixtures. Only synthetic records are created."""
+"""Compare management writes on isolated LiteLLM 1.114.2 fixtures. Only synthetic records are created."""
 
 import argparse
 from collections import Counter

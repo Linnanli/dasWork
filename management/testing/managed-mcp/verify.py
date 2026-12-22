@@ -13,7 +13,7 @@ from urllib import request, error, parse
 
 from importlib.metadata import version
 
-assert version('litellm') == '1.109.1'
+assert version('litellm') == '1.114.2'
 tls = bool(os.getenv('MCP_TEST_INGRESS'))
 origin = 'https://litellm:4000' if tls else 'http://gateway:4000'
 edge = 'https://gateway.test' if tls else origin

@@ -1,6 +1,6 @@
 # LiteLLM 现行范围与文档入口
 
-2026-11-29 开发部署使用 LiteLLM 1.109.1 社区镜像。Java 同步、改绑和清理会话 Key，网关使用原生 CLI、鉴权、预算和计费。管理端支持原生星期时段。旧 1.106.0 构建、逐请求 Hook、日期扩展和待结算维护命令已退役。新开发项目从独立空库启动，旧配置和数据卷留存。[执行计划](litellm-enterprise-license-free-execution-plan-20261127.md) · [部署说明](../../deployments/daswork/README.md)
+2026-12-22 开发部署使用 LiteLLM 1.114.2 社区镜像。Java 同步、改绑和清理会话 Key，网关使用原生 CLI、鉴权、预算和计费。管理端支持原生星期时段。旧 1.106.0 构建、逐请求 Hook、日期扩展和待结算维护命令已退役。新开发项目从独立空库启动，旧配置和数据卷留存。[执行计划](litellm-enterprise-license-free-execution-plan-20261127.md) · [部署说明](../../deployments/daswork/README.md)
 
 ## 1 文档职责与当前结论
 
@@ -16,7 +16,7 @@
 | [社区版执行与验收](litellm-enterprise-license-free-execution-plan-20261127.md) | 现行构建、隔离验证与部署状态 |
 | [性能设计](litellm-native-performance-design.md) | 简化后的性能责任与受影响验证，不恢复旧准入 |
 
-当前开发目标为单实例 LiteLLM 1.109.1 社区部署。会话 Key 由 Java 签发、同步和撤销，推理请求由 LiteLLM 原生鉴权。开发隔离验证、授权版对照、真实供应商费用和正式验收状态见[社区版执行与验收](litellm-enterprise-license-free-execution-plan-20261127.md)。[2026-11-07 单实例收口](litellm-single-instance-closeout-20261107.md)以及 K/H、PF、L11 的证据只适用于各自的历史环境和功能范围。
+当前开发目标为单实例 LiteLLM 1.114.2 社区部署。会话 Key 由 Java 签发、同步和撤销，推理请求由 LiteLLM 原生鉴权。开发隔离验证、授权版对照、真实供应商费用和正式验收状态见[社区版执行与验收](litellm-enterprise-license-free-execution-plan-20261127.md)。[2026-11-07 单实例收口](litellm-single-instance-closeout-20261107.md)以及 K/H、PF、L11 的证据只适用于各自的历史环境和功能范围。
 
 ## 2 本期交付
 
@@ -51,7 +51,7 @@
 
 2026-10-21 的“只清理”、PF/K/H 的阶段出口及早期 M/T/X 计划只描述原日期范围。整理前全文见[范围历史快照](litellm-native-current-scope-history-20261030.md)，批次、旧方案和快照见[历史文档索引](litellm-history-index.md)；[旧功能接口映射](litellm-a04-feature-api-mapping.md)和[存量退出方案](litellm-legacy-exit-plan-20261030.md)按原日期追溯，ADR 的适用关系见[统一 ADR](../adr/2026-10-30-litellm-confirmed-business-alignment.md)。不修改原报告结论、SQL 迁移字节、签名向量或已保存数据。
 
-历史阶段的固定参考为 core 1.106.0、enterprise 0.1.76。当前标准版及授权对照使用 1.109.1。正式许可、真实供应商 CNY、预算及实际部署条件独立验收。AT-PIPE/AT-BUNDLE 等适用发布门禁继续执行，独立进程证明按实际证据记录。付费测试仍受原累计上限及资格条件约束。
+历史阶段的固定参考为 core 1.106.0、enterprise 0.1.76。当前社区版使用 1.114.2，授权对照使用 1.109.1。正式许可、真实供应商 CNY、预算及实际部署条件独立验收。AT-PIPE/AT-BUNDLE 等适用发布门禁继续执行，独立进程证明按实际证据记录。付费测试仍受原累计上限及资格条件约束。
 
 ## 历史记录
 

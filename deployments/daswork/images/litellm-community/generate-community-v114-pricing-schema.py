@@ -6,7 +6,7 @@ import ast
 import hashlib
 import json
 
-from community_v109_source import BASELINE, CORE_VERSION, PRICING_CATALOG, PRICING_TYPES, REPO, SOURCE_TREE, git, verify_source_tree
+from community_v114_source import BASELINE, CORE_VERSION, PRICING_CATALOG, PRICING_TYPES, REPO, SOURCE_TREE, git, verify_source_tree
 
 
 DESTINATION = REPO / "management/backend/ruoyi-admin/src/main/resources/native/litellm-pricing-schema-v1.json"

@@ -24,7 +24,7 @@ ENV_FILE = Path(os.environ.get("DASWORK_ENV_FILE", DEPLOYMENT / ".local/deployme
 DEFAULT_PROJECT = "daswork"
 RESTORE_CONFIG = ("请从备份恢复原部署配置（默认 .local/deployment.env）和配套 TLS 证书，"
                   "或用 DASWORK_ENV_FILE 指向原配置。")
-COMMUNITY_IMAGE = "daswork/litellm-community:1.109.1"
+COMMUNITY_IMAGE = "daswork/litellm-community:1.114.2"
 APPLICATION_SERVICES = ("backend", "frontend", "litellm")
 # Docker Desktop may answer version from cache and only wake the VM on a later query.
 DOCKER_PROBE_TIMEOUT = 60
@@ -104,8 +104,11 @@ def environment(values):
 
 
 def native_variant(values):
-    variant = values.get("DASWORK_NATIVE_VARIANT", "community-v109")
-    require(variant in {"licensed-v109", "community-v109"}, "网关类型仅支持 community-v109 或 licensed-v109。")
+    variant = values.get("DASWORK_NATIVE_VARIANT", "community-v114")
+    require(variant != "community-v109",
+            "升级前请备份并在副本验证迁移，再将 DASWORK_NATIVE_VARIANT 改为 community-v114，"
+            f"将 DASWORK_NATIVE_IMAGE 改为 {COMMUNITY_IMAGE} 并重新构建。")
+    require(variant in {"licensed-v109", "community-v114"}, "网关类型仅支持 community-v114 或 licensed-v109。")
     return variant
 
 
@@ -212,7 +215,7 @@ def initialize():
         values = {
             "DASWORK_PROJECT": DEFAULT_PROJECT, "DASWORK_BIND_ADDRESS": "127.0.0.1", "DASWORK_RESTART_POLICY": "no",
             "DASWORK_BACKEND_IMAGE": "daswork/backend:local", "DASWORK_FRONTEND_IMAGE": "daswork/frontend:local",
-            "DASWORK_NATIVE_VARIANT": "community-v109", "DASWORK_NATIVE_IMAGE": COMMUNITY_IMAGE,
+            "DASWORK_NATIVE_VARIANT": "community-v114", "DASWORK_NATIVE_IMAGE": COMMUNITY_IMAGE,
             "DASWORK_NATIVE_EXPECTED_IMAGE_ID": "",
             "ENTERPRISE_POSTGRES_DB": "daswork_enterprise", "ENTERPRISE_POSTGRES_USER": "daswork_enterprise",
             "ENTERPRISE_POSTGRES_PASSWORD": secrets.token_hex(24), "ENTERPRISE_REDIS_PASSWORD": secrets.token_hex(24),
@@ -355,7 +358,7 @@ def ensure_images(values, services, *, mode):
                 builds.append(name)
             else:
                 stores.append(name)
-        elif (name == "litellm" and native_variant(values) == "community-v109"
+        elif (name == "litellm" and native_variant(values) == "community-v114"
               and read_build_record()["images"].get("litellm") != current):
             builds.append(name)
     if stores:
@@ -481,7 +484,7 @@ if sys.argv[1] == "licensed-v109":
 else:
     with urllib.request.urlopen("https://localhost:4000/health/readiness", context=context, timeout=5) as response:
         ready = response.status == 200
-    upstream_absent = all(importlib.util.find_spec(name) is None for name in ("enterprise", "litellm_enterprise"))
+    upstream_absent = all(importlib.util.find_spec(name) is None for name in ("enterprise", "litellm_enterprise", "litellm.enterprise"))
     extension = importlib.util.find_spec("daswork_enterprise")
     expected = importlib.metadata.distribution("daswork-enterprise").locate_file("daswork_enterprise/__init__.py")
     print(ready and license_status.get("license_type") == "community" and license_status.get("has_license") is False
@@ -489,7 +492,7 @@ else:
           and extension is not None and Path(extension.origin).resolve() == expected.resolve())
 '''
     result = compose(values, ["exec", "-T", "litellm", "python", "-c", license_probe, runtime.edition], capture=True)
-    if runtime.edition == "community-v109":
+    if runtime.edition == "community-v114":
         require(result.stdout.strip() == "True", "网关的社区许可、自研包来源或就绪检查失败。")
         print("服务、管理入口、推理入口、社区许可和自研包来源检查通过。")
         print("社区版镜像 " + runtime.image_id)
@@ -514,7 +517,7 @@ def read_build_record():
 
 
 def build_community_image(values, tag, revision, *, reuse_id=None):
-    builder = DEPLOYMENT / "images/litellm-community/build-community-v109-image.py"
+    builder = DEPLOYMENT / "images/litellm-community/build-community-v114-image.py"
     with tempfile.TemporaryDirectory() as directory:
         iid_file = Path(directory) / "image-id"
         arguments = [sys.executable, builder, tag, "--iidfile", iid_file]
@@ -550,7 +553,7 @@ def _build_images(values, args, images, development):
     record = read_build_record()
     remaining = list(services)
     community_id = None
-    if native_variant(values) == "community-v109" and "litellm" in services:
+    if native_variant(values) == "community-v114" and "litellm" in services:
         community_id = build_community_image(values, images["litellm"]["image"], commit if release else None,
                                              reuse_id=record["images"].get("litellm") if development else None)
         remaining.remove("litellm")
@@ -578,7 +581,7 @@ def verify_deployment_image(values, runtime, release=False):
     if values.get("DASWORK_NATIVE_EXPECTED_IMAGE_ID"):
         return  # native_image compared the supplied acceptance ID with the selected image.
     require(not release, "发布启动需要 DASWORK_NATIVE_EXPECTED_IMAGE_ID，请填写验收记录中的完整镜像 ID。")
-    if runtime.edition == "community-v109":
+    if runtime.edition == "community-v114":
         built = read_build_record()["images"].get("litellm")
         require(built == runtime.image_id, "开发镜像与本地构建记录不一致，请运行 build litellm 或填写验收镜像 ID。")
 

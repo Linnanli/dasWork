@@ -13,11 +13,17 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.*;
 import org.testcontainers.utility.MountableFile;
 import tools.jackson.databind.json.JsonMapper;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.net.*;
 import java.net.http.*;
 import java.nio.file.*;
 import java.time.*;
 import java.util.*;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.dromara.web.enterprise.gateway.LiteLlmAdminAdapter.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -280,6 +286,92 @@ class NativeV1SourceContractIT {
             catch(EnterpriseException unavailable){assertEquals("NATIVE_MODEL_COST_UNVERIFIED",unavailable.code());results.add("UNAVAILABLE_QUALIFICATION_REFUSED");}
         }return results;
     }
+    @Test @Order(1)
+    void skillHubPublishesPortableArchivesAndEnforcesPrivateGrants() throws Exception {
+        String hub = "/skill-hub/skills";
+        String name = "dw-skill-" + UUID.randomUUID();
+        String path = hub + "/" + name;
+        Map<String, String> files = new LinkedHashMap<>();
+        files.put(".codex-plugin/plugin.json", JSON.write(Map.of("name", name)));
+        files.put(".mcp.json", "{\"mcpServers\":{}}");
+        files.put("hooks/hooks.json", "{\"hooks\":{}}");
+        files.put("skills/example/SKILL.md", "---\nname: example\ndescription: Child skill\n---\nExample");
+        assertEquals(422, uploadSkill("POST", hub + "/upload", files).statusCode());
+        files.put("SKILL.md", "---\nname: " + name + "\ndescription: DasWork fixture\n---\nFirst version");
+        var first = uploadSkill("POST", hub + "/upload", files);
+        assertEquals(200, first.statusCode());
+        assertEquals("public", MAPPER.readTree(first.body()).path("visibility").asString());
+        String plain = issueSkillReader(Map.of());
+        String granted = issueSkillReader(Map.of("object_permission", Map.of("skills", List.of(name))));
+        try {
+            var catalog = skillRequest("GET", hub + "?query=" + name, plain);
+            assertEquals(200, catalog.statusCode());
+            assertEquals(name, MAPPER.readTree(catalog.body()).path("skills").get(0).path("name").asString());
+            assertEquals(401, skillRequest("GET", path + "/archive", null).statusCode());
+            assertSkillFiles(path, plain, files);
+            files.put("SKILL.md", files.get("SKILL.md").replace("First version", "Second version"));
+            var second = uploadSkill("PUT", path + "/upload", files);
+            assertEquals(200, second.statusCode());
+            assertNotEquals(MAPPER.readTree(first.body()).path("version"), MAPPER.readTree(second.body()).path("version"));
+            assertEquals(2, MAPPER.readTree(call("GET", path + "/versions", null).body()).path("versions").size());
+            assertEquals(200, call("POST", path + "/unpublish", null).statusCode());
+            assertEquals(404, skillRequest("GET", path + "/archive", plain).statusCode());
+            assertSkillFiles(path, granted, files);
+            assertEquals(403, skillRequest("POST", path + "/publish", granted).statusCode());
+            assertEquals(200, call("POST", path + "/publish", null).statusCode());
+            assertSkillFiles(path, plain, files);
+            assertEquals(204, call("DELETE", path, null).statusCode());
+            assertEquals(404, skillRequest("GET", path + "/archive", granted).statusCode());
+        } finally {
+            assertEquals(200, call("POST", "/key/delete", Map.of("keys", List.of(plain, granted))).statusCode());
+        }
+    }
+
+    private static String issueSkillReader(Map<String, ?> body) throws Exception {
+        var response = call("POST", "/key/generate", body);
+        assertEquals(200, response.statusCode());
+        return MAPPER.readTree(response.body()).required("key").asString();
+    }
+
+    private static HttpResponse<byte[]> skillRequest(String method, String path, String key) throws Exception {
+        var request = HttpRequest.newBuilder(origin().resolve(path)).timeout(Duration.ofSeconds(20))
+            .method(method, HttpRequest.BodyPublishers.noBody());
+        if (key != null) request.header("Authorization", "Bearer " + key);
+        return TLS.client(null).send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
+    }
+
+    private static void assertSkillFiles(String path, String key, Map<String, String> expected) throws Exception {
+        var download = skillRequest("GET", path + "/archive", key);
+        assertEquals(200, download.statusCode());
+        Map<String, String> actual = new HashMap<>();
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(download.body()))) {
+            for (ZipEntry entry; (entry = zip.getNextEntry()) != null;) {
+                assertNull(actual.put(entry.getName(), new String(zip.readAllBytes(), UTF_8)));
+            }
+        }
+        assertEquals(expected, actual);
+    }
+
+    private static HttpResponse<String> uploadSkill(String method, String path, Map<String, String> files) throws Exception {
+        var bytes = new ByteArrayOutputStream();
+        try (var zip = new ZipOutputStream(bytes)) {
+            for (var file : files.entrySet()) {
+                zip.putNextEntry(new ZipEntry(file.getKey()));
+                zip.write(file.getValue().getBytes(UTF_8));
+                zip.closeEntry();
+            }
+        }
+        String boundary = UUID.randomUUID().toString();
+        var body = HttpRequest.BodyPublishers.concat(
+            HttpRequest.BodyPublishers.ofString("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"skill.zip\"\r\nContent-Type: application/zip\r\n\r\n"),
+            HttpRequest.BodyPublishers.ofByteArray(bytes.toByteArray()),
+            HttpRequest.BodyPublishers.ofString("\r\n--" + boundary + "--\r\n"));
+        var request = HttpRequest.newBuilder(origin().resolve(path)).timeout(Duration.ofSeconds(20))
+            .header("Authorization", "Bearer " + MASTER).header("Content-Type", "multipart/form-data; boundary=" + boundary)
+            .method(method, body).build();
+        return TLS.client(null).send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
     private static URI origin(){
         // HostPort=0 can be reassigned by Docker restart; Testcontainers keeps its initial inspection cached.
         var current=litellm.getDockerClient().inspectContainerCmd(litellm.getContainerId()).exec();

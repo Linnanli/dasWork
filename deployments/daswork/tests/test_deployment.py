@@ -16,7 +16,7 @@ deployment = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(deployment)
 IMAGE_ID = 'sha256:' + '1' * 64
 REFERENCE = deployment.NativeImage(IMAGE_ID, 'licensed-v109')
-CANDIDATE = deployment.NativeImage(IMAGE_ID, 'community-v109')
+CANDIDATE = deployment.NativeImage(IMAGE_ID, 'community-v114')
 
 
 class ConfigurationTest(unittest.TestCase):
@@ -130,7 +130,7 @@ class ConfigurationTest(unittest.TestCase):
         self.assertNotIn('ca.key', {p.name for p in native.iterdir()})
         self.assertNotIn('worker.key', {p.name for p in backend.iterdir()})
         values = deployment.load_config()
-        self.assertEqual(values["DASWORK_NATIVE_VARIANT"], "community-v109")
+        self.assertEqual(values["DASWORK_NATIVE_VARIANT"], "community-v114")
         self.assertEqual(values["DASWORK_NATIVE_IMAGE"], deployment.COMMUNITY_IMAGE)
         self.assertFalse(values['LITELLM_LICENSE'])
         self.assertNotIn('MOCK', self.env.read_text())
@@ -456,10 +456,10 @@ class ConfigurationTest(unittest.TestCase):
 
     @patch.object(deployment, 'run')
     def test_community_image_requires_extension_provenance_and_absent_license(self, run):
-        labels = {'org.daswork.litellm-runtime': 'community-v109', 'org.daswork.source-commit': 'a' * 40,
+        labels = {'org.daswork.litellm-runtime': 'community-v114', 'org.daswork.source-commit': 'a' * 40,
                   'org.daswork.source-tree': 'b' * 40, 'org.daswork.extension-reference': 'c' * 40,
                   'org.daswork.source-input-sha256': 'd' * 64}
-        values = {'DASWORK_NATIVE_VARIANT': 'community-v109', 'DASWORK_NATIVE_IMAGE': 'test/community:fixture'}
+        values = {'DASWORK_NATIVE_VARIANT': 'community-v114', 'DASWORK_NATIVE_IMAGE': 'test/community:fixture'}
         config = {'Labels': labels, 'Env': []}
 
         def inspect():
@@ -478,7 +478,7 @@ class ConfigurationTest(unittest.TestCase):
         inspect()
         with self.assertRaisesRegex(RuntimeError, '自研包标识'):
             deployment.native_image(values)
-        labels['org.daswork.litellm-runtime'] = 'community-v109-base'
+        labels['org.daswork.litellm-runtime'] = 'community-v114-base'
         inspect()
         with self.assertRaisesRegex(RuntimeError, '部署类型不一致'):
             deployment.native_image(values)
@@ -500,7 +500,7 @@ class ConfigurationTest(unittest.TestCase):
         original = json.dumps({'images': {'litellm': IMAGE_ID}})
         receipt = self.root / 'build.json'
         receipt.write_text(original)
-        values = {'DASWORK_NATIVE_VARIANT': 'community-v109'}
+        values = {'DASWORK_NATIVE_VARIANT': 'community-v114'}
         tag = 'test/community:fixture'
         moved = 'sha256:' + '2' * 64
         for options in (['litellm'], ['--release', 'litellm']):
@@ -529,7 +529,7 @@ class ConfigurationTest(unittest.TestCase):
         args = run.call_args.args[0]
         self.assertEqual([Path(args[i + 1]).name for i, item in enumerate(args) if item == '-f'],
                          ['compose.yaml', 'compose.dev.yaml'])
-        for edition in (None, 'clean-room', 'community-v109-base'):
+        for edition in (None, 'clean-room', 'community-v109', 'community-v114-base'):
             run.return_value = SimpleNamespace(stdout=json.dumps({'Id': IMAGE_ID, 'Config': {
                 'Labels': {'org.daswork.litellm-runtime': edition}}}))
             with self.subTest(edition=edition), self.assertRaisesRegex(RuntimeError, '部署类型不一致'):
@@ -537,6 +537,8 @@ class ConfigurationTest(unittest.TestCase):
         self.assertEqual(run.call_args.args[0][-1], deployment.COMMUNITY_IMAGE)
         with self.assertRaisesRegex(RuntimeError, '网关类型仅支持'):
             deployment.compose({'DASWORK_NATIVE_VARIANT': 'legacy'}, ['ps'])
+        with self.assertRaisesRegex(RuntimeError, 'community-v114'):
+            deployment.native_variant({'DASWORK_NATIVE_VARIANT': 'community-v109'})
 
     @patch.dict(os.environ, {'LITELLM_LICENSE': 'ambient', 'DASWORK_NATIVE_IMAGE': 'ambient'}, clear=True)
     def test_license_is_only_taken_from_the_deployment_config(self):
@@ -694,7 +696,7 @@ class InferenceProbeTest(unittest.TestCase):
         probe = compose.call_args.args[1]
         self.assertEqual(probe[:-2], ['exec', '-T', 'litellm', 'python', '-c'])
         self.assertIn('/health/readiness', probe[-2])
-        self.assertEqual(probe[-1], 'community-v109')
+        self.assertEqual(probe[-1], 'community-v114')
 
         http.side_effect = [200, 200, 404]
         compose.reset_mock()
@@ -706,7 +708,7 @@ class InferenceProbeTest(unittest.TestCase):
 class CommunityBuildTest(unittest.TestCase):
     def test_dev_skips_docker_build_only_for_the_recorded_id_and_current_inputs(self):
         directory = deployment.DEPLOYMENT / 'images/litellm-community'
-        spec = importlib.util.spec_from_file_location('community_builder', directory / 'build-community-v109-image.py')
+        spec = importlib.util.spec_from_file_location('community_builder', directory / 'build-community-v114-image.py')
         builder = importlib.util.module_from_spec(spec)
         with patch.object(sys, 'path', [str(directory), *sys.path]):
             spec.loader.exec_module(builder)
@@ -829,7 +831,7 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(gateway_build['context'], str(deployment.DEPLOYMENT / 'images'))
         self.assertEqual(gateway_build['dockerfile'], 'native-licensed.Dockerfile')
 
-    def test_community_overlay_reuses_v109_cli_without_license_or_legacy_hook(self):
+    def test_community_overlay_reuses_v114_cli_without_license_or_legacy_hook(self):
         self.env['LITELLM_LICENSE'] = 'fixture-only'
         licensed = self.config(deployment.DEPLOYMENT / 'compose.licensed.yaml')['services']['litellm']
         config = self.config()

@@ -104,7 +104,7 @@ export class NativeProfileDeployment extends NativeSessionDeployment {
     }
     const image = process.env.MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID!;
     const labels = JSON.parse(await this.docker(['image', 'inspect', '--format', '{{json .Config.Labels}}', image]));
-    expect(labels['org.daswork.litellm-runtime']).toBe('community-v109');
+    expect(labels['org.daswork.litellm-runtime']).toBe('community-v114');
     const commit = labels['org.daswork.source-commit'], tree = labels['org.daswork.source-tree'];
     expect(commit).toBe(process.env.MANAGEMENT_NATIVE_EXPECTED_SOURCE_COMMIT);
     expect(tree).toBe(process.env.MANAGEMENT_NATIVE_EXPECTED_SOURCE_TREE);

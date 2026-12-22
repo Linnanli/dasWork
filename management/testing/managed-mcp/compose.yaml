@@ -13,7 +13,7 @@ services:
     image: redis:7.4-alpine
     command: [redis-server, --requirepass, local-only]
   gateway:
-    image: ${MCP_TEST_IMAGE:-daswork/litellm-community:1.109.1}
+    image: ${MCP_TEST_IMAGE:-daswork/litellm-community:1.114.2}
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_started}
@@ -29,7 +29,7 @@ services:
     volumes: ['../../../deployments/daswork/native.yaml:/etc/daswork/native.yaml:ro']
     command: [--config, /etc/daswork/native.yaml, --host, 0.0.0.0, --port, '4000', --num_workers, '1']
   fixture:
-    image: ${MCP_TEST_IMAGE:-daswork/litellm-community:1.109.1}
+    image: ${MCP_TEST_IMAGE:-daswork/litellm-community:1.114.2}
     volumes: ['./:/test:ro']
     entrypoint: [python, /test/oauth_service.py]
 networks:
