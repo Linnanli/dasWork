@@ -29,16 +29,19 @@ COPY patched/ /build/patched/
 RUN python /build/prepare-wheel.py /build/litellm.whl \
     /wheels/litellm-1.114.2-cp310-abi3-manylinux_2_28_x86_64.whl /build/baseline /build/patched
 
+FROM scratch AS python-packages
+
 FROM runtime-base AS builder
 RUN apt-get -o Acquire::Retries=2 update && \
     apt-get install --yes --no-install-recommends g++-14=14.2.0-19 libc6-dev && \
     rm -rf /var/lib/apt/lists/*
+ARG USE_WHEELHOUSE
 ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_HTTP_TIMEOUT=180 UV_CONCURRENT_DOWNLOADS=4 \
     CC=/usr/bin/gcc-14 CXX=/usr/bin/g++-14 PATH="/app/.venv/bin:${PATH}"
 COPY requirements.txt /build/requirements.txt
-RUN --mount=type=cache,target=/root/.cache/uv \
+RUN --mount=type=cache,target=/root/.cache/uv --mount=type=bind,from=python-packages,target=/packages \
     uv venv --python python3.13 /app/.venv && \
-    uv pip install --python /app/.venv/bin/python --no-deps --require-hashes -r /build/requirements.txt
+    uv pip install ${USE_WHEELHOUSE:+--no-index --offline --find-links /packages} --python /app/.venv/bin/python --no-deps --require-hashes -r /build/requirements.txt
 
 COPY --from=node /opt/node/node-v26.13.1-linux-x64/ /opt/node/
 COPY schema.prisma /app/schema.prisma
@@ -48,9 +51,9 @@ RUN PATH="/opt/node/bin:${PATH}" HOME=/opt/prisma XDG_CACHE_HOME=/opt/prisma/.ca
 COPY --from=wheels /wheels/ /wheels/
 RUN uv pip install --python /app/.venv/bin/python --no-deps /wheels/*.whl
 COPY extension/ /build/extension/
-RUN --mount=type=cache,target=/root/.cache/uv \
+RUN --mount=type=cache,target=/root/.cache/uv --mount=type=bind,from=python-packages,target=/packages \
     if [ -f /build/extension/pyproject.toml ]; then \
-        uv pip install --python /app/.venv/bin/python --no-deps /build/extension; \
+        uv pip install ${USE_WHEELHOUSE:+--no-index --offline --find-links /packages} --python /app/.venv/bin/python --no-deps /build/extension; \
     fi
 
 FROM runtime-base AS runtime

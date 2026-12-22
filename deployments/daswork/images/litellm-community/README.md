@@ -8,6 +8,8 @@
 
 开发构建读取当前工作区的三个 Proxy 接入文件和项目包。发布时从干净提交运行 `./deployments/daswork/daswork build --release litellm`，构建器从该提交的 Git 对象提取相同输入。两条路径共用固定社区基线、原生契约文件、已锁定的依赖和同一 Dockerfile。仓库根目录、上游企业包和本地构建产物均不进入构建上下文。[构建程序](build-community-v114-image.py) · [镜像定义](community-v114.Dockerfile)
 
+如果 Docker 访问 PyPI 超时，可给构建脚本传入 `--wheelhouse /绝对路径`。仅使用存放受信安装包的专用目录，准备与基线锁文件匹配的 Linux amd64、Python 3.13 依赖，以及构建依赖（包括 `setuptools`、`wheel`、`uv_build`）。BuildKit 只读挂载该目录，uv 关闭索引并继续校验运行依赖的哈希。基础镜像、LiteLLM 官方安装包、Node 和 Prisma 仍需联网或已缓存。上游 Dashboard 静态文件不随本项目的社区 Proxy 镜像发布，Skills Hub 通过网关内部 API 验证。见[接口测试](../../../../management/testing/native-source-contract/README.md#现行社区版合同)。
+
 发布构建按 Docker 返回的完整镜像 ID 扫描每一层，禁网核对 Proxy、项目包、Rust 桥、Prisma、许可状态和定价目录。配置目录的 `litellm-image-audit.json` 记录镜像 ID、源输入指纹、平台和逐层结果，`build.json` 按服务记录构建提交和镜像 ID。交付时填入已验收的 `DASWORK_NATIVE_EXPECTED_IMAGE_ID` 并运行 `daswork up --release`。同一源码指纹可能产生不同镜像 ID，每个交付镜像单独验收。[执行计划](../../../../docs/specs/litellm-enterprise-license-free-execution-plan-20261127.md) · [CI 工作流](../../../../.github/workflows/litellm-community.yml)
 
 从仓库根目录可单独运行下列检查。`image_id` 取本机 `docker image inspect` 返回的完整 `sha256:…`。

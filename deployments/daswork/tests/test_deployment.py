@@ -706,12 +706,28 @@ class InferenceProbeTest(unittest.TestCase):
 
 
 class CommunityBuildTest(unittest.TestCase):
-    def test_dev_skips_docker_build_only_for_the_recorded_id_and_current_inputs(self):
+    @staticmethod
+    def community_builder():
         directory = deployment.DEPLOYMENT / 'images/litellm-community'
         spec = importlib.util.spec_from_file_location('community_builder', directory / 'build-community-v114-image.py')
         builder = importlib.util.module_from_spec(spec)
         with patch.object(sys, 'path', [str(directory), *sys.path]):
             spec.loader.exec_module(builder)
+        return builder
+
+    def test_wheelhouse_is_an_explicit_read_only_build_context(self):
+        builder = self.community_builder()
+        with (tempfile.TemporaryDirectory() as tmp,
+              patch.object(builder, 'prepare_context', return_value='a' * 64),
+              patch.object(builder.subprocess, 'run') as docker,
+              patch('sys.argv', ['builder', 'local:test', '--wheelhouse', tmp])):
+            builder.main()
+        command = docker.call_args.args[0]
+        self.assertEqual(command[command.index('--build-context') + 1], 'python-packages=' + str(Path(tmp).resolve()))
+        self.assertEqual(command[command.index('--build-arg') + 1], 'USE_WHEELHOUSE=1')
+
+    def test_dev_skips_docker_build_only_for_the_recorded_id_and_current_inputs(self):
+        builder = self.community_builder()
         digest = 'a' * 64
         cases = [(IMAGE_ID, digest, True), (IMAGE_ID, 'b' * 64, False),
                  ('sha256:' + '2' * 64, digest, False), (None, None, False)]
@@ -729,6 +745,7 @@ class CommunityBuildTest(unittest.TestCase):
                     self.assertEqual(iid.read_text(), IMAGE_ID)
                 else:
                     self.assertEqual(docker.call_args.args[0][:2], ['docker', 'build'])
+                    self.assertNotIn('--build-context', docker.call_args.args[0])
 
 
 @unittest.skipUnless(os.environ.get('DASWORK_COMPOSE_TEST') == '1', 'Explicit Docker Compose config check')

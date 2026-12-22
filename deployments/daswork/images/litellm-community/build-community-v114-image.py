@@ -14,7 +14,7 @@ from community_v114_source import BASELINE, REPO, SOURCE_TREE, git, verify_sourc
 
 
 RUNTIME = Path(__file__).resolve().parent
-REFERENCE = "d5f6ce018444e29d8a6a104e77d52fef86632100"
+REFERENCE = "3d2f586a6e6177a8cbe416204d638f78ac9624ed"
 EXTRAS_PATH = "litellm/proxy-extras"
 CORE_OVERLAYS = (
     "litellm/proxy/proxy_server.py",
@@ -106,9 +106,15 @@ def main():
     parser.add_argument("--iidfile", type=Path, help="Write the image ID returned by Docker to this file")
     parser.add_argument("--reuse-image-id", help="Development only: reuse a recorded image if its inputs still match")
     parser.add_argument("--audit-output", type=Path, help="Verify the built image ID and write the JSON result here")
+    parser.add_argument("--wheelhouse", type=Path, help="Use a local directory of locked Python packages and build dependencies instead of PyPI")
     args = parser.parse_args()
-    if args.reuse_image_id and (args.source_commit or args.base_only or args.audit_output):
-        parser.error("--reuse-image-id is only supported for local development builds")
+    package_source = []
+    if args.wheelhouse:
+        if not args.wheelhouse.is_dir():
+            parser.error("--wheelhouse must be a directory")
+        package_source = ["--build-context", f"python-packages={args.wheelhouse.resolve()}", "--build-arg", "USE_WHEELHOUSE=1"]
+    if args.reuse_image_id and (args.source_commit or args.base_only or args.audit_output or args.wheelhouse):
+        parser.error("--reuse-image-id is only supported for local development builds without --wheelhouse")
     revision = git("rev-parse", "--verify", "--end-of-options", f"{args.source_commit}^{{commit}}").stdout.decode().strip() if args.source_commit else None
 
     with tempfile.TemporaryDirectory(prefix="daswork-community-v114-build-") as directory:
@@ -128,7 +134,7 @@ def main():
         if not args.base_only:
             labels.extend(("--label", f"org.daswork.extension-reference={REFERENCE}"))
         subprocess.run(["docker", "build", "--platform", "linux/amd64", "--progress", "plain",
-                        *labels, "--iidfile", str(iid_file), "--tag", args.image_tag, str(context)], check=True)
+                        *package_source, *labels, "--iidfile", str(iid_file), "--tag", args.image_tag, str(context)], check=True)
         if args.audit_output:
             evidence = subprocess.check_output([sys.executable, RUNTIME / "verify-community-v114-image.py",
                 iid_file.read_text().strip(), "--runtime", variant])

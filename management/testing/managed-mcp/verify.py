@@ -90,7 +90,8 @@ def permissions(enabled):
 
 
 if tls:
-    for path in ('/key/list','/v1/mcp/user-credentials','/v1/mcp/server','/mcp?servers=all'):
+    for path in ('/key/list','/v1/mcp/user-credentials','/v1/mcp/server','/mcp?servers=all',
+                 '/skill-hub/skills','/claude-code/marketplace.json'):
         try:
             request.urlopen(edge+path, timeout=10)
             raise AssertionError('unexpected public route')
