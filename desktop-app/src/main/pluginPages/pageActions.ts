@@ -6,8 +6,8 @@ import { fields } from './pageTargets'
 
 type Download = { name: string; data: Buffer }
 export type PageActions = {
-  open(url: string, signal: AbortSignal): Promise<boolean>
-  save(download: Download, signal: AbortSignal): Promise<boolean>
+  open(owner: number, url: string, signal: AbortSignal): Promise<boolean>
+  save(owner: number, download: Download, signal: AbortSignal): Promise<boolean>
 }
 
 const maxSize = 16 * 1024 * 1024
@@ -63,13 +63,13 @@ export async function downloadItems(
 }
 
 export function pageActions(
-  window: () => BrowserWindow,
+  window: (owner: number) => BrowserWindow,
   dialogs: Pick<typeof dialog, 'showMessageBox' | 'showSaveDialog'>,
   external: Pick<typeof shell, 'openExternal'>
 ): PageActions {
   return {
-    async open(url, signal) {
-      const { response } = await dialogs.showMessageBox(window(), {
+    async open(owner, url, signal) {
+      const { response } = await dialogs.showMessageBox(window(owner), {
         message: '允许插件在默认浏览器中打开链接？',
         detail: url,
         buttons: ['打开', '取消'],
@@ -82,8 +82,8 @@ export function pageActions(
       await external.openExternal(url)
       return true
     },
-    async save({ data, name }, signal) {
-      const { filePath, canceled } = await dialogs.showSaveDialog(window(), {
+    async save(owner, { data, name }, signal) {
+      const { filePath, canceled } = await dialogs.showSaveDialog(window(owner), {
         title: '保存插件文件',
         defaultPath: name
       })

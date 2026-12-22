@@ -5,6 +5,8 @@ import {
   isLocalFolderAttachmentMediaType
 } from '../../../shared/composerContext'
 import type {
+  CodexChatRecoverySnapshot,
+  ConversationRunStarted,
   DesktopCodexChatApi,
   SidebarConversation,
   SidebarConversationOpenResult,
@@ -97,10 +99,13 @@ export type ConversationChatRegistryOptions = {
 
 type InternalConversationChatEntry = ConversationChatEntry & {
   messages: readonly ConversationTranscriptMessage[]
+  discarded?: boolean
   directBrowserAnnotation?: BrowserReference
   unsubscribeController: () => void
   historyRevision?: string | null
   recoveryAttempts: number
+  pendingRemoteRunId?: string
+  followedRunId?: string
   recoveryRetryTimer?: ReturnType<typeof setTimeout>
 }
 
@@ -173,11 +178,61 @@ export class ConversationChatRegistry {
     this.activate(this.internalEntry(entry))
   }
 
+  /** The Main process emits only committed native deletions, never a partial list snapshot. */
+  discardDeletedConversations(threadIds: readonly string[]): ReadonlySet<string> {
+    const identities = new Set(threadIds)
+    if (this.destroyed) return identities
+    const discarded = new Set<InternalConversationChatEntry>()
+    for (const id of threadIds) {
+      const metadata = this.conversationMetadata.get(id)
+      if (metadata?.originConversationId) identities.add(metadata.originConversationId)
+      this.conversationMetadata.delete(id)
+      const entry = this.resolveInternal(id)
+      if (entry && (!entry.context.threadId || entry.context.threadId === id)) discarded.add(entry)
+    }
+    for (const [alias, entry] of this.aliases) {
+      if (discarded.has(entry)) identities.add(alias)
+    }
+    for (const entry of discarded) {
+      entry.discarded = true
+      clearTimeout(entry.recoveryRetryTimer)
+      this.recoveryHydrations.delete(entry)
+      this.removeEntry(entry)
+    }
+    for (const id of identities) this.inFlightHistoryLoads.delete(id)
+    this.draftStore.discard(identities)
+    this.transcriptRecoveryStore.discard(identities)
+    if (discarded.has(this.activeEntry)) {
+      this.startNewConversation(this.activeEntry.context.projectSelection)
+    } else if (discarded.size) this.emit()
+    return identities
+  }
+
+  /** A sibling window started this turn. Only follow existing entries, without navigating. */
+  followRemoteRun(event: ConversationRunStarted): void {
+    if (this.destroyed) return
+    const entry = this.resolveInternal(event.threadId) ?? this.resolveInternal(event.conversationId)
+    if (!entry || entry.followedRunId === event.runId) return
+    if (event.threadId && entry.context.threadId && event.threadId !== entry.context.threadId)
+      return
+    entry.pendingRemoteRunId = event.runId
+    // A sibling can win a queued follow-up while this window is still submitting
+    // it or finishing the previous turn. Keep its id until our stream settles.
+    if (entry.loaded && entry.status !== 'loading' && !isRunningStatus(entry.status))
+      this.resumeEntry(entry)
+  }
+
   /** Restores a live run or resolves its durable thread for history loading. */
   async restoreActiveConversation(conversationId: string): Promise<ActiveConversationRestoration> {
     this.assertUsable()
     const navigationEpoch = this.navigationEpoch
-    const recoverySnapshot = await this.chatBridge.getActiveSnapshot?.(conversationId)
+    // A failed snapshot can still have a Main-confirmed owner. Keep the last
+    // rendered text in that case, without attaching to an unverified stream.
+    let snapshotFailed = false
+    const recoverySnapshot = await this.chatBridge.getActiveSnapshot?.(conversationId).catch(() => {
+      snapshotFailed = true
+      return null
+    })
     const activeRun =
       recoverySnapshot?.run ?? (await this.chatBridge.getActiveRun?.(conversationId))
     if (this.destroyed || this.navigationEpoch !== navigationEpoch) return { status: 'superseded' }
@@ -213,10 +268,23 @@ export class ConversationChatRegistry {
     }
     this.bindAlias(entry, activeRun.conversationId)
     this.bindAlias(entry, conversationId)
-    if (createdEntry && entry.localId === conversationId && recoverySnapshot?.baseMessages.length) {
-      entry.controller.replaceMessages(recoverySnapshot.baseMessages)
-    }
-    if (activeRun.runKind === 'single-turn') this.clearDraft(entry)
+    // Transport includes an empty assistant placeholder while the first reply is pending.
+    // Only the window that submitted this exact text may consume its stored draft.
+    const messages = recoverySnapshot?.baseMessages
+    const last = messages?.at(-1)
+    const submitted = last?.role === 'assistant' && !last.parts.length ? messages?.at(-2) : last
+    if (
+      activeRun.runKind === 'single-turn' &&
+      recoverySnapshot?.startedHere !== false &&
+      entry.draft &&
+      entry.draftAttachments.length === 0 &&
+      submitted?.role === 'user' &&
+      submitted.parts
+        .filter((part) => part.type === 'text')
+        .map((part) => part.text)
+        .join('') === entry.draft
+    )
+      this.clearDraft(entry)
     entry.context = {
       ...entry.context,
       conversationId,
@@ -229,7 +297,8 @@ export class ConversationChatRegistry {
     // second replay stream would reset the shared transcript ledger and let an
     // empty replay snapshot overwrite live text.
     if (!isRunningStatus(entry.status) && entry.recoveryPhase !== 'resuming') {
-      this.resumeEntry(entry)
+      if (snapshotFailed) this.markRecoveryUnavailable(entry)
+      else this.resumeEntry(entry, recoverySnapshot ?? undefined)
     }
     return { status: 'attached' }
   }
@@ -382,6 +451,20 @@ export class ConversationChatRegistry {
 
   resolve(identity: string | undefined): ConversationChatEntry | undefined {
     return this.resolveInternal(identity)
+  }
+
+  syncDefaultProjectSelection(previous?: ProjectSelection, next?: ProjectSelection): void {
+    // Another window can publish a new default. Never retarget a populated or independently scoped draft.
+    const entry = this.activeEntry
+    const selection = entry.context.projectSelection
+    if (entry.draft || entry.draftAttachments.length || entry.browserReference) {
+      // A draft started before any project was selected runs in the projectless workspace.
+      // Make that explicit so the card and Git panel cannot inherit a later default.
+      if (!selection && next) this.updateActiveProjectSelection({ projectKind: 'projectless' })
+      return
+    }
+    if (selection && !sameProjectSelection(selection, previous)) return
+    this.updateActiveProjectSelection(next)
   }
 
   updateActiveProjectSelection(projectSelection: ProjectSelection | undefined): void {
@@ -585,7 +668,7 @@ export class ConversationChatRegistry {
   ): Promise<ConversationChatEntry> {
     try {
       const result = await load()
-      if (this.destroyed) return entry
+      if (this.destroyed || entry.discarded) return entry
 
       const canonicalEntry =
         this.resolveInternal(result.threadId) ?? this.resolveInternal(result.conversationId)
@@ -652,6 +735,7 @@ export class ConversationChatRegistry {
       this.resumeEntry(entry)
       return entry
     } catch (error) {
+      if (this.destroyed || entry.discarded) return entry
       entry.status = 'error'
       entry.error = toError(error)
       if (entry !== this.activeEntry) entry.unread = true
@@ -709,24 +793,18 @@ export class ConversationChatRegistry {
         if (entry.context.threadId && entry.context.threadId !== threadId) return
         this.setComposerModeKind(entry, modeKind)
       },
-      onThreadGoal: (threadId, goal) => {
+      onThreadGoal: (threadId, goal, submittedDraft) => {
         if (entry.context.threadId && entry.context.threadId !== threadId) return
-        entry.threadGoal = goal
-        entry.goalCapabilityStatus = 'available'
-        const shouldClearGoalDraft = entry.goalEditorActive && goal !== null
-        entry.goalEditorActive = false
-        entry.goalOperation = 'idle'
-        entry.goalError = undefined
-        if (shouldClearGoalDraft) this.clearDraft(entry)
-        this.emit()
+        this.applyStreamGoal(entry, goal, submittedDraft)
       },
       onStreamAccepted: () => entry.controller.handleStreamAccepted(),
       onStreamAborted: () => entry.controller.handleStreamAborted(),
       onStreamError: (error) => entry.controller.handleStreamError(error),
-      onStreamFinished: ({ threadId }) => {
+      onStreamFinished: ({ threadId, submittedGoalDraft }) => {
         if (!threadId) return
         this.bindThread(entry, threadId)
-        if (entry.goalEditorActive) void this.refreshThreadGoalAfterFirstTurn(entry, threadId)
+        if (entry.goalEditorActive && submittedGoalDraft !== undefined)
+          void this.refreshThreadGoalAfterFirstTurn(entry, threadId, submittedGoalDraft)
       }
     })
     const context: ActiveConversationContext = {
@@ -776,6 +854,14 @@ export class ConversationChatRegistry {
       entry.messages = snapshot.messages
       entry.status = snapshot.status
       entry.error = snapshot.error
+      if (
+        semanticStatusChanged &&
+        entry.loaded &&
+        entry.pendingRemoteRunId &&
+        !isRunningStatus(entry.status)
+      ) {
+        this.resumeEntry(entry)
+      }
       const recoveryIdentity =
         entry.context.threadId ?? entry.context.conversationId ?? entry.localId
       if (!this.recoveryHydrations.has(entry) && hasLocalPathAttachments(snapshot.messages)) {
@@ -809,6 +895,7 @@ export class ConversationChatRegistry {
       // first turn succeeds but thread/goal/set fails.
       if (
         controller.takeCurrentSendAcceptance() &&
+        !this.recoveryHydrations.has(entry) &&
         !entry.goalEditorActive &&
         !entry.directBrowserAnnotation
       ) {
@@ -831,21 +918,36 @@ export class ConversationChatRegistry {
     return entry
   }
 
+  private applyStreamGoal(
+    entry: InternalConversationChatEntry,
+    goal: ThreadGoalSummary | null,
+    submittedDraft?: string
+  ): void {
+    entry.threadGoal = goal
+    entry.goalCapabilityStatus = 'available'
+    // A replay updates the saved goal, but cannot consume this window's editor.
+    if (submittedDraft !== undefined) {
+      entry.goalOperation = 'idle'
+      entry.goalError = undefined
+      if (goal && entry.goalEditorActive && entry.draft === submittedDraft) {
+        entry.goalEditorActive = false
+        this.clearDraft(entry)
+      }
+    }
+    this.emit()
+  }
+
   private async refreshThreadGoalAfterFirstTurn(
     entry: InternalConversationChatEntry,
-    threadId: string
+    threadId: string,
+    submittedDraft: string
   ): Promise<void> {
     if (!this.loadThreadGoal || this.destroyed) return
     try {
       const result = await this.loadThreadGoal(threadId)
       if (this.destroyed || entry.context.threadId !== threadId || result.status !== 'loaded')
         return
-      entry.threadGoal = result.goal
-      entry.goalEditorActive = false
-      entry.goalOperation = 'idle'
-      entry.goalError = undefined
-      this.clearDraft(entry)
-      this.emit()
+      this.applyStreamGoal(entry, result.goal, submittedDraft)
     } catch {
       // The completed turn remains valid if Goal metadata cannot be refreshed.
       // Leave the editor open so the user can retry rather than hiding an
@@ -862,9 +964,12 @@ export class ConversationChatRegistry {
     this.draftStore.setAttachments(identity, [])
   }
 
-  private resumeEntry(entry: InternalConversationChatEntry): void {
-    if (this.destroyed) return
-    if (entry.executionRecovery) {
+  private resumeEntry(
+    entry: InternalConversationChatEntry,
+    snapshot?: CodexChatRecoverySnapshot
+  ): void {
+    if (this.destroyed || entry.discarded) return
+    if (entry.executionRecovery && !entry.pendingRemoteRunId) {
       entry.recoveryPhase = 'attached'
       entry.recoveryError = undefined
       this.emit()
@@ -875,22 +980,43 @@ export class ConversationChatRegistry {
     entry.recoveryError = undefined
     this.emit()
     this.recoveryHydrations.add(entry)
-    void this.resumeEntryFromActiveRun(entry)
+    void this.resumeEntryFromActiveRun(entry, snapshot)
   }
 
-  private async resumeEntryFromActiveRun(entry: InternalConversationChatEntry): Promise<void> {
+  private async resumeEntryFromActiveRun(
+    entry: InternalConversationChatEntry,
+    initial?: CodexChatRecoverySnapshot
+  ): Promise<void> {
     try {
       const conversationId = entry.context.threadId ?? entry.context.conversationId ?? entry.localId
-      const run = await this.chatBridge.getActiveRun?.(conversationId)
-      if (this.destroyed) return
-      if (run?.state === 'terminal') {
+      const run = entry.pendingRemoteRunId
+        ? undefined
+        : (initial?.run ?? (await this.chatBridge.getActiveRun?.(conversationId)))
+      if (this.destroyed || entry.discarded) return
+      const remoteRunId = entry.pendingRemoteRunId
+      entry.pendingRemoteRunId = undefined
+      if (!remoteRunId && (run?.state === 'terminal' || run === null)) {
         entry.recoveryPhase = 'attached'
         this.emit()
         return
       }
 
-      const resumed = await entry.controller.resumeStream()
-      if (this.destroyed) return
+      const expectedRunId = remoteRunId ?? run?.runId
+      if (expectedRunId && this.chatBridge.getActiveSnapshot) {
+        const snapshot = initial ?? (await this.chatBridge.getActiveSnapshot(conversationId))
+        if (this.destroyed || this.resolveInternal(conversationId) !== entry) return
+        if (snapshot?.run.runId !== expectedRunId || isRunningStatus(entry.status)) {
+          entry.recoveryPhase = 'attached'
+          this.emit()
+          return
+        }
+        entry.followedRunId = expectedRunId
+        if (entry.pendingRemoteRunId === expectedRunId) entry.pendingRemoteRunId = undefined
+        entry.executionRecovery = undefined
+        if (snapshot.baseMessages.length) entry.controller.replaceMessages(snapshot.baseMessages)
+      }
+      const resumed = await entry.controller.resumeStream(expectedRunId)
+      if (this.destroyed || entry.discarded) return
       entry.recoveryError = entry.controller.getRecoveryError()
       if (
         !resumed &&
@@ -915,16 +1041,20 @@ export class ConversationChatRegistry {
         }, 750)
       }
     } catch {
-      if (this.destroyed) return
-      entry.recoveryError = new Error('无法确认后台任务状态，请重试。')
-      if (!hasVisibleAssistantContent(entry.controller.getSnapshot().messages)) {
-        this.restoreRenderedActiveText(entry)
-      }
-      entry.recoveryPhase = 'needs_resume'
-      this.emit()
+      if (!this.destroyed && !entry.discarded) this.markRecoveryUnavailable(entry)
     } finally {
       this.recoveryHydrations.delete(entry)
+      if (entry.pendingRemoteRunId && !isRunningStatus(entry.status)) this.resumeEntry(entry)
     }
+  }
+
+  private markRecoveryUnavailable(entry: InternalConversationChatEntry): void {
+    entry.recoveryError = new Error('无法确认后台任务状态，请重试。')
+    if (!hasVisibleAssistantContent(entry.controller.getSnapshot().messages)) {
+      this.restoreRenderedActiveText(entry)
+    }
+    entry.recoveryPhase = 'needs_resume'
+    this.emit()
   }
 
   private restoreRenderedActiveText(entry: InternalConversationChatEntry): void {

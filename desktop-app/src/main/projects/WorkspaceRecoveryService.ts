@@ -1,6 +1,6 @@
-import { execFile as execFileCallback } from 'node:child_process'
 import { lstat, realpath } from 'node:fs/promises'
-import { promisify } from 'node:util'
+import { dirname, isAbsolute, join, normalize, resolve } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 
 import type {
   ManagedWorktreeMetadata,
@@ -9,9 +9,16 @@ import type {
   WorkspaceRecoveryStatus
 } from '../../shared/projects/projectTypes'
 import type { WorkspaceRecoveryPayload } from '../../shared/codexIpcApi'
+import { runGit } from '../localGit/gitCli'
+import {
+  detachedRestorePoint,
+  isDetachedFork,
+  prepareDetachedFork,
+  restoreDetachedFork,
+  verifyDetachedFork,
+  type ForkWorktreeRequest
+} from './DetachedForkWorktree'
 import type { ProjectStore } from './ProjectStore'
-
-const execFile = promisify(execFileCallback)
 
 type GitResult = {
   stdout: string
@@ -19,7 +26,8 @@ type GitResult = {
 }
 
 export type WorkspaceRecoveryServiceDependencies = {
-  store: Pick<ProjectStore, 'getState' | 'setState'>
+  store: Pick<ProjectStore, 'getState' | 'update'>
+  accountRoot?: string
   lstat?: typeof lstat
   realpath?: typeof realpath
   runGit?: (cwd: string, args: readonly string[]) => Promise<GitResult>
@@ -30,9 +38,8 @@ type ManagedAssignment = Extract<ThreadProjectAssignment, { projectKind: 'local'
 }
 
 /**
- * Main-process authority for recovering an app-owned worktree.  The only
- * mutable command is constructed from persisted metadata; renderer payloads
- * identify an existing conversation but never carry a path, ref, or command.
+ * Main owns worktree creation and recovery. Renderer payloads identify an
+ * existing conversation but never carry a path, ref, or command.
  */
 export class WorkspaceRecoveryService {
   private readonly lstat: typeof lstat
@@ -44,6 +51,23 @@ export class WorkspaceRecoveryService {
     this.lstat = dependencies.lstat ?? lstat
     this.realpath = dependencies.realpath ?? realpath
     this.runGit = dependencies.runGit ?? runGit
+  }
+
+  async prepareForkWorktree(input: ForkWorktreeRequest): Promise<ManagedWorktreeMetadata> {
+    try {
+      if (this.dependencies.accountRoot && this.dependencies.accountRoot !== input.accountRoot)
+        throw new Error('Mismatched account')
+      const metadata = await prepareDetachedFork(input)
+      input.signal.throwIfAborted()
+      return metadata
+    } catch {
+      input.signal.throwIfAborted()
+      throw new Error(
+        input.recovering
+          ? '分叉工作树无法核验，请检查目录和 Git 登记。'
+          : '无法创建工作树，请检查仓库提交、未提交的文件和目录权限。'
+      )
+    }
   }
 
   async inspect(input: WorkspaceRecoveryPayload): Promise<WorkspaceRecoveryStatus> {
@@ -74,7 +98,11 @@ export class WorkspaceRecoveryService {
   async restore(input: WorkspaceRecoveryPayload): Promise<WorkspaceRecoveryStatus> {
     const state = await this.dependencies.store.getState()
     const resolved = this.resolveAssignment(state, input)
-    if (!resolved || resolved.assignment.projectKind !== 'local' || !resolved.assignment.managedWorktree) {
+    if (
+      !resolved ||
+      resolved.assignment.projectKind !== 'local' ||
+      !resolved.assignment.managedWorktree
+    ) {
       return { state: 'gone', message: '原工作区无法恢复。请选择项目并新建任务继续。' }
     }
 
@@ -84,17 +112,19 @@ export class WorkspaceRecoveryService {
 
     const metadata = assignment.managedWorktree
     try {
-      await this.runGit(metadata.repositoryRoot, [
-        'worktree',
-        'add',
-        metadata.worktreePath,
-        metadata.branch
-      ])
+      if (metadata.branch === null) await restoreDetachedFork(metadata)
+      else
+        await this.runGit(metadata.repositoryRoot, [
+          'worktree',
+          'add',
+          metadata.worktreePath,
+          metadata.branch
+        ])
       const recovered = await this.inspectManagedWorktree(assignment)
       if (recovered.state !== 'available') {
         throw new Error('The restored worktree did not pass verification')
       }
-      await this.persistRestoredAssignment(state, resolved.key, assignment)
+      await this.persistRestoredAssignment(resolved.key, assignment)
       this.restoreFailures.delete(resolved.key)
       return recovered
     } catch {
@@ -112,7 +142,9 @@ export class WorkspaceRecoveryService {
     input: WorkspaceRecoveryPayload
   ): { key: string; assignment: ThreadProjectAssignment } | null {
     const key =
-      (input.threadId && state.threadProjectAssignments[input.threadId] ? input.threadId : undefined) ??
+      (input.threadId && state.threadProjectAssignments[input.threadId]
+        ? input.threadId
+        : undefined) ??
       (state.threadProjectAssignments[input.conversationId] ? input.conversationId : undefined)
     if (!key) return null
     return { key, assignment: state.threadProjectAssignments[key] }
@@ -124,6 +156,16 @@ export class WorkspaceRecoveryService {
     const metadata = assignment.managedWorktree
     if (!hasSafeManagedWorktreeMetadata(metadata)) {
       return { state: 'checking-failed', message: '工作区恢复信息不完整，无法安全恢复。' }
+    }
+    if (metadata.branch === null) {
+      const accountRoot = this.dependencies.accountRoot
+      const account = accountRoot && (await this.realpath(accountRoot).catch(() => null))
+      if (
+        !account ||
+        dirname(metadata.worktreePath) !== join(account, 'worktrees') ||
+        assignment.cwd !== metadata.worktreePath
+      )
+        return { state: 'checking-failed', message: '工作区与当前账号下的会话目录不一致。' }
     }
 
     const targetState = await this.pathState(metadata.worktreePath)
@@ -137,11 +179,25 @@ export class WorkspaceRecoveryService {
       if (repositoryRoot !== metadata.repositoryRoot) {
         return { state: 'checking-failed', message: '工作区恢复信息与仓库不一致。' }
       }
-      const actualRepositoryRoot = await this.gitOutput(repositoryRoot, ['rev-parse', '--show-toplevel'])
-      if (actualRepositoryRoot !== repositoryRoot) {
+      const actualRepositoryRoot = await this.gitOutput(repositoryRoot, [
+        'rev-parse',
+        '--show-toplevel'
+      ])
+      if (normalize(actualRepositoryRoot) !== repositoryRoot) {
         return { state: 'checking-failed', message: '工作区恢复信息与仓库不一致。' }
       }
-      await this.gitOutput(repositoryRoot, ['show-ref', '--verify', `refs/heads/${metadata.branch}`])
+      if (metadata.branch === null) {
+        await detachedRestorePoint(metadata)
+        return {
+          state: 'restorable',
+          message: '只能恢复 Git 已提交的内容。未提交的改动和未跟踪文件无法恢复。'
+        }
+      }
+      await this.gitOutput(repositoryRoot, [
+        'show-ref',
+        '--verify',
+        `refs/heads/${metadata.branch}`
+      ])
       await this.gitOutput(repositoryRoot, ['rev-parse', '--verify', `${metadata.ref}^{commit}`])
       return { state: 'restorable' }
     } catch {
@@ -157,9 +213,10 @@ export class WorkspaceRecoveryService {
       if (worktreePath !== metadata.worktreePath) {
         return { state: 'checking-failed', message: '工作区路径与保存的信息不一致。' }
       }
+      if (metadata.branch === null) await verifyDetachedFork(metadata)
       const actualRoot = await this.gitOutput(worktreePath, ['rev-parse', '--show-toplevel'])
       const actualBranch = await this.gitOutput(worktreePath, ['branch', '--show-current'])
-      if (actualRoot !== worktreePath || actualBranch !== metadata.branch) {
+      if (normalize(actualRoot) !== worktreePath || actualBranch !== (metadata.branch ?? '')) {
         return { state: 'checking-failed', message: '工作区状态与保存的信息不一致。' }
       }
       const repositoryRoot = await this.realpath(metadata.repositoryRoot)
@@ -176,20 +233,18 @@ export class WorkspaceRecoveryService {
   }
 
   private async persistRestoredAssignment(
-    state: ProjectState,
     key: string,
     assignment: ManagedAssignment
   ): Promise<void> {
-    await this.dependencies.store.setState({
-      ...state,
-      threadProjectAssignments: {
-        ...state.threadProjectAssignments,
-        [key]: {
-          ...assignment,
-          cwd: assignment.managedWorktree.worktreePath,
-          path: assignment.managedWorktree.worktreePath
-        }
-      }
+    await this.dependencies.store.update((state) => {
+      if (!isDeepStrictEqual(state.threadProjectAssignments[key], assignment))
+        throw new Error('Worktree assignment changed during restoration')
+      // Detached forks already have the verified cwd. Their path identifies the
+      // original sidebar project and must not become the private checkout.
+      if (assignment.managedWorktree.branch === null) return state
+      const path = assignment.managedWorktree.worktreePath
+      state.threadProjectAssignments[key] = { ...assignment, cwd: path, path }
+      return state
     })
   }
 
@@ -218,17 +273,21 @@ function hasSafeManagedWorktreeMetadata(
     isAbsoluteNormalPath(metadata.repositoryRoot) &&
     isAbsoluteNormalPath(metadata.worktreePath) &&
     metadata.repositoryRoot !== metadata.worktreePath &&
-    isSafeGitReference(metadata.branch) &&
-    isSafeGitReference(metadata.ref)
+    (metadata.branch === null
+      ? isDetachedFork(metadata)
+      : isSafeGitReference(metadata.branch) && isSafeGitReference(metadata.ref))
   )
 }
 
 function isAbsoluteNormalPath(path: string): boolean {
-  return path.startsWith('/') && !path.split('/').includes('..') && !path.includes('\0')
+  return (
+    typeof path === 'string' && isAbsolute(path) && normalize(path) === path && !path.includes('\0')
+  )
 }
 
 function isSafeGitReference(value: string): boolean {
   return (
+    typeof value === 'string' &&
     value.length > 0 &&
     !value.startsWith('-') &&
     !value.includes('..') &&
@@ -239,7 +298,7 @@ function isSafeGitReference(value: string): boolean {
 }
 
 function resolveGitPath(cwd: string, gitPath: string): string {
-  return gitPath.startsWith('/') ? gitPath : `${cwd}/${gitPath}`
+  return resolve(cwd, gitPath)
 }
 
 function isMissingPathError(error: unknown): boolean {
@@ -249,14 +308,6 @@ function isMissingPathError(error: unknown): boolean {
     'code' in error &&
     (error as NodeJS.ErrnoException).code === 'ENOENT'
   )
-}
-
-async function runGit(cwd: string, args: readonly string[]): Promise<GitResult> {
-  const result = await execFile('git', ['-C', cwd, ...args], {
-    encoding: 'utf8',
-    maxBuffer: 1024 * 1024
-  })
-  return { stdout: result.stdout, stderr: result.stderr }
 }
 
 function asManagedAssignment(

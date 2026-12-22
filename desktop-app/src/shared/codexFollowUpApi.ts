@@ -7,6 +7,7 @@ import {
   LOCAL_FOLDER_ATTACHMENT_MEDIA_TYPE
 } from './composerContext'
 import { projectSelectionSchema } from './projects/projectSchemas'
+import { approvalModeKindSchema } from './approvalMode'
 
 export const FOLLOW_UP_QUEUE_STATE_VERSION = 2 as const
 export const FOLLOW_UP_QUEUE_MAX_ITEMS_PER_CONVERSATION = 20
@@ -132,6 +133,7 @@ export type QueuedFollowUpAttachmentInput = z.infer<typeof queuedFollowUpAttachm
 
 export const queuedFollowUpTrustedContextSchema = z.object({
   conversationId: nonEmptyIdSchema,
+  approvalModeKind: approvalModeKindSchema.optional(),
   threadId: nonEmptyIdSchema.optional(),
   projectSelection: projectSelectionSchema.optional(),
   hostId: nonEmptyIdSchema,

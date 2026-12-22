@@ -12,6 +12,7 @@ import type { DesktopNativeContextMenuApi } from '../shared/nativeContextMenuApi
 import type { PluginPagesApi } from '../shared/pluginPages'
 import type { DesktopPluginCenterApi } from '../shared/pluginCenterApi'
 import type { DesktopEnterpriseAuthApi } from '../shared/enterpriseAuthApi'
+import type { DesktopConversationActions } from '../shared/conversationActions'
 
 export type DesktopAppApi = {
   enterprise: DesktopEnterpriseAuthApi
@@ -25,6 +26,7 @@ export type DesktopAppApi = {
   plugins: DesktopPluginCenterApi
   projects: DesktopProjectsApi
   conversations: DesktopConversationsApi
+  conversationActions: DesktopConversationActions
   followUps: DesktopCodexFollowUpApi
   git: DesktopGitApi
   nativeContextMenu: DesktopNativeContextMenuApi

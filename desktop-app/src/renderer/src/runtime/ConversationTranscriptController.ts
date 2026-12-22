@@ -1,7 +1,6 @@
 import {
   readUIMessageStream,
   type ChatRequestOptions,
-  type ChatTransport,
   type ChatStatus,
   type UIMessage,
   type UIMessageChunk
@@ -10,7 +9,10 @@ import {
 import type { CodexTurnLifecycleEvent } from '../../../shared/codexIpcApi'
 import { readCodexMessageMetadata } from '../../../shared/codexMessageMetadata'
 import { selectUniqueLegacyCandidate } from '../../../shared/uniqueLegacyCandidate'
-import type { CodexChatStreamError } from '../lib/ElectronIpcChatTransport'
+import type {
+  CodexChatStreamError,
+  ElectronIpcChatTransport
+} from '../lib/ElectronIpcChatTransport'
 import { markConversationStreamPublish } from './conversationStreamPerformance'
 
 const DEFAULT_TURN_ERROR_MESSAGE = '模型响应未完成，请重试。'
@@ -68,13 +70,14 @@ export type ConversationTranscriptSnapshot = {
 
 export type ConversationTranscriptControllerOptions = {
   id: string
-  transport: Pick<ChatTransport<UIMessage>, 'sendMessages' | 'reconnectToStream'>
+  transport: Pick<ElectronIpcChatTransport, 'sendMessages' | 'reconnectToStream'>
   createId?: () => string
 }
 
 type ActiveTurnLedger = {
   threadId?: string
   turnId: string
+  readonly queuedFollowUp?: boolean
   turnStartedAtMs: number
   lastLifecycleSequence?: number
   outcome?: 'completed' | 'interrupted' | 'failed'
@@ -109,7 +112,7 @@ export class ConversationTranscriptIntegrityError extends Error {
 export class ConversationTranscriptController {
   readonly id: string
 
-  private readonly transport: Pick<ChatTransport<UIMessage>, 'sendMessages' | 'reconnectToStream'>
+  private readonly transport: ConversationTranscriptControllerOptions['transport']
   private readonly createId: () => string
   private readonly listeners = new Set<() => void>()
   private baseMessages: ConversationTranscriptMessage[] = []
@@ -270,7 +273,7 @@ export class ConversationTranscriptController {
   }
 
   /** Rehydrate a main-process turn without creating another provider request. */
-  async resumeStream(): Promise<boolean> {
+  async resumeStream(expectedRunId?: string): Promise<boolean> {
     if (isRunningStatus(this.status)) return false
     this.recoveryError = undefined
     const localTurnId = `recovered-turn-${++this.turnSequence}`
@@ -294,9 +297,17 @@ export class ConversationTranscriptController {
     this.error = undefined
     this.activeStreamAccepted = false
     this.acceptedCurrentSend = false
+    const stop = new AbortController()
+    this.abortController = stop
     this.emit()
     try {
-      const stream = await this.transport.reconnectToStream({ chatId: this.id })
+      const stream = await this.transport.reconnectToStream(
+        {
+          chatId: this.id,
+          ...(expectedRunId ? { body: { expectedRunId } } : {})
+        },
+        stop.signal
+      )
       if (!stream) {
         this.settleActiveTurn('ready')
         return false
@@ -340,6 +351,8 @@ export class ConversationTranscriptController {
       this.recoveryError = safeError
       if (this.activeTurn) this.settleActiveTurn('error', safeError, 'failed')
       return false
+    } finally {
+      if (this.abortController === stop) this.abortController = undefined
     }
   }
 
@@ -414,7 +427,9 @@ export class ConversationTranscriptController {
 
   handleStreamAccepted(): void {
     this.activeStreamAccepted = true
-    this.acceptedCurrentSend = true
+    // A queued message was captured earlier. The current composer draft belongs
+    // to the next message, including when a different window queued this one.
+    this.acceptedCurrentSend = !this.activeTurn?.queuedFollowUp
     this.status = 'streaming'
     this.resolveSendAcceptance()
     this.emit()
@@ -507,6 +522,12 @@ export class ConversationTranscriptController {
     }
     ledger.sourceItemSequence.set(event.itemId, event.sequence)
     if (event.itemType === 'userMessage') {
+      if (event.type === 'item-completed' && event.steeringMessage) {
+        this.stageSteeringMessage(event.steeringMessage, {
+          clientUserMessageId: event.steeringMessage.id,
+          targetTurnId: event.turnId
+        })
+      }
       if (!this.applySteeringLifecycleItem(event)) ledger.unmatchedSteeringItems.push(event)
     }
     this.emit()
@@ -538,6 +559,10 @@ export class ConversationTranscriptController {
     const localTurnId = `local-turn-${++this.turnSequence}`
     this.activeTurn = {
       turnId: localTurnId,
+      queuedFollowUp:
+        options.body != null &&
+        'followUpRequest' in options.body &&
+        options.body.followUpRequest != null,
       turnStartedAtMs: Date.now(),
       streamMessagePartOffset: 0,
       retainedToolParts: new Map(),

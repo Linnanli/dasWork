@@ -4,6 +4,11 @@ import type {
   ThreadProjectAssignment
 } from '../../shared/projects/projectTypes'
 import type { ProjectStore, ProjectState, LocalProject, RemoteProject } from './ProjectStore'
+import {
+  belongsToLocalProject,
+  resolvePathProject,
+  validateRegisteredSources
+} from './projectSources'
 
 type LocalRootValidation = {
   realPath: string
@@ -51,6 +56,16 @@ export type ResolveExistingThreadTargetInput = {
   allowActiveProjectFallbackForUnboundThread?: boolean
 }
 
+/** Resolve a draft in its own window. A bound thread always uses its stored assignment. */
+export function resolveWorkspaceTarget(
+  service: ProjectService,
+  { draftProject, ...input }: ResolveExistingThreadTargetInput & { draftProject?: ProjectSelection }
+): Promise<ResolvedExecutionTarget | null> {
+  if (input.threadId || !draftProject) return service.resolveExistingThreadTarget(input)
+  if (draftProject.projectKind === 'projectless') return Promise.resolve(null)
+  return service.resolveNewThreadTarget({ selection: draftProject, prompt: '' })
+}
+
 export class ProjectService {
   constructor(private readonly dependencies: ProjectServiceDependencies) {}
 
@@ -92,26 +107,27 @@ export class ProjectService {
     }
 
     const state = await this.dependencies.store.getState()
-    const { realPath } = await this.dependencies.validateLocalRoot(selection.path)
-
-    if (
-      !state.workspaceRootOptions.some(
-        (option) => option.hostId === 'local' && option.root === realPath
-      )
-    ) {
-      throw new Error(`Workspace root is not a registered project: ${selection.path}`)
-    }
-
+    const {
+      option,
+      roots: workspaceRoots,
+      cwd
+    } = await resolvePathProject(
+      state,
+      selection.path,
+      this.dependencies.validateLocalRoot,
+      `Workspace root is not a registered project: ${selection.path}`
+    )
+    const realPath = option.root
     return {
       hostId: 'local',
-      cwd: realPath,
-      workspaceRoots: [realPath],
+      cwd,
+      workspaceRoots,
       workspaceKind: 'project',
       projectAssignment: {
         projectKind: 'local',
         projectId: realPath,
         path: realPath,
-        cwd: realPath
+        cwd
       }
     }
   }
@@ -120,12 +136,14 @@ export class ProjectService {
     input: ResolveExistingThreadTargetInput
   ): Promise<ResolvedExecutionTarget | null> {
     const state = await this.dependencies.store.getState()
-    const assignment =
-      (input.threadId ? state.threadProjectAssignments[input.threadId] : undefined) ??
-      state.threadProjectAssignments[input.conversationId]
+    const key =
+      input.threadId && state.threadProjectAssignments[input.threadId]
+        ? input.threadId
+        : input.conversationId
+    const assignment = state.threadProjectAssignments[key]
 
     if (assignment) {
-      return this.resolveAssignmentTarget(assignment, state)
+      return this.resolveAssignmentTarget(assignment, state, key)
     }
 
     const threadCwd = await this.readThreadCwd(input.threadId)
@@ -194,6 +212,7 @@ export class ProjectService {
       return roots[0] ?? null
     }
 
+    if (roots.includes(project.defaultCwd)) return project.defaultCwd
     const { realPath } = await this.dependencies.validateLocalRoot(project.defaultCwd)
 
     if (!roots.includes(realPath)) {
@@ -226,14 +245,7 @@ export class ProjectService {
       return this.dependencies.validateLocalRoots(paths)
     }
 
-    const roots: string[] = []
-
-    for (const path of paths) {
-      const { realPath } = await this.dependencies.validateLocalRoot(path)
-      roots.push(realPath)
-    }
-
-    return roots
+    return validateRegisteredSources(paths, this.dependencies.validateLocalRoot)
   }
 
   private async readThreadCwd(threadId?: string | null): Promise<string | null> {
@@ -248,7 +260,8 @@ export class ProjectService {
 
   private async resolveAssignmentTarget(
     assignment: ThreadProjectAssignment,
-    state: ProjectState
+    state: ProjectState,
+    key: string
   ): Promise<ResolvedExecutionTarget> {
     if (assignment.projectKind === 'remote') {
       if (assignment.cwd) {
@@ -274,20 +287,35 @@ export class ProjectService {
       }
     }
 
-    return this.resolveLocalAssignmentTarget(assignment, state)
+    return this.resolveLocalAssignmentTarget(assignment, state, key)
   }
 
   private async resolveLocalAssignmentTarget(
     assignment: Extract<ThreadProjectAssignment, { projectKind: 'local' }>,
-    state: ProjectState
+    state: ProjectState,
+    key: string
   ): Promise<ResolvedExecutionTarget> {
-    const project = state.localProjects[assignment.projectId]
-
-    if (project) {
-      const workspaceRoots = await this.validateLocalRoots(project.writableRoots)
-      const cwd = assignment.cwd
-        ? (await this.dependencies.validateLocalRoot(assignment.cwd)).realPath
-        : null
+    const project = assignment.managedWorktree
+      ? undefined
+      : state.localProjects[assignment.projectId]
+    const option =
+      assignment.path &&
+      belongsToLocalProject(assignment, { projectKind: 'path', path: assignment.path })
+        ? state.workspaceRootOptions.find(
+            (item) => item.hostId === 'local' && item.root === assignment.path
+          )
+        : undefined
+    const roots =
+      project?.writableRoots ??
+      option?.writableRoots ??
+      state.threadWritableRoots[key] ??
+      (option ? [option.root] : undefined)
+    if (roots?.length) {
+      const workspaceRoots = await this.validateLocalRoots(roots)
+      const cwd =
+        assignment.cwd && !workspaceRoots.includes(assignment.cwd)
+          ? (await this.dependencies.validateLocalRoot(assignment.cwd)).realPath
+          : assignment.cwd
 
       if (cwd && !workspaceRoots.includes(cwd)) {
         throw new Error(`Assigned cwd is not in writable roots: ${assignment.cwd}`)
@@ -305,7 +333,7 @@ export class ProjectService {
       }
     }
 
-    const localRoot = assignment.path ?? assignment.cwd
+    const localRoot = assignment.cwd ?? assignment.path
     const resolvedRoot = localRoot
       ? (await this.dependencies.validateLocalRoot(localRoot)).realPath
       : null

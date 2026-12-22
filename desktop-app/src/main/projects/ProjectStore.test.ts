@@ -129,4 +129,33 @@ describe('ProjectStore', () => {
       await rm(directory, { recursive: true, force: true })
     }
   })
+
+  it('serializes the complete read/modify/write and recovers after a rejected update', async () => {
+    const store = ProjectStore.inMemory(storedState)
+    await Promise.all([
+      store.update(async (state) => {
+        await Promise.resolve()
+        return { ...state, projectOrder: ['new'] }
+      }),
+      store.update((state) => ({
+        ...state,
+        sidebarPreferences: {
+          organizeMode: 'project',
+          sortKey: 'updated_at',
+          collapsedSectionIds: [],
+          collapsedGroupIds: [],
+          width: 360
+        }
+      }))
+    ])
+    await expect(
+      store.update((state) => {
+        state.projectOrder = []
+        throw new Error('cancel')
+      })
+    ).rejects.toThrow('cancel')
+    const state = await store.update((state) => ({ ...state, activeWorkspaceRoots: ['/new'] }))
+    expect(state.projectOrder).toEqual(['new'])
+    expect(state.sidebarPreferences?.width).toBe(360)
+  })
 })

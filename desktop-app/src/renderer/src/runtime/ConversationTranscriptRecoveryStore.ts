@@ -458,6 +458,22 @@ export class ConversationTranscriptRecoveryStore {
     return merged
   }
 
+  discard(identities: ReadonlySet<string>): void {
+    // Another account window may have written a more recent overlay for an unrelated thread.
+    const latest = this.storage ? readRecoveries(this.storage, this.now) : this.recoveries
+    let changed = false
+    for (const identity of identities) {
+      this.discardPendingActiveTextFallback(identity)
+      if (Object.hasOwn(latest, identity)) changed = true
+      delete latest[identity]
+      delete this.recoveries[identity]
+    }
+    if (changed) {
+      this.recoveries = latest
+      this.persist()
+    }
+  }
+
   migrate(fromIdentity: string, toIdentity: string): void {
     if (!fromIdentity || !toIdentity || fromIdentity === toIdentity) return
     this.flushPendingActiveTextFallback(fromIdentity)

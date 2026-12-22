@@ -10,7 +10,12 @@ import {
   collectRendererLogs,
   e2eTempRoot
 } from './support/app'
-import { createLocalProject, sendComposerMessage, sendMessage } from './support/chatActions'
+import {
+  createLocalProject,
+  openSiblingWindow,
+  sendComposerMessage,
+  sendMessage
+} from './support/chatActions'
 import {
   startMockBackend,
   dynamicFunctionCallResponse,
@@ -23,7 +28,7 @@ test('installs an isolated MCP app and moves one interactive result to the works
   browserName
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Requires Electron')
-  test.setTimeout(95000)
+  test.setTimeout(120000)
   const root = await mkdtemp(join(e2eTempRoot(), 'dw-editor-'))
   const source = join(root, 'demo')
   const output = join(root, 'saved.txt')
@@ -105,10 +110,27 @@ test('installs an isolated MCP app and moves one interactive result to the works
     const card = restored.locator('[data-slot="plugin-result"]')
     await expect(card).toBeVisible()
     await expect(restored.locator('iframe[title="插件交互页面"]')).toHaveCount(0)
-    await card.getByRole('button', { name: '恢复并打开' }).click()
+    // Keyboard activation avoids triggering the sidebar hover preview over the card.
+    const restore = card.getByRole('button', { name: '恢复并打开' })
+    await expect(restore).toBeEnabled()
+    await restore.press('Enter')
     const resumed = restored.frameLocator('iframe[title="插件交互页面"]').first()
     await expect(resumed.locator('output')).toHaveText('undefined/undefined Original result')
     await resumed.getByLabel('Draft').fill('after restart')
+    const row = restored.locator('[data-section="recent"] [data-sidebar-thread]').first()
+    const id = await row.getAttribute('data-sidebar-thread')
+    if (!id) throw new Error('Missing plugin conversation ID')
+    const sibling = await openSiblingWindow(app, restored, id, logs)
+    // The result is already restored for this thread. Each window owns a separate page.
+    const otherDraft = sibling
+      .locator('[data-slot="plugin-result"]')
+      .frameLocator('iframe[title="插件交互页面"]')
+      .getByLabel('Draft')
+    await expect(otherDraft).toHaveValue('')
+    await otherDraft.fill('other window')
+    await expect(otherDraft).toHaveValue('other window')
+    await sibling.close()
+    await expect(resumed.getByLabel('Draft')).toHaveValue('after restart')
     await resumed.getByRole('button').click()
     await expect(resumed.locator('output')).toHaveText('Saved after restart')
     expect(await readFile(output, 'utf8')).toBe('show\nsave\nsave\nsave\nshow\nsave\n')

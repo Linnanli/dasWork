@@ -516,7 +516,12 @@ function NewTabMenu({
               <Icon className="size-4 text-muted-foreground" />
               <span className="flex-1 text-left">{option.menuLabel}</span>
               {option.shortcut ? (
-                <kbd className="text-xs text-muted-foreground">⌘ {option.shortcut}</kbd>
+                <kbd className="text-xs text-muted-foreground">
+                  {option.shortcut.startsWith('Ctrl+')
+                    ? option.shortcut
+                    : (window.desktopApp?.environment?.platform === 'darwin' ? '⌘ ' : 'Ctrl+') +
+                      option.shortcut}
+                </kbd>
               ) : null}
             </button>
           )

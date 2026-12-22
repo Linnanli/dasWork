@@ -1,4 +1,5 @@
-import { BrowserSettingsPage } from './components/right-workspace/browser/BrowserSettingsPage'
+import { toast } from 'sonner'
+import { SettingsPage, type SettingsSection } from './settings/SettingsPage'
 import {
   BrowserPreferencesContext,
   useBrowserSettings
@@ -188,7 +189,15 @@ import {
   DialogTitle
 } from './components/ui/dialog'
 import { ComposerProjectCard } from './projects/ComposerProjectCard'
-import { useProjectState, type ProjectStateController } from './projects/useProjectState'
+import { projectForNewConversation } from './projects/projectPickerModel'
+import {
+  projectView,
+  useProjectState,
+  type ProjectStateController
+} from './projects/useProjectState'
+import { useSidebarSize } from './sidebar/useSidebarSize'
+import { localKeyTarget } from './sidebar/sidebarShortcuts'
+import { useConversationWindowNavigation } from './runtime/useConversationWindowNavigation'
 import { SidebarRoot } from './sidebar/SidebarRoot'
 import { ConversationRuntimeIndicatorProvider } from './sidebar/ConversationRuntimeIndicatorProvider'
 import {
@@ -246,7 +255,8 @@ import { restoreQueuedFollowUpToComposerDraft } from './runtime/restoreQueuedFol
 import type {
   CodexApprovalRequest,
   CodexApprovalResponse,
-  LocalContextPickerKind
+  LocalContextPickerKind,
+  LocalContextReference
 } from '../../shared/codexIpcApi'
 import type {
   FollowUpMode,
@@ -292,15 +302,20 @@ import {
   localPathAttachmentIdentityFromId
 } from './composer/imageAttachmentAdapter'
 
+type PendingSidebarDrop = { id: string; files: File[]; consume: () => void }
+const SidebarDropContext = createContext<PendingSidebarDrop | undefined>(undefined)
+
 type CodexSidebarProps = {
-  collapsed: boolean
+  onDropFiles: (chat: { id: string }, files: File[]) => void
+  size: ReturnType<typeof useSidebarSize>
   nativeBackdrop: boolean
   projectState: ProjectStateController
   conversationState: ConversationStateController
   conversationIndicators: ConversationRuntimeIndicatorStore
-  onNewChat: () => void
+  onNewChat: (selection?: ProjectSelection) => string | void
   onOpenConversation: (conversationId: string) => void
   onOpenPlugins: () => void
+  onOpenSettings: (section: SettingsSection) => void
   pluginsActive: boolean
 }
 
@@ -318,6 +333,8 @@ type HeaderProps = {
 }
 
 type SidebarHeaderSlotProps = {
+  width: number
+  dragging: boolean
   collapsed: boolean
   onToggle: () => void
 }
@@ -361,6 +378,7 @@ type ComposerProps = {
 }
 
 type ChatThreadProps = ComposerProps & {
+  onRestoreArchived?: () => Promise<void>
   entry: ConversationChatEntry
   approvalRequests: readonly CodexApprovalRequest[]
   onRespondApproval: (
@@ -427,7 +445,6 @@ const assistantMarkdownComponents = {
 const sidebarBaseClass =
   'hidden h-full shrink-0 flex-col overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none md:flex'
 
-const expandedSidebarWidth = 260
 const collapsedSidebarHeaderSlotWidth = 48
 const conversationHeaderPadding = 16
 const collapsedConversationHeaderPadding = collapsedSidebarHeaderSlotWidth + 8
@@ -603,11 +620,15 @@ function App(): React.JSX.Element {
   } = useCodexIpcAssistantRuntime({
     projectSelection: storedProjectSelection
   })
+  const currentSelection =
+    activeConversation?.projectSelection ??
+    activeEntry.context.projectSelection ??
+    storedProjectSelection
   const projectSelectionRevision = useRef(0)
   const selectProject = useCallback(
     async (selection: ProjectSelection) => {
       const revision = ++projectSelectionRevision.current
-      const previousSelection = storedProjectSelection
+      const previousSelection = currentSelection
       setActiveProjectSelection(selection)
       try {
         await persistProjectSelection(selection)
@@ -618,11 +639,24 @@ function App(): React.JSX.Element {
         throw error
       }
     },
-    [persistProjectSelection, setActiveProjectSelection, storedProjectSelection]
+    [persistProjectSelection, setActiveProjectSelection, currentSelection]
   )
   const projectState = useMemo<ProjectStateController>(
-    () => ({ ...storedProjectState, selectProject }),
-    [selectProject, storedProjectState]
+    () => ({
+      ...projectView(storedProjectState, currentSelection),
+      selectProject,
+      async createBlankProject(...args) {
+        const option = await storedProjectState.createBlankProject(...args)
+        setActiveProjectSelection({ projectKind: 'path', path: option.root })
+        return option
+      },
+      async createLocalProject(input) {
+        const project = await storedProjectState.createLocalProject(input)
+        setActiveProjectSelection({ projectKind: 'local', projectId: project.id })
+        return project
+      }
+    }),
+    [currentSelection, selectProject, setActiveProjectSelection, storedProjectState]
   )
   const visibleApprovalRequests = useMemo(() => {
     const activeRequestIds = new Set(activeServerRequests.map((request) => request.id))
@@ -635,8 +669,11 @@ function App(): React.JSX.Element {
     openConversation,
     syncConversationMetadata
   })
+  const currentThreadId = activeEntry.context.threadId ?? activeEntry.context.conversationId
+  const archived = conversationState.state.archivedConversationIds.includes(currentThreadId)
   const attemptedConversationRestore = useRef(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>()
+  const settingsOpen = settingsSection !== undefined
   const [visit, setVisit] = useState<string>()
   const browserSettings = useBrowserSettings(settingsOpen)
   const { setSettings: setBrowserSettings } = browserSettings
@@ -644,18 +681,48 @@ function App(): React.JSX.Element {
   const preferencesContext = useMemo(
     () => ({
       open: settingsOpen,
-      setOpen: setSettingsOpen,
       preferences,
       changed: setBrowserSettings
     }),
     [settingsOpen, preferences, setBrowserSettings]
   )
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [pendingDrop, setPendingDrop] = useState<PendingSidebarDrop>()
+  const sidebarSize = useSidebarSize(conversationState)
+  const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = sidebarSize
   const [surface, setSurface] = useState<AppSurface>({ kind: 'conversation' })
   const nativeBackdrop = useNativeBackdrop()
 
+  const handleOpenConversation = useCallback<OpenSubagentConversation>(
+    (conversationId) => {
+      setSurface({ kind: 'conversation' })
+      void openConversation({ conversationId })
+    },
+    [openConversation]
+  )
+  const handleDropFiles = useCallback(
+    (chat: { id: string }, files: File[]) => {
+      const pending: PendingSidebarDrop = {
+        id: chat.id,
+        files,
+        consume: () => setPendingDrop((value) => (value === pending ? undefined : value))
+      }
+      setPendingDrop(pending)
+      setSurface({ kind: 'conversation' })
+      void openConversation({ conversationId: chat.id }).catch(() => {
+        pending.consume()
+        toast.error('无法打开目标会话')
+      })
+    },
+    [openConversation]
+  )
+  const canRestoreConversation = useConversationWindowNavigation(handleOpenConversation)
   useEffect(() => {
-    if (!conversationState.state.loaded || attemptedConversationRestore.current) return
+    if (
+      !canRestoreConversation ||
+      !conversationState.state.loaded ||
+      attemptedConversationRestore.current
+    )
+      return
     attemptedConversationRestore.current = true
     const conversationId = readActiveConversationId()
     if (!conversationId) {
@@ -690,6 +757,7 @@ function App(): React.JSX.Element {
     }
     void restore().catch(() => undefined)
   }, [
+    canRestoreConversation,
     conversationState.state.conversations,
     conversationState.state.loaded,
     openConversation,
@@ -734,17 +802,19 @@ function App(): React.JSX.Element {
     return () => window.removeEventListener('codex:scroll-render-target', handleRenderTargetScroll)
   }, [])
 
-  const toggleSidebar = (): void => {
-    setSidebarCollapsed((collapsed) => !collapsed)
-  }
   const handleSelectedModelChange = (modelId: string): void => {
     void setSelectedModelId(modelId).catch(() => undefined)
   }
-  const handleStartNewConversation = useCallback((): void => {
-    setSurface({ kind: 'conversation' })
-    clearActiveConversationId()
-    startNewConversation()
-  }, [startNewConversation])
+  const handleStartNewConversation = useCallback(
+    (selection?: ProjectSelection): string | void => {
+      setSurface({ kind: 'conversation' })
+      clearActiveConversationId()
+      const inherited =
+        selection ?? projectForNewConversation(storedProjectState.state, currentSelection)
+      return startNewConversation(inherited)?.localId
+    },
+    [startNewConversation, currentSelection, storedProjectState.state]
+  )
   const handleActivatePluginPrompt = useCallback(
     ({ mention, prompt }: { mention: { path: string; name: string }; prompt: string }): void => {
       const directive = serializeComposerContextReference({
@@ -787,31 +857,26 @@ function App(): React.JSX.Element {
     },
     [startNewConversationWithDraft]
   )
-  const handleOpenConversation = useCallback<OpenSubagentConversation>(
-    (conversationId) => {
-      setSurface({ kind: 'conversation' })
-      void openConversation({ conversationId })
-    },
-    [openConversation]
-  )
-  const gitRepositoryIdentity = useMemo(
+  const workspaceConversationId =
+    activeConversation?.conversationId ?? activeEntry.context.conversationId
+  const workspaceThreadId = activeConversation?.threadId ?? activeEntry.context.threadId
+  const draftProject = workspaceThreadId ? undefined : currentSelection
+  const workspaceTarget = useMemo(
     () => ({
-      conversationId: activeConversation?.conversationId ?? activeEntry.context.conversationId,
-      ...((activeConversation?.threadId ?? activeEntry.context.threadId)
-        ? { threadId: activeConversation?.threadId ?? activeEntry.context.threadId }
-        : {})
+      conversationId: workspaceConversationId,
+      threadId: workspaceThreadId,
+      ...(draftProject && { draftProject })
     }),
-    [
-      activeConversation?.conversationId,
-      activeConversation?.threadId,
-      activeEntry.context.conversationId,
-      activeEntry.context.threadId
-    ]
+    [workspaceConversationId, workspaceThreadId, draftProject]
   )
-  const preSendProjectKey =
-    activeConversation?.threadId || activeEntry.context.threadId
-      ? undefined
-      : JSON.stringify(storedProjectSelection ?? null)
+  const assignments = storedProjectState.state?.threadProjectAssignments
+  const assignment =
+    (workspaceThreadId && assignments?.[workspaceThreadId]) ||
+    assignments?.[workspaceConversationId]
+  const workspaceCwd =
+    assignment?.cwd ??
+    resolveComposerCwd(activeConversation, storedProjectState.state, currentSelection) ??
+    activeEntry.context.cwd
   const workspaceProjectScope = workspaceScopeForEntry(activeEntry, activeConversation)
   const fallbackWorkspaceProjectScopes = workspaceFallbackScopesForEntry(
     activeEntry,
@@ -863,159 +928,189 @@ function App(): React.JSX.Element {
     </footer>
   )
   return (
-    <BrowserPreferencesContext.Provider value={preferencesContext}>
-      <main
-        className={cn(
-          'relative flex h-screen w-full text-foreground',
-          nativeBackdrop ? 'bg-background/10 dark:bg-background/10' : 'bg-muted/30'
-        )}
-      >
-        {settingsOpen && (
-          <BrowserSettingsPage
-            {...browserSettings}
-            onReturn={() => setSettingsOpen(false)}
-            onNavigate={(url) => {
-              setSettingsOpen(false)
-              setSurface({ kind: 'conversation' })
-              setVisit(url)
-            }}
-          />
-        )}
-        <SidebarHeaderSlot collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
-        <WorkbenchPlugins
-          active={surface.kind === 'globalPlugin' ? surface : undefined}
-          onOpen={setSurface}
-          onClose={() => setSurface({ kind: 'conversation' })}
-          headerActions={accountSession?.accountControl}
-          pendingRequests={pendingPluginRequests}
-        >
-          <CodexSidebar
-            collapsed={sidebarCollapsed}
-            nativeBackdrop={nativeBackdrop}
-            projectState={projectState}
-            conversationState={conversationState}
-            conversationIndicators={conversationIndicators}
-            onNewChat={handleStartNewConversation}
-            onOpenConversation={handleOpenConversation}
-            onOpenPlugins={() =>
-              setSurface({ kind: 'pluginCenter', page: 'browse', tab: 'plugins' })
-            }
-            pluginsActive={surface.kind === 'pluginCenter'}
-          />
-          {surface.kind === 'pluginCenter' && PluginCenterPage && (
-            <section
-              data-slot="app-main-section"
-              className={cn(
-                'relative flex min-w-0 flex-1 flex-col overflow-hidden',
-                nativeBackdrop && nativeBackdropSurfaceClass
-              )}
-            >
-              <ModuleBoundary name="插件中心">
-                <PluginCenterPage
-                  headerActions={accountSession?.accountControl}
-                  surface={surface}
-                  onSurfaceChange={(nextSurface) =>
-                    setSurface({ kind: 'pluginCenter', ...nextSurface })
-                  }
-                  cwd={pluginCenterCwd}
-                  threadId={activeConversation?.threadId ?? activeEntry.context.threadId}
-                  onActivatePluginPrompt={handleActivatePluginPrompt}
-                  onTryApp={handleTryApp}
-                  onTrySkill={handleTrySkill}
-                />
-              </ModuleBoundary>
-              {pendingPluginRequests}
-            </section>
+    <SidebarDropContext.Provider value={pendingDrop}>
+      <BrowserPreferencesContext.Provider value={preferencesContext}>
+        <main
+          className={cn(
+            'relative flex h-screen w-full text-foreground',
+            nativeBackdrop ? 'bg-background/10 dark:bg-background/10' : 'bg-muted/30'
           )}
-        </WorkbenchPlugins>
-        <RightWorkspaceProvider
-          browserAttachment={{
-            selected: activeEntry.browserReference,
-            saved: activeEntry.savedBrowserAnnotations,
-            save: saveBrowserAnnotations,
-            annotations: activeEntry.browserAnnotations,
-            select: setActiveBrowserReference,
-            sendAnnotation: sendBrowserAnnotation,
-            disabled:
-              !activeEntry.loaded ||
-              !!activeEntry.executionRecovery ||
-              activeEntry.status === 'streaming' ||
-              activeEntry.status === 'submitted' ||
-              activeEntry.goalEditorActive
-          }}
-          projectScope={workspaceProjectScope}
-          fallbackProjectScopes={fallbackWorkspaceProjectScopes}
         >
-          {visit && <OpenHistory url={visit} done={setVisit} />}
-          <ArtifactConversationBridgeProvider>
-            <GitRepositoryProvider
-              identity={gitRepositoryIdentity}
-              preSendProjectKey={preSendProjectKey}
-            >
-              <LocalGitReviewProvider>
-                <CommitOrPushControlProvider>
-                  <section
-                    hidden={surface.kind !== 'conversation'}
-                    style={surface.kind === 'conversation' ? undefined : { display: 'none' }}
-                    data-slot={
-                      surface.kind === 'conversation' ? 'app-main-section' : 'hidden-conversation'
+          {settingsSection && (
+            <SettingsPage
+              section={settingsSection}
+              onSelect={setSettingsSection}
+              browser={browserSettings}
+              conversationState={conversationState}
+              projectState={projectState.state}
+              onViewConversation={(conversationId) => {
+                setSettingsSection(undefined)
+                setSurface({ kind: 'conversation' })
+                void openConversation({ conversationId }).catch(() =>
+                  toast.error('聊天已取消归档，但未成功打开')
+                )
+              }}
+              onReturn={() => setSettingsSection(undefined)}
+              onNavigate={(url) => {
+                setSettingsSection(undefined)
+                setSurface({ kind: 'conversation' })
+                setVisit(url)
+              }}
+            />
+          )}
+          <SidebarHeaderSlot
+            width={sidebarSize.width}
+            dragging={sidebarSize.dragging}
+            collapsed={sidebarCollapsed}
+            onToggle={toggleSidebar}
+          />
+          <WorkbenchPlugins
+            active={surface.kind === 'globalPlugin' ? surface : undefined}
+            onOpen={setSurface}
+            onClose={() => setSurface({ kind: 'conversation' })}
+            headerActions={accountSession?.accountControl}
+            pendingRequests={pendingPluginRequests}
+          >
+            <CodexSidebar
+              onDropFiles={handleDropFiles}
+              size={sidebarSize}
+              nativeBackdrop={nativeBackdrop}
+              projectState={projectState}
+              conversationState={conversationState}
+              conversationIndicators={conversationIndicators}
+              onNewChat={handleStartNewConversation}
+              onOpenConversation={handleOpenConversation}
+              onOpenSettings={setSettingsSection}
+              onOpenPlugins={() =>
+                setSurface({ kind: 'pluginCenter', page: 'browse', tab: 'plugins' })
+              }
+              pluginsActive={surface.kind === 'pluginCenter'}
+            />
+            {surface.kind === 'pluginCenter' && PluginCenterPage && (
+              <section
+                data-slot="app-main-section"
+                className={cn(
+                  'relative flex min-w-0 flex-1 flex-col overflow-hidden',
+                  nativeBackdrop && nativeBackdropSurfaceClass
+                )}
+              >
+                <ModuleBoundary name="插件中心">
+                  <PluginCenterPage
+                    headerActions={accountSession?.accountControl}
+                    surface={surface}
+                    onSurfaceChange={(nextSurface) =>
+                      setSurface({ kind: 'pluginCenter', ...nextSurface })
                     }
-                    className={cn(
-                      'relative flex min-w-0 flex-1 overflow-hidden',
-                      nativeBackdrop && nativeBackdropSurfaceClass
-                    )}
-                  >
-                    <ConversationWorkspaceLayout
-                      target={gitRepositoryIdentity}
-                      visible={surface.kind === 'conversation'}
+                    cwd={pluginCenterCwd}
+                    threadId={activeConversation?.threadId ?? activeEntry.context.threadId}
+                    onActivatePluginPrompt={handleActivatePluginPrompt}
+                    onTryApp={handleTryApp}
+                    onTrySkill={handleTrySkill}
+                  />
+                </ModuleBoundary>
+                {pendingPluginRequests}
+              </section>
+            )}
+          </WorkbenchPlugins>
+          <RightWorkspaceProvider
+            browserAttachment={{
+              selected: activeEntry.browserReference,
+              saved: activeEntry.savedBrowserAnnotations,
+              save: saveBrowserAnnotations,
+              annotations: activeEntry.browserAnnotations,
+              select: setActiveBrowserReference,
+              sendAnnotation: sendBrowserAnnotation,
+              disabled:
+                archived ||
+                !activeEntry.loaded ||
+                !!activeEntry.executionRecovery ||
+                activeEntry.status === 'streaming' ||
+                activeEntry.status === 'submitted' ||
+                activeEntry.goalEditorActive
+            }}
+            projectScope={workspaceProjectScope}
+            fallbackProjectScopes={fallbackWorkspaceProjectScopes}
+          >
+            {visit && <OpenHistory url={visit} done={setVisit} />}
+            <ArtifactConversationBridgeProvider>
+              <GitRepositoryProvider
+                identity={workspaceTarget}
+                projectKey={JSON.stringify([draftProject, workspaceCwd])}
+              >
+                <LocalGitReviewProvider>
+                  <CommitOrPushControlProvider>
+                    <section
+                      hidden={surface.kind !== 'conversation'}
+                      style={surface.kind === 'conversation' ? undefined : { display: 'none' }}
+                      data-slot={
+                        surface.kind === 'conversation' ? 'app-main-section' : 'hidden-conversation'
+                      }
+                      className={cn(
+                        'relative flex min-w-0 flex-1 overflow-hidden',
+                        nativeBackdrop && nativeBackdropSurfaceClass
+                      )}
                     >
-                      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border border-border/50 bg-background shadow-[0_18px_60px_-48px_rgba(15,23,42,0.75)]">
-                        <ActiveConversationPane
-                          key={activeEntry.localId}
-                          activeConversation={activeConversation}
-                          entry={activeEntry}
-                          approvalRequests={visibleApprovalRequests}
-                          hasBlockingRequest={visibleApprovalRequests.length > 0}
-                          models={models}
-                          selectedModelId={selectedModelId}
-                          modelSelectionError={modelSelectionError}
-                          modelCatalogRefreshing={modelCatalogRefreshing}
-                          onRefreshModelCatalog={refreshModelCatalog}
-                          onDraftChange={setActiveDraft}
-                          onDraftAttachmentsChange={setActiveDraftAttachments}
-                          onComposerModeKindChange={setActiveComposerModeKind}
-                          onApprovalModeKindChange={setActiveApprovalModeKind}
-                          onGoalEditorActiveChange={setActiveGoalEditorActive}
-                          onThreadGoalChange={setActiveThreadGoal}
-                          onGoalOperationChange={setActiveGoalOperation}
-                          onRetryLoad={() => {
-                            void openConversation({ conversationId: activeEntry.localId })
-                          }}
-                          onRefreshExecution={() =>
-                            refreshConversation({
-                              conversationId: activeEntry.context.threadId ?? activeEntry.localId
-                            })
-                          }
-                          onOpenConversation={handleOpenConversation}
-                          onScrollSnapshotChange={setActiveScroll}
-                          onSelectedModelChange={handleSelectedModelChange}
-                          onCreateNewTask={handleStartNewConversation}
-                          onRejectApproval={rejectServerRequest}
-                          onSnoozeApproval={snoozeServerRequest}
-                          onRespondApproval={respondToServerRequest}
-                          projectState={projectState}
-                          sidebarCollapsed={sidebarCollapsed}
-                        />
-                      </div>
-                    </ConversationWorkspaceLayout>
-                  </section>
-                </CommitOrPushControlProvider>
-              </LocalGitReviewProvider>
-            </GitRepositoryProvider>
-          </ArtifactConversationBridgeProvider>
-        </RightWorkspaceProvider>
-      </main>
-    </BrowserPreferencesContext.Provider>
+                      <ConversationWorkspaceLayout
+                        target={workspaceTarget}
+                        workspaceCwd={workspaceCwd}
+                        visible={surface.kind === 'conversation'}
+                      >
+                        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border border-border/50 bg-background shadow-[0_18px_60px_-48px_rgba(15,23,42,0.75)]">
+                          <ActiveConversationPane
+                            onRestoreArchived={
+                              archived
+                                ? () =>
+                                    conversationState.unarchiveConversation({
+                                      conversationId: currentThreadId
+                                    })
+                                : undefined
+                            }
+                            key={activeEntry.localId}
+                            activeConversation={activeConversation}
+                            entry={activeEntry}
+                            approvalRequests={visibleApprovalRequests}
+                            hasBlockingRequest={visibleApprovalRequests.length > 0}
+                            models={models}
+                            selectedModelId={selectedModelId}
+                            modelSelectionError={modelSelectionError}
+                            modelCatalogRefreshing={modelCatalogRefreshing}
+                            onRefreshModelCatalog={refreshModelCatalog}
+                            onDraftChange={setActiveDraft}
+                            onDraftAttachmentsChange={setActiveDraftAttachments}
+                            onComposerModeKindChange={setActiveComposerModeKind}
+                            onApprovalModeKindChange={setActiveApprovalModeKind}
+                            onGoalEditorActiveChange={setActiveGoalEditorActive}
+                            onThreadGoalChange={setActiveThreadGoal}
+                            onGoalOperationChange={setActiveGoalOperation}
+                            onRetryLoad={() => {
+                              void openConversation({ conversationId: activeEntry.localId })
+                            }}
+                            onRefreshExecution={() =>
+                              refreshConversation({
+                                conversationId: activeEntry.context.threadId ?? activeEntry.localId
+                              })
+                            }
+                            onOpenConversation={handleOpenConversation}
+                            onScrollSnapshotChange={setActiveScroll}
+                            onSelectedModelChange={handleSelectedModelChange}
+                            onCreateNewTask={() => handleStartNewConversation()}
+                            onRejectApproval={rejectServerRequest}
+                            onSnoozeApproval={snoozeServerRequest}
+                            onRespondApproval={respondToServerRequest}
+                            projectState={projectState}
+                            sidebarCollapsed={sidebarCollapsed}
+                          />
+                        </div>
+                      </ConversationWorkspaceLayout>
+                    </section>
+                  </CommitOrPushControlProvider>
+                </LocalGitReviewProvider>
+              </GitRepositoryProvider>
+            </ArtifactConversationBridgeProvider>
+          </RightWorkspaceProvider>
+        </main>
+      </BrowserPreferencesContext.Provider>
+    </SidebarDropContext.Provider>
   )
 }
 function OpenHistory({ url, done }: { url: string; done: (url: undefined) => void }): null {
@@ -1028,6 +1123,7 @@ function OpenHistory({ url, done }: { url: string; done: (url: undefined) => voi
 }
 
 function ActiveConversationPane({
+  onRestoreArchived,
   activeConversation,
   entry,
   approvalRequests,
@@ -1056,6 +1152,7 @@ function ActiveConversationPane({
   projectState,
   sidebarCollapsed
 }: {
+  onRestoreArchived?: () => Promise<void>
   activeConversation: ActiveConversationContext | undefined
   entry: ConversationChatEntry
   approvalRequests: readonly CodexApprovalRequest[]
@@ -1163,13 +1260,14 @@ function ActiveConversationPane({
   const runtime = useExternalStoreRuntime<ConversationTranscriptMessage>({
     messages: transcriptSnapshot.messages,
     isRunning,
-    isDisabled: !entry.loaded || !!entry.executionRecovery,
+    isDisabled: !!onRestoreArchived || !entry.loaded || !!entry.executionRecovery,
     convertMessage: useCallback(
       (message, index) =>
         transcriptMessageToThreadMessageLike(message, index === messageCount - 1 && isRunning),
       [isRunning, messageCount]
     ),
     onNew: async (message) => {
+      if (onRestoreArchived) return
       const submittedMessage = appendMessageToUIMessage(message)
       if (entry.goalEditorActive && entry.context.threadId) {
         const hasNonTextPart = submittedMessage.parts.some((part) => part.type !== 'text')
@@ -1193,6 +1291,7 @@ function ActiveConversationPane({
       )
     },
     onEdit: async (message) => {
+      if (onRestoreArchived) return
       await runTranscriptAction(entry.controller, () =>
         entry.controller.editMessage(message.parentId, appendMessageToUIMessage(message), {
           metadata: message.runConfig
@@ -1200,6 +1299,7 @@ function ActiveConversationPane({
       )
     },
     onReload: async (parentId, config) => {
+      if (onRestoreArchived) return
       if (reloadInFlight.current?.entryId === entry.localId) return
       const request = Symbol('conversation-reload')
       reloadInFlight.current = { entryId: entry.localId, request }
@@ -1242,7 +1342,7 @@ function ActiveConversationPane({
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <ArtifactConversationActionsRegistrar entry={entry} />
+      {!onRestoreArchived && <ArtifactConversationActionsRegistrar entry={entry} />}
       <ConversationDraftBridge
         draft={entry.draft}
         draftAttachments={entry.draftAttachments}
@@ -1265,6 +1365,7 @@ function ActiveConversationPane({
         />
       )}
       <ChatThread
+        onRestoreArchived={onRestoreArchived}
         entry={entry}
         activeConversation={activeConversation}
         approvalRequests={approvalRequests}
@@ -1376,10 +1477,12 @@ function ArtifactConversationActionsRegistrar({ entry }: { entry: ConversationCh
 function ConversationWorkspaceLayout({
   children,
   visible,
+  workspaceCwd,
   target
 }: {
   visible: boolean
   children: ReactNode
+  workspaceCwd?: string | null
   target: GitConversationTarget
 }): React.JSX.Element {
   countConversationStreamPerformance('conversationWorkspaceLayout')
@@ -1463,7 +1566,10 @@ function ConversationWorkspaceLayout({
               tab={tab}
               onPin={() => container.dispatch({ type: 'pin-tab', tabId: tab.id })}
             >
-              <ModuleBoundary key={tab.id} name={tab.title}>
+              <ModuleBoundary
+                key={tab.kind === 'file' ? JSON.stringify([tab.id, workspaceCwd]) : tab.id}
+                name={tab.title}
+              >
                 {registry.render(tab, {
                   panelId,
                   panel,
@@ -1552,15 +1658,27 @@ function useWorkspaceShortcuts(
   useEffect(() => {
     if (!visible) return
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.defaultPrevented || isWorkspaceEditableTarget(event.target)) return
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        localKeyTarget(event) ||
+        isWorkspaceEditableTarget(event.target)
+      )
+        return
       const panelId = container.state.lastFocusedPanelId
       const panel = container.state.panels[panelId]
       const open = (target: WorkspaceOpenTarget, options: WorkspaceOpenOptions = {}): void => {
         event.preventDefault()
         void controller.open(target, { ...options, panelId: options.panelId ?? panelId })
       }
-      if (event.metaKey && !event.ctrlKey && !event.altKey) {
-        const key = event.key.toLowerCase()
+      const primary =
+        window.desktopApp.environment.platform === 'darwin'
+          ? event.metaKey && !event.ctrlKey
+          : event.ctrlKey && !event.metaKey
+      const terminal =
+        event.ctrlKey && !event.metaKey && (event.code === 'Backquote' || event.key === '`')
+      if ((primary || terminal) && !event.altKey && !event.shiftKey) {
+        const key = terminal ? 'ctrl+`' : event.key.toLowerCase()
         const action = desktopModules.shortcuts.get(key)
         if (action) return open(action.target, { panelId: action.shortcutPanel })
         if (key === 'w' && panel.activeTabId) {
@@ -1683,7 +1801,8 @@ function WorkspaceCloseGuardDialog({
 }
 
 const CodexSidebar = memo(function CodexSidebar({
-  collapsed,
+  size,
+  onDropFiles,
   nativeBackdrop,
   projectState,
   conversationState,
@@ -1691,8 +1810,10 @@ const CodexSidebar = memo(function CodexSidebar({
   onNewChat,
   onOpenConversation,
   onOpenPlugins,
+  onOpenSettings,
   pluginsActive
 }: CodexSidebarProps): React.JSX.Element {
+  const { collapsed, width, toggle, handle, dragging } = size
   return (
     <ConversationRuntimeIndicatorProvider store={conversationIndicators}>
       <aside
@@ -1702,27 +1823,44 @@ const CodexSidebar = memo(function CodexSidebar({
         className={cn(
           sidebarBaseClass,
           nativeBackdrop && nativeBackdropSurfaceClass,
+          'dark:bg-[#242424]/95',
           nativeBackdrop && sidebarGlassClass
         )}
-        style={{ width: collapsed ? 0 : expandedSidebarWidth }}
+        style={{
+          width: collapsed ? 0 : width,
+          position: 'relative',
+          transitionDuration: dragging ? '0ms' : undefined
+        }}
       >
         <div className="relative min-h-0 flex-1 overflow-hidden pt-14">
           <SidebarRoot
+            onDropFiles={onDropFiles}
+            onToggleSidebar={toggle}
             nativeBackdrop={nativeBackdrop}
             projectState={projectState}
             conversationState={conversationState}
             onNewChat={onNewChat}
             onOpenConversation={onOpenConversation}
             onOpenPlugins={onOpenPlugins}
+            onOpenSettings={onOpenSettings}
             pluginsActive={pluginsActive}
           />
         </div>
+        <div
+          {...handle}
+          className="absolute inset-y-0 right-0 z-40 w-1.5 cursor-col-resize touch-none hover:bg-border focus-visible:bg-border [-webkit-app-region:no-drag]"
+        />
       </aside>
     </ConversationRuntimeIndicatorProvider>
   )
 })
 
-function SidebarHeaderSlot({ collapsed, onToggle }: SidebarHeaderSlotProps): React.JSX.Element {
+function SidebarHeaderSlot({
+  collapsed,
+  width,
+  dragging,
+  onToggle
+}: SidebarHeaderSlotProps): React.JSX.Element {
   const toggleLabel = collapsed ? '显示侧栏' : '隐藏侧栏'
 
   return (
@@ -1730,7 +1868,8 @@ function SidebarHeaderSlot({ collapsed, onToggle }: SidebarHeaderSlotProps): Rea
       data-slot="sidebar-header-slot"
       className="pointer-events-none absolute top-0 left-0 z-30 hidden h-12 items-center overflow-hidden px-2 transition-[width] duration-200 ease-out motion-reduce:transition-none md:flex"
       style={{
-        width: collapsed ? collapsedSidebarHeaderSlotWidth : expandedSidebarWidth,
+        width: collapsed ? collapsedSidebarHeaderSlotWidth : width,
+        transitionDuration: dragging ? '0ms' : undefined,
         minWidth: collapsedSidebarHeaderSlotWidth
       }}
     >
@@ -1747,7 +1886,10 @@ function SidebarHeaderSlot({ collapsed, onToggle }: SidebarHeaderSlotProps): Rea
         data-slot="sidebar-toggle"
         className="pointer-events-auto ml-auto hidden md:grid"
         label={toggleLabel}
-        title={toggleLabel}
+        title={
+          toggleLabel +
+          (window.desktopApp.environment.platform === 'darwin' ? ' (⌘B)' : ' (Ctrl+B)')
+        }
         style={{ viewTransitionName: 'sidebar-trigger' }}
         onClick={onToggle}
       >
@@ -1888,7 +2030,10 @@ function WorkspaceHeaderActions({
       <IconButton
         data-slot="workspace-toggle"
         label={toggleLabel}
-        title={toggleLabel}
+        title={
+          toggleLabel +
+          (window.desktopApp.environment.platform === 'darwin' ? ' (⌘B)' : ' (Ctrl+B)')
+        }
         style={{ viewTransitionName: 'workspace-trigger' }}
         onClick={state.isOpen ? collapse : restore}
       >
@@ -1950,7 +2095,35 @@ function latestRunningAssistantMessage(
   )
 }
 
+function ArchivedConversation({ restore }: { restore: () => Promise<void> }): React.JSX.Element {
+  const [pending, setPending] = useState(false)
+  const restoreConversation = async (): Promise<void> => {
+    if (pending) return
+    setPending(true)
+    try {
+      await restore()
+    } catch {
+      toast.error('未能恢复会话，请重试')
+    } finally {
+      setPending(false)
+    }
+  }
+  return (
+    <div
+      data-slot="archived-conversation"
+      role="status"
+      className="flex items-center justify-between gap-3 rounded-2xl bg-muted px-4 py-3 text-sm"
+    >
+      <span>会话已归档，恢复后可继续对话。</span>
+      <Button size="sm" disabled={pending} onClick={() => void restoreConversation()}>
+        {pending ? '正在恢复…' : '恢复会话'}
+      </Button>
+    </div>
+  )
+}
+
 function ChatThread({
+  onRestoreArchived,
   entry,
   activeConversation,
   approvalRequests,
@@ -2026,7 +2199,7 @@ function ChatThread({
     effectiveProjectSelection && effectiveProjectSelection.projectKind !== 'projectless'
   )
   const composerContextCatalog = useComposerContextCatalog({
-    cwd: resolveComposerCwd(activeConversation, projectState),
+    cwd: resolveComposerCwd(activeConversation, projectState.state),
     enabled: hasConversationProjectContext(activeConversation, projectState),
     projectSelection: effectiveProjectSelection,
     threadId: activeConversation?.threadId
@@ -2146,129 +2319,135 @@ function ChatThread({
                   onCreateNewTask={onCreateNewTask}
                 />
                 <ComposerTurnStatusCard status={composerTurnStatus} />
-                <PluginConversationBridge
-                  key={entry.context.threadId ?? entry.localId}
-                  entry={entry}
-                  followUps={followUps}
-                  workspaceRoots={projectState.state?.activeWorkspaceRoots}
-                  blocked={hasBlockingRequest || !!reservedEditingItem}
-                />
-                <div data-slot="composer-project-stack" className="flex w-full flex-col">
-                  {reservedEditingItem && !editingFollowUp ? (
-                    <div
-                      data-slot="queued-follow-up-edit-recovery"
-                      className="mb-2 flex items-center justify-between rounded-xl border border-border/60 bg-muted/60 px-3 py-2 text-xs"
-                    >
-                      <span>有一条排队消息处于编辑保留状态。</span>
-                      <div className="flex items-center gap-1">
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="ghost"
-                          onClick={() => void beginEditingFollowUp(reservedEditingItem.id)}
-                        >
-                          继续编辑
-                        </Button>
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="ghost"
-                          onClick={() => void followUps.cancelEdit(reservedEditingItem.id)}
-                        >
-                          恢复到队列
-                        </Button>
-                      </div>
-                    </div>
-                  ) : null}
-                  <QueuedFollowUpPausedBanner
-                    item={visibleFollowUpItems[0]}
-                    busy={followUps.pendingItemIds.has(visibleFollowUpItems[0]?.id ?? '')}
-                    onResume={followUps.resume}
-                  />
-                  <QueuedFollowUpList
-                    items={visibleFollowUpItems}
-                    conversationKey={followUps.state?.conversationKey}
-                    defaultMode={followUps.defaultMode}
-                    pendingItemIds={followUps.pendingItemIds}
-                    announcement={followUps.announcement}
-                    onEdit={(item) => beginEditingFollowUp(item.id)}
-                    onDelete={followUps.deleteItem}
-                    onMoveUp={followUps.moveUp}
-                    onMoveDown={followUps.moveDown}
-                    onReorder={followUps.reorder}
-                    onSteer={async (itemId) => {
-                      const message = await followUps.materializeItem(itemId)
-                      return onSteerFollowUp(itemId, message)
-                    }}
-                    onRetry={followUps.retry}
-                    onToggleQueueing={() =>
-                      followUps.setDefaultMode(
-                        followUps.defaultMode === 'queue' ? 'steer' : 'queue'
-                      )
-                    }
-                    onRequestComposerFocus={() =>
-                      document.querySelector<HTMLElement>('.aui-lexical-input')?.focus()
-                    }
-                  />
-                  {followUps.error ? (
-                    <p role="alert" className="px-2 py-1 text-xs text-destructive">
-                      {followUps.error}
-                    </p>
-                  ) : null}
-                  {canChangeProject ? (
-                    <ComposerProjectCard
-                      activeSelection={effectiveProjectSelection}
-                      projectState={projectState}
-                      trailingControl={
-                        hasSelectedProject ? (
-                          <LocalBranchSwitcher target={projectBranchTarget} />
-                        ) : undefined
-                      }
-                    />
-                  ) : null}
-                  {approvalRequests.length > 0 ? (
-                    <ServerRequestPanel
-                      onInteraction={onSnoozeApproval}
-                      onReject={onRejectApproval}
-                      onRespond={onRespondApproval}
-                      requests={approvalRequests}
-                    />
-                  ) : (
-                    <Composer
-                      activeConversation={activeConversation}
-                      composerContextCatalog={composerContextCatalog}
-                      disabled={disabled}
+                {onRestoreArchived ? (
+                  <ArchivedConversation restore={onRestoreArchived} />
+                ) : (
+                  <>
+                    <PluginConversationBridge
+                      key={entry.context.threadId ?? entry.localId}
+                      entry={entry}
                       followUps={followUps}
-                      models={models}
-                      selectedModelId={selectedModelId}
-                      modelSelectionError={modelSelectionError}
-                      modelCatalogRefreshing={modelCatalogRefreshing}
-                      onRefreshModelCatalog={onRefreshModelCatalog}
-                      onSelectedModelChange={onSelectedModelChange}
-                      onSteerFollowUp={onSteerFollowUp}
-                      onStartCodeReview={onStartCodeReview}
-                      onCreateNewTask={onCreateNewTask}
-                      composerModeKind={composerModeKind}
-                      approvalModeKind={approvalModeKind}
-                      goalEditorActive={goalEditorActive}
-                      threadGoal={threadGoal}
-                      goalCapabilityStatus={goalCapabilityStatus}
-                      goalOperation={goalOperation}
-                      goalError={goalError}
-                      onComposerModeKindChange={onComposerModeKindChange}
-                      onApprovalModeKindChange={onApprovalModeKindChange}
-                      onGoalEditorActiveChange={onGoalEditorActiveChange}
-                      onThreadGoalChange={onThreadGoalChange}
-                      onGoalOperationChange={onGoalOperationChange}
-                      onSaveThreadGoal={onSaveThreadGoal}
-                      projectState={projectState}
-                      editingFollowUp={editingFollowUp}
-                      onEditingFollowUpChange={setEditingFollowUp}
-                      queueAttached={visibleFollowUpItems.length > 0}
-                      reservedEditingItemId={reservedEditingItem?.id}
+                      workspaceRoots={projectState.state?.activeWorkspaceRoots}
+                      blocked={hasBlockingRequest || !!reservedEditingItem}
                     />
-                  )}
-                </div>
+                    <div data-slot="composer-project-stack" className="flex w-full flex-col">
+                      {reservedEditingItem && !editingFollowUp ? (
+                        <div
+                          data-slot="queued-follow-up-edit-recovery"
+                          className="mb-2 flex items-center justify-between rounded-xl border border-border/60 bg-muted/60 px-3 py-2 text-xs"
+                        >
+                          <span>有一条排队消息处于编辑保留状态。</span>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="ghost"
+                              onClick={() => void beginEditingFollowUp(reservedEditingItem.id)}
+                            >
+                              继续编辑
+                            </Button>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="ghost"
+                              onClick={() => void followUps.cancelEdit(reservedEditingItem.id)}
+                            >
+                              恢复到队列
+                            </Button>
+                          </div>
+                        </div>
+                      ) : null}
+                      <QueuedFollowUpPausedBanner
+                        item={visibleFollowUpItems[0]}
+                        busy={followUps.pendingItemIds.has(visibleFollowUpItems[0]?.id ?? '')}
+                        onResume={followUps.resume}
+                      />
+                      <QueuedFollowUpList
+                        items={visibleFollowUpItems}
+                        conversationKey={followUps.state?.conversationKey}
+                        defaultMode={followUps.defaultMode}
+                        pendingItemIds={followUps.pendingItemIds}
+                        announcement={followUps.announcement}
+                        onEdit={(item) => beginEditingFollowUp(item.id)}
+                        onDelete={followUps.deleteItem}
+                        onMoveUp={followUps.moveUp}
+                        onMoveDown={followUps.moveDown}
+                        onReorder={followUps.reorder}
+                        onSteer={async (itemId) => {
+                          const message = await followUps.materializeItem(itemId)
+                          return onSteerFollowUp(itemId, message)
+                        }}
+                        onRetry={followUps.retry}
+                        onToggleQueueing={() =>
+                          followUps.setDefaultMode(
+                            followUps.defaultMode === 'queue' ? 'steer' : 'queue'
+                          )
+                        }
+                        onRequestComposerFocus={() =>
+                          document.querySelector<HTMLElement>('.aui-lexical-input')?.focus()
+                        }
+                      />
+                      {followUps.error ? (
+                        <p role="alert" className="px-2 py-1 text-xs text-destructive">
+                          {followUps.error}
+                        </p>
+                      ) : null}
+                      {canChangeProject ? (
+                        <ComposerProjectCard
+                          activeSelection={effectiveProjectSelection}
+                          projectState={projectState}
+                          trailingControl={
+                            hasSelectedProject ? (
+                              <LocalBranchSwitcher target={projectBranchTarget} />
+                            ) : undefined
+                          }
+                        />
+                      ) : null}
+                      {approvalRequests.length > 0 ? (
+                        <ServerRequestPanel
+                          onInteraction={onSnoozeApproval}
+                          onReject={onRejectApproval}
+                          onRespond={onRespondApproval}
+                          requests={approvalRequests}
+                        />
+                      ) : (
+                        <Composer
+                          activeConversation={activeConversation}
+                          composerContextCatalog={composerContextCatalog}
+                          disabled={disabled}
+                          followUps={followUps}
+                          models={models}
+                          selectedModelId={selectedModelId}
+                          modelSelectionError={modelSelectionError}
+                          modelCatalogRefreshing={modelCatalogRefreshing}
+                          onRefreshModelCatalog={onRefreshModelCatalog}
+                          onSelectedModelChange={onSelectedModelChange}
+                          onSteerFollowUp={onSteerFollowUp}
+                          onStartCodeReview={onStartCodeReview}
+                          onCreateNewTask={onCreateNewTask}
+                          composerModeKind={composerModeKind}
+                          approvalModeKind={approvalModeKind}
+                          goalEditorActive={goalEditorActive}
+                          threadGoal={threadGoal}
+                          goalCapabilityStatus={goalCapabilityStatus}
+                          goalOperation={goalOperation}
+                          goalError={goalError}
+                          onComposerModeKindChange={onComposerModeKindChange}
+                          onApprovalModeKindChange={onApprovalModeKindChange}
+                          onGoalEditorActiveChange={onGoalEditorActiveChange}
+                          onThreadGoalChange={onThreadGoalChange}
+                          onGoalOperationChange={onGoalOperationChange}
+                          onSaveThreadGoal={onSaveThreadGoal}
+                          projectState={projectState}
+                          editingFollowUp={editingFollowUp}
+                          onEditingFollowUpChange={setEditingFollowUp}
+                          queueAttached={visibleFollowUpItems.length > 0}
+                          reservedEditingItemId={reservedEditingItem?.id}
+                        />
+                      )}
+                    </div>
+                  </>
+                )}
               </ThreadPrimitive.ViewportFooter>
             </ThreadPrimitive.Viewport>
           </ThreadPrimitive.Root>
@@ -3549,7 +3728,7 @@ function ComposerBody({
     [composerText]
   )
   const composerContextSearch = useComposerContextSearch({
-    cwd: resolveComposerCwd(activeConversation, projectState),
+    cwd: resolveComposerCwd(activeConversation, projectState.state),
     enabled: contextSearchOpen && hasProjectContext,
     excludedThreadIds: selectedTaskIds,
     projectSelection: effectiveProjectSelection,
@@ -3586,9 +3765,8 @@ function ComposerBody({
   const selectedModel = models.find((model) => model.id === selectedModelId)
   const selectedModelSupportsImages = selectedModel?.inputModalities?.includes('image') ?? true
   const cannotSendImages = hasImageAttachments && !selectedModelSupportsImages
-  const pickLocalContext = useCallback(
-    async (kind: LocalContextPickerKind): Promise<boolean> => {
-      const references = await window.desktopApp.codex.pickLocalContext(kind)
+  const addReferences = useCallback(
+    async (references: LocalContextReference[]): Promise<boolean> => {
       if (references.length === 0) return false
 
       const composer = aui.composer()
@@ -3635,6 +3813,34 @@ function ComposerBody({
     },
     [aui]
   )
+  const pickLocalContext = useCallback(
+    async (kind: LocalContextPickerKind): Promise<boolean> =>
+      addReferences(await window.desktopApp.codex.pickLocalContext(kind)),
+    [addReferences]
+  )
+  const drop = useContext(SidebarDropContext)
+  const activeId = activeConversation?.threadId ?? activeConversation?.conversationId
+  useEffect(() => {
+    if (!drop || drop.id !== activeId) return
+    let live = true
+    // Do not transfer an async drop to another composer if navigation wins the race.
+    queueMicrotask(() => {
+      if (!live) return
+      void window.desktopApp.codex
+        .resolveDroppedFiles(drop.files)
+        .then(async (refs) => {
+          if (live && !(await addReferences(refs)))
+            toast.error('文件无法添加，请检查文件是否仍然存在')
+        })
+        .catch(() => {
+          if (live) toast.error('无法添加拖入的文件')
+        })
+        .finally(drop.consume)
+    })
+    return () => {
+      live = false
+    }
+  }, [drop, activeId, addReferences])
   const sendDisabled =
     disabled ||
     !hasProjectContext ||
@@ -3836,7 +4042,7 @@ function ComposerBody({
       const composer = aui.composer()
       const { text, attachments } = composer.getState()
       const id = editingFollowUp?.itemId ?? crypto.randomUUID()
-      const cwd = resolveComposerCwd(activeConversation, projectState) ?? null
+      const cwd = resolveComposerCwd(activeConversation, projectState.state) ?? null
       const selection = effectiveProjectSelection
       const conversationKey =
         activeConversation?.threadId ??
@@ -3852,6 +4058,7 @@ function ComposerBody({
           editingFollowUp?.trustedContext ??
           ({
             conversationId: activeConversation?.conversationId ?? conversationKey,
+            approvalModeKind,
             ...(activeConversation?.threadId ? { threadId: activeConversation.threadId } : {}),
             ...(selection ? { projectSelection: selection } : {}),
             hostId,
@@ -3877,6 +4084,7 @@ function ComposerBody({
     },
     [
       activeConversation,
+      approvalModeKind,
       aui,
       editingFollowUp,
       effectiveProjectSelection,
@@ -4296,17 +4504,20 @@ function getReviewDisabledReason({
 
 function resolveComposerCwd(
   activeConversation: ActiveConversationContext | undefined,
-  projectState: ProjectStateController
+  state: ProjectState | null,
+  selection = activeConversation?.projectSelection ?? state?.activeProjectSelection
 ): string | undefined {
   if (activeConversation?.cwd) return activeConversation.cwd
-  const selection =
-    activeConversation?.projectSelection ?? projectState.state?.activeProjectSelection
-  if (selection?.projectKind === 'path') return selection.path
+  if (selection?.projectKind === 'path')
+    return (
+      state?.workspaceRootOptions.find((o) => o.hostId === 'local' && o.root === selection.path)
+        ?.defaultCwd ?? selection.path
+    )
   if (selection?.projectKind === 'local') {
-    const project = projectState.state?.localProjects[selection.projectId]
+    const project = state?.localProjects[selection.projectId]
     return project?.defaultCwd ?? project?.writableRoots[0]
   }
-  return projectState.state?.activeWorkspaceRoots?.[0]
+  return state?.activeWorkspaceRoots?.[0]
 }
 
 function resolvePluginCenterLocalCwd(
@@ -4317,7 +4528,14 @@ function resolvePluginCenterLocalCwd(
   const selection = activeConversation?.projectSelection ?? activeEntry.context.projectSelection
   const cwd = activeConversation?.cwd ?? activeEntry.context.cwd ?? undefined
 
-  if (selection?.projectKind === 'path') return selection.path
+  if (selection?.projectKind === 'path')
+    return (
+      cwd ??
+      projectState?.workspaceRootOptions.find(
+        (o) => o.hostId === 'local' && o.root === selection.path
+      )?.defaultCwd ??
+      selection.path
+    )
   if (selection?.projectKind === 'local') {
     const project = projectState?.localProjects[selection.projectId]
     return cwd ?? project?.defaultCwd ?? project?.writableRoots[0]
@@ -4327,7 +4545,12 @@ function resolvePluginCenterLocalCwd(
   if (activeConversation) return undefined
 
   const activeSelection = projectState?.activeProjectSelection
-  if (activeSelection?.projectKind === 'path') return activeSelection.path
+  if (activeSelection?.projectKind === 'path')
+    return (
+      projectState?.workspaceRootOptions.find(
+        (o) => o.hostId === 'local' && o.root === activeSelection.path
+      )?.defaultCwd ?? activeSelection.path
+    )
   if (activeSelection?.projectKind === 'local') {
     const project = projectState?.localProjects[activeSelection.projectId]
     return project?.defaultCwd ?? project?.writableRoots[0]

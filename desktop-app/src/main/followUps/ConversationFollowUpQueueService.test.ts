@@ -211,6 +211,19 @@ describe('ConversationFollowUpQueueService', () => {
     }
   })
 
+  it('grants only one lease to simultaneous sends from two workbench windows', async () => {
+    const fixture = await createService()
+    try {
+      await fixture.service.enqueue('conversation-1', snapshot('message-1'), 'queue')
+      const send = (): ReturnType<typeof fixture.service.claimHead> =>
+        fixture.service.claimHead('conversation-1', 'turn-start', 'message-1')
+      const outcomes = await Promise.allSettled([send(), send()])
+      expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
+    } finally {
+      await fixture.dispose()
+    }
+  })
+
   it('E28 grants only one head lease and rejects a stale lease', async () => {
     const fixture = await createService()
 

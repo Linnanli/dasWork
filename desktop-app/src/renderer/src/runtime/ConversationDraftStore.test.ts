@@ -21,6 +21,39 @@ class MemoryStorage {
 }
 
 describe('ConversationDraftStore', () => {
+  it('keeps a cleared editor empty when a sibling later saves text and full access', () => {
+    const shared = new MemoryStorage()
+    const session = new MemoryStorage()
+    const first = new ConversationDraftStore(shared, session)
+    const second = new ConversationDraftStore(shared, new MemoryStorage())
+    first.set('local', 'sent')
+    first.set('local', '')
+    first.migrate('local', 'thread')
+    second.set('thread', 'other draft')
+    second.setApprovalModeKind('thread', 'full-access')
+    const reloaded = new ConversationDraftStore(shared, session)
+    expect(reloaded.get('thread')).toBe('')
+    expect(reloaded.getApprovalModeKind('thread')).toBe('request-approval')
+    expect(new ConversationDraftStore(shared).get('thread')).toBe('other draft')
+  })
+
+  it('isolates each window during refresh and preserves unrelated drafts in the shared store', () => {
+    const shared = new MemoryStorage()
+    const sessionA = new MemoryStorage()
+    const sessionB = new MemoryStorage()
+    const first = new ConversationDraftStore(shared, sessionA)
+    const second = new ConversationDraftStore(shared, sessionB)
+    first.set('thread-a', 'keep this draft')
+    first.set('thread-b', 'unrelated')
+    second.set('thread-a', 'different message')
+    second.clear('thread-a')
+    expect(new ConversationDraftStore(shared, sessionA).get('thread-a')).toBe('keep this draft')
+    expect(new ConversationDraftStore(shared, sessionB).get('thread-a')).toBe('')
+    expect(new ConversationDraftStore(shared).get('thread-b')).toBe('unrelated')
+    first.discard(new Set(['thread-a']))
+    expect(new ConversationDraftStore(shared, sessionA).get('thread-a')).toBe('')
+  })
+
   it('restores versioned drafts across store instances', () => {
     const storage = new MemoryStorage()
     new ConversationDraftStore(storage).set('thread-a', 'draft A')

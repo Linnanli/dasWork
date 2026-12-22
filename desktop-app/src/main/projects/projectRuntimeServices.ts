@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
-import { mkdir, realpath, stat } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { ProjectApiService } from './ProjectApiService'
+import { ProjectApiService, type ProjectApiServiceDependencies } from './ProjectApiService'
+import { validateLocalRoot } from './projectSources'
 import { ProjectService, type ThreadReader } from './ProjectService'
 import { ProjectStore } from './ProjectStore'
 import { WorkspaceRecoveryService } from './WorkspaceRecoveryService'
@@ -19,15 +20,18 @@ export function createProjectRuntimeServices({
   documentsPath = join(userDataPath, 'Documents'),
   readThread,
   pickWorkspaceRoot,
+  confirmProjectSources,
+  withProjectEnvironmentChange,
   validateRemoteRoot = async () => undefined
 }: {
   userDataPath: string
   documentsPath?: string
   readThread?: ThreadReader
   pickWorkspaceRoot?: () => Promise<string | null>
+  confirmProjectSources?: ProjectApiServiceDependencies['confirmProjectSources']
+  withProjectEnvironmentChange?: ProjectApiServiceDependencies['withProjectEnvironmentChange']
   validateRemoteRoot?: (hostId: string, path: string) => Promise<void>
 }): ProjectRuntimeServices {
-  const blankProjectRootOperations = new Map<string, { name: string; root: Promise<string> }>()
   const projectStore = ProjectStore.onDisk(join(userDataPath, 'projects', 'state.json'))
   const projectService = new ProjectService({
     store: projectStore,
@@ -42,26 +46,14 @@ export function createProjectRuntimeServices({
     validateLocalRoot,
     validateRemoteRoot,
     pickWorkspaceRoot: pickWorkspaceRoot ?? (async () => null),
-    createBlankProjectRoot: (name, operationId) => {
-      const existingOperation = blankProjectRootOperations.get(operationId)
-      if (existingOperation) {
-        if (existingOperation.name !== name) {
-          throw new Error('Blank project retry must use the original project name')
-        }
-        return existingOperation.root
-      }
-
-      const root = createBlankProjectRoot({ documentsPath, name })
-      blankProjectRootOperations.set(operationId, { name, root })
-      void root.catch(() => {
-        if (blankProjectRootOperations.get(operationId)?.root === root) {
-          blankProjectRootOperations.delete(operationId)
-        }
-      })
-      return root
-    }
+    confirmProjectSources,
+    withProjectEnvironmentChange,
+    createBlankProjectRoot: (name) => createBlankProjectRoot({ documentsPath, name })
   })
-  const workspaceRecovery = new WorkspaceRecoveryService({ store: projectStore })
+  const workspaceRecovery = new WorkspaceRecoveryService({
+    store: projectStore,
+    accountRoot: userDataPath
+  })
   return { projectStore, projectService, projectApi, workspaceRecovery }
 }
 
@@ -83,17 +75,6 @@ export async function createBlankProjectRoot({
       throw error
     }
   }
-}
-
-async function validateLocalRoot(path: string): Promise<{ realPath: string }> {
-  const realPath = await realpath(path)
-  const localStat = await stat(realPath)
-
-  if (!localStat.isDirectory()) {
-    throw new Error(`Local root is not a directory: ${path}`)
-  }
-
-  return { realPath }
 }
 
 function isFileSystemError(error: unknown): error is NodeJS.ErrnoException {

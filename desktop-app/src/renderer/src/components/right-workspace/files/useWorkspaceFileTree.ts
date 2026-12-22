@@ -99,15 +99,17 @@ export function useWorkspaceFileTree({
   const initialExpandedPathsRef = useRef(initialExpandedPaths)
   const targetConversationId = target?.conversationId
   const targetThreadId = target?.threadId
+  const draftProject = target?.draftProject
   const stableTarget = useMemo(
     () =>
       targetConversationId
         ? {
             conversationId: targetConversationId,
+            ...(draftProject && { draftProject }),
             ...(targetThreadId ? { threadId: targetThreadId } : {})
           }
         : undefined,
-    [targetConversationId, targetThreadId]
+    [targetConversationId, targetThreadId, draftProject]
   )
 
   useEffect(() => {

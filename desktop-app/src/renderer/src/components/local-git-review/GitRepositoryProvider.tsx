@@ -30,11 +30,11 @@ const GitRepositoryContext = createContext<GitRepositoryContextValue>({
 
 export function GitRepositoryProvider({
   identity,
-  preSendProjectKey,
+  projectKey,
   children
 }: {
   identity?: GitConversationTarget
-  preSendProjectKey?: string
+  projectKey?: string
   children: ReactNode
 }): React.JSX.Element {
   const [state, setState] = useState<GitRepositoryState>({ status: 'idle' })
@@ -42,7 +42,7 @@ export function GitRepositoryProvider({
   const cacheRef = useRef(new Map<string, GitRepositoryState>())
   const requestIdRef = useRef(0)
   const identityKey = repositoryIdentityKey(identity)
-  const cacheKey = identityKey && `${identityKey}\u0000${preSendProjectKey ?? ''}`
+  const cacheKey = identityKey && `${identityKey}\u0000${projectKey ?? ''}`
 
   const retry = useCallback(() => {
     if (!cacheKey) return

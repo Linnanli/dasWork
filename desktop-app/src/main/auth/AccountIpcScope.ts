@@ -1,4 +1,10 @@
-import type { BrowserWindow, IpcMain, IpcMainEvent, IpcMainInvokeEvent } from 'electron'
+import type {
+  BrowserWindow,
+  IpcMain,
+  IpcMainEvent,
+  IpcMainInvokeEvent,
+  WebContents
+} from 'electron'
 import { APP_RENDERER_ORIGIN, frameOriginFromUrl } from '../localMediaProtocol'
 
 /** One authenticated Main workbench. Revocation removes its entry points immediately. */
@@ -17,7 +23,7 @@ export class AccountIpcScope {
   constructor(
     private readonly options: {
       ipcMain: IpcMain
-      window(): BrowserWindow | undefined
+      windows: ReadonlyMap<WebContents, BrowserWindow>
       isCurrent(): boolean
       devRendererUrl?: string
     }
@@ -66,19 +72,35 @@ export class AccountIpcScope {
     }
   }
 
-  private requireSender(event: IpcMainEvent | IpcMainInvokeEvent): void {
-    const window = this.options.window()
-    const origin = frameOriginFromUrl(event.senderFrame?.url)
-    const devOrigin = frameOriginFromUrl(this.options.devRendererUrl)
+  /** Events carry the same account data as replies, so apply the same origin check. */
+  activeWindows(): BrowserWindow[] {
+    return [...this.options.windows.values()].filter((window) => this.isActive(window))
+  }
+
+  windowFor(sender: WebContents): BrowserWindow | undefined {
+    const window = this.options.windows.get(sender)
+    return this.isActive(window) && window?.webContents === sender ? window : undefined
+  }
+
+  private isActive(window?: BrowserWindow): boolean {
     if (
       this.disposed ||
       !this.options.isCurrent() ||
       !window ||
       window.isDestroyed() ||
-      event.sender.isDestroyed() ||
-      window.webContents !== event.sender ||
-      event.senderFrame !== event.sender.mainFrame ||
-      (origin !== APP_RENDERER_ORIGIN && (!devOrigin || origin !== devOrigin))
+      window.webContents.isDestroyed()
+    )
+      return false
+    const devOrigin = frameOriginFromUrl(this.options.devRendererUrl)
+    const origin = frameOriginFromUrl(window.webContents.mainFrame?.url)
+    return origin === APP_RENDERER_ORIGIN || (!!devOrigin && origin === devOrigin)
+  }
+
+  requireSender(event: IpcMainEvent | IpcMainInvokeEvent): void {
+    if (
+      !this.windowFor(event.sender) ||
+      !event.senderFrame ||
+      event.senderFrame !== event.sender.mainFrame
     )
       throw new Error('请重新登录后使用工作台')
   }

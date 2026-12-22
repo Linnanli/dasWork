@@ -1,5 +1,5 @@
 import { desktopModules } from '../modules/desktopModules'
-import { PlusIcon } from 'lucide-react'
+import { SquarePen } from 'lucide-react'
 
 import { Button } from '../components/ui/button'
 import { WorkbenchSidebarActions } from '../components/plugin-pages/WorkbenchPlugins'
@@ -24,14 +24,17 @@ export function SidebarPrimaryActions({
     <div className="min-w-0 shrink-0 space-y-1 px-2">
       <Button
         aria-label="新对话"
-        className={cn('w-full min-w-0 justify-start gap-2 font-normal text-foreground', hoverClass)}
+        className={cn(
+          'w-full min-w-0 justify-start gap-2 text-[14px] font-normal text-foreground/80',
+          hoverClass
+        )}
         size="sm"
         title="新对话"
         type="button"
         variant="ghost"
         onClick={onNewChat}
       >
-        <PlusIcon className="size-4 shrink-0" />
+        <SquarePen className="size-4 shrink-0" />
         <span className="min-w-0 truncate">新对话</span>
       </Button>
       {onOpenPlugins && plugin && (
@@ -39,7 +42,7 @@ export function SidebarPrimaryActions({
           aria-current={pluginsActive ? 'page' : undefined}
           aria-label={plugin.label}
           className={cn(
-            'w-full min-w-0 justify-start gap-2 font-normal text-foreground',
+            'w-full min-w-0 justify-start gap-2 text-[14px] font-normal text-foreground/80',
             pluginsActive ? 'bg-muted' : hoverClass
           )}
           size="sm"

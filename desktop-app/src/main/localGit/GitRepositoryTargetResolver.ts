@@ -5,7 +5,7 @@ import type {
   GitRepositoryTarget,
   GitResolveRepositoryTargetResult
 } from '../../shared/localGitApi'
-import type { ProjectService } from '../projects/ProjectService'
+import { resolveWorkspaceTarget, type ProjectService } from '../projects/ProjectService'
 import type { GitHost, WorktreeRepository } from './GitManager'
 import { GitManager } from './GitManager'
 import { GitHostRegistry } from './GitHostRegistry'
@@ -59,12 +59,12 @@ export class GitRepositoryTargetResolver {
   private async resolveTrustedRepository(
     target: GitConversationTarget
   ): Promise<ResolvedGitRepository | null> {
-    const executionTarget = await this.options.projectService.resolveExistingThreadTarget({
+    // A stored thread always wins. An inherited draft may differ from the account default.
+    const draftProject = !target.threadId ? target.draftProject : undefined
+    const executionTarget = await resolveWorkspaceTarget(this.options.projectService, {
       conversationId: target.conversationId,
       threadId: target.threadId,
-      // A pre-send composer has no thread assignment yet, so it can only use
-      // the current project selection. Historical threads must remain bound to
-      // their persisted assignment and never fall back to a different project.
+      draftProject,
       allowActiveProjectFallback: !target.threadId
     })
     if (!executionTarget?.cwd) return null
@@ -91,6 +91,7 @@ export class GitRepositoryTargetResolver {
       target: {
         conversationId: target.conversationId,
         ...(target.threadId ? { threadId: target.threadId } : {}),
+        ...(draftProject && { draftProject }),
         hostId: executionTarget.hostId,
         cwd: normalizeHostPath(host, trustedCwd),
         gitRoot: normalizeHostPath(host, repository.root)

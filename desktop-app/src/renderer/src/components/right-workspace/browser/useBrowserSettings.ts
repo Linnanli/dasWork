@@ -33,12 +33,10 @@ type SettingsState = {
 export const BrowserPreferencesContext = createContext<{
   preferences: typeof defaultBrowserPreferences
   open: boolean
-  setOpen: (open: boolean) => void
   changed: SettingsState['setSettings']
 }>({
   preferences: defaultBrowserPreferences,
   open: false,
-  setOpen: () => {},
   changed: () => {}
 })
 

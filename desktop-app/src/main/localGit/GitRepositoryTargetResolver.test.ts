@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { ProjectService } from '../projects/ProjectService'
 import { GitHostRegistry } from './GitHostRegistry'
@@ -32,6 +32,46 @@ describe('GitRepositoryTargetResolver', () => {
     expect(receivedInput).toMatchObject({
       conversationId: 'saved-conversation',
       threadId: 'thread-1',
+      allowActiveProjectFallback: false
+    })
+  })
+
+  it('resolves the draft project through Main, without overriding stored threads or creating projectless folders', async () => {
+    const selection = { projectKind: 'local', projectId: 'inherited' } as const
+    const resolveNewThreadTarget = vi.fn(async () => ({
+      hostId: 'local',
+      cwd: '/repo',
+      workspaceRoots: ['/repo'],
+      workspaceKind: 'project'
+    }))
+    const resolveExistingThreadTarget = vi.fn(async () => null)
+    const resolver = new GitRepositoryTargetResolver({
+      projectService: {
+        resolveNewThreadTarget,
+        resolveExistingThreadTarget
+      } as unknown as ProjectService,
+      gitManager: new GitManager(),
+      hosts: new TestHostRegistry(createLocalHost('/repo'))
+    })
+    const target = { conversationId: 'draft', draftProject: selection }
+    const found = await resolver.resolve(target)
+    expect(found).toMatchObject({
+      status: 'ready',
+      target: { draftProject: selection, gitRoot: '/repo' }
+    })
+    if (found.status !== 'ready') throw new Error('missing Git draft target')
+    await resolver.assertRepository(found.target)
+    expect(resolveNewThreadTarget).toHaveBeenLastCalledWith({ selection, prompt: '' })
+    await expect(resolver.resolve({ ...target, threadId: 'stored' })).resolves.toMatchObject({
+      status: 'unavailable'
+    })
+    await expect(
+      resolver.resolve({ ...target, draftProject: { projectKind: 'projectless' } })
+    ).resolves.toMatchObject({ status: 'unavailable' })
+    expect(resolveNewThreadTarget).toHaveBeenCalledTimes(2)
+    expect(resolveExistingThreadTarget).toHaveBeenCalledExactlyOnceWith({
+      conversationId: 'draft',
+      threadId: 'stored',
       allowActiveProjectFallback: false
     })
   })

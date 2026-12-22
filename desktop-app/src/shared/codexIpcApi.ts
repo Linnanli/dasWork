@@ -3,6 +3,8 @@ import {
   type PluginConversationContext
 } from './pluginConversation'
 import { browserTargetSchema, type BrowserTarget } from './browserWorkspaceApi'
+import { conversationThreadIdSchema } from './conversationActions'
+import { approvalModeKindSchema, type ApprovalModeKind } from './approvalMode'
 import type { UIMessage, UIMessageChunk } from 'ai'
 import { z } from 'zod'
 
@@ -31,6 +33,8 @@ import type {
   WorkspaceRootOption
 } from './projects/projectTypes'
 import {
+  type ProjectEditLocalPayload,
+  type ProjectRevealPayload,
   projectCreateBlankPayloadSchema,
   projectCreateLocalPayloadSchema,
   projectCreateRemotePayloadSchema,
@@ -125,14 +129,28 @@ export type AddLocalModelInput = {
   apiMode: 'auto' | 'responses'
 }
 
+/** Account-local display facts. Prompts, automation IDs and storage locations stay in Main. */
+export type SidebarSchedule =
+  | { kind: 'run'; name?: string; unread: boolean }
+  | {
+      kind: 'heartbeat'
+      name?: string
+      lastUserAt?: number
+      latest?: 'pending' | 'silent' | 'notify'
+    }
+
 export type SidebarConversation = {
   id: string
   threadId?: string
+  branch?: string
+  source?: string
   originConversationId?: string
   title: string | null
   projectAssignment?: ThreadProjectAssignment
   createdAt?: string
   updatedAt?: string
+  recencyAt?: string
+  schedule?: SidebarSchedule
   archived?: boolean
   unread?: boolean
   running?: boolean
@@ -140,18 +158,28 @@ export type SidebarConversation = {
 }
 
 export type SidebarConversationListState = {
+  /** Invalidates an open archive on archive/delete. Restores are visible in the active list itself. */
+  archiveReloadRevision?: number
+  /** Monotonic for the account's current main-process service. */
+  revision?: number
   conversations: SidebarConversation[]
+  /** Confirmed archives in this account. Absence from conversations alone never proves archival. */
   archivedConversationIds: string[]
   loaded: boolean
   error?: string
 }
 
-export type SidebarPreferences = {
-  organizeMode: 'project' | 'recent-projects' | 'chronological'
-  sortKey: 'updated_at' | 'created_at'
-  collapsedSectionIds: string[]
-  collapsedGroupIds: string[]
+export type SidebarConversationSearchResult = {
+  matches: Array<{ conversationId: string; snippet?: string }>
+  failedCount: number
 }
+
+export type SidebarBatchArchiveResult = {
+  state: SidebarConversationListState
+  results: Array<{ conversationId: string; success: boolean; error?: string }>
+}
+
+export type SidebarPreferences = z.infer<typeof sidebarPreferencesSchema>
 
 export type SidebarConversationActionPayload = {
   conversationId: string
@@ -164,6 +192,7 @@ export type SidebarConversationRenamePayload = SidebarConversationActionPayload 
 export type SidebarConversationOpenResult = {
   conversationId: string
   threadId: string
+  archived?: boolean
   title: string | null
   messages: UIMessage[]
   historyRevision?: string | null
@@ -217,9 +246,7 @@ export type ComposerModeKind = 'default' | 'plan'
 
 export const composerModeKindSchema = z.enum(['default', 'plan'])
 
-export type ApprovalModeKind = 'request-approval' | 'approve-for-me' | 'full-access'
-
-export const approvalModeKindSchema = z.enum(['request-approval', 'approve-for-me', 'full-access'])
+export { approvalModeKindSchema, type ApprovalModeKind }
 
 export type ThreadGoalStatus =
   | 'active'
@@ -342,6 +369,8 @@ export type CodexTurnLifecycleEvent =
       itemType: string
       clientUserMessageId?: string
       compareKey?: string
+      /** Desktop journal payload for an acknowledged steer, including during reattachment. */
+      steeringMessage?: UIMessage
     }
   | {
       type: 'turn-completed'
@@ -432,6 +461,8 @@ export type CodexChatRunDescriptor = {
  */
 export type CodexChatRecoverySnapshot = {
   readonly run: CodexChatRunDescriptor
+  /** A replay from another window never owns this window's draft, even with identical text. */
+  readonly startedHere?: boolean
   readonly baseMessages: readonly UIMessage[]
 }
 
@@ -478,7 +509,10 @@ export const codexChatStreamEventSchema = z.discriminatedUnion('type', [
         itemId: z.string().min(1),
         itemType: z.string().min(1),
         clientUserMessageId: z.string().min(1).optional(),
-        compareKey: z.string().min(1).optional()
+        compareKey: z.string().min(1).optional(),
+        steeringMessage: z
+          .custom<UIMessage>((value) => isUiMessage(value) && value.role === 'user')
+          .optional()
       }),
       z.object({
         type: z.literal('turn-completed'),
@@ -681,6 +715,12 @@ export const codexExistingLocalPathsPayloadSchema = z
   })
   .strict() satisfies z.ZodType<CodexExistingLocalPathsPayload>
 
+export const sidebarDropPayloadSchema = z
+  .object({
+    paths: z.array(z.string().min(1).max(4096).refine(isSafeLocalOpenPath)).min(1).max(32)
+  })
+  .strict()
+
 export const localContextPickerPayloadSchema = z.object({
   kind: z.literal('filesAndFolders')
 }) satisfies z.ZodType<LocalContextPickerPayload>
@@ -715,6 +755,40 @@ export const sidebarConversationActionPayloadSchema = z.object({
   conversationId: z.string().min(1)
 })
 
+export const sidebarConversationOpenPayloadSchema = sidebarConversationActionPayloadSchema.extend({
+  readOnly: z.literal(true).optional()
+})
+
+export type SidebarConversationOpenPayload = z.infer<typeof sidebarConversationOpenPayloadSchema>
+
+// Local links name a single native thread. They cannot carry actions, paths or draft text.
+export const conversationWindowTargetSchema = z
+  .object({ conversationId: conversationThreadIdSchema })
+  .strict()
+export const conversationWindowNavigationSchema = z.union([
+  conversationWindowTargetSchema.extend({ kind: z.literal('open') }),
+  z.object({ kind: z.literal('unavailable') }).strict(),
+  z.null()
+])
+export type ConversationWindowNavigation = z.infer<typeof conversationWindowNavigationSchema>
+
+export const conversationRunStartedSchema = z
+  .object({
+    conversationId: z.string().min(1),
+    threadId: z.string().min(1).optional(),
+    runId: z.string().uuid()
+  })
+  .strict()
+export type ConversationRunStarted = z.infer<typeof conversationRunStartedSchema>
+
+export const sidebarConversationSearchPayloadSchema = z
+  .object({ query: z.string().trim().max(512) })
+  .strict()
+
+export const sidebarBatchArchivePayloadSchema = z
+  .object({ conversationIds: z.array(z.string().min(1).max(128)).min(1).max(10000) })
+  .strict()
+
 export const sidebarConversationRenamePayloadSchema = sidebarConversationActionPayloadSchema.extend(
   {
     title: z.string().trim().min(1).max(120)
@@ -724,6 +798,7 @@ export const sidebarConversationRenamePayloadSchema = sidebarConversationActionP
 export const sidebarConversationOpenResultSchema = z.object({
   conversationId: z.string().min(1),
   threadId: z.string().min(1),
+  archived: z.boolean().optional(),
   title: z.string().nullable(),
   messages: z.array(z.custom<UIMessage>(isUiMessage)),
   historyRevision: z.string().nullable().optional(),
@@ -738,14 +813,114 @@ export const sidebarConversationOpenResultSchema = z.object({
     .optional()
 }) satisfies z.ZodType<SidebarConversationOpenResult>
 
-export const sidebarPreferencesSchema = z.object({
-  organizeMode: z.enum(['project', 'recent-projects', 'chronological']),
-  sortKey: z.enum(['updated_at', 'created_at']),
-  collapsedSectionIds: z.array(z.string()),
-  collapsedGroupIds: z.array(z.string())
-}) satisfies z.ZodType<SidebarPreferences>
+const sidebarItemIds = z.array(z.string().min(1).max(4096)).max(10000)
+const sidebarOrderSchema = z.enum(['manual', 'updated_at', 'created_at'])
+export const sidebarPreferencesSchema = z
+  .object({
+    organizeMode: z.enum(['project', 'recent-projects', 'chronological', 'connection']),
+    sortKey: sidebarOrderSchema,
+    collapsedSectionIds: sidebarItemIds,
+    collapsedGroupIds: sidebarItemIds,
+    width: z.number().int().min(240).max(520).optional(),
+    collapsed: z.boolean().optional(),
+    includeProjectChats: z.boolean().optional(),
+    activityShowPriority: z.boolean().optional(),
+    activityShowPinned: z.boolean().optional(),
+    activityShowScheduled: z.boolean().optional(),
+    activityHintDismissed: z.boolean().optional(),
+    pinned: sidebarItemIds.optional(),
+    pinOrder: sidebarOrderSchema.optional(),
+    order: sidebarItemIds.optional(),
+    chatOrder: sidebarItemIds.optional(),
+    sections: z
+      .array(
+        z
+          .object({
+            id: z.string().min(1).max(128),
+            title: z.string().trim().min(1).max(100),
+            items: sidebarItemIds,
+            sort: sidebarOrderSchema.optional()
+          })
+          .strict()
+      )
+      .max(128)
+      .optional(),
+    readMarks: z
+      .array(
+        z
+          .object({
+            id: z.string().min(1).max(256),
+            unread: z.boolean(),
+            updatedAt: z.string().max(64).optional()
+          })
+          .strict()
+      )
+      .max(10000)
+      .optional()
+  })
+  .strict()
 
-export const sidebarPreferencesPatchSchema = sidebarPreferencesSchema.partial()
+// Windows can edit the same collection concurrently. Only send the changed
+// items over the existing preferences channel, never a captured section array.
+const sectionId = z.string().min(1).max(128)
+const sectionTitle = z.string().trim().min(1).max(100)
+const position = z.string().min(1).max(4096).optional()
+export const sidebarPreferencesPatchSchema = sidebarPreferencesSchema
+  .omit({
+    sections: true,
+    pinned: true,
+    order: true,
+    chatOrder: true,
+    collapsedGroupIds: true,
+    collapsedSectionIds: true
+  })
+  .partial()
+  .extend({
+    collapse: z
+      .object({ sectionId: position, groupId: position, collapsed: z.boolean() })
+      .strict()
+      .refine((change) => change.groupId || change.sectionId)
+      .optional(),
+    reorder: z
+      .object({
+        kind: z.enum(['chat', 'project']),
+        ids: sidebarItemIds,
+        keys: sidebarItemIds,
+        before: position
+      })
+      .strict()
+      .optional(),
+    pin: z
+      .object({ keys: sidebarItemIds, value: z.boolean(), before: position })
+      .strict()
+      .optional(),
+    section: z
+      .discriminatedUnion('type', [
+        z
+          .object({
+            type: z.literal('create'),
+            id: sectionId,
+            title: sectionTitle,
+            keys: sidebarItemIds
+          })
+          .strict(),
+        z.object({ type: z.literal('rename'), id: sectionId, title: sectionTitle }).strict(),
+        z.object({ type: z.literal('remove'), id: sectionId }).strict(),
+        z
+          .object({ type: z.literal('reorder'), id: sectionId, before: sectionId.optional() })
+          .strict(),
+        z
+          .object({
+            type: z.literal('assign'),
+            id: sectionId.optional(),
+            keys: sidebarItemIds,
+            before: position
+          })
+          .strict()
+      ])
+      .optional()
+  })
+export type SidebarPreferencesPatch = z.infer<typeof sidebarPreferencesPatchSchema>
 
 export type DesktopCodexApi = {
   getStatus(): Promise<CodexStatus>
@@ -762,6 +937,7 @@ export type DesktopCodexApi = {
   listExistingLocalPaths(
     input: CodexExistingLocalPathsPayload
   ): Promise<CodexExistingLocalPathsResult>
+  resolveDroppedFiles(files: File[]): Promise<LocalContextReference[]>
   pickLocalContext(kind: LocalContextPickerKind): Promise<LocalContextReference[]>
   resolveImageSource(input: ChatImageRequest): Promise<ChatImageResolveResult>
   saveImage(input: ChatImageSaveRequest): Promise<ChatImageSaveResult>
@@ -777,15 +953,28 @@ export type DesktopCodexChatApi = {
   getActiveSnapshot?(conversationId: string): Promise<CodexChatRecoverySnapshot | null>
   attachChatStream?(
     conversationId: string,
-    callbacks: CodexChatStreamCallbacks
+    callbacks: CodexChatStreamCallbacks,
+    expectedRunId?: string
   ): Promise<string | null>
   abortChatStream(streamId: string): void
 }
 
 export type DesktopConversationsApi = {
+  openInNewWindow(input: SidebarConversationActionPayload): Promise<void>
+  copyLocalLink(input: SidebarConversationActionPayload): Promise<void>
+  takeWindowNavigation(): Promise<ConversationWindowNavigation>
+  onWindowNavigation(callback: () => void): () => void
+  onRunStarted(callback: (event: ConversationRunStarted) => void): () => void
   getConversationList(): Promise<SidebarConversationListState>
+  getArchivedConversations(): Promise<SidebarConversationListState>
+  searchConversations(
+    input: z.infer<typeof sidebarConversationSearchPayloadSchema>
+  ): Promise<SidebarConversationSearchResult>
+  archiveConversations(
+    input: z.infer<typeof sidebarBatchArchivePayloadSchema>
+  ): Promise<SidebarBatchArchiveResult>
   refreshConversationList(): Promise<SidebarConversationListState>
-  openConversation(input: SidebarConversationActionPayload): Promise<SidebarConversationOpenResult>
+  openConversation(input: SidebarConversationOpenPayload): Promise<SidebarConversationOpenResult>
   getConversationGoal(input: SidebarConversationActionPayload): Promise<ThreadGoalLoadResult>
   setConversationGoal(input: SidebarConversationGoalSetPayload): Promise<ThreadGoalSummary>
   clearConversationGoal(input: SidebarConversationActionPayload): Promise<boolean>
@@ -798,7 +987,8 @@ export type DesktopConversationsApi = {
   renameConversation(input: SidebarConversationRenamePayload): Promise<SidebarConversationListState>
   interruptConversation(input: SidebarConversationActionPayload): Promise<void>
   getPreferences(): Promise<SidebarPreferences>
-  setPreferences(input: Partial<SidebarPreferences>): Promise<SidebarPreferences>
+  setPreferences(input: SidebarPreferencesPatch): Promise<SidebarPreferences>
+  onPreferencesChange?(callback: (preferences: SidebarPreferences) => void): () => void
   onConversationListChange(callback: (state: SidebarConversationListState) => void): () => void
 }
 
@@ -809,6 +999,11 @@ export type ProjectRenamePayload = z.infer<typeof projectRenamePayloadSchema>
 
 export type ProjectCreateBlankResult = {
   option: WorkspaceRootOption
+  state: ProjectState
+}
+
+export type ProjectCreateLocalResult = {
+  project: LocalProject
   state: ProjectState
 }
 
@@ -825,8 +1020,11 @@ export const workspaceRecoveryPayloadSchema = z.object({
 export type DesktopProjectsApi = {
   getState(): Promise<ProjectState>
   pickWorkspaceRoot(): Promise<WorkspaceRootOption | null>
+  pickProjectSources(): Promise<string[]>
+  editLocalProject(input: ProjectEditLocalPayload): Promise<ProjectState>
+  revealProject(input: ProjectRevealPayload): Promise<void>
   createBlankProject(input: ProjectCreateBlankPayload): Promise<ProjectCreateBlankResult>
-  createLocalProject(input: ProjectCreateLocalPayload): Promise<LocalProject>
+  createLocalProject(input: ProjectCreateLocalPayload): Promise<ProjectCreateLocalResult>
   createRemoteProject(input: ProjectCreateRemotePayload): Promise<RemoteProject>
   selectProject(input: ProjectSelection): Promise<ProjectState>
   removeProject(input: ProjectSelection): Promise<ProjectState>

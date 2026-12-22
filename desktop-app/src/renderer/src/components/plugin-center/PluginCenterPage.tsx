@@ -1017,6 +1017,9 @@ export function PluginCenterPage({
     async (result: PluginCenterMutationResult, fallbackChangedItemId?: string): Promise<void> => {
       const changedSections = new Set(result.changedSections)
       const changedItemId = result.changedItemId ?? fallbackChangedItemId
+      // Hook trust changes the plugin detail without changing the installed list.
+      const detailOnly =
+        result.status === 'applied' && !!result.changedItemId && changedSections.size === 0
       const readbacks: Promise<void>[] = []
       if (changedSections.has('installed') && installedResource) {
         installedResource.invalidate()
@@ -1031,7 +1034,7 @@ export function PluginCenterPage({
       }
       if (result.changedConnectorId && api) {
         readbacks.push(...invalidateConnectorDetails(api, result.changedConnectorId))
-      } else if (changedSections.has('installed') && api && changedItemId) {
+      } else if (api && changedItemId && (detailOnly || changedSections.has('installed'))) {
         const marketplace = result.verifiedInstalled?.find(
           (p) => p.id === changedItemId
         )?.marketplaceId

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { ConversationApiService, type ConversationThreadClientLike } from './ConversationApiService'
+import { ConversationLinks } from './ConversationWindows'
 import {
   AppServerThreadClient,
   type AppServerHistoryClientLike,
@@ -94,6 +95,305 @@ function createClient(): ConversationThreadClientLike {
 }
 
 describe('ConversationApiService', () => {
+  it('keeps archives separate and opens them without changing the live recovery state', async () => {
+    const threadClient = createClient()
+    const archived = {
+      id: 'thread-local',
+      title: 'Older',
+      preview: '',
+      archived: true,
+      running: false,
+      cwd: '/repo/desktop-app',
+      branch: 'topic',
+      source: 'cli'
+    }
+    const readExecutionRecovery = vi.fn()
+    const service = new ConversationApiService({
+      threadClient,
+      projectStore: { getState: async () => baseProjectState },
+      readExecutionRecovery
+    })
+    const active = await service.getConversationList()
+    expect(threadClient.listThreads).toHaveBeenCalledTimes(1)
+    expect(threadClient.listThreads).toHaveBeenCalledWith(
+      expect.objectContaining({ includeArchived: false })
+    )
+    vi.mocked(threadClient.listThreads).mockResolvedValueOnce([archived])
+    vi.mocked(threadClient.readThreadWithFullTurns).mockResolvedValueOnce(archived)
+    await expect(service.getArchivedConversations()).resolves.toMatchObject({
+      archivedConversationIds: ['thread-local'],
+      conversations: [
+        {
+          id: 'thread-local',
+          archived: true,
+          branch: 'topic',
+          source: 'cli',
+          projectAssignment: { projectId: 'local' }
+        }
+      ]
+    })
+    await expect(
+      service.openConversation({ conversationId: 'thread-local', readOnly: true })
+    ).resolves.toMatchObject({ archived: true })
+    expect(threadClient.listThreads).toHaveBeenCalledTimes(2)
+    expect(threadClient.listThreads).toHaveBeenLastCalledWith(
+      expect.objectContaining({ includeArchived: true })
+    )
+    expect(service.getConversationSnapshot()).toBe(active)
+    expect(readExecutionRecovery).not.toHaveBeenCalled()
+    expect(threadClient.unarchiveThread).not.toHaveBeenCalled()
+  })
+
+  it('returns one result per archived ID, preserves partial failures, cleans each workspace and refreshes once', async () => {
+    const threadClient = createClient()
+    vi.mocked(threadClient.archiveThread).mockImplementation(async (id) => {
+      if (id === 'denied') throw new Error('private-path')
+    })
+    const cleanup = vi.fn(async (id: string) => {
+      if (id === 'cleanup') throw new Error('private-path')
+    })
+    const service = new ConversationApiService({
+      threadClient,
+      projectStore: { getState: async () => baseProjectState },
+      isConversationRunning: (id) => id === 'running',
+      onConversationArchived: cleanup
+    })
+    const result = await service.archiveConversations([
+      'first',
+      'running',
+      'denied',
+      'first',
+      'cleanup'
+    ])
+    expect(result.results).toEqual([
+      { conversationId: 'first', success: true },
+      { conversationId: 'running', success: false, error: expect.stringContaining('运行') },
+      { conversationId: 'denied', success: false, error: expect.stringContaining('归档') },
+      { conversationId: 'cleanup', success: true, error: expect.stringContaining('清理') }
+    ])
+    expect(result.state).toBe(service.getConversationSnapshot())
+    expect(result.state.archivedConversationIds).toEqual(['first', 'cleanup'])
+    expect(threadClient.archiveThread).toHaveBeenCalledTimes(3)
+    expect(cleanup.mock.calls).toEqual([['first'], ['cleanup']])
+    expect(threadClient.listThreads).toHaveBeenCalledTimes(1)
+  })
+
+  it('projects healthy rows during partial failures and retries each source', async () => {
+    const threadClient = createClient()
+    const [one, two] = await threadClient.listThreads({ includeArchived: false })
+    const service = new ConversationApiService({
+      threadClient,
+      projectStore: { getState: async () => baseProjectState }
+    })
+    vi.mocked(threadClient.listThreads).mockImplementation(
+      async ({ includeArchived, onUnavailable }) => {
+        onUnavailable?.(two.id)
+        return [{ ...one, archived: includeArchived }]
+      }
+    )
+    const partial = await service.getConversationList()
+    expect(partial).toMatchObject({
+      loaded: true,
+      error: expect.stringContaining('1 个会话'),
+      conversations: [{ id: one.id }]
+    })
+    await expect(service.getArchivedConversations()).resolves.toMatchObject({
+      conversations: [{ id: one.id, archived: true }],
+      error: expect.stringContaining('1 个会话')
+    })
+    expect(service.getConversationSnapshot()).toBe(partial)
+    vi.mocked(threadClient.listThreads).mockResolvedValueOnce([one, two])
+    expect((await service.refreshConversationList()).error).toBeUndefined()
+    // Preserve only the last known row of the source that actually failed.
+    expect((await service.refreshConversationList()).conversations.map(({ id }) => id)).toEqual([
+      one.id,
+      two.id
+    ])
+    vi.mocked(threadClient.listThreads).mockResolvedValueOnce([one])
+    expect((await service.refreshConversationList()).conversations.map(({ id }) => id)).toEqual([
+      one.id
+    ])
+  })
+
+  it('retains confirmed archive IDs through stale lists, project changes and failed refreshes', async () => {
+    const threadClient = createClient()
+    const service = new ConversationApiService({
+      threadClient,
+      projectStore: { getState: async () => baseProjectState }
+    })
+    const conversationId = 'thread-local'
+    const initial = await service.getConversationList()
+    expect(initial.conversations.some((row) => row.id === conversationId)).toBe(true)
+    const state = await service.archiveConversation({ conversationId })
+    expect(state.archivedConversationIds).toEqual([conversationId])
+    expect(state.conversations.some((row) => row.id === conversationId)).toBe(false)
+    vi.mocked(threadClient.listThreads).mockRejectedValueOnce(new Error('offline'))
+    const another = await service.archiveConversation({ conversationId: 'thread-quick' })
+    expect(another.archivedConversationIds).toEqual([conversationId, 'thread-quick'])
+    expect(another.conversations.map((row) => row.id)).toEqual(['thread-path'])
+    expect(service.applyProjectState(baseProjectState).archivedConversationIds).toEqual([
+      conversationId,
+      'thread-quick'
+    ])
+    service.discardDeletedConversations(['thread-quick'])
+    expect(service.getConversationSnapshot().archivedConversationIds).toEqual([conversationId])
+    const before = service.getConversationSnapshot().revision!
+    service.discardDeletedConversations([conversationId, 'thread-path'])
+    expect(service.getConversationSnapshot()).toMatchObject({
+      archiveReloadRevision: before + 1,
+      archivedConversationIds: [],
+      conversations: []
+    })
+  })
+
+  it('refuses a still-readable archived link on both warm and cold open, then allows restore', async () => {
+    const threadClient = createClient()
+    const [row] = await threadClient.listThreads({ includeArchived: false })
+    const createService = (): ConversationApiService =>
+      new ConversationApiService({
+        threadClient,
+        projectStore: { getState: async () => baseProjectState }
+      })
+    const service = createService()
+    vi.mocked(threadClient.readThread).mockResolvedValue(row)
+    const links = new ConversationLinks('account', (id) => service.readLinkTarget(id))
+    const url = await links.forTarget({ conversationId: row.id })
+    await service.archiveConversation({ conversationId: row.id })
+    await expect(links.resolve(url)).resolves.toEqual({ kind: 'unavailable' })
+    const cold = createService()
+    vi.mocked(threadClient.readThread).mockResolvedValue({ ...row, archived: true })
+    const coldLinks = new ConversationLinks('account', (id) => cold.readLinkTarget(id))
+    await expect(coldLinks.resolve(url)).resolves.toEqual({ kind: 'unavailable' })
+    await expect(coldLinks.forTarget({ conversationId: row.id })).rejects.toThrow('会话已失效')
+    vi.mocked(threadClient.readThreadWithFullTurns).mockResolvedValue({ ...row, archived: true })
+    await expect(cold.openConversation({ conversationId: row.id })).rejects.toThrow('已归档')
+    await expect(
+      cold.openConversation({ conversationId: row.id, readOnly: true })
+    ).resolves.toMatchObject({ archived: true })
+    await cold.unarchiveConversation({ conversationId: row.id })
+    vi.mocked(threadClient.readThread).mockResolvedValue(row)
+    await expect(coldLinks.resolve(url)).resolves.toEqual({ kind: 'open', conversationId: row.id })
+  })
+
+  it('uses a confirmed read for a restored row if listing lags or another source fails', async () => {
+    const threadClient = createClient()
+    const [row] = await threadClient.listThreads({ includeArchived: false })
+    const service = new ConversationApiService({
+      threadClient,
+      projectStore: { getState: async () => baseProjectState }
+    })
+    await service.archiveConversation({ conversationId: row.id })
+    vi.mocked(threadClient.listThreads).mockImplementationOnce(async ({ onUnavailable }) => {
+      onUnavailable?.('busy')
+      return []
+    })
+    vi.mocked(threadClient.readThreadWithFullTurns).mockResolvedValueOnce(row)
+    const restored = await service.unarchiveConversation({ conversationId: row.id })
+    expect(restored).toMatchObject({
+      conversations: [{ id: row.id, archived: false }],
+      archivedConversationIds: [],
+      error: expect.stringContaining('1 个会话')
+    })
+  })
+
+  it('does not undo a sibling restore while an earlier batch is still cleaning up', async () => {
+    const threadClient = createClient()
+    const cleanup = Promise.withResolvers<void>()
+    const started = Promise.withResolvers<void>()
+    const service = new ConversationApiService({
+      threadClient,
+      projectStore: { getState: async () => baseProjectState },
+      onConversationArchived: async () => {
+        started.resolve()
+        await cleanup.promise
+      }
+    })
+    const conversationId = 'thread-local'
+    const archiving = service.archiveConversation({ conversationId })
+    await started.promise
+    const restored = await service.unarchiveConversation({ conversationId })
+    cleanup.resolve()
+    const final = await archiving
+    expect(restored.archivedConversationIds).toEqual([])
+    expect(final.archivedConversationIds).toEqual([])
+    expect(final.conversations.some((row) => row.id === conversationId)).toBe(true)
+  })
+
+  it('still returns other active rows if the restored source cannot yet be confirmed', async () => {
+    const threadClient = createClient()
+    const [one, two] = await threadClient.listThreads({ includeArchived: false })
+    const service = new ConversationApiService({
+      threadClient,
+      projectStore: { getState: async () => baseProjectState }
+    })
+    vi.mocked(threadClient.listThreads).mockImplementationOnce(async ({ onUnavailable }) => {
+      onUnavailable?.(one.id)
+      return [two]
+    })
+    vi.mocked(threadClient.readThreadWithFullTurns).mockRejectedValueOnce(new Error('private path'))
+    const state = await service.unarchiveConversation({ conversationId: one.id })
+    expect(state.conversations.map(({ id }) => id)).toEqual([two.id])
+    expect(state.error).toContain('暂时无法加载')
+    expect(state.error).not.toContain('private path')
+  })
+
+  it('drops late list results after a newer action has committed', async () => {
+    const threadClient = createClient()
+    let finish!: (rows: AppServerThreadRow[]) => void
+    vi.mocked(threadClient.listThreads).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve
+      })
+    )
+    const service = new ConversationApiService({
+      threadClient,
+      projectStore: { getState: async () => baseProjectState }
+    })
+    const old = service.refreshConversationList()
+    const latest = await service.renameConversation({
+      conversationId: 'thread-local',
+      title: 'new'
+    })
+    finish([])
+    expect(await old).toBe(latest)
+    expect(service.getConversationSnapshot()).toBe(latest)
+    expect(latest.conversations.length).toBeGreaterThan(0)
+  })
+
+  it('cancels stale searches per window and when the account closes', async () => {
+    const threadClient = createClient()
+    const signals: AbortSignal[] = []
+    let finish!: () => void
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    threadClient.searchConversations = async (query, signal) => {
+      signals.push(signal!)
+      await gate
+      return { matches: [{ conversationId: query }], failedCount: 0 }
+    }
+    const service = new ConversationApiService({
+      threadClient,
+      projectStore: { getState: async () => baseProjectState }
+    })
+    const account = new AbortController()
+    const first = service.searchConversations(1, 'first')
+    const second = service.searchConversations(2, 'second')
+    const latest = service.searchConversations(1, 'latest')
+    const closed = service.searchConversations(3, 'closed', account.signal)
+    account.abort()
+    await service.searchConversations(2, '')
+    expect(signals.map((s) => s.aborted)).toEqual([true, true, false, true])
+    finish()
+    const empty = { matches: [], failedCount: 0 }
+    expect(await Promise.all([first, second, latest, closed])).toEqual([
+      empty,
+      empty,
+      { matches: [{ conversationId: 'latest' }], failedCount: 0 },
+      empty
+    ])
+  })
+
   it('includes Main business recovery with history and performs no native turn or stop', async () => {
     const threadClient = createClient()
     vi.mocked(threadClient.readThreadWithFullTurns).mockResolvedValue({
@@ -795,9 +1095,11 @@ describe('ConversationApiService', () => {
     await service.refreshConversationList()
 
     await expect(service.archiveConversation({ conversationId: 'thread-local' })).resolves.toEqual({
+      revision: expect.any(Number),
+      archiveReloadRevision: expect.any(Number),
       loaded: true,
       conversations: [],
-      archivedConversationIds: [],
+      archivedConversationIds: ['thread-local'],
       error: undefined
     })
     expect(threadClient.archiveThread).toHaveBeenCalledWith('thread-local')
@@ -1171,16 +1473,75 @@ describe('ConversationApiService', () => {
     expect(threadClient.readThread).not.toHaveBeenCalled()
   })
 
-  it('merges sidebar preferences with defaults', () => {
+  it('commits section edits from two windows against the latest account state', async () => {
+    const { ProjectStore } = await import('../projects/ProjectStore')
+    const projectStore = ProjectStore.inMemory()
+    const windows = [1, 2].map(
+      () => new ConversationApiService({ threadClient: createClient(), projectStore })
+    )
+    const [a, b] = windows
+    await Promise.all(windows.map((w) => w.getPreferences()))
+    const first = { id: 'section:first', title: 'A', keys: ['chat:x'] }
+    const second = { id: 'section:second', title: 'B', keys: ['chat:y'] }
+    await b.setPreferences({ section: { type: 'create', ...second } })
+    await a.setPreferences({ section: { type: 'create', ...first } })
+    expect((await b.getPreferences()).sections?.map((s) => s.title)).toEqual(['B', 'A'])
+    await Promise.all([
+      b.setPreferences({
+        section: { type: 'assign', id: first.id, keys: ['chat:y', 'chat:y'], before: 'chat:x' },
+        collapse: { sectionId: 'projects', collapsed: true },
+        pin: { keys: ['chat:1'], value: true }
+      }),
+      a.setPreferences({
+        section: { type: 'rename', id: first.id, title: 'Renamed' },
+        collapse: { sectionId: 'recent', collapsed: true },
+        pin: { keys: ['chat:2'], value: true }
+      })
+    ])
+    expect(await a.getPreferences()).toMatchObject({
+      sections: [
+        { title: 'B', items: [] },
+        { title: 'Renamed', items: ['chat:y', 'chat:x'] }
+      ],
+      collapsedSectionIds: ['projects', 'recent'],
+      pinned: ['chat:1', 'chat:2']
+    })
+    await b.setPreferences({ section: { type: 'remove', id: second.id } })
+    await expect(
+      a.setPreferences({ section: { type: 'rename', id: second.id, title: 'stale' } })
+    ).rejects.toThrow('移除')
+    expect((await b.getPreferences()).sections).toHaveLength(1)
+  })
+
+  it('keeps manual positions independent of pins, and rejects stale drags once sorting changes', async () => {
+    const { ProjectStore } = await import('../projects/ProjectStore')
+    const projectStore = ProjectStore.inMemory()
+    const a = new ConversationApiService({ threadClient: createClient(), projectStore })
+    const b = new ConversationApiService({ threadClient: createClient(), projectStore })
+    const ids = ['chat:a', 'chat:b', 'chat:c']
+    await a.setPreferences({ sortKey: 'manual', pin: { keys: ['chat:c'], value: true } })
+    const reorder = { kind: 'chat' as const, ids, keys: ['chat:b'], before: 'chat:a' }
+    await a.setPreferences({ reorder })
+    await b.setPreferences({ sortKey: 'updated_at' })
+    await expect(a.setPreferences({ reorder })).rejects.toThrow('手动排序')
+    expect(await b.getPreferences()).toMatchObject({
+      chatOrder: ['chat:b', 'chat:a', 'chat:c'],
+      pinned: ['chat:c'],
+      sortKey: 'updated_at'
+    })
+  })
+
+  it('merges sidebar preferences with defaults', async () => {
+    const { ProjectStore } = await import('../projects/ProjectStore')
     const service = new ConversationApiService({
       threadClient: createClient(),
-      projectStore: { getState: async () => baseProjectState }
+      projectStore: ProjectStore.inMemory()
     })
 
     expect(
-      service.setPreferences({
+      await service.setPreferences({
         organizeMode: 'chronological',
-        collapsedGroupIds: ['local:local']
+        collapse: { groupId: 'local:local', collapsed: true }
       })
     ).toEqual({
       organizeMode: 'chronological',

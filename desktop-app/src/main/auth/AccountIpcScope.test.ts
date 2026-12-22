@@ -7,6 +7,7 @@ function fixture(): {
   handlers: Map<string, (...args: unknown[]) => Promise<unknown>>
   listeners: Map<string, (...args: unknown[]) => void>
   event: IpcMainInvokeEvent
+  windows: Map<Electron.WebContents, BrowserWindow>
   revoke(): void
 } {
   const handlers = new Map<string, (...args: unknown[]) => Promise<unknown>>()
@@ -22,9 +23,10 @@ function fixture(): {
     on: (channel, handler) => listeners.set(channel, handler),
     removeListener: (channel) => listeners.delete(channel)
   } as unknown as IpcMain
+  const windows = new Map([[event.sender, window as unknown as BrowserWindow]])
   const scope = new AccountIpcScope({
     ipcMain,
-    window: () => window as unknown as BrowserWindow,
+    windows,
     isCurrent: () => current
   })
   return {
@@ -32,6 +34,7 @@ function fixture(): {
     handlers,
     listeners,
     event,
+    windows,
     revoke: () => {
       current = false
     }
@@ -39,6 +42,30 @@ function fixture(): {
 }
 
 describe('authenticated workbench IPC', () => {
+  it('admits only registered top-level windows of this account and revokes them together', () => {
+    const f = fixture()
+    const frame = { url: 'app://-/index.html' }
+    const second = {
+      sender: { mainFrame: frame, isDestroyed: () => false },
+      senderFrame: frame
+    } as unknown as IpcMainInvokeEvent
+    expect(() => f.scope.requireSender(second)).toThrow('重新登录')
+    f.windows.set(second.sender, {
+      webContents: second.sender,
+      isDestroyed: () => false
+    } as unknown as BrowserWindow)
+    f.scope.requireSender(second)
+    expect(f.scope.activeWindows()).toHaveLength(2)
+    frame.url = 'https://untrusted.invalid/'
+    expect(() => f.scope.requireSender(second)).toThrow('重新登录')
+    expect(f.scope.activeWindows()).toHaveLength(1)
+    frame.url = 'app://-/index.html'
+    f.scope.dispose()
+    expect(() => f.scope.requireSender(f.event)).toThrow('重新登录')
+    expect(() => f.scope.requireSender(second)).toThrow('重新登录')
+    expect(f.scope.activeWindows()).toEqual([])
+  })
+
   it('rejects subframes and a revoked account before accessing business services', async () => {
     const f = fixture(),
       service = vi.fn().mockResolvedValue('owned')

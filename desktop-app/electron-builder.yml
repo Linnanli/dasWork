@@ -1,5 +1,9 @@
 appId: com.daswork.desktop
 productName: DasWork
+protocols:
+  - name: DasWork Conversation
+    schemes:
+      - daswork
 directories:
   buildResources: build
 files:

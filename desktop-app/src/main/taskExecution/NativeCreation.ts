@@ -83,6 +83,13 @@ export type NativeCreationResume = NativeCreationStart & {
   /** Original immutable directory/configuration source; never current authorization. */
   layout: NativeConnectionSource
   nativeThreadId: string
+  /** Bound by the account owner journal and verified against the live native tail. */
+  fork?: {
+    threadId: string
+    clientTaskId: string
+    layoutTaskId: string
+    layoutId: string
+  }
   /** Last observed native turn, selected by Main from its original record. */
   previousTurn: NativeTurnPosition
 }
@@ -98,7 +105,16 @@ export function nativeCreationResumeInput(input: NativeCreationResume): NativeCr
   if (
     input.lifetime === 'ephemeral' ||
     bootstrap.intent.creationOperationId === layout.intent.creationOperationId ||
-    ['clientTaskId', 'enterpriseId', 'subjectId'].some(
+    (input.fork
+      ? threadId.parse(input.fork.threadId) === id ||
+        layout.intent.schemaVersion !== 3 ||
+        bootstrap.intent.schemaVersion !== 3 ||
+        input.fork.layoutId !== layout.intent.creationOperationId ||
+        input.fork.layoutTaskId !== layout.intent.clientTaskId ||
+        input.fork.clientTaskId !== bootstrap.intent.clientTaskId ||
+        bootstrap.intent.clientTaskId === layout.intent.clientTaskId
+      : bootstrap.intent.clientTaskId !== layout.intent.clientTaskId) ||
+    ['enterpriseId', 'subjectId'].some(
       (key) =>
         bootstrap.intent[key as keyof typeof bootstrap.intent] !==
         layout.intent[key as keyof typeof layout.intent]
@@ -522,6 +538,7 @@ export class NativeCreation {
       )
       current()
       creation.workspace = input.workbench?.cwd ?? launch.cwd
+      creation.forkedFromId = resume?.fork?.threadId
       const policy = workbenchSettings(input.workbench)
       const runtimeWorkspaceRoots = input.workbench?.runtimeWorkspaceRoots ?? [creation.workspace!]
       const config = workbenchConfig(input.workbench) ?? (input.workbench?.plugins ? {} : undefined)
@@ -642,6 +659,7 @@ export class NativeCreation {
       this.temporaryDirectory = undefined
     }
   }
+  private forkedFromId?: string
   get id(): string {
     if (!this.nativeThreadId) throw unavailable()
     return this.nativeThreadId
@@ -743,6 +761,7 @@ export class NativeCreation {
         scope: {
           cwd: this.workspace!,
           runtimeWorkspaceRoots: this.settings.runtimeWorkspaceRoots!,
+          ...(this.forkedFromId ? { forkedFromId: this.forkedFromId } : {}),
           requireLocalEnvironment: true
         }
       },

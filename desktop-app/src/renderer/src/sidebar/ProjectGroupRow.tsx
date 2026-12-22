@@ -1,197 +1,142 @@
-import { useEffect, useRef, useState } from 'react'
-import { AlertTriangleIcon, ChevronDownIcon, FolderIcon, PencilIcon, TrashIcon } from 'lucide-react'
+import { CircleAlert, Folder, MessageCircle, Pin, Settings, SquarePen } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { cn } from '@/lib/utils'
+import { ProjectIcon } from '../projects/ProjectIcon'
+import type { ProjectState } from '../../../shared/projects/projectTypes'
+import { CollapsedStatus } from './SidebarChatsSection'
+import { MoreMenu, reveal, SidebarHoverCard } from './SidebarMenu'
+import { isMenuKey, nativeMenu, run, type Actions } from './sidebarMenuActions'
+import type { SidebarProjectGroup as Group } from './sidebarTypes'
 
-import { Button } from '../components/ui/button'
-import { cn } from '../lib/utils'
-import { ConversationRow } from './ConversationRow'
-import type { SidebarProjectGroup } from './sidebarTypes'
-
-const collapseTransitionMs = 200
-
-export function ProjectGroupRow({
-  group,
-  nativeBackdrop,
-  onSelectProject,
-  onToggleCollapsed,
-  onNewChat,
-  onRemoveProject,
-  onOpenConversation
-}: {
-  group: SidebarProjectGroup
-  nativeBackdrop: boolean
-  onSelectProject: () => void
-  onToggleCollapsed: () => void
-  onNewChat: () => void
-  onRemoveProject: () => void
-  onOpenConversation: (conversationId: string) => void
-}): React.JSX.Element {
-  return (
-    <div className="min-w-0 space-y-0.5">
-      <div
-        className={cn(
-          'group flex min-h-8 min-w-0 items-center gap-1 rounded-md transition-colors',
-          group.active && 'bg-muted',
-          nativeBackdrop ? 'hover:bg-background/40 dark:hover:bg-foreground/8' : 'hover:bg-muted'
-        )}
-      >
-        <button
-          aria-current={group.active ? 'page' : undefined}
-          aria-label={`Select ${group.label}`}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          type="button"
-          onClick={onSelectProject}
-        >
-          <FolderIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 truncate text-foreground">{group.label}</span>
-        </button>
-        <Button
-          className="pointer-events-none shrink-0 text-muted-foreground opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100"
-          size="icon-xs"
-          type="button"
-          variant="ghost"
-          aria-label={`${group.collapsed ? 'Expand' : 'Collapse'} ${group.label}`}
-          aria-expanded={!group.collapsed}
-          onClick={onToggleCollapsed}
-        >
-          <ChevronDownIcon
-            className={cn(
-              'size-3.5 transition-transform duration-200 ease-out motion-reduce:transition-none',
-              group.collapsed && '-rotate-90'
-            )}
-          />
-        </Button>
-        {group.warning ? (
-          <span
-            className="grid size-6 shrink-0 place-items-center text-amber-600 dark:text-amber-400"
-            title={group.warning}
-          >
-            <AlertTriangleIcon className="size-3.5" />
-          </span>
-        ) : null}
-        <Button
-          className="pointer-events-none shrink-0 text-muted-foreground opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100"
-          size="icon-xs"
-          type="button"
-          variant="ghost"
-          aria-label={`在 ${group.label} 中新对话`}
-          title={`在 ${group.label} 中新对话`}
-          onClick={onNewChat}
-        >
-          <PencilIcon className="size-3.5" />
-        </Button>
-        <Button
-          className="pointer-events-none shrink-0 text-destructive opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 hover:bg-destructive/10 hover:text-destructive focus-visible:pointer-events-auto focus-visible:opacity-100"
-          size="icon-xs"
-          type="button"
-          variant="ghost"
-          aria-label={`Remove ${group.label}`}
-          title={`Remove ${group.label}`}
-          onClick={onRemoveProject}
-        >
-          <TrashIcon className="size-3.5" />
-        </Button>
-      </div>
-      <ProjectGroupConversations
-        collapsed={group.collapsed}
-        group={group}
-        nativeBackdrop={nativeBackdrop}
-        onOpenConversation={onOpenConversation}
-      />
-    </div>
-  )
+type Props = {
+  group: Group
+  state: ProjectState | null
+  toggle: () => Promise<void>
+  start: () => void
+  actions: Actions
+  children: React.ReactNode
+  pinned: boolean
+  drag: React.HTMLAttributes<HTMLDivElement>
 }
-
-function ProjectGroupConversations({
-  collapsed,
-  group,
-  nativeBackdrop,
-  onOpenConversation
-}: {
-  collapsed: boolean
-  group: SidebarProjectGroup
-  nativeBackdrop: boolean
-  onOpenConversation: (conversationId: string) => void
-}): React.JSX.Element | null {
-  const [shouldRender, setShouldRender] = useState(!collapsed)
-  const [expanded, setExpanded] = useState(!collapsed)
-  const collapseTimeoutRef = useRef<number | null>(null)
-  const expandFrameRef = useRef<number | null>(null)
-
-  useEffect(() => {
-    if (collapseTimeoutRef.current !== null) {
-      window.clearTimeout(collapseTimeoutRef.current)
-      collapseTimeoutRef.current = null
-    }
-    if (expandFrameRef.current !== null) {
-      window.cancelAnimationFrame(expandFrameRef.current)
-      expandFrameRef.current = null
-    }
-
-    if (!collapsed) {
-      expandFrameRef.current = window.requestAnimationFrame(() => {
-        setShouldRender(true)
-        expandFrameRef.current = window.requestAnimationFrame(() => {
-          setExpanded(true)
-          expandFrameRef.current = null
-        })
-      })
-      return
-    }
-
-    expandFrameRef.current = window.requestAnimationFrame(() => {
-      setExpanded(false)
-      expandFrameRef.current = null
-      collapseTimeoutRef.current = window.setTimeout(() => {
-        setShouldRender(false)
-        collapseTimeoutRef.current = null
-      }, collapseTransitionMs)
-    })
-  }, [collapsed])
-
-  useEffect(() => {
-    return () => {
-      if (collapseTimeoutRef.current !== null) window.clearTimeout(collapseTimeoutRef.current)
-      if (expandFrameRef.current !== null) window.cancelAnimationFrame(expandFrameRef.current)
-    }
-  }, [])
-
-  if (!shouldRender) return null
-
+export function ProjectGroupRow({
+  group: g,
+  state,
+  toggle,
+  start,
+  actions,
+  children,
+  pinned,
+  drag
+}: Props): React.JSX.Element {
+  const s = g.selection
+  const roots =
+    s.projectKind === 'local'
+      ? state?.localProjects[s.projectId]?.writableRoots
+      : s.projectKind === 'path'
+        ? (state?.workspaceRootOptions.find((o) => o.root === s.path)?.writableRoots ?? [s.path])
+        : []
+  const pin = actions[0]
+  const edit = actions.find((a) => a && 'icon' in a && a.icon === 'settings')
   return (
-    <div
-      aria-hidden={collapsed}
-      className={cn(
-        'grid min-w-0 transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none',
-        expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-      )}
-      inert={collapsed ? true : undefined}
-      onTransitionEnd={(event) => {
-        if (event.currentTarget !== event.target) return
-        if (event.propertyName !== 'grid-template-rows') return
-        if (!collapsed) return
-        if (collapseTimeoutRef.current !== null) {
-          window.clearTimeout(collapseTimeoutRef.current)
-          collapseTimeoutRef.current = null
-        }
-        setShouldRender(false)
-      }}
-    >
-      <div className={cn('min-h-0 min-w-0 overflow-hidden', collapsed && 'pointer-events-none')}>
-        <div className="min-w-0 space-y-0.5 pl-5">
-          {group.conversations.length === 0 ? (
-            <div className="px-3 py-1 text-xs text-muted-foreground">暂无对话</div>
-          ) : (
-            group.conversations.map((conversation) => (
-              <ConversationRow
-                key={conversation.id}
-                conversation={conversation}
-                nativeBackdrop={nativeBackdrop}
-                onOpenConversation={onOpenConversation}
-              />
-            ))
+    <Collapsible open={!g.collapsed} onOpenChange={() => run(toggle)}>
+      <SidebarHoverCard>
+        <HoverCardTrigger asChild>
+          <div
+            className="group mb-px flex h-[30px] min-w-0 items-center rounded-[10px] pr-1 text-[14px] text-foreground/85 hover:bg-foreground/7 focus-within:bg-foreground/7 dark:text-foreground/75"
+            {...drag}
+            onContextMenu={(e) => nativeMenu(e, actions)}
+          >
+            <CollapsibleTrigger asChild>
+              <button
+                type="button"
+                aria-label={g.label}
+                onKeyDown={(e) => {
+                  if (isMenuKey(e)) nativeMenu(e, actions)
+                }}
+                className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-md pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                <ProjectIcon
+                  state={state}
+                  selection={s}
+                  expanded={!g.collapsed}
+                  className="size-4 shrink-0"
+                />
+                <span className="truncate">{g.label}</span>
+                {g.warning && (
+                  <span title={g.warning}>
+                    <CircleAlert className="size-3.5 text-amber-600" />
+                  </span>
+                )}
+                {g.collapsed && <CollapsedStatus chats={g.conversations} />}
+              </button>
+            </CollapsibleTrigger>
+
+            <MoreMenu label={g.label + ' 的更多操作'} actions={actions} />
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              title="新建会话"
+              aria-label={'在 ' + g.label + ' 中新对话'}
+              className={cn('text-muted-foreground', reveal)}
+              onClick={start}
+            >
+              <SquarePen className="size-4" />
+            </Button>
+          </div>
+        </HoverCardTrigger>
+        <HoverCardContent
+          side="right"
+          align="start"
+          className="z-40 w-80 space-y-2 rounded-xl p-2.5 text-[13px] text-foreground/85 bg-sidebar-popover"
+        >
+          <div className="flex items-center gap-1">
+            <ProjectIcon state={state} selection={s} className="mr-1 size-4 shrink-0" />
+            <strong className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+              {g.label}
+            </strong>
+            {pin && 'invoke' in pin && (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={pin.label}
+                onClick={() => run(pin.invoke)}
+              >
+                <Pin className={cn(pinned && 'fill-current')} />
+              </Button>
+            )}
+          </div>
+          <p className="flex items-center gap-2">
+            <MessageCircle className="size-3.5 text-muted-foreground" />
+            {g.threadCount} 条会话
+          </p>
+          {roots?.length ? (
+            <div className="space-y-1 border-t pt-2">
+              {roots.map((path) => (
+                <p key={path} title={path} className="flex items-center gap-2">
+                  <Folder className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 wrap-anywhere">{path}</span>
+                </p>
+              ))}
+            </div>
+          ) : null}
+          {edit && 'invoke' in edit && (
+            <div className="border-t pt-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start px-0"
+                onClick={() => run(edit.invoke)}
+              >
+                <Settings className="text-muted-foreground" />
+                编辑项目
+              </Button>
+            </div>
           )}
-        </div>
-      </div>
-    </div>
+        </HoverCardContent>
+      </SidebarHoverCard>
+      <CollapsibleContent>{children}</CollapsibleContent>
+    </Collapsible>
   )
 }

@@ -1,7 +1,13 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 
-import type { ProjectState } from '../../shared/projects/projectTypes'
+import type {
+  LocalProjectSelection,
+  ProjectState,
+  ThreadProjectAssignment
+} from '../../shared/projects/projectTypes'
+import { belongsToLocalProject, localProjectSources } from './projectSources'
 
 export type {
   WorkspaceRootOption,
@@ -41,6 +47,7 @@ function cloneState(state: ProjectState): ProjectState {
 export class ProjectStore {
   private state: ProjectState
   private writeQueue = Promise.resolve()
+  private readonly startingProjects = new Set<ThreadProjectAssignment>()
 
   private constructor(
     private readonly filePath?: string,
@@ -65,9 +72,11 @@ export class ProjectStore {
       return cloneState(this.state)
     }
 
+    // A slow disk read must not replace a newer commit in the same account.
+    const previous = this.state
     try {
       const contents = await readFile(this.filePath, 'utf8')
-      this.state = JSON.parse(contents) as ProjectState
+      if (this.state === previous) this.state = JSON.parse(contents) as ProjectState
     } catch (error) {
       if (!isFileNotFoundError(error)) {
         throw error
@@ -78,19 +87,63 @@ export class ProjectStore {
   }
 
   async setState(state: ProjectState): Promise<void> {
-    this.state = cloneState(state)
+    const snapshot = cloneState(state)
+    await this.enqueue(() => {
+      // Older conversation startup callers replace a snapshot. A stale snapshot
+      // must never undo a sidebar edit committed while the thread was starting.
+      if (this.state.sidebarPreferences) snapshot.sidebarPreferences = this.state.sidebarPreferences
+      return this.commit(snapshot)
+    })
+  }
 
-    if (!this.filePath) {
-      return
+  /** Protect the resolved roots until the new thread has an id, without queuing writes behind thread/start. */
+  holdProjectSources(
+    assignment: Extract<ThreadProjectAssignment, { projectKind: 'local' }>,
+    roots: string[]
+  ): Promise<() => void> {
+    return this.enqueue(async () => {
+      const selection: LocalProjectSelection = assignment.path
+        ? { projectKind: 'path', path: assignment.path }
+        : { projectKind: 'local', projectId: assignment.projectId }
+      if (!isDeepStrictEqual(localProjectSources(this.state, selection).roots, roots))
+        throw new Error('项目来源已更改，请重新发送。')
+      const start = { ...assignment }
+      this.startingProjects.add(start)
+      return () => this.startingProjects.delete(start)
+    })
+  }
+
+  requireSourcesEditable(selection: LocalProjectSelection): void {
+    for (const assignment of this.startingProjects) {
+      if (belongsToLocalProject(assignment, selection))
+        throw new Error('该项目有会话正在启动，请稍后重试。')
     }
+  }
 
-    const filePath = this.filePath
-    const stateToWrite = cloneState(this.state)
-    const writeState = (): Promise<void> => this.writeProjectState(filePath, stateToWrite)
-    const queuedWrite = this.writeQueue.then(writeState, writeState)
-    this.writeQueue = queuedWrite
+  /** Keep the whole read/modify/commit operation in the same per-account queue. */
+  update(
+    mutator: (state: ProjectState) => ProjectState | Promise<ProjectState>
+  ): Promise<ProjectState> {
+    return this.enqueue(async () => {
+      const next = await mutator(await this.getState())
+      await this.commit(next)
+      return cloneState(next)
+    })
+  }
 
-    await queuedWrite
+  private enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.writeQueue.then(operation)
+    // A failed write rejects its caller without poisoning subsequent transactions.
+    this.writeQueue = result.then(
+      () => undefined,
+      () => undefined
+    )
+    return result
+  }
+
+  private async commit(state: ProjectState): Promise<void> {
+    if (this.filePath) await this.writeProjectState(this.filePath, state)
+    this.state = cloneState(state)
   }
 }
 

@@ -56,7 +56,7 @@ import {
   terminalWorkspaceSnapshotRequestSchema,
   terminalWorkspaceWriteRequestSchema
 } from '../../shared/terminalWorkspaceApi'
-import type { ProjectService } from '../projects/ProjectService'
+import { resolveWorkspaceTarget, type ProjectService } from '../projects/ProjectService'
 import { sendToActiveRenderer } from '../rendererIpc'
 import { LocalPtyTerminalBackend } from '../terminal/LocalPtyTerminalBackend'
 import { TerminalBackendFactory } from '../terminal/TerminalBackendFactory'
@@ -222,9 +222,8 @@ export function registerRightWorkspaceIpc({
     }
     services.rootBindings.set(workspaceId, binding)
     const preparation = binding.prepared.then(async () => {
-      const resolved = await projectService.resolveExistingThreadTarget({
-        conversationId: target.conversationId,
-        threadId: target.threadId,
+      const resolved = await resolveWorkspaceTarget(projectService, {
+        ...target,
         allowActiveProjectFallback: true,
         allowActiveProjectFallbackForUnboundThread: true
       })
@@ -617,9 +616,8 @@ function createTerminalSessionManager(
 ): TerminalSessionManager {
   return new TerminalSessionManager({
     resolveExecutionTarget: async (target) => {
-      const resolved = await projectService.resolveExistingThreadTarget({
-        conversationId: target.conversationId,
-        threadId: target.threadId,
+      const resolved = await resolveWorkspaceTarget(projectService, {
+        ...target,
         allowActiveProjectFallback: true,
         allowActiveProjectFallbackForUnboundThread: true
       })

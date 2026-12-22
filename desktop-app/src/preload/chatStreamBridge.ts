@@ -304,10 +304,13 @@ export function createChatStreamBridge(
     getActiveRuns: async () => dependencies.getActiveRuns?.() ?? [],
     getActiveSnapshot: async (conversationId) =>
       dependencies.getActiveSnapshot?.(conversationId) ?? null,
-    attachChatStream: async (conversationId, callbacks) => {
+    attachChatStream: async (conversationId, callbacks, expectedRunId) => {
       if (!dependencies.postAttach) return null
       let activeRun: CodexChatRunDescriptor | null | undefined
-      if (dependencies.getActiveRun) {
+      if (expectedRunId) {
+        // Main checks this identity atomically when attaching to the journal.
+        activeRun = undefined
+      } else if (dependencies.getActiveRun) {
         activeRun = await dependencies.getActiveRun(conversationId)
       } else if (await dependencies.hasActiveRun?.(conversationId)) {
         activeRun = undefined
@@ -330,7 +333,7 @@ export function createChatStreamBridge(
         portFaulted: false,
         fallbackTimer: undefined,
         fallbackTerminal: undefined,
-        runId: activeRun?.runId,
+        runId: expectedRunId ?? activeRun?.runId,
         lastSequence: undefined,
         reconnectAttempted: false
       }
@@ -352,7 +355,7 @@ export function createChatStreamBridge(
         }
         void reconnectAfterPortFailure(streamId, activeStream, callbacks)
       }
-      dependencies.postAttach(conversationId, streamId, channel.port2, activeRun?.runId, 0)
+      dependencies.postAttach(conversationId, streamId, channel.port2, stream.runId, 0)
       return streamId
     },
     detachActiveStreams: () => {

@@ -139,6 +139,50 @@ describe('useProjectState', () => {
     expect(controller?.currentDetail).toBe(option.root)
   })
 
+  it('uses the committed local project result without a second read or selection', async () => {
+    const project = {
+      id: 'local-1',
+      kind: 'local',
+      name: 'Demo',
+      hostId: 'local',
+      createdAt: '2026-07-17T00:00:00.000Z',
+      updatedAt: '2026-07-17T00:00:00.000Z',
+      defaultCwd: '/design',
+      writableRoots: ['/repo', '/design']
+    } as const
+    const getState = vi.fn().mockResolvedValue(emptyState)
+    const selectProject = vi.fn()
+    const state = {
+      ...emptyState,
+      localProjects: { [project.id]: project },
+      activeProjectSelection: { projectKind: 'local', projectId: project.id },
+      activeWorkspaceRoots: project.writableRoots
+    }
+    const createLocalProject = vi.fn().mockResolvedValue({ project, state })
+    installDesktopProjects({
+      getState,
+      onStateChange: vi.fn(() => vi.fn()),
+      createLocalProject,
+      selectProject
+    })
+    await act(async () => {
+      root.render(<Probe onController={(nextController) => (controller = nextController)} />)
+    })
+    const request = {
+      name: project.name,
+      sourceRoots: [...project.writableRoots],
+      defaultCwd: project.defaultCwd
+    }
+    await act(async () => {
+      await expect(controller?.createLocalProject(request)).resolves.toEqual(project)
+    })
+    expect(createLocalProject).toHaveBeenCalledWith(request)
+    expect(selectProject).not.toHaveBeenCalled()
+    expect(getState).toHaveBeenCalledOnce()
+    expect(controller?.state).toEqual(state)
+    expect(controller?.currentLabel).toBe('Demo')
+  })
+
   it('updates the selected project before persistence resolves and rolls back failures', async () => {
     let rejectSelection: ((error: Error) => void) | undefined
     const selectProject = vi.fn(
@@ -238,6 +282,9 @@ function installDesktopProjects(overrides: Partial<DesktopProjectsApi>): void {
     projects: {
       getState: vi.fn().mockResolvedValue(emptyState),
       pickWorkspaceRoot: vi.fn().mockResolvedValue(null),
+      pickProjectSources: vi.fn(async () => []),
+      editLocalProject: vi.fn(),
+      revealProject: vi.fn(),
       createBlankProject: vi.fn(),
       createLocalProject: vi.fn(),
       createRemoteProject: vi.fn(),

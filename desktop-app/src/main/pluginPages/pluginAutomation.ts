@@ -48,11 +48,11 @@ const operate = String.raw`(op)=>{
 }`
 
 export function pageAutomation(
-  getWindow: () => BrowserWindow,
+  getWindow: (owner: number) => BrowserWindow,
   dialogs: Pick<typeof dialog, 'showMessageBox'>
 ): PageAutomation {
   const current = (owner: number): BrowserWindow => {
-    const window = getWindow()
+    const window = getWindow(owner)
     if (window.webContents.id !== owner || !window.isVisible() || window.isMinimized())
       throw Error('PLUGIN_INACTIVE')
     return window

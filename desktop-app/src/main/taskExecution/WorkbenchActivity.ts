@@ -23,6 +23,7 @@ export type WorkbenchActivityScope = {
   cwd: string
   runtimeWorkspaceRoots: readonly string[]
   requireLocalEnvironment?: true
+  forkedFromId?: string
 }
 export type WorkbenchActivitySettings = Pick<
   ThreadSettings,
@@ -73,7 +74,7 @@ export async function readNativeTurnPosition(
           historyMode: z.literal('paginated'),
           ephemeral: z.literal(false),
           parentThreadId: z.null(),
-          forkedFromId: z.null(),
+          forkedFromId: scope?.forkedFromId ? z.literal(scope.forkedFromId) : z.null(),
           environments: z
             .array(
               z

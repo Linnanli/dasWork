@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { projectSelectionSchema } from './projects/projectSchemas'
 
 export const TERMINAL_WORKSPACE_API_VERSION = 2 as const
 export const TERMINAL_REPLAY_TAIL_MAX_CHARACTERS = 16_000
@@ -53,7 +54,8 @@ export type TerminalWorkspaceShellKind = z.infer<typeof terminalWorkspaceShellKi
 export const terminalWorkspaceTargetSchema = z
   .object({
     conversationId: conversationIdSchema,
-    threadId: threadIdSchema.optional()
+    threadId: threadIdSchema.optional(),
+    draftProject: projectSelectionSchema.optional()
   })
   .strict()
 export type TerminalWorkspaceTarget = z.infer<typeof terminalWorkspaceTargetSchema>

@@ -1,7 +1,19 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { createEnterpriseAuthBridge } from './enterpriseAuthBridge'
 import { config as configureZod, type ZodType } from 'zod'
-import { codexChatTerminalFallbackSchema } from '../shared/codexIpcApi'
+import {
+  deletedConversationIdsSchema,
+  deleteConversationSchema,
+  forkConversationSchema,
+  moveConversationsSchema,
+  type DesktopConversationActions
+} from '../shared/conversationActions'
+import {
+  codexChatTerminalFallbackSchema,
+  conversationRunStartedSchema,
+  conversationWindowNavigationSchema,
+  conversationWindowTargetSchema
+} from '../shared/codexIpcApi'
 import {
   chatImageIpcChannels,
   chatImageRequestSchema,
@@ -25,8 +37,11 @@ import type {
   LocalContextReference,
   FollowUpQueueChangeEvent,
   ProjectCreateBlankResult,
+  ProjectCreateLocalResult,
   WorkspaceRecoveryPayload,
+  SidebarBatchArchiveResult,
   SidebarConversationListState,
+  SidebarConversationSearchResult,
   SidebarConversationOpenResult,
   ThreadGoalLoadResult,
   ThreadGoalSummary,
@@ -119,7 +134,6 @@ import {
   turnPatchRequestSchema
 } from '../shared/localGitApi'
 import type {
-  LocalProject,
   ProjectSelection,
   ProjectState,
   RemoteProject,
@@ -162,6 +176,12 @@ const desktopCodex: DesktopCodexApi = {
   openLocalPath: (input) => ipcRenderer.invoke('codex:open-local-path', input) as Promise<void>,
   revealLocalPath: (input) => ipcRenderer.invoke('codex:reveal-local-path', input) as Promise<void>,
   listExistingLocalPaths: (input) => ipcRenderer.invoke('codex:list-existing-local-paths', input),
+  resolveDroppedFiles: async (files) => {
+    // The bridge accepts browser File objects only. Synthetic files have no native path.
+    const paths = files.map((file) => webUtils.getPathForFile(file))
+    if (!paths.length || paths.some((path) => !path)) throw new Error('请从本机文件管理器拖入文件')
+    return ipcRenderer.invoke('codex:resolve-dropped-files', { paths })
+  },
   pickLocalContext: (kind: LocalContextPickerKind) =>
     ipcRenderer.invoke('codex:pick-local-context', { kind }) as Promise<LocalContextReference[]>,
   resolveImageSource: async (input) =>
@@ -263,10 +283,14 @@ const desktopProjects: DesktopProjectsApi = {
   getState: () => ipcRenderer.invoke('codex:projects:get-state') as Promise<ProjectState>,
   pickWorkspaceRoot: () =>
     ipcRenderer.invoke('codex:projects:pick-workspace-root') as Promise<WorkspaceRootOption | null>,
+  pickProjectSources: () => ipcRenderer.invoke('codex:projects:pick-sources') as Promise<string[]>,
+  editLocalProject: (input) =>
+    ipcRenderer.invoke('codex:projects:edit-local', input) as Promise<ProjectState>,
+  revealProject: (input) => ipcRenderer.invoke('codex:projects:reveal', input) as Promise<void>,
   createBlankProject: (input) =>
     ipcRenderer.invoke('codex:projects:create-blank', input) as Promise<ProjectCreateBlankResult>,
   createLocalProject: (input) =>
-    ipcRenderer.invoke('codex:projects:create-local', input) as Promise<LocalProject>,
+    ipcRenderer.invoke('codex:projects:create-local', input) as Promise<ProjectCreateLocalResult>,
   createRemoteProject: (input) =>
     ipcRenderer.invoke('codex:projects:create-remote', input) as Promise<RemoteProject>,
   selectProject: (input: ProjectSelection) =>
@@ -288,16 +312,78 @@ const desktopProjects: DesktopProjectsApi = {
 }
 
 const desktopNativeContextMenu: DesktopNativeContextMenuApi = {
-  show: (items) =>
+  show: (items, point) =>
     ipcRenderer.invoke(
       nativeContextMenuIpcChannels.show,
-      parseWorkspacePayload(nativeContextMenuRequestSchema, { items })
+      parseWorkspacePayload(nativeContextMenuRequestSchema, { items, ...(point && { point }) })
     ) as Promise<string | null>
 }
 
+const conversationActions: DesktopConversationActions = {
+  move: (input) =>
+    ipcRenderer.invoke(
+      'codex:conversation-actions:move',
+      parseWorkspacePayload(moveConversationsSchema, input)
+    ),
+  fork: (input) =>
+    ipcRenderer.invoke(
+      'codex:conversation-actions:fork',
+      parseWorkspacePayload(forkConversationSchema, input)
+    ),
+  delete: (input) =>
+    ipcRenderer.invoke(
+      'codex:conversation-actions:delete',
+      parseWorkspacePayload(deleteConversationSchema, input)
+    ),
+  onDeleted: (callback) =>
+    subscribeWorkspaceEvent(
+      'codex:conversation-actions:deleted',
+      deletedConversationIdsSchema,
+      callback
+    )
+}
+
 const desktopConversations: DesktopConversationsApi = {
+  openInNewWindow: (input) =>
+    ipcRenderer.invoke(
+      'codex:conversations:open-window',
+      parseWorkspacePayload(conversationWindowTargetSchema, input)
+    ),
+  copyLocalLink: (input) =>
+    ipcRenderer.invoke(
+      'codex:conversations:copy-link',
+      parseWorkspacePayload(conversationWindowTargetSchema, input)
+    ),
+  takeWindowNavigation: async () =>
+    parseWorkspacePayload(
+      conversationWindowNavigationSchema,
+      await ipcRenderer.invoke('codex:conversations:take-navigation')
+    ),
+  onWindowNavigation: (callback) => {
+    const listener = (): void => callback()
+    ipcRenderer.on('codex:conversations:navigate', listener)
+    return () => ipcRenderer.removeListener('codex:conversations:navigate', listener)
+  },
+  onRunStarted: (callback) =>
+    subscribeWorkspaceEvent(
+      'codex:conversations:run-started',
+      conversationRunStartedSchema,
+      callback
+    ),
   getConversationList: () =>
     ipcRenderer.invoke('codex:conversations:get-list') as Promise<SidebarConversationListState>,
+  getArchivedConversations: () =>
+    ipcRenderer.invoke('codex:conversations:get-archived') as Promise<SidebarConversationListState>,
+  searchConversations: (input) =>
+    ipcRenderer.invoke(
+      'codex:conversations:search',
+      input
+    ) as Promise<SidebarConversationSearchResult>,
+  archiveConversations: (input) =>
+    ipcRenderer.invoke(
+      'codex:conversations:archive-batch',
+      input
+    ) as Promise<SidebarBatchArchiveResult>,
   refreshConversationList: () =>
     ipcRenderer.invoke('codex:conversations:refresh-list') as Promise<SidebarConversationListState>,
   openConversation: (input) =>
@@ -329,6 +415,12 @@ const desktopConversations: DesktopConversationsApi = {
     ipcRenderer.invoke('codex:conversations:get-preferences') as Promise<SidebarPreferences>,
   setPreferences: (input) =>
     ipcRenderer.invoke('codex:conversations:set-preferences', input) as Promise<SidebarPreferences>,
+  onPreferencesChange: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, state: SidebarPreferences): void =>
+      callback(state)
+    ipcRenderer.on('codex:sidebar-preferences-change', listener)
+    return () => ipcRenderer.removeListener('codex:sidebar-preferences-change', listener)
+  },
   onConversationListChange: (callback) => {
     const listener = (
       _event: Electron.IpcRendererEvent,
@@ -844,6 +936,7 @@ const desktopApp = {
   plugins: desktopPlugins,
   projects: desktopProjects,
   conversations: desktopConversations,
+  conversationActions,
   followUps: desktopFollowUps,
   git: desktopGit,
   nativeContextMenu: desktopNativeContextMenu,

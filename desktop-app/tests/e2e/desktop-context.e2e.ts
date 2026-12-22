@@ -47,10 +47,8 @@ test('injects one gated desktop app-context into normal and projectless app-serv
     expect(localInstructions).toBeDefined()
     assertNormalDesktopContext(localInstructions ?? '')
 
-    await page.evaluate(async () => {
-      await window.desktopApp.projects.selectProject({ projectKind: 'projectless' })
-    })
-    await page.getByRole('button', { name: '新对话', exact: true }).click()
+    await page.getByRole('button', { name: '新建无项目会话', exact: true }).click()
+    await expect(page.locator('[data-slot="composer-project-card"]')).toContainText('选择项目')
     await sendComposerMessage(page, 'Create a projectless thread.')
     await expect(page.locator('[data-role="assistant"]')).toContainText('Projectless reply')
 

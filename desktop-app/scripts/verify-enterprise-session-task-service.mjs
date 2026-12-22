@@ -1,13 +1,22 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { createServer } from 'node:https'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import { createSidebarActionsProbe } from './verify-sidebar-actions.mjs'
 import {
   binaryPath,
   bounded,
@@ -34,7 +43,7 @@ const alive = (pid) => {
   }
 }
 const probeStarted = performance.now()
-const scratch = mkdtempSync(join(tmpdir(), 'daswork-current-session-task-'))
+const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'daswork-current-session-task-')))
 const pidFile = join(scratch, 'native-pids')
 const readPids = () =>
   existsSync(pidFile)
@@ -86,13 +95,17 @@ const report = {
 if (selectedCase === 'terminal-recovery')
   report.limitations[1] =
     'Selected case covers only local 422 failure, cold V2 UNKNOWN recovery and same-Key/thread next input. Stop, Goal, approvals, tools and UI are covered by separate scoped unit checks, not by this native probe.'
+if (selectedCase === 'sidebar-actions')
+  report.limitations[1] =
+    'Selected case uses production project resolution, native workspace-write settings and disposable file markers. Thread and turn IDs are shortened SHA-256 fingerprints. Temporary directories may also be writable by default. UI, denied writes outside the sandbox and active subagent deletion are outside this probe.'
 let tasks, host, identity, server, restore
 const serviceInstances = []
 try {
   assert(
     process.argv.length === 2 ||
-      (process.argv.length === 4 && selectedCase === 'terminal-recovery'),
-    'Use no arguments or --case terminal-recovery; no credentials or endpoints'
+      (process.argv.length === 4 &&
+        ['terminal-recovery', 'sidebar-actions'].includes(selectedCase)),
+    'Use no arguments or --case terminal-recovery|sidebar-actions; no credentials or endpoints'
   )
   assert.notEqual(process.platform, 'win32', 'Probe requires a POSIX launcher')
   const native = binaryPath()
@@ -110,6 +123,19 @@ try {
     stdin: {
       contents: [
         "export { TaskService } from './src/main/taskExecution/TaskService'",
+        ...(selectedCase === 'sidebar-actions'
+          ? [
+              "export { workbenchHistory } from './src/main/taskExecution/workbenchHistory'",
+              "export { ProjectStore } from './src/main/projects/ProjectStore'",
+              "export { ProjectService } from './src/main/projects/ProjectService'",
+              "export { ProjectApiService } from './src/main/projects/ProjectApiService'",
+              "export { validateLocalRoot } from './src/main/projects/projectSources'",
+              "export { localProjectDetails } from './src/shared/projects/projectDetails'",
+              "export { ConversationActions, approvedEnvironment, withProjectEnvironmentChange } from './src/main/conversations/ConversationActions'",
+              "export { startConversation, persistProjectAssignmentForThread } from './src/main/threads/startConversation'",
+              "export { approvalSettingsForMode } from './src/main/codexChatRuntimeService'"
+            ]
+          : []),
         "export { createNativeCodexRunDriver } from './src/main/codexRun/CodexRunDriver'",
         "export { OwnerJournalFiles } from './src/main/taskExecution/OwnerJournalFiles'",
         "export { ThreadOwnerStore } from './src/main/taskExecution/ThreadOwnerStore'",
@@ -121,12 +147,21 @@ try {
       loader: 'ts'
     },
     outfile: bundle,
+    external:
+      selectedCase === 'sidebar-actions'
+        ? [createRequire(import.meta.url).resolve('electron')]
+        : [],
     bundle: true,
     platform: 'node',
     format: 'cjs',
     target: 'node22',
     logLevel: 'silent'
   })
+  const production = createRequire(import.meta.url)(bundle)
+  const sidebar =
+    selectedCase === 'sidebar-actions'
+      ? createSidebarActionsProbe({ production, report, scratch, sha })
+      : undefined
   const {
     TaskService,
     createNativeCodexRunDriver,
@@ -135,15 +170,17 @@ try {
     NativeThreadHost,
     ExecutionIdentity,
     HostCodexConnection
-  } = createRequire(import.meta.url)(bundle)
+  } = production
   const acquire = HostCodexConnection.prototype.acquireLease
   HostCodexConnection.prototype.acquireLease = async function (...args) {
     const lease = await acquire.apply(this, args)
+    if (sidebar) lease.client.onNotification('thread/settings/updated', sidebar.settings)
     const request = lease.client.request.bind(lease.client)
     lease.client.request = async (method, ...rest) => {
       report.observedNativeMethods.push(method)
       if (method === 'turn/start') report.nativeTurnStarts++
       const result = await request(method, ...rest)
+      sidebar?.observe(method, result, rest[0])
       if (method === 'thread/read') {
         const value = result.thread
         report.nativeTailMetadata = {
@@ -154,7 +191,7 @@ try {
           status: value.status?.type,
           environments: value.environments?.map((entry) => ({
             environmentId: entry.environmentId,
-            cwdIsExpected: entry.cwd === scratch,
+            ...(sidebar ? {} : { cwdIsExpected: entry.cwd === scratch }),
             workspaceRootCount: entry.runtimeWorkspaceRoots?.length,
             fields: Object.keys(entry).sort()
           }))
@@ -287,7 +324,7 @@ try {
         const chunks = []
         for await (const chunk of req) chunks.push(chunk)
         const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-        assert(requests.length < 6, 'Unexpected model retry')
+        if (!sidebar) assert(requests.length < 6, 'Unexpected model retry')
         const number = requests.length + 1
         requests.push({ model: body.model, keyFingerprint: sha(session.modelCredential.key) })
         report.fixtureModelRequests = requests.length
@@ -305,6 +342,9 @@ try {
             return
           }
           assert.equal(number, 2, 'Uncertain input must not be replayed')
+        } else if (sidebar) {
+          reply(res, 'response-' + randomUUID(), sidebar.response(body))
+          return
         } else {
           if (number === 2)
             assert(
@@ -349,7 +389,9 @@ try {
           role: 'assistant',
           content: [{ type: 'output_text', text: answer }]
         })
-      } catch {
+      } catch (error) {
+        if (sidebar && error?.code === 'ERR_ASSERTION')
+          report.sidebarProjects.fixtureFailure = String(error.message).split('\n')[0].slice(0, 120)
         fixtureFailures.push('TLS_MODEL_FIXTURE_CONTRACT_FAILED')
         res.writeHead(500).end()
       }
@@ -492,7 +534,8 @@ try {
         ]
       },
       modelId: selection.modelId,
-      executionTarget: { cwd: scratch, runtimeWorkspaceRoots: [scratch] },
+      executionTarget: request.target ?? { cwd: scratch, runtimeWorkspaceRoots: [scratch] },
+      approvalSettings: request.approvalSettings,
       abortSignal: AbortSignal.timeout(60_000),
       resumeThreadId: prior?.nativeThreadId,
       onThreadStarted: async ({ threadId }) => {
@@ -501,6 +544,7 @@ try {
         )
         assert(owner, 'Real thread identity must be durable before execution')
         request.requestId = owner.workflow.intent.requestId
+        await request.onStarted?.(threadId)
       }
     })
     try {
@@ -508,7 +552,6 @@ try {
         onError: (error) => {
           report.streamFailure = {
             name: error?.name,
-            frames: typeof error?.stack === 'string' ? error.stack.split('\n').slice(1, 5) : [],
             issues: error?.issues?.map(({ code, path }) => ({ code, path }))
           }
           return 'Native stream failed'
@@ -525,7 +568,22 @@ try {
     }
   }
   const fresh = (text) => ({ requestId: randomUUID(), text })
-  if (selectedCase === 'terminal-recovery') {
+  if (sidebar) {
+    await sidebar.verify({
+      root,
+      executeChat,
+      fresh,
+      options,
+      session: () => ({ store, tasks }),
+      restart: async () => {
+        await tasks.shutdown()
+        await identity.shutdown()
+        store = new ThreadOwnerStore(root, secrets)
+        make()
+      }
+    })
+    assert.deepEqual(fixtureFailures, [])
+  } else if (selectedCase === 'terminal-recovery') {
     const first = { ...fresh('original-input-rejected-by-local-budget'), expectFailure: true }
     const failed = await bounded(executeChat(first), 'Local 422 turn timeout', 45000)
     assert.equal(failed.phase, 'FAILED')
@@ -738,11 +796,23 @@ try {
     'private_login_and_model_keys_absent_from_configuration_history_and_durable_workflows'
   )
 } catch (error) {
+  const safeStack = error?.stack?.replaceAll(scratch, '<fixture>').replaceAll(desktop, '<desktop>')
   report.failures.push({
     category:
       error?.code && /^[A-Z0-9_]+$/.test(error.code) ? error.code : 'TASK_SESSION_PROBE_FAILED',
     checkpoint: report.checks.length,
-    assertion: error?.code === 'ERR_ASSERTION' ? String(error.message).slice(0, 240) : undefined
+    ...(selectedCase === 'sidebar-actions'
+      ? {
+          frames: safeStack
+            ?.split('\n')
+            .filter((line) => /^ +at /.test(line))
+            .slice(0, 4)
+        }
+      : {}),
+    assertion:
+      error?.code === 'ERR_ASSERTION'
+        ? String(error.message).split('\n')[0].slice(0, 240)
+        : undefined
   })
 } finally {
   const closed = await Promise.allSettled(

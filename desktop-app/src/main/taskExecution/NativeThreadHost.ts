@@ -32,6 +32,12 @@ const config = [
   ''
 ].join('\n')
 
+// Native forks share stored history, but cannot share a live process or credential authority.
+function layoutKey(layout: NativeConnectionSource, forkThreadId?: string): string {
+  const id = layout.intent.creationOperationId
+  return forkThreadId ? `${id}:fork:${forkThreadId}` : id
+}
+
 /** Main-owned registry. Only the original live creation can run turns; cold reads expose metadata only. */
 export class NativeThreadHost {
   private host?: HostCodexConnection
@@ -104,7 +110,7 @@ export class NativeThreadHost {
     if (this.closed || !this.paths) throw new Error('Enterprise native host closed')
     const input = nativeCreationResumeInput(raw)
     const id = input.bootstrap.intent.creationOperationId,
-      layoutId = input.layout.intent.creationOperationId
+      layoutId = layoutKey(input.layout, input.fork ? input.nativeThreadId : undefined)
     const previousId = this.layoutHeads.get(layoutId)
     if (
       this.creations.has(id) ||
@@ -129,7 +135,7 @@ export class NativeThreadHost {
           await previous.retireForResume(input.nativeThreadId)
         }
         for (const [key, metadata] of this.metadata) {
-          if (metadata.layout.intent.creationOperationId !== layoutId) continue
+          if (key !== layoutId) continue
           const host = await metadata.host.catch(() => undefined)
           await host?.shutdown()
           this.metadata.delete(key)
@@ -191,9 +197,10 @@ export class NativeThreadHost {
   withHistory<T>(
     threadId: string,
     source: NativeConnectionSource | undefined,
-    operation: (client: CodexHistoryClient) => Promise<T>
+    operation: (client: CodexHistoryClient) => Promise<T>,
+    forkedFromId?: string
   ): Promise<T> {
-    const pending = this.withHistoryCurrent(threadId, source, operation)
+    const pending = this.withHistoryCurrent(threadId, source, operation, forkedFromId)
     this.reads.add(pending)
     void pending.finally(() => this.reads.delete(pending)).catch(() => undefined)
     return pending
@@ -201,14 +208,16 @@ export class NativeThreadHost {
   private async withHistoryCurrent<T>(
     threadId: string,
     source: NativeConnectionSource | undefined,
-    operation: (client: CodexHistoryClient) => Promise<T>
+    operation: (client: CodexHistoryClient) => Promise<T>,
+    forkedFromId?: string
   ): Promise<T> {
     if (this.closed) throw new Error('Enterprise native host closed')
     let host: HostCodexConnection
     if (source) {
-      const resolved = await this.currentCreation(source)
+      const fork = forkedFromId ? threadId : undefined
+      const resolved = await this.currentCreation(source, fork)
       if (resolved.current) return resolved.current.withHistory(threadId, operation)
-      host = (await this.storedThread(resolved.layout)).host
+      host = (await this.storedThread(resolved.layout, fork)).host
     } else {
       await this.ensureReady()
       host = this.host!
@@ -221,11 +230,15 @@ export class NativeThreadHost {
       })
     )
   }
-  private storedThread(layout: NativeConnectionSource): Promise<StoredNativeThread> {
+  private storedThread(layout: NativeConnectionSource, fork?: string): Promise<StoredNativeThread> {
     if (!this.paths) throw new Error('Original native config unavailable')
-    const key = JSON.stringify(layout)
+    const key = layoutKey(layout, fork)
     const existing = this.metadata.get(key)
-    if (existing) return existing.host
+    if (existing) {
+      if (JSON.stringify(existing.layout) !== JSON.stringify(layout))
+        throw new Error('Original native configuration differs')
+      return existing.host
+    }
     const paths = this.paths
     const host = (async () => {
       const helperPath = await verifyNativeCredentialHelper(paths.helperPath)
@@ -240,16 +253,24 @@ export class NativeThreadHost {
       return new StoredNativeThread(launch, () => this.metadata.delete(key))
     })()
     this.metadata.set(key, { layout, host })
+    // A cold layout may briefly be unavailable. Share the in-flight attempt,
+    // but let a later user retry revalidate its original files from scratch.
+    void host.catch(() => {
+      if (this.metadata.get(key)?.host === host) this.metadata.delete(key)
+    })
     return host
   }
-  private async currentCreation(source: NativeConnectionSource): Promise<{
+  private async currentCreation(
+    source: NativeConnectionSource,
+    fork?: string
+  ): Promise<{
     layout: NativeConnectionSource
     current?: NativeCreation
   }> {
     if (this.closed) throw new Error('Enterprise native host closed')
     source = localNativeConnectionBootstrapSchema.parse(source)
     const layout = this.creationLayouts.get(source.intent.creationOperationId) ?? source
-    const layoutId = layout.intent.creationOperationId
+    const layoutId = layoutKey(layout, fork)
     if (this.busyLayouts.has(layoutId)) throw new Error('Original native layout is resuming')
     const original = await this.creations
       .get(source.intent.creationOperationId)
@@ -268,11 +289,16 @@ export class NativeThreadHost {
   }
   async pluginPage(
     threadId: string,
-    source: NativeConnectionSource
+    source: NativeConnectionSource,
+    forkedFromId?: string
   ): Promise<NativePluginConnection> {
-    const { current, layout } = await this.currentCreation(source)
+    const fork = forkedFromId ? threadId : undefined
+    const { current, layout } = await this.currentCreation(source, fork)
     if (current) return current.pluginPage(threadId)
-    const stored = await this.metadata.get(JSON.stringify(layout))?.host
+    const metadata = this.metadata.get(layoutKey(layout, fork))
+    if (!metadata || JSON.stringify(metadata.layout) !== JSON.stringify(layout))
+      throw new Error('PLUGIN_THREAD_UNAVAILABLE')
+    const stored = await metadata.host
     if (!stored) throw new Error('PLUGIN_THREAD_UNAVAILABLE')
     return stored.pluginPage(threadId)
   }
@@ -280,15 +306,30 @@ export class NativeThreadHost {
   async resumePluginPage(
     threadId: string,
     source: NativeConnectionSource,
-    input: PluginPageResume
+    input: PluginPageResume,
+    forkedFromId?: string
   ): Promise<void> {
-    const { current, layout } = await this.currentCreation(source)
+    const fork = forkedFromId ? threadId : undefined
+    const { current, layout } = await this.currentCreation(source, fork)
     if (current) {
       current.pluginPage(threadId)
       return
     }
-    const stored = await this.storedThread(layout)
+    const stored = await this.storedThread(layout, fork)
     await stored.resume(threadId, input)
+  }
+
+  async closeWorkbenchThread(
+    threadId: string,
+    source: NativeConnectionSource,
+    forkedFromId?: string
+  ): Promise<void> {
+    const fork = forkedFromId ? threadId : undefined
+    const { current, layout } = await this.currentCreation(source, fork)
+    if (current && current.id !== threadId) throw new Error('Original native configuration differs')
+    await current?.close()
+    const stored = await this.metadata.get(layoutKey(layout, fork))?.host
+    await stored?.shutdown()
   }
   async shutdown(): Promise<void> {
     this.closed = true

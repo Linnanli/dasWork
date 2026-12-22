@@ -103,7 +103,7 @@ describe('RightWorkspaceTabBar', () => {
     expect(document.querySelector('[role="menu"]')).toBeNull()
 
     await clickButton('Open workspace tab')
-    expect(menuItemLabels()).toEqual(['Terminal⌘ T', 'Browser⌘ B', 'Files'])
+    expect(menuItemLabels()).toEqual(['TerminalCtrl+`', 'BrowserCtrl+T', 'Files'])
 
     await clickButtonWithText('Files')
     expect(workspaceTabs().map((tab) => tab.textContent)).toEqual(['Review', 'Files'])

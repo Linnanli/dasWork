@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { projectSelectionSchema } from './projects/projectSchemas'
 
 export const LOCAL_GIT_PATCH_MAX_CHARACTERS = 2 * 1024 * 1024
 export const LOCAL_GIT_TURN_PATCH_MAX_BATCHES = 100
@@ -82,7 +83,8 @@ const absoluteLocalPathSchema = z
 export const gitConversationTargetSchema = z
   .object({
     conversationId: nonEmptyIdSchema,
-    threadId: nonEmptyIdSchema.optional()
+    threadId: nonEmptyIdSchema.optional(),
+    draftProject: projectSelectionSchema.optional()
   })
   .strict()
 export type GitConversationTarget = z.infer<typeof gitConversationTargetSchema>

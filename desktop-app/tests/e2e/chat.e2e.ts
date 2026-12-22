@@ -220,7 +220,7 @@ test('opens the Composer project card picker above the input and filters project
     const blankProjectName = `E2E Blank ${runId}`
     const dialog = page.locator('[data-slot="create-blank-project-dialog"]')
     await dialog.locator('[data-slot="blank-project-name-input"]').fill(blankProjectName)
-    await dialog.getByRole('button', { name: '保存', exact: true }).click()
+    await dialog.getByRole('button', { name: '创建项目', exact: true }).click()
     await expect(card).toContainText(blankProjectName)
 
     const blankProjectPath = await page.evaluate(() => {
@@ -430,7 +430,7 @@ test('preserves a workspace reference, local file, folder and image after conver
     ).toBe(true)
 
     const sidebar = page.locator('[data-slot="codex-sidebar"]')
-    const originalConversation = sidebar.getByRole('button', {
+    const originalConversation = sidebar.locator('[data-section="recent"]').getByRole('button', {
       name: new RegExp(`^${prompt}`)
     })
     await expect(originalConversation).toBeVisible()
@@ -448,7 +448,10 @@ test('preserves a workspace reference, local file, folder and image after conver
 
     await page.reload()
     await expectAppReady(page)
-    await sidebar.getByRole('button', { name: new RegExp(`^${prompt}`) }).click()
+    await sidebar
+      .locator('[data-section="recent"]')
+      .getByRole('button', { name: new RegExp(`^${prompt}`) })
+      .click()
     const reloadedMessage = page.locator('[data-role="user"]').filter({ hasText: prompt })
     await expect(reloadedMessage).toHaveCount(1)
     await expectAttachmentNames(page, reloadedMessage, {
@@ -563,7 +566,9 @@ test('creates a sidebar conversation entry before the provider response returns'
     await sendMessage(page, prompt)
 
     const sidebar = page.locator('[data-slot="codex-sidebar"]')
-    await expect(sidebar.getByText(prompt, { exact: true })).toBeVisible()
+    await expect(
+      sidebar.locator('[data-section="recent"]').getByText(prompt, { exact: true })
+    ).toBeVisible()
     await expect(
       page.locator('[data-role="assistant"]').filter({ hasText: responseText })
     ).toHaveCount(0)
@@ -611,8 +616,8 @@ test('keeps one conversation streaming while another conversation completes', as
     await sendMessage(page, firstPrompt)
 
     const sidebar = page.locator('[data-slot="codex-sidebar"]')
-    const firstConversation = sidebar.getByRole('button', {
-      name: new RegExp(`^${firstPrompt}, running`)
+    const firstConversation = sidebar.locator('[data-section="recent"]').getByRole('button', {
+      name: new RegExp(`^${firstPrompt}，运行中`)
     })
     await expect(firstConversation).toBeVisible()
 
@@ -683,13 +688,17 @@ test('stops only the active conversation while a background conversation continu
     await sendMessage(page, firstPrompt)
     const sidebar = page.locator('[data-slot="codex-sidebar"]')
     await expect(
-      sidebar.getByRole('button', { name: new RegExp(`^${firstPrompt}, running`) })
+      sidebar
+        .locator('[data-section="recent"]')
+        .getByRole('button', { name: new RegExp(`^${firstPrompt}，运行中`) })
     ).toBeVisible()
 
     await sidebar.getByRole('button', { name: '新对话', exact: true }).click()
     await sendComposerMessage(page, secondPrompt)
     await expect(
-      sidebar.getByRole('button', { name: new RegExp(`^${secondPrompt}, running`) })
+      sidebar
+        .locator('[data-section="recent"]')
+        .getByRole('button', { name: new RegExp(`^${secondPrompt}，运行中`) })
     ).toBeVisible()
     await expect(page.getByRole('button', { name: '停止生成', exact: true })).toBeVisible()
     await expect.poll(() => providerResponseBodies(backend)).toHaveLength(2)
@@ -698,7 +707,7 @@ test('stops only the active conversation while a background conversation continu
     await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeVisible()
     releaseFirstResponse.resolve()
 
-    const firstConversation = sidebar.getByRole('button', {
+    const firstConversation = sidebar.locator('[data-section="recent"]').getByRole('button', {
       name: new RegExp(`^${firstPrompt}`)
     })
     await firstConversation.click()
@@ -706,7 +715,7 @@ test('stops only the active conversation while a background conversation continu
       page.locator('[data-role="assistant"]').filter({ hasText: firstResponse })
     ).toBeVisible()
 
-    const secondConversation = sidebar.getByRole('button', {
+    const secondConversation = sidebar.locator('[data-section="recent"]').getByRole('button', {
       name: new RegExp(`^${secondPrompt}`)
     })
     await secondConversation.click()

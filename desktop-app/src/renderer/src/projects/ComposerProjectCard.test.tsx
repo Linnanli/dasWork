@@ -189,7 +189,9 @@ describe('ComposerProjectCard', () => {
       await Promise.resolve()
     })
 
-    expect(projectController.pickWorkspaceRoot).toHaveBeenCalledOnce()
+    expect(projectController.pickProjectSources).toHaveBeenCalledOnce()
+    expect(projectController.pickWorkspaceRoot).not.toHaveBeenCalled()
+    expect(projectController.createLocalProject).not.toHaveBeenCalled()
   })
 
   it('creates a blank project for an unbound draft', async () => {
@@ -220,11 +222,15 @@ describe('ComposerProjectCard', () => {
       if (input) setInputValue(input, '  New App  ')
     })
     await act(async () => {
-      buttonWithText('保存')?.click()
+      buttonWithText('创建项目')?.click()
       await Promise.resolve()
     })
 
-    expect(projectController.createBlankProject).toHaveBeenCalledWith('New App', expect.any(String))
+    expect(projectController.createBlankProject).toHaveBeenCalledWith(
+      'New App',
+      expect.any(String),
+      undefined
+    )
   })
 })
 
@@ -235,6 +241,9 @@ function controller(overrides: Partial<ProjectStateController> = {}): ProjectSta
     currentLabel: 'Choose project',
     currentDetail: null,
     pickWorkspaceRoot: vi.fn().mockResolvedValue(null),
+    pickProjectSources: vi.fn(async () => []),
+    editLocalProject: vi.fn(),
+    revealProject: vi.fn(),
     createBlankProject: vi.fn(),
     createLocalProject: vi.fn(),
     selectProject: vi.fn().mockResolvedValue(undefined),

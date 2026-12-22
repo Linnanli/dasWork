@@ -139,6 +139,7 @@
     "electron": "^39.2.6",
     "electron-builder": "^26.0.12",
     "electron-vite": "^5.0.0",
+    "emojibase-data": "18.0.0",
     "esbuild": "^0.25.11",
     "eslint": "^9.39.1",
     "eslint-plugin-react": "^7.37.5",

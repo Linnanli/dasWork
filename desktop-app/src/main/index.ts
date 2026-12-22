@@ -2,10 +2,13 @@ import {
   app,
   shell,
   BrowserWindow,
+  clipboard,
+  type WebContents,
   dialog,
   ipcMain,
   Menu,
   nativeTheme,
+  nativeImage,
   net,
   protocol,
   safeStorage,
@@ -22,6 +25,7 @@ import {
   type CodexContextCatalogClient
 } from '@daswork/codex-app-server-client'
 import icon from './assets/DasWork-app-icon.png?asset'
+import sidebarMenuIcons from './assets/sidebar-menu.png?asset'
 import { createBeforeQuitHandler } from './appShutdown'
 import {
   appDataEncryptionName,
@@ -40,13 +44,29 @@ import { HostCodexConnection } from './codexRun/HostCodexConnection'
 import { createCodexNativeSharedConnection } from './codexRun/codexNativeConnection'
 import { createCodexClientInfo } from './codexClientInfo'
 import { AppServerThreadClient } from './conversations/AppServerThreadClient'
+import {
+  ConversationLinks,
+  PendingConversationLinks,
+  launchLink
+} from './conversations/ConversationWindows'
 import { TurnDiffStore } from './conversations/TurnDiffStore'
+import {
+  approvedEnvironment,
+  ConversationActions,
+  withProjectEnvironmentChange
+} from './conversations/ConversationActions'
+import { registerConversationActions } from './conversations/registerConversationActions'
+import type { ProjectStore } from './projects/ProjectStore'
 import {
   ConversationApiService,
   type ObservedStartedThread
 } from './conversations/ConversationApiService'
 import { createNativeContextMenuHandler, installWindowContextMenu } from './contextMenu'
-import { createPickLocalContextHandler } from './localContextPicker'
+import {
+  createPickLocalContextHandler,
+  resolveSelectedPaths,
+  type LocalContextPickerDependencies
+} from './localContextPicker'
 import { registerChatImageIpc } from './chatImages/registerChatImageIpc'
 import { ArtifactPreviewCapabilityStore } from './artifacts/ArtifactPreviewCapabilityStore'
 import { ArtifactComposerAttachmentStore } from './artifacts/ArtifactComposerAttachmentStore'
@@ -64,6 +84,7 @@ import {
 import { AccountIpcScope } from './auth/AccountIpcScope'
 import { workbenchMetadataLaunch, workbenchProfilePath } from './auth/workbenchProfile'
 import { workbenchCapabilitiesReader } from './taskExecution/WorkbenchCapabilities'
+import { createSidebarScheduleReader } from './taskExecution/sidebarSchedule'
 import { workbenchHistory } from './taskExecution/workbenchHistory'
 import { AuthService } from './auth/AuthService'
 import { ExecutionIdentity } from './taskExecution/ExecutionIdentity'
@@ -116,6 +137,11 @@ import {
 import type { ProjectApiService } from './projects/ProjectApiService'
 import type { ProjectService } from './projects/ProjectService'
 import { createProjectRuntimeServices } from './projects/projectRuntimeServices'
+import { validateProjectSources } from './projects/projectSources'
+import {
+  projectEditLocalPayloadSchema,
+  projectRevealPayloadSchema
+} from '../shared/projects/projectSchemas'
 import type { WorkspaceRecoveryService } from './projects/WorkspaceRecoveryService'
 import { LocalGitService } from './localGit/LocalGitService'
 import { LocalCommitService } from './localGit/LocalCommitService'
@@ -193,12 +219,16 @@ import {
   followUpReorderPayloadSchema,
   followUpSetDefaultModePayloadSchema,
   followUpSteerItemPayloadSchema,
+  sidebarBatchArchivePayloadSchema,
   sidebarConversationActionPayloadSchema,
+  sidebarConversationSearchPayloadSchema,
   sidebarConversationGoalSetPayloadSchema,
+  sidebarConversationOpenPayloadSchema,
   sidebarConversationRenamePayloadSchema,
   sidebarPreferencesPatchSchema
 } from '../shared/codexIpcApi'
-import { nativeContextMenuIpcChannels } from '../shared/nativeContextMenuApi'
+import { sidebarDropPayloadSchema } from '../shared/codexIpcApi'
+import { nativeContextMenuIpcChannels, nativeMenuIcons } from '../shared/nativeContextMenuApi'
 import type { ProjectState } from '../shared/projects/projectTypes'
 import { PLUGIN_CENTER_API_VERSION, pluginCenterIpcEvents } from '../shared/pluginCenterApi'
 
@@ -229,7 +259,9 @@ let executionIdentity: ExecutionIdentity | undefined
 let authIpc: ReturnType<typeof registerAuthIpc> | undefined
 let taskService: TaskService | undefined
 let modelCatalog: ModelCatalogService | undefined
-let accountWindow: BrowserWindow | undefined
+// Only windows created here join the logged-in workbench. Native previews never join.
+const workbenchWindows = new Map<WebContents, BrowserWindow>()
+const pendingLinks = new PendingConversationLinks()
 let workbenchSession: PrivateSession | null = null
 let workbenchEpoch = 0
 let readyWorkbenchEpoch: number | undefined
@@ -265,11 +297,13 @@ const profileOwned = app.requestSingleInstanceLock()
 // A rejected singleton may never reach ready, so relinquish the process immediately.
 if (!profileOwned) app.quit()
 if (profileOwned) {
-  app.on('second-instance', () => {
-    const window = BrowserWindow.getAllWindows().find((candidate) => !candidate.isDestroyed())
-    if (window?.isMinimized()) window.restore()
-    window?.focus()
+  const startupLink = launchLink(process.argv)
+  if (startupLink !== undefined) pendingLinks.queue(startupLink)
+  app.on('open-url', (event, url) => {
+    event.preventDefault()
+    activateWorkspace(url)
   })
+  app.on('second-instance', (_event, argv) => activateWorkspace(launchLink(argv)))
 }
 const primaryRuntimeCacheRoot = resolvePrimaryRuntimeCacheRoot({
   userDataPath: app.getPath('userData'),
@@ -297,6 +331,7 @@ async function createCodexRuntime(
   hostConnection: HostCodexConnection
   readNativeCapabilities: ReturnType<typeof workbenchCapabilitiesReader>
   pageSources: PluginPageSources
+  projectStore: ProjectStore
 }> {
   const primaryRuntimeCapabilities = new PrimaryRuntimeCapabilityPolicy(
     runtimeConfig.workspaceDependenciesFeatureEnabled ?? true
@@ -434,7 +469,12 @@ async function createCodexRuntime(
     experimentalApi: true,
     acquireClient: () => hostConnection.acquireLease()
   })
-  const historyClient = workbenchHistory(taskService!)
+  const schedules = createSidebarScheduleReader(
+    { home: codexHome, database: app.isPackaged ? 'codex.db' : 'codex-dev.db' },
+    workbenchSignal,
+    () => broadcastConversationState()
+  )
+  const historyClient = workbenchHistory(taskService!, schedules)
   primaryRuntimeCapabilities.setLoaderFeatureGate(
     new WorkspaceDependenciesFeatureGate({
       // The desktop product owns this feature flag. The app-server feature is
@@ -446,9 +486,33 @@ async function createCodexRuntime(
   )
   hostCapabilities.refresh()
   const projectRuntimeServices = createProjectRuntimeServices({
+    withProjectEnvironmentChange: (work) =>
+      withProjectEnvironmentChange(
+        {
+          tasks: taskService!,
+          isRunning: (id) => codexRuntime?.getActiveChatRun(id)?.state === 'active',
+          signal: workbenchSignal
+        },
+        work
+      ),
     userDataPath: accountRoot,
     documentsPath: app.getPath('documents'),
     pickWorkspaceRoot: pickWorkspaceRootPath,
+    confirmProjectSources: async (roots) => {
+      const result = await dialog.showMessageBox({
+        type: 'question',
+        title: '信任项目文件夹',
+        message:
+          '仅在信任这些文件夹时继续。此项目的所有会话都能读取其中的文件，也可能按当前权限修改文件或运行命令。',
+        detail: roots.join('\n'),
+        buttons: ['取消', '信任并继续'],
+        defaultId: 0,
+        cancelId: 0,
+        signal: workbenchSignal,
+        noLink: true
+      })
+      return result.response === 1 && !workbenchSignal.aborted
+    },
     validateRemoteRoot: (hostId, path) => hosts.validateRemoteRoot(hostId, path),
     readThread: async (threadId) => ({
       thread: await historyClient.readThread(threadId)
@@ -464,8 +528,17 @@ async function createCodexRuntime(
     readExecutionRecovery: (threadId) => taskService!.readWorkbenchExecution(threadId),
     waitForConversationSettlement: (conversationId) =>
       codexRuntime?.waitForConversationSettlement(conversationId) ?? Promise.resolve(),
-    onConversationArchived: (conversationId) =>
-      rightWorkspaceIpc?.terminalManager.closeForConversation(conversationId) ?? Promise.resolve()
+    isConversationRunning: (id) => codexRuntime?.getActiveChatRun(id)?.state === 'active',
+    onConversationArchived: async (conversationId) => {
+      const cleanup = await Promise.allSettled([
+        rightWorkspaceIpc?.terminalManager.closeForConversation(conversationId),
+        requireFollowUpQueue().setArchived(conversationId, true),
+        Promise.resolve().then(() => rightWorkspaceIpc?.archiveConversation(conversationId))
+      ])
+      if (cleanup.some((operation) => operation.status === 'rejected')) {
+        throw new Error('归档会话的工作区或追问队列清理失败')
+      }
+    }
   })
   const liveAgents = new LiveAgentRegistry(threadClient)
   const agentRoles = new LocalAgentRoleCatalog({
@@ -551,9 +624,10 @@ async function createCodexRuntime(
     projectStore: projectRuntimeServices.projectStore,
     conversations: conversationApi,
     publish: (ownerWebContentsId, event) => {
-      const ownerWindow = BrowserWindow.getAllWindows().find(
-        (window) => window.webContents.id === ownerWebContentsId
-      )
+      if (workbenchSignal.aborted) return
+      const ownerWindow = workbenchScope
+        ?.activeWindows()
+        .find((window) => window.webContents.id === ownerWebContentsId)
       if (ownerWindow && !ownerWindow.isDestroyed()) {
         sendToActiveRenderer(ownerWindow.webContents, 'codex:composer-context-search-update', event)
       }
@@ -682,7 +756,14 @@ async function createCodexRuntime(
     },
     hostCapabilities
   })
-  return { runtime, readNativeCapabilities, hostConnection, codexHome, pageSources }
+  return {
+    runtime,
+    readNativeCapabilities,
+    hostConnection,
+    codexHome,
+    pageSources,
+    projectStore: projectRuntimeServices.projectStore
+  }
 }
 
 type DesktopToolBridge = {
@@ -892,11 +973,14 @@ function uniqueBundledPluginDescriptors(
 }
 
 async function pickWorkspaceRootPath(): Promise<string | null> {
-  const result = await dialog.showOpenDialog({
-    properties: ['openDirectory']
-  })
+  return (await pickWorkspacePaths(false))[0] ?? null
+}
 
-  return result.canceled ? null : (result.filePaths[0] ?? null)
+async function pickWorkspacePaths(multiple: boolean): Promise<string[]> {
+  const result = await dialog.showOpenDialog({
+    properties: multiple ? ['openDirectory', 'multiSelections'] : ['openDirectory']
+  })
+  return result.canceled ? [] : result.filePaths
 }
 
 async function chooseLocalContextPickerKind(): Promise<'files' | 'folders' | null> {
@@ -978,7 +1062,7 @@ function requireFollowUpQueue(): ConversationFollowUpQueueService {
 function broadcastStatus(): void {
   if (!codexRuntime) return
   const status = codexRuntime.getStatus()
-  for (const window of BrowserWindow.getAllWindows()) {
+  for (const window of workbenchScope?.activeWindows() ?? []) {
     if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed()) {
       sendToActiveRenderer(window.webContents, 'codex:status-change', status)
     }
@@ -989,7 +1073,7 @@ function broadcastPrimaryRuntimeStatus(
   status: Awaited<ReturnType<PrimaryRuntimeService['getUserStatus']>>
 ): void {
   const payload = { version: PLUGIN_CENTER_API_VERSION, runtime: status }
-  for (const window of BrowserWindow.getAllWindows()) {
+  for (const window of workbenchScope?.activeWindows() ?? []) {
     if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed()) {
       sendToActiveRenderer(window.webContents, pluginCenterIpcEvents.primaryRuntimeStatus, payload)
     }
@@ -997,27 +1081,40 @@ function broadcastPrimaryRuntimeStatus(
 }
 
 function broadcastFollowUpChange(event: FollowUpQueueChangeEvent): void {
-  for (const window of BrowserWindow.getAllWindows()) {
+  for (const window of workbenchScope?.activeWindows() ?? []) {
     if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed()) {
       sendToActiveRenderer(window.webContents, 'codex:follow-ups:changed', event)
     }
   }
 }
 
-async function broadcastProjectState(stateOverride?: ProjectState): Promise<void> {
+async function broadcastProjectState(
+  stateOverride?: ProjectState,
+  conversations: 'apply' | 'refresh' = 'apply'
+): Promise<void> {
   if (!projectApi) return
-  const state = stateOverride ?? (await projectApi.getState())
-  for (const window of BrowserWindow.getAllWindows()) {
+  const api = projectApi
+  const state = stateOverride ?? (await api.getState())
+  if (api !== projectApi) return
+  for (const window of workbenchScope?.activeWindows() ?? []) {
     if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed()) {
       sendToActiveRenderer(window.webContents, 'codex:projects-state-change', state)
+      if (state.sidebarPreferences) {
+        sendToActiveRenderer(
+          window.webContents,
+          'codex:sidebar-preferences-change',
+          state.sidebarPreferences
+        )
+      }
     }
   }
+  if (conversations === 'refresh') return
   const conversationState = conversationApi?.applyProjectState(state)
   if (conversationState?.loaded) sendConversationState(conversationState)
 }
 
 function broadcastComposerContextChange(event: ComposerContextCatalogChangeEvent): void {
-  for (const window of BrowserWindow.getAllWindows()) {
+  for (const window of workbenchScope?.activeWindows() ?? []) {
     if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed()) {
       sendToActiveRenderer(window.webContents, 'codex:composer-context-change', event)
     }
@@ -1031,12 +1128,14 @@ async function broadcastConversationState(
   } = {}
 ): Promise<void> {
   if (!conversationApi) return
+  const api = conversationApi
   if (options.awaitThreadId) {
     // Immediately broadcast with ensure so the sidebar shows the thread right away,
     // even if thread/list hasn't caught up yet.
     const ensuredState = await conversationApi.refreshConversationList({
       ensureThreadIds: [options.awaitThreadId]
     })
+    if (api !== conversationApi) return
     sendConversationState(ensuredState)
     // In the background, wait for thread/list to converge (include the thread
     // naturally), then broadcast the converged state.
@@ -1045,8 +1144,8 @@ async function broadcastConversationState(
         options.discardStartedObservationOnConvergenceFailure ?? false
     })
   } else {
-    const state = await conversationApi.refreshConversationList()
-    sendConversationState(state)
+    const state = await api.refreshConversationList()
+    if (api === conversationApi) sendConversationState(state)
   }
 }
 
@@ -1056,8 +1155,11 @@ function broadcastStartedConversation(threadId: string, thread: ObservedStartedT
   sendConversationState(api.observeStartedThreadSnapshot(thread))
   void api
     .observeStartedThread(thread)
-    .then(sendConversationState)
+    .then((state) => {
+      if (api === conversationApi) sendConversationState(state)
+    })
     .catch((error: unknown) => {
+      if (api !== conversationApi) return
       console.error(`failed to publish started thread ${threadId}`, error)
       void broadcastConversationState({ awaitThreadId: threadId })
     })
@@ -1067,7 +1169,7 @@ function broadcastStartedConversation(threadId: string, thread: ObservedStartedT
 function sendConversationState(
   state: Awaited<ReturnType<ConversationApiService['refreshConversationList']>>
 ): void {
-  for (const window of BrowserWindow.getAllWindows()) {
+  for (const window of workbenchScope?.activeWindows() ?? []) {
     if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed()) {
       sendToActiveRenderer(window.webContents, 'codex:conversations-state-change', state)
     }
@@ -1117,16 +1219,38 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-function createWindow(runtime?: CodexChatRuntimeService): void {
+function preferredWindow(windows: Iterable<BrowserWindow>): BrowserWindow | undefined {
+  const available = [...windows].filter((window) => !window.isDestroyed())
+  return available.find((window) => window.isFocused()) ?? available[0]
+}
+
+function activateWorkspace(link?: string): void {
+  let window = preferredWindow(workbenchWindows.values())
+  if (!window && authIpc) window = createWindow()
+  if (link !== undefined) {
+    pendingLinks.queue(link, window?.webContents.id)
+    if (window && workbenchScope?.activeWindows().includes(window)) {
+      sendToActiveRenderer(window.webContents, 'codex:conversations:navigate')
+    }
+  }
+  if (window?.isMinimized()) window.restore()
+  window?.focus()
+}
+
+function createWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow(
     createMainWindowOptions({
       preloadPath: join(__dirname, '../preload/index.js'),
       icon
     })
   )
-  const ownerWebContentsId = mainWindow.webContents.id
-  accountWindow = mainWindow
-  if (rightWorkspaceIpc) bindRightWorkspaceWindowLifecycle(mainWindow, rightWorkspaceIpc)
+  const contents = mainWindow.webContents
+  const ownerWebContentsId = contents.id
+  workbenchWindows.set(contents, mainWindow)
+  pendingLinks.register(ownerWebContentsId)
+  if (rightWorkspaceIpc && readyWorkbenchEpoch === workbenchEpoch && workbenchScope) {
+    bindRightWorkspaceWindowLifecycle(mainWindow, rightWorkspaceIpc, workbenchScope.signal)
+  }
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
   mainWindow.webContents.on('will-frame-navigate', (event) => {
@@ -1140,21 +1264,10 @@ function createWindow(runtime?: CodexChatRuntimeService): void {
   })
   installWindowContextMenu(mainWindow, Menu)
 
-  const unsubscribeApprovals = runtime?.onApprovalRequest((request) => {
-    if (!mainWindow.isDestroyed()) {
-      sendToActiveRenderer(mainWindow.webContents, 'codex:approval-request', request)
-    }
-  })
-  const unsubscribeSettledApprovals = runtime?.onApprovalSettled((requestId) => {
-    if (!mainWindow.isDestroyed()) {
-      sendToActiveRenderer(mainWindow.webContents, 'codex:approval-settled', requestId)
-    }
-  })
   mainWindow.on('closed', () => {
-    if (accountWindow === mainWindow) accountWindow = undefined
-    unsubscribeApprovals?.()
-    unsubscribeSettledApprovals?.()
-    authService?.cancelPending()
+    workbenchWindows.delete(contents)
+    pendingLinks.take(ownerWebContentsId)
+    if (workbenchWindows.size === 0) authService?.cancelPending()
   })
   mainWindow.webContents.once('destroyed', () => {
     pluginPages?.dropWindow(ownerWebContentsId)
@@ -1166,6 +1279,7 @@ function createWindow(runtime?: CodexChatRuntimeService): void {
   } else {
     mainWindow.loadURL(createAppRendererUrl())
   }
+  return mainWindow
 }
 
 app.whenReady().then(async () => {
@@ -1174,6 +1288,9 @@ app.whenReady().then(async () => {
     return
   }
   app.setName('DasWork')
+  if (app.isPackaged && !app.isDefaultProtocolClient('daswork')) {
+    app.setAsDefaultProtocolClient('daswork')
+  }
   if (!app.isPackaged) app.dock?.setIcon(icon)
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
   protocol.handle(
@@ -1221,6 +1338,8 @@ app.whenReady().then(async () => {
     modelCatalog,
     {
       allowLoopback: !app.isPackaged,
+      approvedEnvironment: async (id, requestId) =>
+        approvedEnvironment(await requireProjectApi().getState(), id, requestId),
       managedAliases: async () => pluginCenterService?.managedAliases() ?? []
     }
   )
@@ -1241,12 +1360,12 @@ app.whenReady().then(async () => {
     ipcMain,
     service: authService,
     prepareWorkbench: ensureWorkbenchReady,
-    windowForSender: (event) => BrowserWindow.fromWebContents(event.sender),
+    windowForSender: (event) => workbenchWindows.get(event.sender) ?? null,
     devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
   })
   createWindow()
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow(codexRuntime)
+    if (workbenchWindows.size === 0) createWindow()
   })
 })
 
@@ -1268,7 +1387,7 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
   })
   codexHostConnectionRegistry = terminalHosts
   const turnDiffStore = new TurnDiffStore(join(accountRoot, 'turn-diffs'))
-  const { runtime, readNativeCapabilities, hostConnection, codexHome, pageSources } =
+  const { runtime, readNativeCapabilities, hostConnection, codexHome, pageSources, projectStore } =
     await createCodexRuntime(
       hosts,
       manager,
@@ -1279,10 +1398,10 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     )
   codexRuntime = runtime
   const workbenchThread = new WorkbenchPluginThread(hostConnection, scope.signal, pageSources)
-  const pluginWindow = (): BrowserWindow => {
-    if (scope.signal.aborted || !accountWindow || accountWindow.isDestroyed())
-      throw Error('PLUGIN_INACTIVE')
-    return accountWindow
+  const pluginWindow = (owner: number): BrowserWindow => {
+    const window = scope.activeWindows().find((candidate) => candidate.webContents.id === owner)
+    if (!window) throw Error('PLUGIN_INACTIVE')
+    return window
   }
   const pages = new PluginPageHost({
     pageSources,
@@ -1294,8 +1413,8 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     actions: pageActions(pluginWindow, dialog, shell),
     automation: pageAutomation(pluginWindow, dialog),
     notify: (owner, event) => {
-      if (accountWindow && !accountWindow.isDestroyed() && accountWindow.webContents.id === owner)
-        sendToActiveRenderer(accountWindow.webContents, pluginPageChannels.notification, event)
+      const window = scope.activeWindows().find((candidate) => candidate.webContents.id === owner)
+      if (window) sendToActiveRenderer(window.webContents, pluginPageChannels.notification, event)
     },
     installed: async (_threadId, signal, cwd) => {
       const result = await requireComposerContextClient().listInstalledPluginsForManagement(
@@ -1305,8 +1424,8 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
       return result.marketplaces.flatMap((m) => m.plugins)
     },
     invalidated: (owner, ids) => {
-      if (accountWindow && !accountWindow.isDestroyed() && accountWindow.webContents.id === owner)
-        sendToActiveRenderer(accountWindow.webContents, pluginPageChannels.invalidate, ids)
+      const window = scope.activeWindows().find((candidate) => candidate.webContents.id === owner)
+      if (window) sendToActiveRenderer(window.webContents, pluginPageChannels.invalidate, ids)
     }
   })
   pluginPages = pages
@@ -1315,7 +1434,7 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
   chatImageIpc = registerChatImageIpc({
     ipcMain: accountIpc,
     projectService: requireProjectService(),
-    windowForSender: (event) => BrowserWindow.fromWebContents(event.sender),
+    windowForSender: (event) => scope.windowFor(event.sender) ?? null,
     showSaveDialog: (window, fileName) =>
       dialog.showSaveDialog(window, { title: '保存图片', defaultPath: fileName }),
     devRendererUrl: is.dev ? process.env['ELECTRON_RENDERER_URL'] : undefined
@@ -1364,11 +1483,27 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
   app.on('browser-window-focus', onFocus)
 
   accountIpc.handle('codex:get-status', () => runtime.getStatus())
+  const menuIcons = nativeImage.createFromPath(sidebarMenuIcons)
   accountIpc.handle(
     nativeContextMenuIpcChannels.show,
     createNativeContextMenuHandler(
       Menu,
-      (event) => BrowserWindow.fromWebContents(event.sender) ?? undefined
+      (event) => scope.windowFor(event.sender),
+      (key) => {
+        const column = nativeMenuIcons.findIndex((name) => name === key)
+        if (column < 0 || menuIcons.isEmpty()) return undefined
+        const mac = process.platform === 'darwin'
+        const image = menuIcons
+          .crop({
+            x: column * 32,
+            y: !mac && nativeTheme.shouldUseDarkColors ? 32 : 0,
+            width: 32,
+            height: 32
+          })
+          .resize({ width: 16, height: 16 })
+        if (mac) image.setTemplateImage(true)
+        return image
+      }
     )
   )
   accountIpc.handle('codex:list-models', () => runtime.listModels())
@@ -1411,20 +1546,22 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     'codex:list-existing-local-paths',
     createListExistingLocalPathsHandler({ stat })
   )
-  accountIpc.handle(
-    'codex:pick-local-context',
-    createPickLocalContextHandler({
-      choosePickerKind: process.platform === 'darwin' ? undefined : chooseLocalContextPickerKind,
-      issueLocalImageCapability: (path, mediaType, identity) =>
-        localImageCapabilities.issue(path, mediaType, identity),
-      issueLocalPathCapability: (path, kind, identity) =>
-        localPathCapabilities.issue(path, kind, identity),
-      issueArtifactPreviewCapability: (path, identity) =>
-        artifactPreviewCapabilities.issue(path, identity),
-      showOpenDialog: (options) => dialog.showOpenDialog(options),
-      stat
-    })
-  )
+  const pickerDependencies: LocalContextPickerDependencies = {
+    choosePickerKind: process.platform === 'darwin' ? undefined : chooseLocalContextPickerKind,
+    issueLocalImageCapability: (path, mediaType, identity) =>
+      localImageCapabilities.issue(path, mediaType, identity),
+    issueLocalPathCapability: (path, kind, identity) =>
+      localPathCapabilities.issue(path, kind, identity),
+    issueArtifactPreviewCapability: (path, identity) =>
+      artifactPreviewCapabilities.issue(path, identity),
+    showOpenDialog: (options) => dialog.showOpenDialog(options),
+    stat
+  }
+  accountIpc.handle('codex:pick-local-context', createPickLocalContextHandler(pickerDependencies))
+  accountIpc.handle('codex:resolve-dropped-files', (_event, payload: unknown) => {
+    const { paths } = sidebarDropPayloadSchema.parse(payload)
+    return resolveSelectedPaths(pickerDependencies, paths)
+  })
   accountIpc.handle(
     'codex:composer-context:list',
     createListComposerContextHandler(requireComposerContextCatalog())
@@ -1543,12 +1680,33 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
   accountIpc.handle('codex:projects:get-state', () => requireProjectApi().getState())
   accountIpc.handle('codex:projects:pick-workspace-root', async () => {
     const option = await requireProjectApi().pickWorkspaceRoot()
-    await broadcastProjectState()
+    if (option) await broadcastProjectState()
     return option ?? null
+  })
+  accountIpc.handle('codex:projects:pick-sources', async () => {
+    const paths = await pickWorkspacePaths(true)
+    return paths.length ? validateProjectSources(paths) : []
+  })
+  accountIpc.handle('codex:projects:edit-local', async (_, payload: unknown) => {
+    const request = projectEditLocalPayloadSchema.parse(payload)
+    const state = await requireProjectApi().editLocalProject(request)
+    await broadcastProjectState(state)
+    return state
+  })
+  accountIpc.handle('codex:projects:reveal', async (_, payload: unknown) => {
+    const request = projectRevealPayloadSchema.parse(payload)
+    const directory = await requireProjectApi().resolveProjectDirectory(request)
+    scope.signal.throwIfAborted()
+    const error = await shell.openPath(directory)
+    if (error) throw new Error('无法打开项目文件夹，请检查文件夹是否可用。')
   })
   accountIpc.handle('codex:projects:create-blank', async (_, payload: unknown) => {
     const request = projectCreateBlankPayloadSchema.parse(payload)
-    const result = await requireProjectApi().createBlankProject(request.name, request.operationId)
+    const result = await requireProjectApi().createBlankProject(
+      request.name,
+      request.operationId,
+      request.icon
+    )
     void broadcastProjectState(result.state).catch((error) => {
       console.warn('Blank project was created, but broadcasting project state failed', error)
     })
@@ -1556,9 +1714,9 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
   })
   accountIpc.handle('codex:projects:create-local', async (_, payload: unknown) => {
     const request = projectCreateLocalPayloadSchema.parse(payload)
-    const project = await requireProjectApi().createLocalProject(request)
-    await broadcastProjectState()
-    return project
+    const result = await requireProjectApi().createLocalProjectWithState(request)
+    await broadcastProjectState(result.state)
+    return result
   })
   accountIpc.handle('codex:projects:create-remote', async (_, payload: unknown) => {
     const request = projectCreateRemotePayloadSchema.parse(payload)
@@ -1569,19 +1727,19 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
   accountIpc.handle('codex:projects:select', async (_, payload: unknown) => {
     const request = projectSelectPayloadSchema.parse(payload)
     const state = await requireProjectApi().selectProject(request)
-    await broadcastProjectState()
+    await broadcastProjectState(state)
     return state
   })
   accountIpc.handle('codex:projects:remove', async (_, payload: unknown) => {
     const request = projectSelectPayloadSchema.parse(payload)
     const state = await requireProjectApi().removeProject(request)
-    await broadcastProjectState()
+    await broadcastProjectState(state)
     return state
   })
   accountIpc.handle('codex:projects:rename', async (_, payload: unknown) => {
     const request = projectRenamePayloadSchema.parse(payload)
     const state = await requireProjectApi().renameProject(request)
-    await broadcastProjectState()
+    await broadcastProjectState(state)
     return state
   })
   accountIpc.handle('codex:projects:get-workspace-recovery', (_, payload: unknown) => {
@@ -1598,12 +1756,102 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     requireConversationApi().getConversationList()
   )
   accountIpc.handle('codex:conversations:refresh-list', async () => {
-    const state = await requireConversationApi().refreshConversationList()
-    await broadcastConversationState()
+    const api = requireConversationApi()
+    const state = await api.refreshConversationList()
+    if (api === conversationApi) sendConversationState(state)
     return state
   })
+  accountIpc.handle('codex:conversations:get-archived', () =>
+    requireConversationApi().getArchivedConversations()
+  )
+  accountIpc.handle('codex:conversations:search', (event, payload: unknown) => {
+    const request = sidebarConversationSearchPayloadSchema.parse(payload)
+    return requireConversationApi().searchConversations(
+      event.sender.id,
+      request.query,
+      scope.signal
+    )
+  })
+  registerConversationActions(
+    accountIpc,
+    new ConversationActions({
+      tasks: taskService!,
+      store: projectStore,
+      signal: scope.signal,
+      prepareWorktree: async (id, operationId, recovering) => {
+        const git = await targetResolver.resolve({ conversationId: id, threadId: id })
+        if (
+          git.status !== 'ready' ||
+          git.target.hostId !== 'local' ||
+          git.target.gitRoot !== git.target.cwd
+        )
+          throw new Error('请先在本地 Git 仓库根目录中打开会话。')
+        return requireWorkspaceRecovery().prepareForkWorktree({
+          accountRoot,
+          gitRoot: git.target.gitRoot,
+          operationId,
+          recovering,
+          signal: scope.signal
+        })
+      },
+      isRunning: (id) => runtime.getActiveChatRun(id)?.state === 'active',
+      changed: async (action, ids, projectState) => {
+        scope.signal.throwIfAborted()
+        const api = requireConversationApi()
+        let cleanupFailed = false
+        if (action === 'delete') {
+          for (const window of scope.activeWindows()) {
+            if (!window.isDestroyed())
+              sendToActiveRenderer(window.webContents, 'codex:conversation-actions:deleted', ids)
+          }
+          const queue = requireFollowUpQueue()
+          const workspace = rightWorkspaceIpc
+          api.discardDeletedConversations(ids)
+          const cleaned = await Promise.allSettled(
+            ids.flatMap((id) => {
+              runtime.discardConversationRun(id)
+              return [
+                turnDiffStore.discardThread(id),
+                workspace?.terminalManager.closeForConversation(id),
+                Promise.resolve().then(() => workspace?.archiveConversation(id)),
+                queue.setArchived(id, true).then(() => queue.clear(id))
+              ]
+            })
+          )
+          cleanupFailed = cleaned.some((item) => item.status === 'rejected')
+          if (cleanupFailed) console.warn('[conversation-actions] DELETE_CACHE_CLEANUP_INCOMPLETE')
+        }
+        scope.signal.throwIfAborted()
+        // Cleanup can overlap newer project edits. Publish the latest committed state.
+        if (projectState) await broadcastProjectState(undefined, 'refresh')
+        const state = await api.refreshConversationList(
+          action === 'fork' ? { ensureThreadIds: ids } : {}
+        )
+        if (api === conversationApi) sendConversationState(state)
+        if (cleanupFailed) throw new Error('会话已删除，部分本机缓存未能清理，请重新打开工作台。')
+      }
+    })
+  )
+  const links = new ConversationLinks(accountRoot, (id) =>
+    requireConversationApi().readLinkTarget(id)
+  )
+  accountIpc.handle('codex:conversations:open-window', async (event, payload: unknown) => {
+    const link = await links.forTarget(payload)
+    scope.requireSender(event)
+    const window = createWindow()
+    pendingLinks.queue(link, window.webContents.id)
+  })
+  accountIpc.handle('codex:conversations:copy-link', async (event, payload: unknown) => {
+    const link = await links.forTarget(payload)
+    scope.requireSender(event)
+    clipboard.writeText(link)
+  })
+  accountIpc.handle('codex:conversations:take-navigation', (event) => {
+    const link = pendingLinks.take(event.sender.id)
+    return link === undefined ? null : links.resolve(link)
+  })
   accountIpc.handle('codex:conversations:open', (_, payload: unknown) => {
-    const request = sidebarConversationActionPayloadSchema.parse(payload)
+    const request = sidebarConversationOpenPayloadSchema.parse(payload)
     return requireConversationApi().openConversation(request)
   })
   accountIpc.handle('codex:conversations:get-goal', (_, payload: unknown) => {
@@ -1629,64 +1877,97 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
   })
   accountIpc.handle('codex:conversations:archive', async (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
-    const state = await requireConversationApi().archiveConversation(request)
-    rightWorkspaceIpc?.archiveConversation(request.conversationId)
-    await requireFollowUpQueue().setArchived(request.conversationId, true)
-    await broadcastConversationState()
+    const api = requireConversationApi()
+    const state = await api.archiveConversation(request)
+    if (api === conversationApi) sendConversationState(state)
     return state
+  })
+  accountIpc.handle('codex:conversations:archive-batch', async (_, payload: unknown) => {
+    const request = sidebarBatchArchivePayloadSchema.parse(payload)
+    const api = requireConversationApi()
+    const result = await api.archiveConversations(request.conversationIds, scope.signal)
+    if (api === conversationApi) sendConversationState(result.state)
+    return result
   })
   accountIpc.handle('codex:conversations:unarchive', async (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
-    const state = await requireConversationApi().unarchiveConversation(request)
-    await requireFollowUpQueue().setArchived(request.conversationId, false)
-    await broadcastConversationState()
+    const api = requireConversationApi()
+    const state = await api.unarchiveConversation(request)
+    if (api === conversationApi) {
+      sendConversationState(state)
+      await requireFollowUpQueue().setArchived(request.conversationId, false)
+    }
     return state
   })
   accountIpc.handle('codex:conversations:rename', async (_, payload: unknown) => {
     const request = sidebarConversationRenamePayloadSchema.parse(payload)
-    const state = await requireConversationApi().renameConversation(request)
-    await broadcastConversationState()
+    const api = requireConversationApi()
+    const state = await api.renameConversation(request)
+    if (api === conversationApi) sendConversationState(state)
     return state
   })
   accountIpc.handle('codex:conversations:interrupt', async (_, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
     if (runtime.getActiveChatRun(request.conversationId)?.state === 'active') {
       runtime.interruptConversation(request.conversationId)
-      return
+      return runtime.waitForConversationSettlement(request.conversationId)
     }
     await taskService!.stopWorkbenchThread(request.conversationId)
   })
   accountIpc.handle('codex:conversations:get-preferences', () =>
     requireConversationApi().getPreferences()
   )
-  accountIpc.handle('codex:conversations:set-preferences', (_, payload: unknown) => {
+  accountIpc.handle('codex:conversations:set-preferences', async (_, payload: unknown) => {
     const request = sidebarPreferencesPatchSchema.parse(payload)
-    return requireConversationApi().setPreferences(request)
+    const api = requireConversationApi()
+    const preferences = await api.setPreferences(request)
+    if (api === conversationApi && readyWorkbenchEpoch === workbenchEpoch) {
+      for (const window of scope.activeWindows()) {
+        sendToActiveRenderer(window.webContents, 'codex:sidebar-preferences-change', preferences)
+      }
+    }
+    return preferences
   })
-  accountIpc.on('codex-chat:port-detached', (_, payload: unknown) => {
+  accountIpc.on('codex-chat:port-detached', (event, payload: unknown) => {
     const request = codexChatPortDetachedPayloadSchema.parse(payload)
-    runtime.handleChatStreamPortClosed(request.chatId, request.streamId)
+    runtime.handleChatStreamPortClosed(request.chatId, `${event.sender.id}:${request.streamId}`)
   })
   accountIpc.on('codex-chat:start', (event, payload: unknown) => {
     const port = event.ports[0]
     if (!port) return
     const { request, streamId } = codexChatStartPayloadSchema.parse(payload)
-    rightWorkspaceIpc?.terminalManager.bindConversationOwner(request.chatId, event.sender.id)
+    const ownerId = event.sender.id
+    const subscriberId = `${ownerId}:${streamId}`
     port.once('close', () => {
-      runtime.handleChatStreamPortClosed(request.chatId, streamId)
+      runtime.handleChatStreamPortClosed(request.chatId, subscriberId)
     })
     void runtime
       .startChatStream(
         request,
         port,
         {
-          browserWorkspace: rightWorkspaceIpc?.browserForOwner(event.sender.id),
+          browserWorkspace: rightWorkspaceIpc?.browserForOwner(ownerId),
+          ownerWebContentsId: ownerId,
+          onRunStarted: ({ conversationId, threadId, runId }) => {
+            if (scope.signal.aborted) return
+            rightWorkspaceIpc?.terminalManager.bindConversationOwner(request.chatId, ownerId)
+            for (const window of scope.activeWindows()) {
+              if (window.webContents !== event.sender)
+                sendToActiveRenderer(window.webContents, 'codex:conversations:run-started', {
+                  conversationId,
+                  threadId,
+                  runId
+                })
+            }
+          },
           onThreadIdAvailable: async (threadId, thread) => {
+            if (scope.signal.aborted) return
             if (thread?.originConversationId) {
               await requireFollowUpQueue().migrateConversationKey(
                 thread.originConversationId,
                 threadId
               )
+              if (scope.signal.aborted) return
             }
             if (thread) {
               broadcastStartedConversation(threadId, thread)
@@ -1695,16 +1976,19 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
             void broadcastConversationState({ awaitThreadId: threadId })
           },
           onTerminal: (terminal) => {
-            sendToActiveRenderer(event.sender, 'codex-chat:terminal', { streamId, terminal })
+            if (scope.windowFor(event.sender))
+              sendToActiveRenderer(event.sender, 'codex-chat:terminal', { streamId, terminal })
           }
         },
-        streamId
+        subscriberId
       )
       .then((result) =>
-        broadcastConversationState({
-          awaitThreadId: result.threadId,
-          discardStartedObservationOnConvergenceFailure: true
-        })
+        scope.signal.aborted
+          ? undefined
+          : broadcastConversationState({
+              awaitThreadId: result.threadId,
+              discardStartedObservationOnConvergenceFailure: true
+            })
       )
       .catch((error: unknown) => {
         console.error('failed to complete codex chat stream', error)
@@ -1719,10 +2003,11 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     if (!port) return
     const { conversationId, streamId, runId, afterSequence } =
       codexChatAttachPayloadSchema.parse(payload)
-    port.once('close', () => runtime.handleChatStreamPortClosed(conversationId, streamId))
+    const subscriberId = `${event.sender.id}:${streamId}`
+    port.once('close', () => runtime.handleChatStreamPortClosed(conversationId, subscriberId))
     const attachResult = runtime.attachChatStream(
       conversationId,
-      streamId,
+      subscriberId,
       port,
       runId,
       afterSequence
@@ -1742,28 +2027,27 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
     return runtime.getActiveChatRun(request.conversationId) ?? null
   })
   accountIpc.handle('codex-chat:get-active-runs', () => runtime.getActiveChatRuns())
-  accountIpc.handle('codex-chat:get-active-snapshot', (_, payload: unknown) => {
+  accountIpc.handle('codex-chat:get-active-snapshot', (event, payload: unknown) => {
     const request = sidebarConversationActionPayloadSchema.parse(payload)
-    return runtime.getActiveChatSnapshot(request.conversationId) ?? null
+    return runtime.getActiveChatSnapshot(request.conversationId, event.sender.id) ?? null
   })
 
-  const window = accountWindow
-  if (window && !window.isDestroyed()) {
-    rightWorkspaceIpc.attachWindow(window)
-    const offRequest = runtime.onApprovalRequest((request) => {
-      if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed())
-        sendToActiveRenderer(window.webContents, 'codex:approval-request', request)
-    })
-    const offSettled = runtime.onApprovalSettled((requestId) => {
-      if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed())
-        sendToActiveRenderer(window.webContents, 'codex:approval-settled', requestId)
-    })
-    removeWorkbenchWindowListeners = () => {
-      offRequest()
-      offSettled()
-      app.removeListener('browser-window-blur', onBlur)
-      app.removeListener('browser-window-focus', onFocus)
-    }
+  for (const window of workbenchWindows.values()) {
+    bindRightWorkspaceWindowLifecycle(window, rightWorkspaceIpc, scope.signal)
+  }
+  const offRequest = runtime.onApprovalRequest((request) => {
+    for (const window of scope.activeWindows())
+      sendToActiveRenderer(window.webContents, 'codex:approval-request', request)
+  })
+  const offSettled = runtime.onApprovalSettled((requestId) => {
+    for (const window of scope.activeWindows())
+      sendToActiveRenderer(window.webContents, 'codex:approval-settled', requestId)
+  })
+  removeWorkbenchWindowListeners = () => {
+    offRequest()
+    offSettled()
+    app.removeListener('browser-window-blur', onBlur)
+    app.removeListener('browser-window-focus', onFocus)
   }
 }
 
@@ -1789,7 +2073,8 @@ function sessionIdentity(session: PrivateSession | null): string | null {
 }
 
 function updateWorkbenchSession(session: PrivateSession | null): void {
-  const changed = sessionIdentity(workbenchSession) !== sessionIdentity(session)
+  const previous = sessionIdentity(workbenchSession)
+  const changed = previous !== sessionIdentity(session)
   workbenchSession = session
   if (!changed) return
   clearTimeout(workbenchExpiryTimer)
@@ -1798,6 +2083,16 @@ function updateWorkbenchSession(session: PrivateSession | null): void {
   readyWorkbenchEpoch = undefined
   const scope = workbenchScope
   scope?.dispose()
+  if (previous !== null) {
+    pendingLinks.clear()
+    // Never carry a secondary window's Renderer state into another account.
+    const retained = preferredWindow(workbenchWindows.values())
+    const multiple = workbenchWindows.size > 1
+    for (const window of workbenchWindows.values()) {
+      if (window !== retained && !window.isDestroyed()) window.destroy()
+    }
+    if (multiple && retained && !session) retained.reload()
+  }
   // Close native views immediately; finish old operations before another account can initialize.
   rightWorkspaceIpc?.dispose()
   workbenchQueue = workbenchQueue
@@ -1839,7 +2134,7 @@ async function ensureWorkbenchReady(): Promise<void> {
       if (!current()) throw new Error('账户会话已变化，请重新登录。')
       const scope = new AccountIpcScope({
         ipcMain,
-        window: () => accountWindow,
+        windows: workbenchWindows,
         isCurrent: current,
         devRendererUrl: is.dev ? process.env.ELECTRON_RENDERER_URL : undefined
       })

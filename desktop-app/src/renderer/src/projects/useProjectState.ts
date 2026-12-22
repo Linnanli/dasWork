@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import type { ProjectRenamePayload } from '../../../shared/codexIpcApi'
+import type { ProjectCreateLocalPayload, ProjectRenamePayload } from '../../../shared/codexIpcApi'
+import type { ProjectEditLocalPayload } from '../../../shared/projects/projectSchemas'
+import { localProjectDetails } from '../../../shared/projects/projectDetails'
 import type {
   LocalProject,
+  ProjectIconStyle,
   ProjectSelection,
   ProjectState,
   WorkspaceRootOption
@@ -14,8 +17,15 @@ export type ProjectStateController = {
   currentLabel: string
   currentDetail: string | null
   pickWorkspaceRoot: () => Promise<WorkspaceRootOption | null>
-  createBlankProject: (name: string, operationId: string) => Promise<WorkspaceRootOption>
-  createLocalProject: (input: { name?: string; sourceRoots: string[] }) => Promise<LocalProject>
+  pickProjectSources: () => Promise<string[]>
+  createBlankProject: (
+    name: string,
+    operationId: string,
+    icon?: ProjectIconStyle
+  ) => Promise<WorkspaceRootOption>
+  createLocalProject: (input: ProjectCreateLocalPayload) => Promise<LocalProject>
+  editLocalProject: (input: ProjectEditLocalPayload) => Promise<void>
+  revealProject: (selection: ProjectSelection, source?: string) => Promise<void>
   selectProject: (selection: ProjectSelection) => Promise<void>
   renameProject: (input: ProjectRenamePayload) => Promise<void>
   removeProject: (selection: ProjectSelection) => Promise<void>
@@ -32,7 +42,7 @@ export function useProjectState(): ProjectStateController {
   useEffect(() => {
     let cancelled = false
     void window.desktopApp.projects.getState().then((nextState) => {
-      if (!cancelled) applyState(nextState)
+      if (!cancelled && !stateRef.current) applyState(nextState)
     })
     const removeStateListener = window.desktopApp.projects.onStateChange((nextState) => {
       applyState(nextState)
@@ -52,9 +62,14 @@ export function useProjectState(): ProjectStateController {
     return option
   }, [applyState])
 
+  const pickProjectSources = useCallback(() => window.desktopApp.projects.pickProjectSources(), [])
   const createBlankProject = useCallback(
-    async (name: string, operationId: string) => {
-      const result = await window.desktopApp.projects.createBlankProject({ name, operationId })
+    async (name: string, operationId: string, icon?: ProjectIconStyle) => {
+      const result = await window.desktopApp.projects.createBlankProject({
+        name,
+        operationId,
+        ...(icon && { icon })
+      })
       applyState(result.state)
       return result.option
     },
@@ -62,14 +77,27 @@ export function useProjectState(): ProjectStateController {
   )
 
   const createLocalProject = useCallback(
-    async (input: { name?: string; sourceRoots: string[] }) => {
-      const project = await window.desktopApp.projects.createLocalProject(input)
-      const nextState = await window.desktopApp.projects.getState()
-      applyState(nextState)
-      return project
+    async (input: ProjectCreateLocalPayload) => {
+      const result = await window.desktopApp.projects.createLocalProject(input)
+      applyState(result.state)
+      return result.project
     },
     [applyState]
   )
+
+  const editLocalProject = useCallback(
+    async (input: ProjectEditLocalPayload) => {
+      applyState(await window.desktopApp.projects.editLocalProject(input))
+    },
+    [applyState]
+  )
+
+  const revealProject = useCallback(async (selection: ProjectSelection, source?: string) => {
+    if (selection.projectKind !== 'path' && selection.projectKind !== 'local') {
+      throw new Error('仅支持打开本地项目目录。')
+    }
+    await window.desktopApp.projects.revealProject({ selection, source })
+  }, [])
 
   const selectProject = useCallback(
     async (selection: ProjectSelection) => {
@@ -119,6 +147,9 @@ export function useProjectState(): ProjectStateController {
       currentLabel: summary.label,
       currentDetail: summary.detail,
       pickWorkspaceRoot,
+      pickProjectSources,
+      editLocalProject,
+      revealProject,
       createBlankProject,
       createLocalProject,
       selectProject,
@@ -129,6 +160,9 @@ export function useProjectState(): ProjectStateController {
       createBlankProject,
       createLocalProject,
       pickWorkspaceRoot,
+      pickProjectSources,
+      editLocalProject,
+      revealProject,
       removeProject,
       renameProject,
       selectProject,
@@ -136,6 +170,28 @@ export function useProjectState(): ProjectStateController {
       summary
     ]
   )
+}
+
+/** A draft may inherit a thread's project without changing the account default. */
+export function projectView(
+  controller: ProjectStateController,
+  selection?: ProjectSelection
+): ProjectStateController {
+  if (
+    !controller.state ||
+    !selection ||
+    sameProjectSelection(controller.state.activeProjectSelection, selection)
+  )
+    return controller
+  const state = applyProjectSelection(controller.state, selection)
+  const summary = describeProjectState(state)
+  return {
+    ...controller,
+    state,
+    hasSelection: summary.hasSelection,
+    currentLabel: summary.label,
+    currentDetail: summary.detail
+  }
 }
 
 function applyProjectSelection(state: ProjectState, selection: ProjectSelection): ProjectState {
@@ -166,7 +222,7 @@ function applyProjectSelection(state: ProjectState, selection: ProjectSelection)
       activeLocalProjectId: undefined,
       activeRemoteProjectId: undefined,
       activeProjectSelection: selection,
-      activeWorkspaceRoots: [selection.path]
+      activeWorkspaceRoots: localProjectDetails(state, selection)?.sourceRoots ?? [selection.path]
     }
   }
 
@@ -249,10 +305,12 @@ function describeProjectState(state: ProjectState | null): {
   }
 
   if (selection?.projectKind === 'path') {
+    const details = localProjectDetails(state, selection)
     return {
       hasSelection: true,
-      label: selection.path.split(/[\\/]/).filter(Boolean).at(-1) ?? selection.path,
-      detail: selection.path
+      label:
+        details?.name ?? selection.path.split(/[\\/]/).filter(Boolean).at(-1) ?? selection.path,
+      detail: details?.defaultCwd ?? selection.path
     }
   }
 

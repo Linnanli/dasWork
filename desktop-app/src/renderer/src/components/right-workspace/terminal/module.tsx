@@ -18,7 +18,7 @@ export const terminalModule: DesktopModule = {
     menuLabel: 'Terminal',
     icon: TerminalIcon,
     target: { type: 'terminal' },
-    shortcut: 'T',
+    shortcut: 'Ctrl+`',
     shortcutPanel: 'bottom'
   },
   panel: {

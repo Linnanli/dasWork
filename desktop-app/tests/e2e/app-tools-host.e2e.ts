@@ -763,6 +763,7 @@ async function openPersistedConversation(
   expect(title).toBeTruthy()
   await page
     .locator('[data-slot="codex-sidebar"]')
+    .locator('[data-section="recent"]')
     .getByRole('button', { name: title!, exact: true })
     .click()
 }

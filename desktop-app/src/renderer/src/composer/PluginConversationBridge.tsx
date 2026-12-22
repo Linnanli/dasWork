@@ -74,6 +74,7 @@ async function send(props: Props, { text, images, pageId }: PluginMessage): Prom
     trustedContext: {
       threadId,
       conversationId,
+      approvalModeKind: entry.approvalModeKind,
       projectSelection,
       cwd: cwd ?? null,
       hostId: projectSelection?.projectKind === 'remote' ? projectSelection.hostId : 'local',

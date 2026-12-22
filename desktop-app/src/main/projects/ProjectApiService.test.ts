@@ -1,9 +1,215 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { localProjectDetails } from '../../shared/projects/projectDetails'
+import {
+  projectCreateBlankPayloadSchema,
+  projectCreateLocalPayloadSchema,
+  projectEditLocalPayloadSchema
+} from '../../shared/projects/projectSchemas'
+import type { ProjectState } from '../../shared/projects/projectTypes'
 import { ProjectApiService } from './ProjectApiService'
 import { ProjectStore, createDefaultProjectState } from './ProjectStore'
 
 describe('ProjectApiService', () => {
+  it('asks for unknown folders only, rejects cancellation and deduplicates a retried create', async () => {
+    const store = ProjectStore.inMemory()
+    const confirm = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true)
+    const api = new ProjectApiService({
+      store,
+      validateLocalRoot: async (path) => ({ realPath: path === '/alias' ? '/product' : path }),
+      pickWorkspaceRoot: vi.fn(),
+      confirmProjectSources: confirm
+    })
+    const request = {
+      name: 'Product',
+      sourceRoots: ['/product', '/design', '/alias'],
+      defaultCwd: '/design',
+      operationId: '4c1dbf20-e0b4-4e50-b70b-78090e19ef6b',
+      icon: { emoji: '🧑‍🎨' }
+    }
+    await expect(api.createLocalProject(request)).rejects.toThrow('已取消')
+    expect(await api.getState()).toEqual(createDefaultProjectState())
+    const first = await api.createLocalProjectWithState(request)
+    expect(first.project.writableRoots).toEqual(['/product', '/design'])
+    expect(first.project.icon).toEqual(request.icon)
+    expect(first.state.activeProjectSelection).toEqual({
+      projectKind: 'local',
+      projectId: first.project.id
+    })
+    expect(await api.createLocalProjectWithState(request)).toEqual(first)
+    const second = await api.createLocalProject({
+      name: request.name,
+      sourceRoots: ['/product', '/assets']
+    })
+    expect(second.id).not.toBe(first.project.id)
+    expect((await api.getState()).projectOrder).toEqual([first.project.id, second.id])
+    expect(confirm.mock.calls).toEqual([
+      [['/product', '/design']],
+      [['/product', '/design']],
+      [['/assets']]
+    ])
+    await expect(
+      api.createLocalProject({ sourceRoots: ['/product'], defaultCwd: '/unknown' })
+    ).rejects.toThrow('默认工作目录')
+  })
+
+  it('only holds source changes for the starting project until its last new thread is bound', async () => {
+    const store = ProjectStore.inMemory()
+    const api = new ProjectApiService({
+      store,
+      validateLocalRoot: async (path) => ({ realPath: path }),
+      pickWorkspaceRoot: vi.fn()
+    })
+    const project = await api.createLocalProject({ sourceRoots: ['/repo', '/extra'] })
+    const selection = { projectKind: 'local', projectId: project.id } as const
+    const assignment = { ...selection, cwd: '/repo' }
+    const first = await store.holdProjectSources(assignment, project.writableRoots)
+    const second = await store.holdProjectSources(assignment, project.writableRoots)
+    first()
+    const other = await api.createLocalProject({ sourceRoots: ['/other'] })
+    await api.removeProject({ projectKind: 'local', projectId: other.id })
+    const expected = localProjectDetails(await api.getState(), selection)!
+    const renamed = await api.editLocalProject({ ...expected, selection, expected, name: 'New' })
+    const edit = {
+      selection,
+      expected: localProjectDetails(renamed, selection)!,
+      name: 'New',
+      defaultCwd: '/repo',
+      sourceRoots: ['/repo']
+    }
+    await expect(api.editLocalProject(edit)).rejects.toThrow('会话正在启动')
+    await expect(api.removeProject(selection)).rejects.toThrow('会话正在启动')
+    second()
+    await api.editLocalProject(edit)
+    await expect(store.holdProjectSources(assignment, project.writableRoots)).rejects.toThrow(
+      '项目来源已更改'
+    )
+  })
+
+  it('updates existing conversation access in the same transaction and preserves the original cwd', async () => {
+    const store = ProjectStore.inMemory()
+    const check = vi
+      .fn(async (before: ProjectState, next: ProjectState) => {
+        expect(before.threadWritableRoots.chat).toEqual(['/product'])
+        expect(next.threadWritableRoots.chat).toEqual(['/product', '/design'])
+        const assignment = next.threadProjectAssignments.chat
+        if (assignment.projectKind === 'local') assignment.approvedForRequestId = 'last'
+        expect(before.threadProjectAssignments.chat).not.toHaveProperty('approvedForRequestId')
+      })
+      .mockRejectedValueOnce(new Error('运行中'))
+    const api = new ProjectApiService({
+      store,
+      validateLocalRoot: async (path) => ({ realPath: path }),
+      pickWorkspaceRoot: vi.fn(),
+      withProjectEnvironmentChange: (work) => work(check)
+    })
+    const request = {
+      sourceRoots: ['/product'],
+      operationId: '4c1dbf20-e0b4-4e50-b70b-78090e19ef6b'
+    }
+    const created = await api.createLocalProject(request)
+    const selection = { projectKind: 'local', projectId: created.id } as const
+    const before = await store.update((state) => ({
+      ...state,
+      threadProjectAssignments: { chat: { ...selection, cwd: '/product' } },
+      threadWritableRoots: { chat: ['/product'] }
+    }))
+    const edit = {
+      selection,
+      expected: localProjectDetails(before, selection)!,
+      sourceRoots: ['/product', '/design'],
+      defaultCwd: '/design',
+      name: 'Website',
+      icon: { emoji: '💻' }
+    }
+    await expect(api.editLocalProject(edit)).rejects.toThrow('运行中')
+    expect(await api.getState()).toEqual(before)
+    const updated = await api.editLocalProject(edit)
+    expect(updated.threadProjectAssignments.chat).toEqual({
+      ...selection,
+      cwd: '/product',
+      approvedForRequestId: 'last'
+    })
+    expect(updated.activeWorkspaceRoots).toEqual(edit.sourceRoots)
+    expect(updated.projectWritableRoots[created.id]).toEqual(edit.sourceRoots)
+    expect(await api.resolveProjectDirectory({ selection })).toBe('/design')
+    await expect(api.resolveProjectDirectory({ selection, source: '/outside' })).rejects.toThrow(
+      '不属于'
+    )
+    await expect(api.editLocalProject(edit)).rejects.toThrow('项目已更改')
+    await expect(
+      api.editLocalProject({
+        ...edit,
+        expected: localProjectDetails(updated, selection)!,
+        sourceRoots: ['/design']
+      })
+    ).rejects.toThrow('会话仍在使用')
+    expect(await api.getState()).toEqual(updated)
+    const changed = await api.editLocalProject({
+      ...edit,
+      expected: localProjectDetails(updated, selection)!,
+      defaultCwd: '/product'
+    })
+    expect(changed.threadProjectAssignments).toEqual(updated.threadProjectAssignments)
+    expect(check).toHaveBeenCalledTimes(2)
+    const removed = await api.removeProject(selection)
+    expect(removed.threadWritableRoots.chat).toEqual(edit.sourceRoots)
+    expect(removed.threadProjectAssignments).toEqual(updated.threadProjectAssignments)
+    await expect(api.createLocalProject(request)).rejects.toThrow('标识已被使用')
+  })
+
+  it('does not accept a folder whose resolved target changes after the trust prompt', async () => {
+    const store = ProjectStore.inMemory()
+    let current = '/original'
+    const api = new ProjectApiService({
+      store,
+      pickWorkspaceRoot: vi.fn(),
+      validateLocalRoot: async () => ({ realPath: current }),
+      confirmProjectSources: async () => {
+        current = '/swapped'
+        return true
+      }
+    })
+    await expect(api.createLocalProject({ sourceRoots: ['/original'] })).rejects.toThrow(
+      '位置已变化'
+    )
+    expect(await api.getState()).toEqual(createDefaultProjectState())
+  })
+
+  it('limits project icons and local edits to supported values at the IPC boundary', () => {
+    const request = { name: 'Demo', operationId: '4c1dbf20-e0b4-4e50-b70b-78090e19ef6b' }
+    expect(
+      projectCreateBlankPayloadSchema.safeParse({ ...request, icon: { emoji: '🧑‍🎨' } }).success
+    ).toBe(true)
+    for (const icon of [
+      { name: 'folder', color: 'url(foo)' },
+      { emoji: '💻💻' },
+      { emoji: 'hello' },
+      { name: 'code', color: 'blue', emoji: '💻' }
+    ]) {
+      expect(
+        projectCreateLocalPayloadSchema.safeParse({ ...request, sourceRoots: ['/repo'], icon })
+          .success
+      ).toBe(false)
+    }
+    const expected = { name: 'Demo', sourceRoots: ['/repo'], defaultCwd: '/repo' }
+    const oldLabel = '长目录'.repeat(35) + ' '
+    expect(
+      projectEditLocalPayloadSchema.parse({
+        ...expected,
+        expected: { ...expected, name: oldLabel },
+        selection: { projectKind: 'path', path: '/repo' }
+      }).expected.name
+    ).toBe(oldLabel)
+    expect(
+      projectEditLocalPayloadSchema.safeParse({
+        ...expected,
+        expected,
+        selection: { projectKind: 'projectless' }
+      }).success
+    ).toBe(false)
+  })
+
   it('creates, registers, and activates a blank project root', async () => {
     const store = ProjectStore.inMemory(createDefaultProjectState())
     const createBlankProjectRoot = vi.fn(async () => '/documents/New App')
@@ -103,7 +309,7 @@ describe('ProjectApiService', () => {
 
   it('reports the created path when registration fails', async () => {
     const store = ProjectStore.inMemory(createDefaultProjectState())
-    vi.spyOn(store, 'setState').mockRejectedValue(new Error('write failed'))
+    vi.spyOn(store, 'update').mockRejectedValue(new Error('write failed'))
     const service = new ProjectApiService({
       store,
       validateLocalRoot: async (path) => ({ realPath: path }),
@@ -131,6 +337,16 @@ describe('ProjectApiService', () => {
     const retry = await service.createBlankProject('New App', operationId)
 
     expect(retry).toEqual(first)
+    const latest = await service.renameProject({
+      projectKind: 'path',
+      path: first.option.root,
+      label: 'Renamed'
+    })
+    const repeated = await service.createBlankProject('New App', operationId)
+    expect(repeated.option.label).toBe('Renamed')
+    expect(repeated.state).toEqual(latest)
+    await service.removeProject({ projectKind: 'path', path: first.option.root })
+    await expect(service.createBlankProject('New App', operationId)).rejects.toThrow('已移除')
     expect(createBlankProjectRoot).toHaveBeenCalledOnce()
   })
 

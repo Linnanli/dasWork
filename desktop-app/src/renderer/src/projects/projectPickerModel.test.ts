@@ -5,8 +5,20 @@ import {
   buildProjectPickerOptions,
   describeProjectSelection,
   filterProjectPickerOptions,
+  projectForNewConversation,
   projectSelectionKey
 } from './projectPickerModel'
+
+it('inherits only registered projects when starting a new conversation from history', () => {
+  const selection = { projectKind: 'path', path: '/repo/recent-path' } as const
+  expect(projectForNewConversation(state, selection)).toEqual(selection)
+  expect(projectForNewConversation({ ...state, workspaceRootOptions: [] }, selection)).toEqual({
+    projectKind: 'projectless'
+  })
+  expect(projectForNewConversation(state, { projectKind: 'local', projectId: 'removed' })).toEqual({
+    projectKind: 'projectless'
+  })
+})
 
 const state: ProjectState = {
   workspaceRootOptions: [
@@ -107,6 +119,7 @@ describe('buildProjectPickerOptions', () => {
       'local:pinned',
       'local:first',
       'local:orphan',
+      'path:/repo/pinned',
       'path:/repo/recent-path',
       'path:/repo/missing-path',
       'remote:ssh-dev:remote-first',
@@ -114,10 +127,10 @@ describe('buildProjectPickerOptions', () => {
     ])
   })
 
-  it('deduplicates path options covered by local projects and skips non-local roots', () => {
+  it('keeps independently registered path projects separate from local projects with the same root', () => {
     const options = buildProjectPickerOptions(state, undefined)
 
-    expect(options.map((option) => option.id)).not.toContain('path:/repo/pinned')
+    expect(options.map((option) => option.id)).toContain('path:/repo/pinned')
     expect(options.map((option) => option.id)).not.toContain('path:/remote/not-selectable')
   })
 

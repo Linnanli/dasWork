@@ -62,6 +62,18 @@ function fixture(continuous = false) {
 }
 
 describe('current execution terminal and accepted native position', () => {
+  it('accepts only the exact previously verified fork source', async () => {
+    const f = fixture()
+    Object.assign(f.metadata.thread, { forkedFromId: 'parent' })
+    const read = (forkedFromId?: string): Promise<void> =>
+      verifyNativeTurnPosition(f.read, 'thread', f.position, () => undefined, {
+        ...scope,
+        forkedFromId
+      })
+    await expect(read()).rejects.toThrow()
+    await expect(read('other')).rejects.toThrow()
+    await expect(read('parent')).resolves.toBeUndefined()
+  })
   it('reads only the tail metadata and accepts older pages without item snapshots', async () => {
     const f = fixture()
     f.activity.requireTerminal(f.terminal)

@@ -81,6 +81,36 @@ describe('native action context menu', () => {
     ])
   })
 
+  it('positions a single window menu at the current zoom and never registers shortcuts globally', async () => {
+    const window = { webContents: { getZoomFactor: () => 1.25 } } as Electron.BrowserWindow
+    const buildFromTemplate = vi.fn((items: MenuItemConstructorOptions[]) => ({
+      popup: ({ callback, ...options }: Electron.PopupOptions) => {
+        expect(options).toEqual({ window, x: 25, y: 15 })
+        const submenu = items[0].submenu as MenuItemConstructorOptions[]
+        expect(submenu[0]).toMatchObject({ type: 'checkbox', checked: true, enabled: false })
+        expect(submenu[1]).toMatchObject({
+          accelerator: 'CmdOrCtrl+Alt+P',
+          registerAccelerator: false
+        })
+        clickMenuItem(submenu, '置顶')
+        callback?.()
+      }
+    }))
+    const handle = createNativeContextMenuHandler({ buildFromTemplate }, () => window)
+    const event = { sender: {} as WebContents }
+    const submenu = {
+      type: 'submenu',
+      label: '分区',
+      items: [
+        { type: 'action', id: 'current', label: '已选', checked: true, enabled: false },
+        { type: 'action', id: 'pin', label: '置顶', accelerator: 'CmdOrCtrl+Alt+P' }
+      ]
+    }
+    await expect(handle(event, { point: { x: 20, y: 12 }, items: [submenu] })).resolves.toBe('pin')
+    await expect(handle(event, { items: [{ ...submenu, items: [submenu] }] })).rejects.toThrow()
+    expect(buildFromTemplate).toHaveBeenCalledOnce()
+  })
+
   it('returns null when the menu closes without an action', async () => {
     const handler = createNativeContextMenuHandler(
       {

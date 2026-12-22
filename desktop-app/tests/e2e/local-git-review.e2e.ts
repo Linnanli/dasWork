@@ -544,9 +544,7 @@ test('P004-E2E-20 restores persisted turn batches after a Main-process relaunch'
 
   const projectRoot = await mkdtemp(join(tmpdir(), 'daswork-e2e-turn-patch-relaunch-'))
   const userDataDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-turn-patch-relaunch-user-data-'))
-  const codexHomeDir = await mkdtemp(
-    join(tmpdir(), 'daswork-e2e-turn-patch-relaunch-codex-home-')
-  )
+  const codexHomeDir = await mkdtemp(join(tmpdir(), 'daswork-e2e-turn-patch-relaunch-codex-home-'))
   const patch = `*** Begin Patch
 *** Update File: notes.txt
 @@
@@ -598,6 +596,7 @@ test('P004-E2E-20 restores persisted turn batches after a Main-process relaunch'
     collectRendererLogs(page, logs)
     const sidebar = page.locator('[data-slot="codex-sidebar"]')
     await sidebar
+      .locator('[data-section="recent"]')
       .getByRole('button', { name: /^Update notes\.txt through a persisted turn patch\./ })
       .click()
     const turnCard = page.locator('[data-slot="turn-diff-entry-unit"]').last()

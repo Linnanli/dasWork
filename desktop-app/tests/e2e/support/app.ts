@@ -42,6 +42,13 @@ export type LaunchAppOptions = {
 
 const exec = promisify(execFile)
 const appTempDirs = new WeakMap<ElectronApplication, string[]>()
+const applicationByContext = new WeakMap<ReturnType<Page['context']>, ElectronApplication>()
+
+export function fixtureApplication(page: Page): ElectronApplication {
+  const app = applicationByContext.get(page.context())
+  if (!app) throw new Error('Project fixture requires the Electron test application')
+  return app
+}
 const e2eLaunchCooldownMs = 1_500
 let nextE2eLaunchAt = 0
 
@@ -118,6 +125,7 @@ export async function launchApp(
     collectMainProcessLogs(app.process().stdout, 'stdout', logs)
     collectMainProcessLogs(app.process().stderr, 'stderr', logs)
     const page = await app.firstWindow()
+    applicationByContext.set(page.context(), app)
     await page.waitForFunction(() => Boolean(window.desktopApp?.enterprise))
     const state = await page.evaluate(() => window.desktopApp.enterprise.getState())
     if (state.state.status === 'unavailable') {

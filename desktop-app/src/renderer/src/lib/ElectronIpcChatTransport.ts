@@ -38,7 +38,7 @@ export type ElectronIpcChatTransportOptions = {
   onThreadBound?: (context: StreamFinishedContext & { threadId: string }) => void
   onTurnLifecycle?: (event: CodexTurnLifecycleEvent) => void
   onModeApplied?: (threadId: string, modeKind: ComposerModeKind) => void
-  onThreadGoal?: (threadId: string, goal: ThreadGoalSummary | null) => void
+  onThreadGoal?: (threadId: string, goal: ThreadGoalSummary | null, submittedDraft?: string) => void
   onStreamAccepted?: () => void
   onStreamAborted?: () => void
   onStreamError?: (error: CodexChatStreamError) => void
@@ -52,6 +52,7 @@ export type StreamFinishedContext = {
   projectSelection: ProjectSelection | undefined
   conversationRevision: number
   startsFreshTerminalRetry?: true
+  submittedGoalDraft?: string
 }
 
 type TrustedRequestContext = {
@@ -83,9 +84,7 @@ export class ElectronIpcChatTransport implements ChatTransport<UIMessage> {
   private readonly onModeApplied:
     | ((threadId: string, modeKind: ComposerModeKind) => void)
     | undefined
-  private readonly onThreadGoal:
-    | ((threadId: string, goal: ThreadGoalSummary | null) => void)
-    | undefined
+  private readonly onThreadGoal: ElectronIpcChatTransportOptions['onThreadGoal']
   private readonly onStreamAccepted: (() => void) | undefined
   private readonly onStreamAborted: (() => void) | undefined
   private readonly onStreamError: ((error: CodexChatStreamError) => void) | undefined
@@ -129,6 +128,10 @@ export class ElectronIpcChatTransport implements ChatTransport<UIMessage> {
           options.trigger
         )
         const startsFreshTerminalRetry = trustedContext.body?.retryTerminalTurn === true
+        const submittedGoalDraft =
+          trustedContext.body?.threadGoalControl || trustedContext.body?.threadGoalDraft
+            ? (this.getGoalEditorObjective() ?? '')
+            : undefined
         const abortSignal = options.abortSignal
         const streamContext = (threadId: string | undefined): StreamFinishedContext => ({
           chatId: options.chatId,
@@ -136,6 +139,7 @@ export class ElectronIpcChatTransport implements ChatTransport<UIMessage> {
           activeConversation: trustedContext.activeConversation,
           projectSelection: trustedContext.projectSelection,
           conversationRevision: trustedContext.conversationRevision,
+          ...(submittedGoalDraft !== undefined && { submittedGoalDraft }),
           ...(startsFreshTerminalRetry ? { startsFreshTerminalRetry: true } : {})
         })
         const markAccepted = (): void => {
@@ -189,7 +193,7 @@ export class ElectronIpcChatTransport implements ChatTransport<UIMessage> {
             onThreadGoal: (threadId, goal) => {
               if (settled) return
               markAccepted()
-              this.onThreadGoal?.(threadId, goal)
+              this.onThreadGoal?.(threadId, goal, submittedGoalDraft)
             },
             onThreadBound: (threadId) => {
               if (settled) return
@@ -230,11 +234,18 @@ export class ElectronIpcChatTransport implements ChatTransport<UIMessage> {
   }
 
   async reconnectToStream(
-    options: Parameters<ChatTransport<UIMessage>['reconnectToStream']>[0]
+    options: Parameters<ChatTransport<UIMessage>['reconnectToStream']>[0],
+    stopSignal?: AbortSignal
   ): Promise<ReadableStream<UIMessageChunk> | null> {
     const context = this.getActiveConversation()
     const conversationId = context?.threadId ?? context?.conversationId ?? options.chatId
     if (!this.chatBridge.attachChatStream) return null
+    const expectedRunId =
+      options.body &&
+      'expectedRunId' in options.body &&
+      typeof options.body.expectedRunId === 'string'
+        ? options.body.expectedRunId
+        : undefined
     let settled = false
     let accepted = false
     const streamContext = (threadId: string | undefined): StreamFinishedContext => ({
@@ -250,14 +261,17 @@ export class ElectronIpcChatTransport implements ChatTransport<UIMessage> {
       this.onStreamAccepted?.()
     }
     let streamController: ReadableStreamDefaultController<UIMessageChunk> | undefined
+    let detachStop = (): void => undefined
     const close = (): void => {
       if (settled) return
       settled = true
+      detachStop()
       streamController?.close()
     }
     const fail = (error: CodexChatStreamError): void => {
       if (settled) return
       settled = true
+      detachStop()
       this.onStreamError?.(error)
       // Replay can enqueue historical chunks immediately before the terminal
       // error. Erroring a ReadableStream discards those queued chunks, so close
@@ -271,6 +285,7 @@ export class ElectronIpcChatTransport implements ChatTransport<UIMessage> {
       },
       cancel: () => {
         settled = true
+        detachStop()
         // Cancelling a resumed renderer stream only detaches its subscription.
       }
     })
@@ -280,49 +295,61 @@ export class ElectronIpcChatTransport implements ChatTransport<UIMessage> {
       return stream
     }
     try {
-      const attachedStreamId = await this.chatBridge.attachChatStream!(conversationId, {
-        onTurnLifecycle: (event) => {
-          if (settled) return
-          markAccepted()
-          this.onTurnLifecycle?.(event)
+      const attachedStreamId = await this.chatBridge.attachChatStream!(
+        conversationId,
+        {
+          onTurnLifecycle: (event) => {
+            if (settled) return
+            markAccepted()
+            this.onTurnLifecycle?.(event)
+          },
+          onModeApplied: (threadId, modeKind) => {
+            if (settled) return
+            markAccepted()
+            this.onModeApplied?.(threadId, modeKind)
+          },
+          onThreadGoal: (threadId, goal) => {
+            if (settled) return
+            markAccepted()
+            this.onThreadGoal?.(threadId, goal)
+          },
+          onThreadBound: (threadId) => {
+            if (settled) return
+            markAccepted()
+            this.onThreadBound?.({ ...streamContext(threadId), threadId })
+          },
+          onChunk: (chunk) => {
+            if (settled) return
+            markAccepted()
+            streamController?.enqueue(chunk)
+          },
+          onFinish: (threadId) => {
+            if (settled) return
+            markAccepted()
+            this.onStreamFinished?.(streamContext(threadId))
+            close()
+          },
+          onAbort: () => {
+            if (settled) return
+            markAccepted()
+            this.onStreamAborted?.()
+            close()
+          },
+          onError: fail
         },
-        onModeApplied: (threadId, modeKind) => {
-          if (settled) return
-          markAccepted()
-          this.onModeApplied?.(threadId, modeKind)
-        },
-        onThreadGoal: (threadId, goal) => {
-          if (settled) return
-          markAccepted()
-          this.onThreadGoal?.(threadId, goal)
-        },
-        onThreadBound: (threadId) => {
-          if (settled) return
-          markAccepted()
-          this.onThreadBound?.({ ...streamContext(threadId), threadId })
-        },
-        onChunk: (chunk) => {
-          if (settled) return
-          markAccepted()
-          streamController?.enqueue(chunk)
-        },
-        onFinish: (threadId) => {
-          if (settled) return
-          markAccepted()
-          this.onStreamFinished?.(streamContext(threadId))
-          close()
-        },
-        onAbort: () => {
-          if (settled) return
-          markAccepted()
-          this.onStreamAborted?.()
-          close()
-        },
-        onError: fail
-      })
+        expectedRunId
+      )
       if (!attachedStreamId) {
         close()
         return null
+      }
+      if (!settled && stopSignal) {
+        const stop = (): void => this.chatBridge.abortChatStream(attachedStreamId)
+        if (stopSignal.aborted) stop()
+        else {
+          stopSignal.addEventListener('abort', stop, { once: true })
+          detachStop = () => stopSignal.removeEventListener('abort', stop)
+        }
       }
       return stream
     } catch (error) {
@@ -345,7 +372,7 @@ export class ElectronIpcChatTransport implements ChatTransport<UIMessage> {
     const projectSelection = activeConversation?.projectSelection ?? this.getProjectSelection()
     trustedBody.composerModeKind = this.getComposerModeKind()
     trustedBody.approvalModeKind = normalizeApprovalModeKind(this.getApprovalModeKind())
-    if (this.getGoalEditorActive()) {
+    if (this.getGoalEditorActive() && !trustedBody.followUpRequest) {
       if (activeConversation?.threadId && trigger === 'goal-control') {
         const objective = this.getGoalEditorObjective()?.trim()
         if (objective) trustedBody.threadGoalControl = { objective }

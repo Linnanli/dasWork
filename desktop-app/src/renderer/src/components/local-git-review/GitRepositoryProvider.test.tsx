@@ -32,7 +32,7 @@ describe('GitRepositoryProvider', () => {
       root.render(
         <GitRepositoryProvider
           identity={{ conversationId: 'new-conversation' }}
-          preSendProjectKey="local-project"
+          projectKey="local-project"
         >
           <StatusConsumer slot="status" />
         </GitRepositoryProvider>
@@ -46,6 +46,20 @@ describe('GitRepositoryProvider', () => {
   let container: HTMLDivElement
   let root: Root
   let resolveRepositoryTarget: ReturnType<typeof vi.fn>
+
+  it('resolves the repository again after the same thread moves to another directory', async () => {
+    const identity = { conversationId: 'conversation', threadId: 'thread' }
+    for (const cwd of ['/repo', '/moved']) {
+      await act(async () => {
+        root.render(
+          <GitRepositoryProvider identity={identity} projectKey={cwd}>
+            <StatusConsumer slot="status" />
+          </GitRepositoryProvider>
+        )
+      })
+    }
+    expect(resolveRepositoryTarget).toHaveBeenCalledTimes(2)
+  })
 
   beforeEach(() => {
     container = document.createElement('div')

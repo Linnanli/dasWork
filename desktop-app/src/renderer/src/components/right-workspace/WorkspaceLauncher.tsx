@@ -30,7 +30,12 @@ export function WorkspaceLauncher({
               <Icon className="size-[18px] text-muted-foreground" />
               <span className="flex-1 text-base font-medium">{entry.label}</span>
               {entry.shortcut ? (
-                <kbd className="text-xs text-muted-foreground">⌘ {entry.shortcut}</kbd>
+                <kbd className="text-xs text-muted-foreground">
+                  {entry.shortcut.startsWith('Ctrl+')
+                    ? entry.shortcut
+                    : (window.desktopApp?.environment?.platform === 'darwin' ? '⌘ ' : 'Ctrl+') +
+                      entry.shortcut}
+                </kbd>
               ) : null}
             </Button>
           )

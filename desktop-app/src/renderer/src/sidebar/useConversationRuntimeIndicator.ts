@@ -14,10 +14,19 @@ export function useConversationRuntimeIndicator(
     () => ({
       active: Boolean(conversation.active),
       attention: Boolean(conversation.attention),
+      needsInput: conversation.needsInput,
+      problem: conversation.problem,
       running: Boolean(conversation.running),
       unread: Boolean(conversation.unread)
     }),
-    [conversation.active, conversation.attention, conversation.running, conversation.unread]
+    [
+      conversation.active,
+      conversation.attention,
+      conversation.needsInput,
+      conversation.problem,
+      conversation.running,
+      conversation.unread
+    ]
   )
   const getSnapshot = useCallback(
     () => store?.getSnapshot(conversation) ?? fallback,

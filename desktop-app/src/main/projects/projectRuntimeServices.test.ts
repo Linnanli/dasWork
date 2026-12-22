@@ -4,9 +4,91 @@ import { join } from 'node:path'
 
 import { describe, expect, it, vi } from 'vitest'
 
+import { localProjectDetails } from '../../shared/projects/projectDetails'
 import { createBlankProjectRoot, createProjectRuntimeServices } from './projectRuntimeServices'
 
 describe('createProjectRuntimeServices', () => {
+  it('keeps a legacy path distinct from a same-name local project across source edits and reload', async () => {
+    const tempRoot = await mkdtemp(join(tmpdir(), 'daswork-project-edit-'))
+    try {
+      const documentsPath = await realpath(tempRoot)
+      const options = { userDataPath: tempRoot, documentsPath }
+      const { projectApi, projectStore, projectService } = createProjectRuntimeServices(options)
+      const blank = await projectApi.createBlankProject(
+        'Demo',
+        '4c1dbf20-e0b4-4e50-b70b-78090e19ef6b',
+        { emoji: '💻' }
+      )
+      const root = blank.option.root
+      const extra = join(documentsPath, 'extra')
+      await mkdir(extra)
+      const legacy = { projectKind: 'path', path: root } as const
+      const original = await projectService.resolveNewThreadTarget({
+        selection: legacy,
+        prompt: 'first'
+      })
+      const duplicate = await projectApi.createLocalProject({ name: 'Demo', sourceRoots: [root] })
+      const local = { projectKind: 'local', projectId: duplicate.id } as const
+      const before = await projectStore.update((state) => ({
+        ...state,
+        threadProjectAssignments: {
+          old: original.projectAssignment!,
+          other: { ...local, cwd: root }
+        }
+      }))
+      const expected = localProjectDetails(before, legacy)!
+      expect(expected.icon).toEqual({ emoji: '💻' })
+      const changed = await projectApi.editLocalProject({
+        selection: legacy,
+        expected,
+        name: 'Design',
+        sourceRoots: [root, extra],
+        defaultCwd: extra,
+        icon: { name: 'code', color: 'blue' }
+      })
+      expect(changed.activeProjectSelection).toEqual(local)
+      expect(changed.activeWorkspaceRoots).toEqual([root])
+      expect(changed.localProjects[duplicate.id]).toEqual(duplicate)
+      expect(changed.threadWritableRoots).toEqual({ old: [root, extra] })
+      const reopened = createProjectRuntimeServices(options)
+      expect((await reopened.projectApi.getState()).workspaceRootOptions[0]).toMatchObject({
+        root,
+        label: 'Design',
+        defaultCwd: extra,
+        icon: { name: 'code', color: 'blue' }
+      })
+      await expect(
+        reopened.projectService.resolveNewThreadTarget({ selection: legacy, prompt: 'new' })
+      ).resolves.toMatchObject({
+        cwd: extra,
+        workspaceRoots: [root, extra],
+        projectAssignment: { projectId: root, path: root, cwd: extra }
+      })
+      await expect(
+        reopened.projectService.resolveNewThreadTarget({ selection: local, prompt: 'new' })
+      ).resolves.toMatchObject({
+        cwd: root,
+        workspaceRoots: [root],
+        projectAssignment: { projectId: duplicate.id }
+      })
+      const after = await reopened.projectApi.removeProject(legacy)
+      expect(after.workspaceRootOptions).toEqual([])
+      expect(after.localProjects[duplicate.id]).toEqual(duplicate)
+      expect((await stat(root)).isDirectory()).toBe(true)
+      expect((await stat(extra)).isDirectory()).toBe(true)
+      const restarted = createProjectRuntimeServices(options)
+      await expect(
+        restarted.projectService.resolveExistingThreadTarget({ conversationId: 'old' })
+      ).resolves.toMatchObject({
+        cwd: root,
+        workspaceRoots: [root, extra],
+        projectAssignment: original.projectAssignment
+      })
+    } finally {
+      await rm(tempRoot, { recursive: true, force: true })
+    }
+  })
+
   it('creates blank projects under Documents with deterministic conflict suffixes', async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), 'daswork-project-runtime-'))
 
@@ -100,10 +182,10 @@ describe('createProjectRuntimeServices', () => {
         userDataPath: tempRoot,
         documentsPath
       })
-      const setState = services.projectStore.setState.bind(services.projectStore)
-      vi.spyOn(services.projectStore, 'setState')
+      const update = services.projectStore.update.bind(services.projectStore)
+      vi.spyOn(services.projectStore, 'update')
         .mockRejectedValueOnce(new Error('write failed'))
-        .mockImplementation(setState)
+        .mockImplementation(update)
       const operationId = '4c1dbf20-e0b4-4e50-b70b-78090e19ef6b'
 
       await expect(services.projectApi.createBlankProject('Demo', operationId)).rejects.toThrow(

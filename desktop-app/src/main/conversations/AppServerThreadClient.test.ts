@@ -26,6 +26,105 @@ function createHistoryClient(threads: HistoryThread[] = []): AppServerHistoryCli
 }
 
 describe('AppServerThreadClient', () => {
+  it('identifies desktop-originated sessions without losing automation or other client sources', async () => {
+    const historyClient = createHistoryClient([
+      historyThread({ id: 'desktop', source: 'vscode', originator: 'daswork_desktop' }),
+      historyThread({
+        id: 'automation',
+        source: 'vscode',
+        originator: 'daswork_desktop',
+        threadSource: 'automation'
+      }),
+      historyThread({ id: 'ide', source: 'vscode' })
+    ])
+    const client = new AppServerThreadClient({ historyClient })
+    await expect(client.listThreads({ includeArchived: true })).resolves.toMatchObject([
+      { id: 'desktop', source: 'daswork' },
+      { id: 'automation', source: 'automation', schedule: { kind: 'run', unread: false } },
+      { id: 'ide', source: 'vscode' }
+    ])
+  })
+
+  it('uses inbox names only for untitled runs and keeps recency distinct from read timestamps', async () => {
+    const schedule = { kind: 'run', name: '日报', unread: true } as const
+    const historyClient = createHistoryClient([
+      historyThread({ id: 'renamed', name: '自定义标题', schedule }),
+      historyThread({ id: 'untitled', recencyAt: 100, schedule }),
+      historyThread({ id: 'older', threadSource: 'automation', schedule: null })
+    ])
+    const rows = await new AppServerThreadClient({ historyClient }).listThreads({
+      includeArchived: false
+    })
+    expect(rows[0].title).toBe('自定义标题')
+    expect(rows[1]).toMatchObject({
+      title: '日报',
+      schedule,
+      recencyAt: new Date(100000).toISOString()
+    })
+    expect(rows[1].updatedAt).not.toEqual(rows[1].recencyAt)
+    expect(rows[2].schedule).toBeUndefined()
+  })
+
+  it('keeps archive status on detail reads until a successful restore', async () => {
+    const historyClient = createHistoryClient([
+      historyThread({
+        id: 'archived',
+        gitInfo: { branch: 'feature/branch' },
+        source: 'appServer'
+      })
+    ])
+    const client = new AppServerThreadClient({ historyClient })
+    await expect(client.listThreads({ includeArchived: true })).resolves.toMatchObject([
+      { id: 'archived', archived: true, branch: 'feature/branch', source: 'appServer' }
+    ])
+    await expect(client.readThread('archived')).resolves.toMatchObject({ archived: true })
+    vi.mocked(historyClient.unarchiveThread).mockRejectedValueOnce(new Error('failed'))
+    await expect(client.unarchiveThread('archived')).rejects.toThrow()
+    await expect(client.readThreadWithFullTurns('archived')).resolves.toMatchObject({
+      archived: true
+    })
+    await client.unarchiveThread('archived')
+    await expect(client.readThreadWithFullTurns('archived')).resolves.toMatchObject({
+      archived: false
+    })
+    await client.archiveThread('archived')
+    await expect(client.readThreadWithFullTurns('archived')).resolves.toMatchObject({
+      archived: true
+    })
+    expect(historyClient.listAllThreads).toHaveBeenCalledTimes(1)
+  })
+
+  it('checks an unknown thread on cold open and never lets a late probe undo a restore', async () => {
+    const historyClient = createHistoryClient([historyThread({ id: 'cold' })])
+    historyClient.isThreadArchived = vi.fn(async () => true)
+    const cold = new AppServerThreadClient({ historyClient })
+    await expect(cold.readThreadWithFullTurns('cold')).resolves.toMatchObject({ archived: true })
+    await expect(cold.readThread('cold')).resolves.toMatchObject({ archived: true })
+    expect(historyClient.isThreadArchived).toHaveBeenCalledTimes(1)
+    expect(historyClient.listAllThreads).not.toHaveBeenCalled()
+
+    const racing = new AppServerThreadClient({ historyClient })
+    vi.mocked(historyClient.isThreadArchived).mockImplementationOnce(async (id) => {
+      await racing.unarchiveThread(id)
+      return true
+    })
+    await expect(racing.readThread('cold')).resolves.toMatchObject({ archived: false })
+  })
+
+  it('does not lose archive status when that source is missing from a partial listing', async () => {
+    const historyClient = createHistoryClient([historyThread({ id: 'archived' })])
+    const client = new AppServerThreadClient({ historyClient })
+    await client.archiveThread('archived')
+    vi.mocked(historyClient.listAllThreads).mockImplementationOnce(async ({ onUnavailable }) => {
+      onUnavailable?.('archived')
+      return []
+    })
+    const failed = vi.fn()
+    await client.listThreads({ includeArchived: true, onUnavailable: failed })
+    expect(failed).toHaveBeenCalledWith('archived')
+    await expect(client.readThread('archived')).resolves.toMatchObject({ archived: true })
+  })
+
   it('lists threads through the injected host-owned history client', async () => {
     const historyClient = createHistoryClient([
       historyThread({

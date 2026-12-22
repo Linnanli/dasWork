@@ -137,6 +137,29 @@ describe('createChatStreamBridge', () => {
     expect(callbacks.onFinish).not.toHaveBeenCalled()
   })
 
+  it('attaches a sibling window to the exact observed run without posting a start', async () => {
+    const postStart = vi.fn()
+    const postAttach = vi.fn()
+    const getActiveRun = vi.fn()
+    const bridge = createChatStreamBridge({
+      createStreamId: () => 'observer-stream',
+      createMessageChannel: createFakeMessageChannel,
+      postStart,
+      postAttach,
+      getActiveRun
+    })
+    await bridge.attachChatStream!('thread-live', createCallbacks(), 'observed-run')
+    expect(getActiveRun).not.toHaveBeenCalled()
+    expect(postStart).not.toHaveBeenCalled()
+    expect(postAttach).toHaveBeenCalledExactlyOnceWith(
+      'thread-live',
+      'observer-stream',
+      expect.anything(),
+      'observed-run',
+      0
+    )
+  })
+
   it('uses the main-issued run identity when attaching a replacement port', async () => {
     let attachedRunId: string | undefined
     const bridge = createChatStreamBridge({

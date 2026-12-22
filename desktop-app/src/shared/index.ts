@@ -1,4 +1,5 @@
 export * from './codexIpcApi'
+export * from './conversationActions'
 export * from './codexFollowUpApi'
 export * from './localGitApi'
 export * from './pluginCenterApi'

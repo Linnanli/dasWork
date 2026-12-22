@@ -4,7 +4,7 @@ import { describe, expect, it, vi, type Mock } from 'vitest'
 
 import { bindRightWorkspaceWindowLifecycle } from './bindRightWorkspaceWindowLifecycle'
 
-function fixture(): {
+function fixture(account?: AbortSignal): {
   webContents: EventEmitter
   window: EventEmitter & { isDestroyed: Mock<() => boolean> }
   registration: Record<'attachWindow' | 'detachWindow' | 'disposeWindow', Mock>
@@ -19,11 +19,21 @@ function fixture(): {
     detachWindow: vi.fn(),
     disposeWindow: vi.fn()
   }
-  bindRightWorkspaceWindowLifecycle(window as unknown as BrowserWindow, registration)
+  bindRightWorkspaceWindowLifecycle(window as unknown as BrowserWindow, registration, account)
   return { window, webContents, registration }
 }
 
 describe('right workspace window lifecycle', () => {
+  it('never reattaches a revoked account after logout or a different login', () => {
+    const account = new AbortController()
+    const { webContents, registration, window } = fixture(account.signal)
+    account.abort()
+    webContents.emit('did-frame-finish-load', {}, true)
+    window.emit('closed')
+    expect(registration.attachWindow).toHaveBeenCalledTimes(1)
+    expect(registration.disposeWindow).not.toHaveBeenCalled()
+  })
+
   it('keeps the workspace available while preview child frames load and reload', () => {
     const { window, webContents, registration } = fixture()
     for (let count = 0; count < 2; count += 1) {

@@ -104,6 +104,35 @@ function setup(overrides: Partial<ConstructorParameters<typeof PluginPageHost>[0
   return { host, native, status, origin, invalidated }
 }
 describe('plugin page authority', () => {
+  it('keeps separate pages for the same thread and closes only the departing window', async () => {
+    const resetWorkbench = vi.fn()
+    const { host } = setup({ resetWorkbench })
+    host.setWorkspace(2, 'conversation:a', true)
+    const [entry] = await host.list(1, 'a')
+    const ref = { kind: 'entry', id: entry.id } as const
+    const [first, second] = await Promise.all([host.open(1, 'a', ref), host.open(2, 'a', ref)])
+    expect(first.pageId).not.toBe(second.pageId)
+    const request = { pageId: second.pageId, name: 'save', arguments: { text: 'draft' } }
+    await expect(host.call(1, request)).rejects.toThrow('PLUGIN_INACTIVE')
+    host.setWorkspace(1, 'conversation:b', true)
+    host.dropWindow(1)
+    expect(resetWorkbench).not.toHaveBeenCalled()
+    expect(host.document(new Request(first.url)).status).toBe(404)
+    expect(host.document(new Request(second.url)).status).toBe(200)
+    await host.call(2, request)
+    host.dropWindow(2)
+    expect(resetWorkbench).toHaveBeenCalledOnce()
+  })
+
+  it('invalidates only the page handles issued to each window', async () => {
+    const { host, invalidated } = setup()
+    host.setWorkspace(2, 'conversation:a', true)
+    const first = await host.open(1, 'a', reference)
+    const second = await host.open(2, 'a', reference)
+    host.invalidate(id, 'disabled')
+    expect(invalidated).toHaveBeenCalledWith(1, [first.pageId])
+    expect(invalidated).toHaveBeenCalledWith(2, [second.pageId])
+  })
   it('does not give a replacement plugin or an unverified server the previous call', async () => {
     const { host, origin, native } = setup()
     origin.pluginId = null
@@ -414,6 +443,7 @@ describe('plugin entry lifecycle', () => {
       }
     })
     expect(actions.save).toHaveBeenCalledWith(
+      1,
       { name: 'output.txt', data: Buffer.from('report') },
       expect.any(AbortSignal)
     )

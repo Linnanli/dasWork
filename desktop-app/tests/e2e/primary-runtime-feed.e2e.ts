@@ -1215,7 +1215,7 @@ function safePrimaryRuntimeDiagnosticLogs(logs: readonly string[]): string {
 
 async function openRuntimeToolConversation(page: Page, projectName: string): Promise<void> {
   // The native thread snapshots the tools and skills when it starts.
-  await page.getByRole('button', { name: `Select ${projectName}`, exact: true }).hover()
+  await page.getByRole('button', { name: projectName, exact: true }).hover()
   await page.getByRole('button', { name: `在 ${projectName} 中新对话`, exact: true }).click()
   await expect(page.locator('[data-role="assistant"]')).toHaveCount(0)
 }

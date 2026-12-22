@@ -11,7 +11,9 @@ const realGitTestFiles = [
   'src/main/localGit/LocalPushService.test.ts',
   'src/main/localGit/LocalGitService.integration.test.ts',
   'src/main/localGit/LocalGitService.test.ts',
-  'src/main/localGit/reviewSnapshot.test.ts'
+  'src/main/localGit/reviewSnapshot.test.ts',
+  'src/main/localGit/reviewFileContent.test.ts',
+  'src/main/projects/DetachedForkWorktree.test.ts'
 ]
 
 export default defineConfig({

@@ -32,17 +32,34 @@ export function buildProjectPickerOptions(
 ): ProjectPickerOption[] {
   const activeKey = projectSelectionKey(activeSelection)
   const localProjects = orderedLocalProjects(state)
-  const coveredLocalRoots = new Set(localProjects.flatMap((project) => project.writableRoots))
 
   const localOptions = localProjects.map((project) => localProjectOption(state, project, activeKey))
   const pathOptions = state.workspaceRootOptions
-    .filter((option) => option.hostId === 'local' && !coveredLocalRoots.has(option.root))
+    .filter((option) => option.hostId === 'local')
     .map((option) => pathProjectOption(option, activeKey))
   const remoteOptions = state.remoteProjects.map((project) =>
     remoteProjectOption(project, activeKey)
   )
 
   return [...localOptions, ...pathOptions, ...remoteOptions]
+}
+
+export function projectForNewConversation(
+  state: ProjectState | null,
+  selection: ProjectSelection | undefined
+): ProjectSelection | undefined {
+  if (!state || !selection || selection.projectKind === 'projectless') return selection
+  const registered =
+    selection.projectKind === 'local'
+      ? Object.hasOwn(state.localProjects, selection.projectId)
+      : selection.projectKind === 'path'
+        ? state.workspaceRootOptions.some(
+            (option) => option.hostId === 'local' && option.root === selection.path
+          )
+        : state.remoteProjects.some(
+            (project) => project.id === selection.projectId && project.hostId === selection.hostId
+          )
+  return registered ? selection : { projectKind: 'projectless' }
 }
 
 export function filterProjectPickerOptions(
@@ -124,7 +141,7 @@ export function describeProjectSelection(
   return {
     kind: 'path',
     label: option?.label ?? basename(selection.path),
-    detail: selection.path,
+    detail: option?.defaultCwd ?? selection.path,
     missing: option?.missing ?? false
   }
 }
@@ -175,8 +192,8 @@ function pathProjectOption(option: WorkspaceRootOption, activeKey: string): Proj
     id,
     kind: 'path',
     label: option.label ?? basename(option.root),
-    detail: option.root,
-    searchText: searchText([option.label, option.root]),
+    detail: option.defaultCwd ?? option.root,
+    searchText: searchText([option.label, ...(option.writableRoots ?? [option.root])]),
     selection,
     selected: id === activeKey,
     missing: option.missing ?? false

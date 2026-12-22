@@ -475,21 +475,30 @@ test('D12 @approval-retry keeps simultaneous conversation approvals independentl
     const secondCard = approvalCards(panel).filter({ hasText: secondMarker })
     await expect(secondCard).toBeVisible()
 
-    await sidebar.getByRole('button', { name: new RegExp(`^${firstPrompt}`) }).click()
+    await sidebar
+      .locator('[data-section="recent"]')
+      .getByRole('button', { name: new RegExp(`^${firstPrompt}`) })
+      .click()
     const firstCard = approvalCards(panel).filter({ hasText: firstMarker })
     await expect(firstCard).toBeVisible()
     await firstCard.getByRole('button', { name: '允许一次', exact: true }).click()
     await expect(firstCard).toHaveCount(0)
     await expect.poll(() => providerResponseBodies(backend)).toHaveLength(3)
 
-    await sidebar.getByRole('button', { name: new RegExp(`^${secondPrompt}`) }).click()
+    await sidebar
+      .locator('[data-section="recent"]')
+      .getByRole('button', { name: new RegExp(`^${secondPrompt}`) })
+      .click()
     await expect(secondCard).toBeVisible()
     await secondCard.getByRole('button', { name: '允许一次', exact: true }).click()
     await expect(
       page.locator('[data-role="assistant"]').filter({ hasText: secondFinal })
     ).toBeVisible()
 
-    await sidebar.getByRole('button', { name: new RegExp(`^${firstPrompt}`) }).click()
+    await sidebar
+      .locator('[data-section="recent"]')
+      .getByRole('button', { name: new RegExp(`^${firstPrompt}`) })
+      .click()
     await expect(
       page.locator('[data-role="assistant"]').filter({ hasText: firstFinal })
     ).toBeVisible()

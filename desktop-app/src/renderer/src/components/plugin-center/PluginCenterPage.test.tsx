@@ -408,6 +408,8 @@ describe('PluginCenterPage', () => {
       returnTo: { tab: 'plugins', search: '', scrollTop: 0 }
     })
     expect(container.textContent).toContain('内容已变更')
+    vi.mocked(api.getPluginDetail).mockClear()
+    vi.mocked(api.getInstalledPlugins).mockClear()
     const buttons = [...container.querySelectorAll('button')]
     await act(async () => buttons.find((button) => button.textContent === '重新审阅')?.click())
     expect(api.trustPluginHooks).toHaveBeenCalledWith({
@@ -415,8 +417,30 @@ describe('PluginCenterPage', () => {
       plugin: { id: plugin.id, marketplaceId: plugin.marketplaceId },
       hookIds: ['a'.repeat(64)]
     })
+    expect(api.getPluginDetail).not.toHaveBeenCalled()
+    expect(container.textContent).toContain('内容已变更')
+    vi.mocked(api.trustPluginHooks).mockResolvedValue({
+      version: 1,
+      status: 'applied',
+      changedItemId: plugin.id,
+      changedSections: []
+    })
+    vi.mocked(api.getPluginDetail).mockResolvedValue({
+      ...detail,
+      detail: {
+        ...detail.detail,
+        hooks: detail.detail.hooks.map((hook) => ({ ...hook, trust: 'trusted' as const }))
+      }
+    })
+    await act(async () => buttons.find((button) => button.textContent === '重新审阅')?.click())
+    expect(api.getPluginDetail).toHaveBeenCalledOnce()
+    expect(api.getInstalledPlugins).not.toHaveBeenCalled()
+    expect(container.textContent).not.toContain('内容已变更')
+    expect(container.textContent).toContain('已信任')
     await act(async () =>
-      buttons.find((button) => button.textContent === '打开 Available')?.click()
+      [...container.querySelectorAll('button')]
+        .find((button) => button.textContent === '打开 Available')
+        ?.click()
     )
     expect(api.getAppTools).toHaveBeenCalled()
   })

@@ -259,7 +259,17 @@ async function callCount(path: string, method: string): Promise<number> {
 }
 
 function calls(records: readonly RpcCall[], method: string): RpcCall[] {
-  return records.filter((call) => call.method === method)
+  // The plugin host shares this connection but has its own read-only, ephemeral thread.
+  return records.filter(
+    (call) =>
+      call.method === method &&
+      !(
+        method === 'thread/start' &&
+        call.params?.threadSource === 'mcp_extension_host' &&
+        call.params.ephemeral === true &&
+        call.params.permissions === ':read-only'
+      )
+  )
 }
 
 function onlyCall(records: readonly RpcCall[], method: string): RpcCall {
@@ -377,7 +387,7 @@ async function openPersistedConversation(page: Page, conversationId: string): Pr
   const title = await conversationTitle(page, conversationId)
   expect(title).toBeTruthy()
   await page
-    .locator('[data-slot="codex-sidebar"]')
+    .locator('[data-slot="codex-sidebar"] [data-section="recent"]')
     .getByRole('button')
     .filter({ has: page.getByText(title!, { exact: true }) })
     .click()

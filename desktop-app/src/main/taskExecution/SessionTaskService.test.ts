@@ -649,6 +649,42 @@ describe('enterprise context on the unique native core', { timeout: 15_000 }, ()
     expect(native.prepareResume).not.toHaveBeenCalled()
     expect((await ownerFor(run.session.threadId)).workflow.turn?.nativeResult).toBe('COMPLETED')
   })
+  it('blocks a competing send or move only until this thread mutation exits', async () => {
+    const run = await start()
+    const id = run.session.threadId
+    await expect(service.withWorkbenchMutation((m) => m.idle([id]))).rejects.toThrow('运行')
+    await run.resource.terminal('completed')
+    await run.done
+    await expect(
+      service.withWorkbenchMutation(async (m) => {
+        await m.idle([id])
+        await expect(service.withWorkbenchMutation((other) => other.idle([id]))).rejects.toThrow(
+          '运行'
+        )
+        await expect(service.prepareNativeRun(request(id))).rejects.toThrow()
+        throw new Error('commit failed')
+      })
+    ).rejects.toThrow('commit failed')
+    expect(native.prepareResume).not.toHaveBeenCalled()
+    const continued = await start(request(id))
+    await continued.resource.terminal('completed')
+    await continued.done
+    expect(continued.session.threadId).toBe(id)
+  })
+  it('does not authorize a different account to mutate a settled local thread', async () => {
+    const run = await start()
+    await run.resource.terminal('completed')
+    await run.done
+    service.updateSession({
+      ...session,
+      user: { ...session.user, id: '84' },
+      sessionRef: randomUUID()
+    })
+    await expect(
+      service.withWorkbenchMutation((m) => m.idle([run.session.threadId]))
+    ).rejects.toThrow('找不到')
+    expect(await service.listWorkbenchThreads()).toEqual([])
+  })
   it.each([
     { cwd: '/different', runtimeWorkspaceRoots: ['/different'], unloaded: false },
     { cwd: '/tmp/workbench', runtimeWorkspaceRoots: ['/different'], unloaded: false },
@@ -848,6 +884,90 @@ describe('enterprise context on the unique native core', { timeout: 15_000 }, ()
     expect(await ownerFor(threadId)).toEqual(before)
     expect(control).toHaveBeenCalledTimes(requests)
     expect(native.prepareResume).not.toHaveBeenCalled()
+  })
+  it('plans nested forks before their parents and rejects incomplete selections', async () => {
+    const owners: Awaited<ReturnType<ThreadOwnerStore['readSessions']>> = []
+    for (let index = 0; index < 4; index++) {
+      const run = await start()
+      await run.resource.terminal('completed')
+      await run.done
+      owners.push(await ownerFor(run.session.threadId))
+    }
+    const [root, child, sibling, leaf] = owners
+    for (const [entry, parent] of [
+      [child, root],
+      [sibling, root],
+      [leaf, child]
+    ]) {
+      entry.fork = {
+        threadId: parent.nativeThreadId!,
+        turnId: parent.workflow.turn!.nativeTurnId!,
+        requestId: parent.workflow.intent.requestId,
+        layoutId: parent.layout!.intent.creationOperationId,
+        layoutTaskId: parent.layout!.intent.clientTaskId
+      }
+    }
+    vi.spyOn(store, 'readSessions').mockResolvedValue(owners)
+    const original = native.withHistory
+    native.withHistory = (id, source, work, parent) =>
+      original(id, source, (client) => {
+        const read = client.readThread.bind(client)
+        client.readThread = async () => ({ ...(await read(id)), forkedFromId: parent ?? null })
+        client.listAllThreads = async () => []
+        return work(client)
+      })
+    await service.withWorkbenchMutation(async (mutation) => {
+      const ids = owners.map((owner) => owner.nativeThreadId!)
+      await expect(mutation.deletionPlan(ids.slice(0, 3))).rejects.toThrow('其他分叉')
+      const plan = await mutation.deletionPlan(ids)
+      const order = plan.map(({ id }) => id)
+      expect(order).toHaveLength(ids.length)
+      expect(order.at(-1)).toBe(root.nativeThreadId)
+      expect(order.indexOf(leaf.nativeThreadId!)).toBeLessThan(order.indexOf(child.nativeThreadId!))
+    })
+  })
+  it('serializes restore with a pending deletion and refuses an already restored archive', async () => {
+    const run = await start()
+    await run.resource.terminal('completed')
+    await run.done
+    const id = run.session.threadId
+    const remove = vi.fn()
+    const listAllThreads = vi.fn(async () => [])
+    const original = native.withHistory
+    native.withHistory = (threadId, source, work) =>
+      original(threadId, source, (client) =>
+        work(Object.assign(client, { listAllThreads, deleteThread: remove }))
+      )
+    await service.withWorkbenchMutation(async (mutation) => {
+      await mutation.idle([id])
+      await expect(service.restoreWorkbenchThread(id)).rejects.toThrow('会话操作尚未完成')
+      await expect(mutation.delete(id, 'archived')).rejects.toThrow('已不在归档中')
+    })
+    expect(listAllThreads).toHaveBeenCalledWith({ archived: true, modelProviders: [] })
+    expect(remove).not.toHaveBeenCalled()
+    const restore = vi.spyOn(service, 'withWorkbenchHistory').mockResolvedValueOnce(undefined)
+    await service.restoreWorkbenchThread(id)
+    expect(restore).toHaveBeenCalledOnce()
+  })
+  it('uses one owner snapshot per history scan and discards it on account change', async () => {
+    for (let index = 0; index < 2; index++) {
+      const run = await start()
+      await run.resource.terminal('completed')
+      await run.done
+    }
+    const reads = vi.spyOn(store, 'readSessions')
+    await service.withWorkbenchHistoryScan(async (sources) => {
+      expect(sources.size).toBe(2)
+      for (const source of sources.values()) await source(async () => undefined)
+    })
+    expect(reads).toHaveBeenCalledTimes(1)
+    await expect(
+      service.withWorkbenchHistoryScan(async (sources) => {
+        service.updateSession(null)
+        for (const source of sources.values())
+          await expect(source(async () => undefined)).rejects.toThrow('AUTH_CHANGED')
+      })
+    ).rejects.toThrow('AUTH_CHANGED')
   })
   it('rejects cross-account history, Stop and continuation without changing permanent ownership', async () => {
     const run = await start()

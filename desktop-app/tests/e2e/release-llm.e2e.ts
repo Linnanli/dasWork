@@ -268,8 +268,10 @@ test.describe('real-model smoke gate', () => {
 
       await page.reload()
       const sidebar = page.locator('[data-slot="codex-sidebar"]')
-      await expect(sidebar.getByText(prompt, { exact: true })).toBeVisible()
-      await sidebar.getByText(prompt, { exact: true }).click()
+      await expect(
+        sidebar.locator('[data-section="recent"]').getByText(prompt, { exact: true })
+      ).toBeVisible()
+      await sidebar.locator('[data-section="recent"]').getByText(prompt, { exact: true }).click()
       await expect(page.locator('[data-slot="aui_assistant-message-cancelled"]')).toHaveCount(1)
       await expect(page.locator('[data-slot="aui_assistant-message-error"]')).toHaveCount(0)
       await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeVisible()
@@ -298,8 +300,10 @@ test.describe('real-model smoke gate', () => {
       await expectReleaseNoToolActivity(page)
       await page.reload()
       const sidebar = page.locator('[data-slot="codex-sidebar"]')
-      await expect(sidebar.getByText(prompt, { exact: true })).toBeVisible()
-      await sidebar.getByText(prompt, { exact: true }).click()
+      await expect(
+        sidebar.locator('[data-section="recent"]').getByText(prompt, { exact: true })
+      ).toBeVisible()
+      await sidebar.locator('[data-section="recent"]').getByText(prompt, { exact: true }).click()
       await expect(
         page.locator('[data-role="assistant"]').filter({ hasText: marker }).first()
       ).toBeVisible()

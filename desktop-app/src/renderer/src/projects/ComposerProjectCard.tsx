@@ -2,9 +2,7 @@ import {
   CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  FolderIcon,
   FolderOpenIcon,
-  LaptopIcon,
   PlusIcon,
   XIcon
 } from 'lucide-react'
@@ -21,12 +19,12 @@ import {
 } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { ProjectSelection } from '../../../shared/projects/projectTypes'
-import { CreateBlankProjectDialog } from './CreateBlankProjectDialog'
+import { ProjectManagementDialog } from './ProjectManagementDialog'
+import { ProjectIcon } from './ProjectIcon'
 import {
   buildProjectPickerOptions,
   describeProjectSelection,
-  filterProjectPickerOptions,
-  type ProjectPickerKind
+  filterProjectPickerOptions
 } from './projectPickerModel'
 import type { ProjectStateController } from './useProjectState'
 
@@ -54,7 +52,7 @@ export function ComposerProjectCard({
   const [query, setQuery] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [createDialogOpen, setCreateDialogOpen] = useState(false)
+  const [createSources, setCreateSources] = useState<string[]>()
   const state = projectState.state
   const selectionDescription = state
     ? describeProjectSelection(state, activeSelection)
@@ -105,18 +103,18 @@ export function ComposerProjectCard({
     })
   }
 
-  const pickWorkspaceRoot = (): void => {
-    void runProjectAction(async () => Boolean(await projectState.pickWorkspaceRoot()))
-  }
-
-  const createBlankProject = async (name: string, operationId: string): Promise<void> => {
-    await projectState.createBlankProject(name, operationId)
-    finishProjectChange()
+  const openExistingFolders = (): void => {
+    void runProjectAction(async () => {
+      const sources = await projectState.pickProjectSources()
+      if (!sources.length) return false
+      setCreateSources(sources)
+      return true
+    })
   }
 
   const openCreateDialog = (): void => {
-    setOpen(false)
-    setCreateDialogOpen(true)
+    finishProjectChange()
+    setCreateSources([])
   }
 
   const triggerLabel = isProjectless ? '选择项目' : `更改项目：${selectionDescription.label}`
@@ -141,7 +139,8 @@ export function ComposerProjectCard({
             >
               <ProjectIcon
                 className="mt-0 size-3 shrink-0 text-muted-foreground"
-                kind={selectionDescription.kind}
+                state={state}
+                selection={activeSelection}
               />
               <span className="min-w-0 truncate">{selectionDescription.label}</span>
             </Button>
@@ -188,7 +187,7 @@ export function ComposerProjectCard({
                             value={option.id}
                             onSelect={() => selectProject(option.selection)}
                           >
-                            <ProjectIcon kind={option.kind} />
+                            <ProjectIcon state={state} selection={option.selection} />
                             <span className="min-w-0 flex-1 truncate">{option.label}</span>
                             {option.selected ? (
                               <CheckIcon aria-label="当前项目" className="size-4 text-foreground" />
@@ -251,6 +250,7 @@ export function ComposerProjectCard({
                     <CommandItem
                       className={projectPickerItemClassName}
                       value="new-blank-project"
+                      disabled={pending}
                       onSelect={openCreateDialog}
                     >
                       <PlusIcon className="size-4" />
@@ -259,7 +259,8 @@ export function ComposerProjectCard({
                     <CommandItem
                       className={projectPickerItemClassName}
                       value="use-existing-folder"
-                      onSelect={pickWorkspaceRoot}
+                      disabled={pending}
+                      onSelect={openExistingFolders}
                     >
                       <FolderOpenIcon className="size-4" />
                       <span>使用现有文件夹</span>
@@ -277,24 +278,13 @@ export function ComposerProjectCard({
         </Popover>
         {trailingControl}
       </div>
-      <CreateBlankProjectDialog
-        open={createDialogOpen}
-        onCreate={createBlankProject}
-        onOpenChange={setCreateDialogOpen}
-      />
+      {createSources && (
+        <ProjectManagementDialog
+          projectState={projectState}
+          initialSources={createSources}
+          onClose={() => setCreateSources(undefined)}
+        />
+      )}
     </>
   )
-}
-
-function ProjectIcon({
-  className = 'mt-0.5 size-4 shrink-0 text-muted-foreground',
-  kind
-}: {
-  className?: string
-  kind: ProjectPickerKind | 'projectless'
-}): React.JSX.Element {
-  if (kind === 'remote') {
-    return <LaptopIcon className={className} />
-  }
-  return <FolderIcon className={className} />
 }

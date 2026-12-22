@@ -5,6 +5,7 @@ import {
 } from '@daswork/codex-app-server-client'
 import type { UIMessage } from 'ai'
 
+import type { SidebarConversationSearchResult, SidebarSchedule } from '../../shared/codexIpcApi'
 import { mapCodexThreadToUiMessages, type CodexThreadForUi } from './CodexHistoryUiMessageMapper'
 import type { TurnDiffStoreReader } from './TurnDiffStore'
 
@@ -14,16 +15,27 @@ type AppServerHistoryThread = CodexThreadForUi & {
   preview: string
   createdAt: number
   updatedAt: number
+  recencyAt?: number | null
+  // null is an authoritative miss in a loaded inbox, undefined means no inbox is available.
+  schedule?: SidebarSchedule | null
   status: { type: string }
+  gitInfo?: { branch: string | null } | null
+  originator?: string | null
+  source?: unknown
+  threadSource?: string | null
   cwd: string | null
 }
 
 export type AppServerThreadRow = {
   id: string
+  branch?: string
+  source?: string
   title: string | null
   preview: string
   createdAt?: string
   updatedAt?: string
+  recencyAt?: string
+  schedule?: SidebarSchedule
   archived: boolean
   running: boolean
   cwd: string | null
@@ -40,8 +52,14 @@ type AppServerTurnsPage = {
 }
 
 export type AppServerHistoryClientLike = {
+  isThreadArchived?(threadId: string): Promise<boolean>
+  searchConversations?(
+    query: string,
+    signal?: AbortSignal
+  ): Promise<SidebarConversationSearchResult>
   listAllThreads(input: {
     archived?: boolean
+    onUnavailable?: (threadId: string) => void
     sortKey?: 'updated_at' | 'created_at'
     sortDirection?: 'asc' | 'desc'
     modelProviders?: string[]
@@ -66,23 +84,54 @@ export type AppServerThreadClientOptions = {
 }
 
 export class AppServerThreadClient {
+  // thread/read lacks the archive flag. A cold link can arrive before either
+  // list is loaded, so resolve unknown IDs against their own history source.
+  private readonly archiveStatus = new Map<string, boolean>()
+  private archiveVersion = 0
+
   constructor(private readonly options: AppServerThreadClientOptions) {}
+
+  async searchConversations(
+    query: string,
+    signal?: AbortSignal
+  ): Promise<SidebarConversationSearchResult> {
+    const { historyClient } = this.options
+    if (!historyClient.searchConversations) throw new Error('当前服务不支持正文搜索')
+    return historyClient.searchConversations(query, signal)
+  }
 
   async listThreads(input: {
     includeArchived: boolean
     sortKey?: 'updated_at' | 'created_at'
+    onUnavailable?: (threadId: string) => void
   }): Promise<AppServerThreadRow[]> {
     return this.withHistoryClient(async (client) => {
+      const version = this.archiveVersion
       const threads = await client.listAllThreads({
         // Empty means all providers; omitting this would filter to the
         // sidebar app-server process's default provider.
         modelProviders: [],
+        ...(input.onUnavailable ? { onUnavailable: input.onUnavailable } : {}),
         sortKey: input.sortKey === 'created_at' ? 'created_at' : 'updated_at',
         sortDirection: 'desc',
         ...(input.includeArchived ? { archived: true } : {})
       })
+      if (version === this.archiveVersion) {
+        // Missing rows may belong to a temporarily unavailable source.
+        for (const thread of threads) this.archiveStatus.set(thread.id, input.includeArchived)
+      }
       return threads.map((thread) => toThreadRow(thread, input.includeArchived))
     })
+  }
+
+  private async isArchived(threadId: string): Promise<boolean> {
+    const client = this.options.historyClient
+    if (!this.archiveStatus.has(threadId) && client.isThreadArchived) {
+      const archived = await client.isThreadArchived(threadId)
+      // A concurrent archive or restore is newer than the in-flight read.
+      if (!this.archiveStatus.has(threadId)) this.archiveStatus.set(threadId, archived)
+    }
+    return this.archiveStatus.get(threadId) ?? false
   }
 
   async readThread(
@@ -93,7 +142,9 @@ export class AppServerThreadClient {
       const thread = await client.readThread(threadId, {
         includeTurns: input.includeTurns ?? false
       })
-      return toThreadRow(thread, false, { includeMessages: input.includeTurns ?? false })
+      return toThreadRow(thread, await this.isArchived(threadId), {
+        includeMessages: input.includeTurns ?? false
+      })
     })
   }
 
@@ -109,16 +160,22 @@ export class AppServerThreadClient {
         turns,
         this.options.turnDiffStore
       )
-      return toThreadRow({ ...thread, turns: hydratedTurns }, false, { includeMessages: true })
+      return toThreadRow({ ...thread, turns: hydratedTurns }, await this.isArchived(threadId), {
+        includeMessages: true
+      })
     })
   }
 
   async archiveThread(threadId: string): Promise<void> {
     await this.withHistoryClient((client) => client.archiveThread(threadId))
+    this.archiveVersion++
+    this.archiveStatus.set(threadId, true)
   }
 
   async unarchiveThread(threadId: string): Promise<void> {
     await this.withHistoryClient((client) => client.unarchiveThread(threadId))
+    this.archiveVersion++
+    this.archiveStatus.set(threadId, false)
   }
 
   async renameThread(threadId: string, name: string): Promise<void> {
@@ -215,9 +272,30 @@ function toThreadRow(
   archived: boolean,
   options: { includeMessages?: boolean } = {}
 ): AppServerThreadRow {
-  const title = cleanTitle(thread.name) ?? cleanTitle(thread.preview) ?? null
+  // Interactive app-server threads may carry the generic "vscode" source
+  // even when the recorded originator is our own desktop client.
+  const source =
+    thread.threadSource ||
+    (thread.originator === 'daswork_desktop'
+      ? 'daswork'
+      : typeof thread.source === 'string'
+        ? thread.source
+        : undefined)
+  const schedule: SidebarSchedule | null | undefined =
+    thread.schedule === undefined && source === 'automation'
+      ? { kind: 'run', unread: false }
+      : thread.schedule
+  const title =
+    cleanTitle(thread.name) ??
+    (schedule?.kind === 'run' ? schedule.name : undefined) ??
+    cleanTitle(thread.preview) ??
+    null
   return {
     id: thread.id,
+    ...(schedule ? { schedule } : {}),
+    ...(thread.recencyAt != null ? { recencyAt: fromUnixSeconds(thread.recencyAt) } : {}),
+    ...(thread.gitInfo?.branch ? { branch: thread.gitInfo.branch } : {}),
+    ...(source ? { source } : {}),
     title,
     preview: thread.preview ?? '',
     createdAt: fromUnixSeconds(thread.createdAt),

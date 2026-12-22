@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { ResolvedExecutionTarget } from '../../shared/projects/projectTypes'
+import { terminalWorkspaceTargetSchema } from '../../shared/terminalWorkspaceApi'
 import {
   ProjectService,
+  resolveWorkspaceTarget,
   type ProjectServiceDependencies,
   type ThreadReader
 } from './ProjectService'
@@ -50,6 +52,34 @@ function makeProjectService(state: Partial<ProjectState> = {}): ProjectServiceFi
 }
 
 describe('ProjectService', () => {
+  it('uses the window draft for workspace tools until a thread is bound', async () => {
+    const { service, createProjectlessWorkspace } = makeProjectService({
+      workspaceRootOptions: ['/draft', '/other'].map((root) => ({
+        root,
+        hostId: 'local',
+        addedAt: now,
+        lastOpenedAt: now
+      })),
+      activeProjectSelection: { projectKind: 'path', path: '/other' }
+    })
+    const target = terminalWorkspaceTargetSchema.parse({
+      conversationId: 'conversation',
+      draftProject: { projectKind: 'path', path: '/draft' }
+    })
+    await expect(resolveWorkspaceTarget(service, target)).resolves.toMatchObject({ cwd: '/draft' })
+    await expect(
+      resolveWorkspaceTarget(service, { ...target, threadId: 'thread' })
+    ).resolves.toMatchObject({ cwd: '/thread/cwd' })
+    await expect(
+      resolveWorkspaceTarget(service, {
+        ...target,
+        draftProject: { projectKind: 'projectless' },
+        allowActiveProjectFallback: true
+      })
+    ).resolves.toBeNull()
+    expect(createProjectlessWorkspace).not.toHaveBeenCalled()
+  })
+
   it('resolves local project to cwd and workspace roots', async () => {
     const { service } = makeProjectService({
       localProjects: {

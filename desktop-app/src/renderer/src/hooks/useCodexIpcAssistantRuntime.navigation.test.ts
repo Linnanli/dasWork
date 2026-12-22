@@ -21,6 +21,7 @@ describe('useCodexIpcAssistantRuntime conversation navigation', () => {
   let root: Root
   let runtimeState: CodexIpcAssistantRuntimeState | null
   let streamCallbacks: Map<string, CodexChatStreamCallbacks>
+  let deleted: (ids: string[]) => void
 
   beforeEach(() => {
     container = document.createElement('div')
@@ -29,12 +30,26 @@ describe('useCodexIpcAssistantRuntime conversation navigation', () => {
     runtimeState = null
     streamCallbacks = new Map()
     window.localStorage.clear()
+    window.sessionStorage.clear()
   })
 
   afterEach(() => {
     act(() => root.unmount())
     container.remove()
     vi.unstubAllGlobals()
+  })
+
+  it('clears the active memory of a thread permanently deleted in a sibling window', async () => {
+    installDesktopApp(async ({ conversationId }) => openResult(conversationId))
+    await renderProbe()
+    await act(async () => runtimeState!.openConversation({ conversationId: 'deleted' }))
+    window.sessionStorage.setItem('daswork.active-conversation.v1', 'thread-deleted')
+    window.sessionStorage.setItem('das-cowork.active-conversation.v1', 'deleted')
+    await act(async () => deleted(['thread-deleted']))
+    expect(runtimeState?.activeConversation).toBeUndefined()
+    expect(runtimeState?.activeEntry.newConversation).toBe(true)
+    expect(window.sessionStorage.getItem('daswork.active-conversation.v1')).toBeNull()
+    expect(window.sessionStorage.getItem('das-cowork.active-conversation.v1')).toBeNull()
   })
 
   it('keeps the last requested conversation when open responses finish out of order', async () => {
@@ -233,6 +248,12 @@ describe('useCodexIpcAssistantRuntime conversation navigation', () => {
         onApprovalRequest: vi.fn(() => vi.fn())
       },
       chat: chatBridge,
+      conversationActions: {
+        onDeleted: (listener: (ids: string[]) => void) => {
+          deleted = listener
+          return vi.fn()
+        }
+      },
       conversations: { openConversation }
     })
   }

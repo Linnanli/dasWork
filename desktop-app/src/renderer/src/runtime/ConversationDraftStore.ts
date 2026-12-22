@@ -31,6 +31,13 @@ type ConversationDraftRecord = {
   text: string
 }
 
+const emptyDraft: ConversationDraftRecord = {
+  text: '',
+  attachments: [],
+  composerModeKind: 'default',
+  approvalModeKind: 'request-approval'
+}
+
 type DraftStoragePayload = {
   version: 4
   drafts: Record<string, ConversationDraftRecord>
@@ -59,11 +66,14 @@ type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
 
 export class ConversationDraftStore {
   private readonly storage: StorageLike | undefined
+  private readonly windowStorage: StorageLike | undefined
   private drafts: Record<string, ConversationDraftRecord>
 
-  constructor(storage: StorageLike | undefined = safeLocalStorage()) {
-    this.storage = storage
-    this.drafts = readDrafts(storage)
+  constructor(storage?: StorageLike, windowStorage?: StorageLike) {
+    this.storage = storage ?? safeStorage('localStorage')
+    this.windowStorage = windowStorage ?? (storage ? undefined : safeStorage('sessionStorage'))
+    // Reloads should recover this window's editor even if another window sent a different draft.
+    this.drafts = { ...readDrafts(this.storage), ...readDrafts(this.windowStorage) }
   }
 
   get(identity: string): string {
@@ -123,11 +133,12 @@ export class ConversationDraftStore {
   }
 
   clear(identity: string): void {
-    if (!(identity in this.drafts)) return
-    const nextDrafts = { ...this.drafts }
-    delete nextDrafts[identity]
-    this.drafts = nextDrafts
-    this.persist()
+    this.setRecord(identity, emptyDraft)
+  }
+
+  discard(identities: ReadonlySet<string>): void {
+    for (const id of identities) delete this.drafts[id]
+    this.persist(identities)
   }
 
   migrate(fromIdentity: string, toIdentity: string): string {
@@ -141,33 +152,39 @@ export class ConversationDraftStore {
     delete nextDrafts[fromIdentity]
     if (targetDraft === undefined) nextDrafts[toIdentity] = sourceDraft
     this.drafts = nextDrafts
-    this.persist()
+    this.persist([fromIdentity, toIdentity])
     return nextDrafts[toIdentity]?.text ?? ''
   }
 
   private setRecord(identity: string, record: ConversationDraftRecord): void {
     const current = this.drafts[identity]
-    if (
-      record.text.length === 0 &&
-      record.attachments.length === 0 &&
-      record.composerModeKind === 'default' &&
-      record.approvalModeKind === 'request-approval'
-    ) {
-      this.clear(identity)
+    if (current && sameRecord(current, record)) return
+    if (!this.windowStorage && sameRecord(record, emptyDraft)) {
+      if (current) this.discard(new Set([identity]))
       return
     }
-    if (current && sameRecord(current, record)) return
     this.drafts = { ...this.drafts, [identity]: record }
-    this.persist()
+    this.persist([identity])
   }
 
-  private persist(): void {
-    if (!this.storage) return
-    const payload: DraftStoragePayload = { version: 4, drafts: this.drafts }
-    try {
-      this.storage.setItem(draftStorageKey, JSON.stringify(payload))
-    } catch {
-      // Draft persistence is best effort and must never block the chat runtime.
+  private persist(identities: readonly string[] | ReadonlySet<string>): void {
+    for (const storage of [this.storage, this.windowStorage]) {
+      if (!storage) continue
+      // The local store is shared. Never replace unrelated drafts from a stale window snapshot.
+      const drafts = readDrafts(storage)
+      for (const id of identities) {
+        // Keep an explicit empty editor in this window, including across thread binding.
+        const draft = Object.hasOwn(this.drafts, id) ? this.drafts[id] : undefined
+        if (draft && (storage === this.windowStorage || !sameRecord(draft, emptyDraft))) {
+          drafts[id] = draft
+        } else delete drafts[id]
+      }
+      const payload: DraftStoragePayload = { version: 4, drafts }
+      try {
+        storage.setItem(draftStorageKey, JSON.stringify(payload))
+      } catch {
+        // Draft persistence is best effort and must never block the chat runtime.
+      }
     }
   }
 }
@@ -374,9 +391,9 @@ function sameRecord(left: ConversationDraftRecord, right: ConversationDraftRecor
   )
 }
 
-function safeLocalStorage(): Storage | undefined {
+function safeStorage(name: 'localStorage' | 'sessionStorage'): Storage | undefined {
   try {
-    return window.localStorage
+    return window[name]
   } catch {
     return undefined
   }

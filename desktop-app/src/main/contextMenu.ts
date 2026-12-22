@@ -1,5 +1,8 @@
 import type { BrowserWindow, MenuItemConstructorOptions, WebContents } from 'electron'
-import { nativeContextMenuRequestSchema } from '../shared/nativeContextMenuApi'
+import {
+  nativeContextMenuRequestSchema,
+  type NativeContextMenuItem
+} from '../shared/nativeContextMenuApi'
 
 type ContextMenuPoint = {
   x: number
@@ -14,7 +17,7 @@ type ContextMenuWebContents = {
 }
 
 type PopupMenu = {
-  popup(options: { window?: BrowserWindow; callback?: () => void }): void
+  popup(options: { x?: number; y?: number; window?: BrowserWindow; callback?: () => void }): void
 }
 
 type MenuBuilder = {
@@ -62,7 +65,8 @@ export function installWindowContextMenu(
 
 export function createNativeContextMenuHandler(
   menuBuilder: MenuBuilder,
-  resolveWindow: (event: ContextMenuInvokeEvent) => BrowserWindow | undefined
+  resolveWindow: (event: ContextMenuInvokeEvent) => BrowserWindow | undefined,
+  iconFor?: (name: string) => Electron.NativeImage | undefined
 ): (event: ContextMenuInvokeEvent, payload: unknown) => Promise<string | null> {
   return async (event, payload) => {
     const request = nativeContextMenuRequestSchema.parse(payload)
@@ -75,18 +79,31 @@ export function createNativeContextMenuHandler(
         settled = true
         resolve(id)
       }
-      const menu = menuBuilder.buildFromTemplate(
-        request.items.map((item): MenuItemConstructorOptions => {
-          if (item.type === 'separator') return { type: 'separator' }
+      const toTemplate = (item: NativeContextMenuItem): MenuItemConstructorOptions => {
+        if (item.type === 'separator') return { type: 'separator' }
+        if (item.type === 'submenu')
           return {
-            id: item.id,
             label: item.label,
-            enabled: item.enabled ?? true,
-            click: () => settle(item.id)
+            ...(item.icon && { icon: iconFor?.(item.icon) }),
+            submenu: item.items.map(toTemplate)
           }
-        })
-      )
-      menu.popup({ window, callback: () => settle(null) })
+        return {
+          id: item.id,
+          label: item.label,
+          enabled: item.enabled ?? true,
+          ...(item.icon && { icon: iconFor?.(item.icon) }),
+          ...(item.checked !== undefined && { type: 'checkbox' as const, checked: item.checked }),
+          ...(item.accelerator && { accelerator: item.accelerator, registerAccelerator: false }),
+          click: () => settle(item.id)
+        }
+      }
+      const menu = menuBuilder.buildFromTemplate(request.items.map(toTemplate))
+      const zoom = request.point ? (window?.webContents.getZoomFactor() ?? 1) : 1
+      const point = request.point && {
+        x: Math.round(request.point.x * zoom),
+        y: Math.round(request.point.y * zoom)
+      }
+      menu.popup({ window, ...point, callback: () => settle(null) })
     })
   }
 }

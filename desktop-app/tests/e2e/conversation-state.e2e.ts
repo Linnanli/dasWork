@@ -82,7 +82,10 @@ test('restores per-thread drafts after restart but keeps scroll restoration sess
     await input.fill(secondDraft)
     await expectDraftStorageToContain(page, secondDraft)
 
-    await sidebar.getByRole('button', { name: new RegExp(`^${firstPrompt}`) }).click()
+    await sidebar
+      .locator('[data-section="recent"]')
+      .getByRole('button', { name: new RegExp(`^${firstPrompt}`) })
+      .click()
     contextPanel = await searchComposerContext(page, secondPrompt)
     await expect(contextPanel.getByRole('option').filter({ hasText: secondPrompt })).toHaveCount(1)
     await expect(contextPanel.getByRole('option').filter({ hasText: firstPrompt })).toHaveCount(0)
@@ -104,9 +107,15 @@ test('restores per-thread drafts after restart but keeps scroll restoration sess
     await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBe(scrollTarget)
     const savedScrollTop = await viewport.evaluate((element) => element.scrollTop)
 
-    await sidebar.getByRole('button', { name: new RegExp(`^${secondPrompt}`) }).click()
+    await sidebar
+      .locator('[data-section="recent"]')
+      .getByRole('button', { name: new RegExp(`^${secondPrompt}`) })
+      .click()
     await expect(input).toHaveText(secondDraft)
-    await sidebar.getByRole('button', { name: new RegExp(`^${firstPrompt}`) }).click()
+    await sidebar
+      .locator('[data-section="recent"]')
+      .getByRole('button', { name: new RegExp(`^${firstPrompt}`) })
+      .click()
     await expect(input).toHaveText(firstDraft)
     await expect
       .poll(() => viewport.evaluate((element) => element.scrollTop))
@@ -125,9 +134,15 @@ test('restores per-thread drafts after restart but keeps scroll restoration sess
     input = page.locator('.aui-lexical-input[contenteditable="true"]').last()
     viewport = page.locator('[data-slot="aui_thread-viewport"]')
 
-    await sidebar.getByRole('button', { name: new RegExp(`^${secondPrompt}`) }).click()
+    await sidebar
+      .locator('[data-section="recent"]')
+      .getByRole('button', { name: new RegExp(`^${secondPrompt}`) })
+      .click()
     await expect(input).toHaveText(secondDraft)
-    await sidebar.getByRole('button', { name: new RegExp(`^${firstPrompt}`) }).click()
+    await sidebar
+      .locator('[data-section="recent"]')
+      .getByRole('button', { name: new RegExp(`^${firstPrompt}`) })
+      .click()
     await expect(input).toHaveText(firstDraft)
     await expect(page.locator('[data-role="assistant"]')).toContainText(firstTail)
 
@@ -300,6 +315,7 @@ test('M09/E12/F16 @recovery restores app-server history and delivers a queued fo
     collectRendererLogs(page, logs)
     await page
       .locator('[data-slot="codex-sidebar"]')
+      .locator('[data-section="recent"]')
       .getByRole('button', { name: new RegExp(`^${prompt}`) })
       .click()
 

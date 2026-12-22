@@ -61,6 +61,7 @@ type NativePages = Pick<
   Partial<Pick<NativePluginPages, 'readOrigins' | 'context' | 'subscribe' | 'reload'>>
 type Kind = NonNullable<PluginEntry['kind']>
 type Scope = { owner: number; threadId: string; stop: AbortController }
+type WindowScopes = { workspace?: Scope; global?: Scope; discovery: AbortController }
 type Page = Scope & {
   target: Target
   title: string
@@ -118,9 +119,7 @@ function hasEvents(target: Target): boolean {
 // Account-local authority. Background discovery can use the workbench MCP
 // connection, while reads, writes and automation require a live visible page.
 export class PluginPageHost {
-  private scope?: Scope
-  private global?: Scope
-  private owner?: number
+  private readonly windows = new Map<number, WindowScopes>()
   private generation = new AbortController()
   private readonly serviceScopes = new Map<string, ServiceScope>()
   private readonly pageSignals = new WeakMap<McpServerStatus, AbortSignal>()
@@ -130,30 +129,37 @@ export class PluginPageHost {
   private readonly salt = randomUUID()
   constructor(private readonly deps: Dependencies) {}
 
-  private bind(owner: number): void {
-    if (this.owner !== undefined && this.owner !== owner) throw Error('PLUGIN_INACTIVE')
-    this.owner = owner
+  private bind(owner: number): WindowScopes {
+    let scopes = this.windows.get(owner)
+    if (!scopes) {
+      scopes = { discovery: new AbortController() }
+      this.windows.set(owner, scopes)
+    }
+    return scopes
   }
   setWorkspace(owner: number, workspaceId: string, visible: boolean): void {
-    this.bind(owner)
+    const scopes = this.bind(owner)
     const threadId = workspaceId.startsWith('conversation:') ? workspaceId.slice(13) : ''
-    if (visible && threadId && this.scope?.threadId === threadId) return
-    if (!visible && this.scope && threadId !== this.scope.threadId) return
-    this.scope?.stop.abort()
-    this.scope = visible && threadId ? { owner, threadId, stop: new AbortController() } : undefined
+    if (visible && threadId && scopes.workspace?.threadId === threadId) return
+    if (!visible && scopes.workspace && threadId !== scopes.workspace.threadId) return
+    scopes.workspace?.stop.abort()
+    scopes.workspace =
+      visible && threadId ? { owner, threadId, stop: new AbortController() } : undefined
     for (const [id, page] of this.pages) {
-      if (page.threadId === workbench) continue
+      if (page.owner !== owner || page.threadId === workbench) continue
       if (page.threadId !== threadId) this.close(owner, id)
       else if (!visible) this.suspend(page)
     }
   }
   setWorkbenchActive(owner: number, active: boolean): void {
-    this.bind(owner)
-    if (!!this.global === active) return
-    this.global?.stop.abort()
-    this.global = active ? { owner, threadId: workbench, stop: new AbortController() } : undefined
+    const scopes = this.bind(owner)
+    if (!!scopes.global === active) return
+    scopes.global?.stop.abort()
+    scopes.global = active ? { owner, threadId: workbench, stop: new AbortController() } : undefined
     if (!active)
-      for (const page of this.pages.values()) if (page.threadId === workbench) this.suspend(page)
+      for (const page of this.pages.values()) {
+        if (page.owner === owner && page.threadId === workbench) this.suspend(page)
+      }
   }
   setActive(
     owner: number,
@@ -176,19 +182,21 @@ export class PluginPageHost {
     page.expanded = false
   }
   dropWindow(owner: number): void {
-    if (owner !== this.owner) return
-    this.scope?.stop.abort()
-    this.global?.stop.abort()
-    this.scope = this.global = undefined
+    const scopes = this.windows.get(owner)
+    if (!scopes) return
+    this.windows.delete(owner)
+    scopes.workspace?.stop.abort()
+    scopes.global?.stop.abort()
+    scopes.discovery.abort()
+    for (const [id, page] of this.pages) if (page.owner === owner) this.close(owner, id)
+    if (this.windows.size) return
     this.generation.abort()
     this.generation = new AbortController()
-    this.owner = undefined
     this.serviceScopes.clear()
-    for (const id of this.pages.keys()) this.close(owner, id)
     this.deps.resetWorkbench?.()
   }
   dispose(): void {
-    if (this.owner !== undefined) this.dropWindow(this.owner)
+    for (const owner of this.windows.keys()) this.dropWindow(owner)
     this.generation.abort()
   }
   invalidate(
@@ -205,7 +213,7 @@ export class PluginPageHost {
     this.revoke(name ? (source) => source.server === name : undefined)
   }
   private revoke(matches?: (source: Pick<Target, 'pluginId' | 'server'>) => boolean): void {
-    const ids: string[] = []
+    const formIds: string[] = []
     if (!matches) {
       this.generation.abort()
       this.generation = new AbortController()
@@ -214,37 +222,39 @@ export class PluginPageHost {
     for (const [key, scope] of this.serviceScopes) {
       if (matches && !matches(scope)) continue
       scope.stop.abort()
-      if (scope.formId) ids.push(scope.formId)
+      if (scope.formId) formIds.push(scope.formId)
       this.serviceScopes.delete(key)
     }
+    const ids = new Map(Array.from(this.windows.keys(), (owner) => [owner, [...formIds]]))
     for (const [id, page] of this.pages) {
       if (matches && !matches(page.target)) continue
       this.close(page.owner, id)
-      ids.push(id)
+      ids.get(page.owner)?.push(id)
     }
     if (matches)
       void this.deps
         .refreshWorkbench?.()
         .catch(() => console.warn('[plugin-pages] WORKBENCH_REFRESH_FAILED'))
-    const owner = this.owner
-    if (owner === undefined) return
-    this.deps.invalidated(owner, ids)
-    const current = this.scope
-    if (current && this.deps.native.reload) {
-      void this.deps.native
-        .reload(current.threadId)
+    const reloads = new Map<string, Promise<unknown>>()
+    for (const [owner, pageIds] of ids) {
+      this.deps.invalidated(owner, pageIds)
+      const current = this.windows.get(owner)?.workspace
+      if (!current || !this.deps.native.reload) continue
+      const reload = reloads.get(current.threadId) ?? this.deps.native.reload(current.threadId)
+      reloads.set(current.threadId, reload)
+      void reload
         .then(() => {
-          if (current === this.scope) this.deps.invalidated(owner, [])
+          if (current === this.windows.get(owner)?.workspace) this.deps.invalidated(owner, [])
         })
         .catch(() => console.warn('[plugin-pages] PLUGIN_THREAD_RELOAD_UNAVAILABLE'))
     }
   }
   private active(owner: number, threadId: string, discovery = false): AbortSignal {
     if (threadId === workbench && discovery) {
-      this.bind(owner)
-      return this.generation.signal
+      return AbortSignal.any([this.bind(owner).discovery.signal, this.generation.signal])
     }
-    const scope = threadId === workbench ? this.global : this.scope
+    const scopes = this.windows.get(owner)
+    const scope = threadId === workbench ? scopes?.global : scopes?.workspace
     if (!scope || scope.owner !== owner || scope.threadId !== threadId)
       throw Error('PLUGIN_INACTIVE')
     return AbortSignal.any([scope.stop.signal, this.generation.signal])
@@ -421,7 +431,7 @@ export class PluginPageHost {
       (resume || ref.kind === 'result' || ref.kind === 'file' || ref.kind === 'review')
     )
       throw Error('PLUGIN_INACTIVE')
-    const key = JSON.stringify([threadId, ref])
+    const key = JSON.stringify([owner, threadId, ref])
     if (ref.kind !== 'result' && this.opening.has(key)) throw Error('PLUGIN_OPEN_PENDING')
     this.opening.add(key)
     try {
@@ -757,14 +767,14 @@ export class PluginPageHost {
           !actions
         )
           throw Error('PLUGIN_INVALID_LINK')
-        return { isError: !(await actions.open(url.href, signal)) }
+        return { isError: !(await actions.open(page.owner, url.href, signal)) }
       }
       case 'ui/download-file': {
         if (!actions) throw Error('PLUGIN_INVALID_DOWNLOAD')
         const downloads = await downloadItems(params, (uri) => this.readScoped(permission, uri))
         for (const item of downloads) {
           signal.throwIfAborted()
-          if (!(await actions.save(item, signal))) return { isError: true }
+          if (!(await actions.save(page.owner, item, signal))) return { isError: true }
         }
         return {}
       }
@@ -778,17 +788,20 @@ export class PluginPageHost {
     signal: AbortSignal
   ): Promise<unknown> {
     const automation = this.deps.automation
-    const scope = this.scope
-    if (!scope || !automation || threadId === workbench || scope.threadId !== threadId)
-      throw Error('PLUGIN_INACTIVE')
+    if (!automation || threadId === workbench) throw Error('PLUGIN_INACTIVE')
     const candidates = [...this.pages].filter(
-      ([, p]) => p.threadId === threadId && p.expanded && !p.document && !p.stop.signal.aborted
+      ([, p]) =>
+        p.threadId === threadId &&
+        this.windows.get(p.owner)?.workspace?.threadId === threadId &&
+        p.expanded &&
+        !p.document &&
+        !p.stop.signal.aborted
     )
     if (input.action === 'list')
       return candidates.map(([, p]) => ({ id: p.automationId, title: p.title }))
     const item = candidates.find(([, p]) => p.automationId === input.id)
     if (!item) throw Error('PLUGIN_INACTIVE')
-    const { page, signal: active } = await this.authorize(scope.owner, item[0])
+    const { page, signal: active } = await this.authorize(item[1].owner, item[0])
     const current = AbortSignal.any([active, signal])
     current.throwIfAborted()
     if (page.approvedTurn !== turnId) {

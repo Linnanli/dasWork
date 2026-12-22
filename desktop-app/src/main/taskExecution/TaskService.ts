@@ -1,4 +1,5 @@
 import { readNativeTurnPosition } from './WorkbenchActivity'
+import { WorkbenchMutation, type SessionEnvironment } from './WorkbenchMutation'
 import type { CodexHistoryClient } from '@daswork/codex-app-server-client'
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
@@ -58,6 +59,14 @@ type Active = {
   session?: CodexRunSession
 }
 type TaskAction = Parameters<LegacyTaskService['execute']>[0]
+type WorkbenchThread = { threadId: string; workflowRequestId?: string }
+export type HistoryReader = Pick<
+  CodexHistoryClient,
+  'listAllThreads' | 'searchThread' | 'readThread' | 'listTurns'
+>
+export type HistorySource = <T>(
+  read: (client: HistoryReader, initialForkOf?: string) => Promise<T>
+) => Promise<T>
 const failure = (code: string): Error => new Error(code)
 const now = (): string => new Date().toISOString()
 
@@ -68,6 +77,7 @@ export class TaskService {
   private singleShots = 0
   private queue: Promise<unknown> = Promise.resolve()
   private readonly active = new Map<string, Active>()
+  private readonly changing = new Set<string>()
   private readonly operations = new Set<Promise<unknown>>()
   private readonly legacy: LegacyTaskService
   constructor(
@@ -80,6 +90,10 @@ export class TaskService {
       allowLoopback: boolean
       fetch?: typeof fetch
       managedAliases?: () => Promise<string[]>
+      approvedEnvironment?: (
+        threadId: string,
+        previousRequestId: string
+      ) => Promise<SessionEnvironment | undefined>
     } = {
       allowLoopback: false
     }
@@ -159,7 +173,7 @@ export class TaskService {
   ): Promise<LocalSessionThreadOwner | undefined> {
     const owner = await this.store.readSessionOriginal(requestId)
     this.current(context)
-    if (owner && !this.belongs(context, owner)) throw failure('NOT_FOUND')
+    if (owner && (owner.deletedAt || !this.belongs(context, owner))) throw failure('NOT_FOUND')
     return owner
   }
   private serial<T>(work: () => Promise<T>): Promise<T> {
@@ -225,8 +239,9 @@ export class TaskService {
     unavailable: boolean
   }> {
     const workflow = owner.workflow
+    const turnId = workflow.turn?.nativeTurnId ?? sessionNativePosition(owner)?.nativeTurnId
     if (
-      !workflow.turn?.nativeTurnId ||
+      !turnId ||
       !owner.nativeThreadId ||
       !owner.layout?.receipt ||
       this.active.has(workflow.intent.requestId)
@@ -251,11 +266,16 @@ export class TaskService {
               })
             },
             owner.nativeThreadId!,
-            workflow.turn!.nativeTurnId!,
+            turnId,
             () => this.current(context),
-            environment
+            owner.fork && environment
+              ? { ...environment, forkedFromId: owner.fork.threadId }
+              : environment
           )
-          if (workflow.turn?.nativeResult && workflow.turn.nativeResult !== position.nativeResult)
+          if (
+            (workflow.turn?.nativeResult && workflow.turn.nativeResult !== position.nativeResult) ||
+            (!workflow.turn && position.nativeResult !== 'COMPLETED')
+          )
             throw failure('NATIVE_RESULT_CHANGED')
           if (workflow.intent.executionMode === 'GOAL' && position.nativeResult === 'COMPLETED') {
             checkpoint = 'NATIVE_GOAL'
@@ -264,9 +284,10 @@ export class TaskService {
             if (goal?.status === 'active') throw failure('NATIVE_GOAL_ACTIVE')
           }
           return position
-        }
+        },
+        owner.fork?.threadId
       )
-      if (!workflow.turn.nativeResult)
+      if (workflow.turn && !workflow.turn.nativeResult)
         owner = await this.edit(workflow.intent.requestId, (value) => {
           this.current(context)
           if (
@@ -385,7 +406,11 @@ export class TaskService {
                 (entry) => entry.threadId === previousThreadId
               )
             : undefined
-          if (previousThreadId && !previous?.workflowRequestId) throw failure('NOT_FOUND')
+          if (
+            previousThreadId &&
+            (!previous?.workflowRequestId || this.changing.has(previousThreadId))
+          )
+            throw failure('NOT_FOUND')
           const predecessor = previous?.workflowRequestId
           const prior = predecessor ? await this.original(context, predecessor) : undefined
           const old = predecessor && !prior ? await this.store.readOriginal(predecessor) : undefined
@@ -405,9 +430,11 @@ export class TaskService {
             throw failure('NATIVE_UNAVAILABLE')
           if (retry && (!prior || !position || position.nativeResult === 'COMPLETED'))
             throw failure('原任务尚未确认失败或中断，暂不能重试。')
+          const approved = prior && (await this.approvedEnvironment(prior))
+          current()
           if (
             prior?.environment &&
-            !isDeepStrictEqual(prior.environment, {
+            !isDeepStrictEqual(approved ?? prior.environment, {
               cwd,
               runtimeWorkspaceRoots: input.executionTarget?.runtimeWorkspaceRoots ?? [cwd!]
             })
@@ -434,7 +461,7 @@ export class TaskService {
               ? await this.store.adoptSessionWorkflow(old.operationId, workflow)
               : localSessionThreadOwnerSchema.parse(
                   continuation
-                    ? { ...continuation, workflow }
+                    ? { ...continuation, ...(approved && { environment: approved }), workflow }
                     : {
                         schemaVersion: 3,
                         source: 'MAIN_NATIVE_SESSION_THREAD_V2',
@@ -453,7 +480,7 @@ export class TaskService {
                       }
                 )
           if (continuation)
-            await this.store.appendSessionWorkflow(continuation.operationId, workflow)
+            await this.store.appendSessionWorkflow(continuation.operationId, workflow, approved)
           else if (!legacyContinuation) await this.store.addSession(value)
           this.active.set(requestId, { context, controller, phase: 'CREATING' })
           return value
@@ -538,6 +565,7 @@ export class TaskService {
             ...creation,
             layout: owner.layout!,
             nativeThreadId: owner.nativeThreadId!,
+            ...(owner.fork && { fork: { ...owner.fork, clientTaskId: owner.clientTaskId } }),
             previousTurn: owner.workflow.intent.predecessor.position
           })
         : await this.native.prepare(creation)
@@ -696,7 +724,13 @@ export class TaskService {
   async listNativeChats(): Promise<NativeChatSnapshot[]> {
     const context = await this.authenticated()
     const current = (await this.store.readSessions())
-      .filter((owner) => this.belongs(context, owner) && !owner.workflow.intent.gitCommitMessage)
+      .filter(
+        (owner) =>
+          this.belongs(context, owner) &&
+          !owner.deletedAt &&
+          !owner.workflow.intent.gitCommitMessage &&
+          !(owner.fork && !owner.workflow.intent.predecessor)
+      )
       .map((owner) => this.snapshot(owner))
     const old = await this.legacy.listNativeChats()
     this.current(context)
@@ -745,26 +779,56 @@ export class TaskService {
     return this.snapshot(owner)
   }
 
-  async listWorkbenchThreads(): Promise<Array<{ threadId: string; workflowRequestId?: string }>> {
+  private async workbenchOwners(): Promise<{
+    context: Context
+    owners: Map<string, LocalSessionThreadOwner>
+    threads: WorkbenchThread[]
+  }> {
     const context = await this.authenticated()
-    const current = (await this.store.readSessions())
-      .filter(
-        (owner) =>
-          this.belongs(context, owner) &&
-          owner.nativeThreadId &&
-          owner.layout?.receipt &&
-          !owner.workflow.intent.gitCommitMessage
-      )
-      .map((owner) => ({
-        threadId: owner.nativeThreadId!,
-        workflowRequestId: owner.workflow.intent.requestId
-      }))
-    const old = await this.legacy.listWorkbenchThreads()
+    const owners = new Map<string, LocalSessionThreadOwner>()
+    for (const owner of await this.store.readSessions()) {
+      if (owner.nativeThreadId && this.belongs(context, owner))
+        owners.set(owner.nativeThreadId, owner)
+    }
+    const threads = (await this.legacy.listWorkbenchThreads()).filter(
+      (thread) => !owners.has(thread.threadId)
+    )
     this.current(context)
-    return [
-      ...old.filter((value) => !current.some((next) => next.threadId === value.threadId)),
-      ...current
-    ]
+    for (const [threadId, owner] of owners) {
+      if (!owner.deletedAt && owner.layout?.receipt && !owner.workflow.intent.gitCommitMessage)
+        threads.push({ threadId, workflowRequestId: owner.workflow.intent.requestId })
+    }
+    return { context, owners, threads }
+  }
+
+  async listWorkbenchThreads(): Promise<WorkbenchThread[]> {
+    return (await this.workbenchOwners()).threads
+  }
+
+  /** Share one authorized owner snapshot for a read-only scan, never for mutations. */
+  async withWorkbenchHistoryScan<T>(
+    scan: (sources: ReadonlyMap<string, HistorySource>) => Promise<T>
+  ): Promise<T> {
+    const { context, owners, threads } = await this.workbenchOwners()
+    const sources = new Map<string, HistorySource>()
+    for (const { threadId } of threads) {
+      const owner = owners.get(threadId)
+      sources.set(threadId, async (read) => {
+        this.current(context)
+        return owner
+          ? this.native.withHistory(
+              threadId,
+              owner.layout!,
+              (client) =>
+                read(client, owner.workflow.intent.predecessor ? undefined : owner.fork?.threadId),
+              owner.fork?.threadId
+            )
+          : this.legacy.withWorkbenchHistory(threadId, read)
+      })
+    }
+    const result = await scan(sources)
+    this.current(context)
+    return result
   }
   private async threadOwner(
     threadId: string
@@ -777,8 +841,68 @@ export class TaskService {
       (value) => value.nativeThreadId === threadId && this.belongs(context, value)
     )
     this.current(context)
-    if (owner?.workflow.intent.gitCommitMessage) throw failure('NOT_FOUND')
+    if (owner?.workflow.intent.gitCommitMessage || owner?.deletedAt) throw failure('NOT_FOUND')
     return { context, owner }
+  }
+  private async approvedEnvironment(
+    owner: LocalSessionThreadOwner
+  ): Promise<SessionEnvironment | undefined> {
+    if (!owner.nativeThreadId || !owner.environment) return undefined
+    return this.options.approvedEnvironment?.(owner.nativeThreadId, owner.workflow.intent.requestId)
+  }
+
+  /** Reserve only affected idle threads. Disk and native reads do not hold the turn journal lock. */
+  async withWorkbenchMutation<T>(work: (mutation: WorkbenchMutation) => Promise<T>): Promise<T> {
+    const context = await this.authenticated()
+    const claimed = new Set<string>()
+    const mutation = new WorkbenchMutation({
+      store: this.store,
+      native: this.native,
+      session: context.session,
+      current: () => this.current(context),
+      reserve: (ids) =>
+        this.serial(async () => {
+          const wanted = new Set(ids)
+          const owners = new Map<string, LocalSessionThreadOwner>()
+          for (const owner of await this.store.readSessions()) {
+            const id = owner.nativeThreadId
+            if (id && wanted.has(id) && this.belongs(context, owner)) owners.set(id, owner)
+          }
+          this.current(context)
+          return ids.map((id) => {
+            const owner = owners.get(id)
+            if (
+              !owner ||
+              owner.deletedAt ||
+              owner.legacyBoundary ||
+              !owner.environment ||
+              !owner.layout?.receipt ||
+              owner.workflow.intent.gitCommitMessage
+            )
+              throw failure('找不到可管理的本地会话。')
+            if (
+              this.active.has(owner.workflow.intent.requestId) ||
+              !sessionNativePosition(owner) ||
+              (this.changing.has(id) && !claimed.has(id))
+            )
+              throw failure('会话仍在运行或操作尚未完成，请稍后重试。')
+            claimed.add(id)
+            this.changing.add(id)
+            return owner
+          })
+        }),
+      verify: async (owner) => {
+        if ((await this.observe(context, owner)).unavailable)
+          throw failure('无法核对原会话的目录或运行状态，请稍后重试。')
+      }
+    })
+    try {
+      const result = await this.track(work(mutation))
+      this.current(context)
+      return result
+    } finally {
+      for (const id of claimed) this.changing.delete(id)
+    }
   }
   async resumePluginThread(
     threadId: string,
@@ -791,27 +915,34 @@ export class TaskService {
     const requestSignal = signal
       ? AbortSignal.any([context.controller.signal, signal])
       : context.controller.signal
-    await this.native.resumePluginPage(threadId, owner.layout, {
-      signal: context.controller.signal,
-      authorityExpiresAt: context.session.expiresAt,
-      requireCurrent: () => this.current(context),
-      requestSignal,
-      prepare: async () => {
-        // Cold page activation must never reconcile or replay an uncertain user turn.
-        if (
-          !owner.environment ||
-          !sessionNativePosition(owner) ||
-          this.active.has(owner.workflow.intent.requestId)
-        )
-          throw failure('PLUGIN_THREAD_UNAVAILABLE')
-        const observed = await this.observe(context, owner)
-        requestSignal.throwIfAborted()
-        if (observed.unavailable) throw failure('PLUGIN_THREAD_UNAVAILABLE')
-        const capabilities = await readCapabilities(owner.environment.cwd, requestSignal)
-        this.current(context)
-        return { ...owner.environment, capabilities }
-      }
-    })
+    if (this.changing.has(threadId) || (await this.approvedEnvironment(owner)))
+      throw failure('PLUGIN_THREAD_UNAVAILABLE')
+    await this.native.resumePluginPage(
+      threadId,
+      owner.layout,
+      {
+        signal: context.controller.signal,
+        authorityExpiresAt: context.session.expiresAt,
+        requireCurrent: () => this.current(context),
+        requestSignal,
+        prepare: async () => {
+          // Cold page activation must never reconcile or replay an uncertain user turn.
+          if (
+            !owner.environment ||
+            !sessionNativePosition(owner) ||
+            this.active.has(owner.workflow.intent.requestId)
+          )
+            throw failure('PLUGIN_THREAD_UNAVAILABLE')
+          const observed = await this.observe(context, owner)
+          requestSignal.throwIfAborted()
+          if (observed.unavailable) throw failure('PLUGIN_THREAD_UNAVAILABLE')
+          const capabilities = await readCapabilities(owner.environment.cwd, requestSignal)
+          this.current(context)
+          return { ...owner.environment, capabilities }
+        }
+      },
+      owner.fork?.threadId
+    )
     this.current(context)
   }
   async withPluginThread<T>(
@@ -820,12 +951,25 @@ export class TaskService {
   ): Promise<T> {
     const { context, owner } = await this.threadOwner(threadId)
     if (!owner?.layout?.receipt) throw failure('NOT_FOUND')
-    const connection = await this.native.pluginPage(threadId, owner.layout)
+    if (this.changing.has(threadId) || (await this.approvedEnvironment(owner)))
+      throw failure('PLUGIN_THREAD_UNAVAILABLE')
+    const connection = await this.native.pluginPage(threadId, owner.layout, owner.fork?.threadId)
     this.current(context)
     const value = await operation(connection, context.controller.signal)
     this.current(context)
     return value
   }
+  // A restore and an archive deletion must not commit concurrently in sibling windows.
+  async restoreWorkbenchThread(id: string): Promise<void> {
+    if (this.changing.has(id)) throw failure('会话操作尚未完成，请稍后重试。')
+    this.changing.add(id)
+    try {
+      await this.withWorkbenchHistory(id, (client) => client.unarchiveThread(id))
+    } finally {
+      this.changing.delete(id)
+    }
+  }
+
   async withWorkbenchHistory<T>(
     threadId: string,
     work: (client: CodexHistoryClient) => Promise<T>
@@ -833,7 +977,7 @@ export class TaskService {
     const { context, owner } = await this.threadOwner(threadId)
     if (!owner) return this.legacy.withWorkbenchHistory(threadId, work)
     if (!owner.layout?.receipt) throw failure('NOT_FOUND')
-    const result = await this.native.withHistory(threadId, owner.layout, work)
+    const result = await this.native.withHistory(threadId, owner.layout, work, owner.fork?.threadId)
     this.current(context)
     return result
   }
@@ -844,7 +988,15 @@ export class TaskService {
     const { context, owner } = await this.threadOwner(threadId)
     if (!owner) return this.legacy.readWorkbenchExecution(threadId)
     if (this.active.get(owner.workflow.intent.requestId)?.context === context) return undefined
-    const observed = await this.observe(context, owner, environment)
+    if (
+      environment &&
+      owner.environment &&
+      !isDeepStrictEqual(environment, owner.environment) &&
+      !isDeepStrictEqual(await this.approvedEnvironment(owner), environment)
+    )
+      throw failure('NATIVE_ENVIRONMENT_CHANGED')
+    // Verify the original tail in its last actual environment. Resume checks the approved new one.
+    const observed = await this.observe(context, owner, owner.environment ?? environment)
     if (!observed.unavailable && sessionNativePosition(observed.owner)) return undefined
     const snapshot = this.snapshot(observed.owner)
     return workbenchExecutionRecoverySchema.parse({

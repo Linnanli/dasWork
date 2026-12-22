@@ -15,6 +15,9 @@ export type SidebarProjectGroup = {
 export type SidebarConversationView = SidebarConversation & {
   active?: boolean
   attention?: boolean
+  needsInput?: boolean
+  problem?: 'failed' | 'reconnecting'
+  readOverride?: boolean
 }
 
 export type SidebarViewModel = {

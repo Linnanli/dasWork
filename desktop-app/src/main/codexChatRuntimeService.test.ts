@@ -1153,6 +1153,7 @@ describe('CodexChatRuntimeService', () => {
   it('replays an active turn to a replacement renderer port without interrupting it', async () => {
     const firstPort = new FakePort()
     const replacementPort = new FakePort()
+    const onRunStarted = vi.fn()
     const releaseTurn = deferred()
     const streamText = vi.fn(async (input: RuntimeRunDriverInput) => {
       await input.onThreadStarted?.({ threadId: 'thread-recoverable' })
@@ -1184,7 +1185,7 @@ describe('CodexChatRuntimeService', () => {
         modelId: 'gpt-test'
       },
       firstPort,
-      undefined,
+      { onRunStarted, ownerWebContentsId: 1 },
       'stream-initial'
     )
     await flushAsyncWork()
@@ -1197,7 +1198,12 @@ describe('CodexChatRuntimeService', () => {
       state: 'active'
     })
     expect(descriptor?.runId).toEqual(expect.any(String))
+    expect(onRunStarted).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ runId: descriptor?.runId, state: 'active' })
+    )
     expect(descriptor?.lastSequence).toBeGreaterThan(0)
+    expect(service.getActiveChatSnapshot('thread-recoverable', 1)?.startedHere).toBe(true)
+    expect(service.getActiveChatSnapshot('thread-recoverable', 2)?.startedHere).toBe(false)
     expect(service.getActiveChatSnapshot('conversation-recoverable')).toEqual({
       run: descriptor,
       baseMessages: [
@@ -1251,6 +1257,11 @@ describe('CodexChatRuntimeService', () => {
 
     releaseTurn.resolve()
     await running
+    expect(streamText).toHaveBeenCalledTimes(1)
+    expect(caughtUpPort.messages).toContainEqual({
+      type: 'finish',
+      threadId: 'thread-recoverable'
+    })
     expect(replacementPort.messages).toContainEqual({
       type: 'finish',
       threadId: 'thread-recoverable'
@@ -2428,9 +2439,20 @@ describe('CodexChatRuntimeService', () => {
     expect(ports[2].messages).toEqual([{ type: 'error', error: '模型响应未完成，请重试。' }])
   })
 
-  it('persists project assignment to the canonical app-server thread id', async () => {
+  it('holds project sources until assignment to the canonical app-server thread id', async () => {
     const port = new FakePort()
-    const projectStore = ProjectStore.inMemory(createDefaultProjectState())
+    const state = createDefaultProjectState()
+    const selection = { projectKind: 'local', projectId: 'project-1' } as const
+    state.localProjects[selection.projectId] = {
+      id: selection.projectId,
+      kind: 'local',
+      hostId: 'local',
+      name: 'Project',
+      createdAt: '',
+      updatedAt: '',
+      writableRoots: ['/repo']
+    }
+    const projectStore = ProjectStore.inMemory(state)
     const projectService = {
       resolveNewThreadTarget: vi.fn().mockResolvedValue({
         hostId: 'local',
@@ -2455,7 +2477,9 @@ describe('CodexChatRuntimeService', () => {
       projectService,
       projectStore,
       runDriver: async (input: RuntimeRunDriverInput) => {
+        expect(() => projectStore.requireSourcesEditable(selection)).toThrow('会话正在启动')
         await input.onThreadStarted?.({ threadId: 'thread-prestarted' })
+        expect(() => projectStore.requireSourcesEditable(selection)).not.toThrow()
         await completeCanonicalTurn(input)
         return {
           toUIMessageStream: () =>
@@ -2478,14 +2502,13 @@ describe('CodexChatRuntimeService', () => {
         trigger: 'submit-message',
         messages: [],
         modelId: 'gpt-test',
-        body: {
-          projectSelection: { projectKind: 'local', projectId: 'project-1' }
-        }
+        body: { projectSelection: selection }
       },
       port
     )
 
     await flushAsyncWork()
+    expect(port.messages.at(-1)).toEqual({ type: 'finish', threadId: 'thread-prestarted' })
     await expect(projectStore.getState()).resolves.toMatchObject({
       threadProjectAssignments: {
         'thread-prestarted': {
@@ -2868,7 +2891,11 @@ describe('CodexChatRuntimeService', () => {
     await activeRun
   })
 
-  it('settles an accepted follow-up under its migrated thread key', async () => {
+  it.each([
+    ['request-approval', 'on-request', 'workspace-write'],
+    ['full-access', 'never', 'danger-full-access'],
+    [undefined, 'on-request', 'workspace-write']
+  ] as const)('keeps queued approval %s on migration', async (mode, policy, sandbox) => {
     const item = {
       id: 'follow-up-migrated',
       conversationKey: 'conversation-local',
@@ -2882,6 +2909,7 @@ describe('CodexChatRuntimeService', () => {
         contextReferences: [],
         trustedContext: {
           conversationId: 'conversation-local',
+          approvalModeKind: mode,
           hostId: 'local',
           cwd: '/repo',
           workspaceRoots: ['/repo']
@@ -2927,6 +2955,7 @@ describe('CodexChatRuntimeService', () => {
       },
       followUpQueue,
       runDriver: async (input: RuntimeRunDriverInput) => {
+        expect(input.approvalSettings).toMatchObject({ approvalPolicy: policy, sandbox })
         await input.onThreadStarted?.({ threadId: 'thread-real' })
         input.onSessionCreated?.({
           threadId: 'thread-real',
@@ -2958,6 +2987,7 @@ describe('CodexChatRuntimeService', () => {
         modelId: 'gpt-test',
         body: {
           conversationId: 'conversation-local',
+          approvalModeKind: mode === 'full-access' ? 'request-approval' : 'full-access',
           followUpRequest: {
             conversationKey: 'conversation-local',
             itemId: item.id
@@ -4434,6 +4464,7 @@ describe('CodexChatRuntimeService', () => {
   })
 
   it('B04/E14 keeps a steer claim leased until canonical acknowledgement is durable', async () => {
+    const port = new FakePort()
     const finish = deferred()
     const acknowledgeClaim = vi.fn(async () => ({
       version: 2 as const,
@@ -4486,7 +4517,7 @@ describe('CodexChatRuntimeService', () => {
         modelId: 'gpt-test',
         body: { conversationId: 'conversation-1', threadId: 'thread-1' }
       },
-      new FakePort()
+      port
     )
     await flushAsyncWork()
     const claim = {
@@ -4547,6 +4578,17 @@ describe('CodexChatRuntimeService', () => {
       itemId: 'server-user-1',
       itemType: 'userMessage',
       clientUserMessageId: 'follow-up-1'
+    })
+    expect(port.messages).toContainEqual({
+      type: 'turn-lifecycle',
+      event: expect.objectContaining({
+        type: 'item-completed',
+        steeringMessage: {
+          id: 'follow-up-1',
+          role: 'user',
+          parts: [{ type: 'text', text: 'change direction' }]
+        }
+      })
     })
     await vi.waitFor(() =>
       expect(commitClaim).toHaveBeenCalledWith('conversation-1', 'follow-up-1', 'lease-1')

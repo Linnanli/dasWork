@@ -31,6 +31,34 @@ const uiAssertionIds = [
 ]
 const { planAssert } = createVitestPlanAssertionRecorder(expect)
 
+it('keeps a populated unscoped draft projectless when a sibling creates the first project', () => {
+  const { registry } = registryFixture()
+  const { activeEntry } = registry.getSnapshot()
+  registry.setDraft(activeEntry, 'do not move this message')
+  const selection = { projectKind: 'path' as const, path: '/other-window' }
+  registry.syncDefaultProjectSelection(undefined, selection)
+  expect(activeEntry.context.projectSelection).toEqual({ projectKind: 'projectless' })
+  registry.updateActiveProjectSelection(selection)
+  expect(activeEntry.context.projectSelection).toEqual(selection)
+  expect(activeEntry.draft).toBe('do not move this message')
+})
+
+it('tracks the account default only on an untouched default draft', () => {
+  const { registry } = registryFixture()
+  const first = { projectKind: 'path' as const, path: '/first' }
+  const second = { projectKind: 'path' as const, path: '/second' }
+  registry.syncDefaultProjectSelection(undefined, first)
+  registry.syncDefaultProjectSelection(first, second)
+  expect(registry.getSnapshot().activeEntry.context.projectSelection).toEqual(second)
+  const draft = registry.startNewConversation(first)
+  registry.syncDefaultProjectSelection(second, { ...second })
+  expect(draft.context.projectSelection).toEqual(first)
+  registry.setDraft(draft, 'keep my draft')
+  registry.syncDefaultProjectSelection(first, second)
+  expect(draft.context.projectSelection).toEqual(first)
+  expect(draft.draft).toBe('keep my draft')
+})
+
 it('refreshes a loaded original business state without attaching or sending an unknown execution', async () => {
   const { registry, bridge } = registryFixture()
   const executionRecovery: NonNullable<SidebarConversationOpenResult['executionRecovery']> = {
@@ -193,6 +221,252 @@ function registryFixture(
 }
 
 describe('ConversationChatRegistry', () => {
+  it('forgets a deleted thread in every alias while preserving a separate open fork', async () => {
+    const draftStore = new ConversationDraftStore(new MemoryStorage())
+    const { registry, bridge, transcriptRecoveryStore, recoveryStorage } = registryFixture({
+      draftStore
+    })
+    const fork = await registry.openConversation('fork', async () => openResult('fork'))
+    registry.setDraft(fork, 'keep the fork')
+    const original = await registry.openConversation('original', async () => openResult('original'))
+    await flushRecoveryWork()
+    registry.setDraft(original, 'remove this')
+    transcriptRecoveryStore.saveActiveTextFallbackDeferred('thread-original', [
+      { id: 'answer', role: 'assistant', parts: [{ type: 'text', text: 'remove answer' }] }
+    ])
+    const discarded = registry.discardDeletedConversations(['thread-original'])
+    expect(discarded).toEqual(new Set(['thread-original', 'original']))
+    expect(registry.resolve('thread-original')).toBeUndefined()
+    expect(registry.resolve('original')).toBeUndefined()
+    expect(registry.getSnapshot().activeEntry.newConversation).toBe(true)
+    expect(registry.resolve('thread-fork')).toBe(fork)
+    expect(draftStore.get('thread-fork')).toBe('keep the fork')
+    expect(draftStore.get('thread-original')).toBe('')
+    transcriptRecoveryStore.flushPendingActiveTextFallbacks()
+    expect(recoveryStorage.getItem('daswork.transcript-recovery.v1') ?? '').not.toContain(
+      'remove answer'
+    )
+    expect(bridge.startChatStream).not.toHaveBeenCalled()
+  })
+
+  it('does not revive a thread deleted in a sibling window during a late history read', async () => {
+    const { registry } = registryFixture()
+    const history = deferred<SidebarConversationOpenResult>()
+    const opening = registry.openConversation('thread-deleted', () => history.promise)
+    registry.discardDeletedConversations(['thread-deleted'])
+    const active = registry.getSnapshot().activeEntry
+    history.resolve(openResult('deleted'))
+    await opening
+    expect(registry.resolve('thread-deleted')).toBeUndefined()
+    expect(registry.getSnapshot().activeEntry).toBe(active)
+    expect(active.messages).toHaveLength(0)
+  })
+
+  it.each(['won', 'lost-before-notification', 'lost-after-notification'] as const)(
+    'preserves the next draft and shows the queued reply once for claim outcome %s',
+    async (result) => {
+      const { callbacks, bridge, registry } = registryFixture()
+      const entry = await registry.openConversation('shared', async () => openResult('shared'))
+      await flushRecoveryWork()
+      const draft = 'write this after the queue drains'
+      const file = {
+        kind: 'file' as const,
+        path: '/repo/draft.txt',
+        fileUrl: 'file:///repo/draft.txt',
+        label: 'draft.txt'
+      }
+      registry.setDraft(entry, draft)
+      registry.setDraftAttachments(entry, [file])
+      const queued = {
+        id: 'queued',
+        role: 'user' as const,
+        parts: [{ type: 'text' as const, text: 'Queued earlier' }]
+      }
+      const event = { conversationId: 'shared', threadId: 'thread-shared', runId: 'winner' }
+      bridge.getActiveSnapshot = vi.fn(async () => ({
+        run: {
+          ...event,
+          state: 'active' as const,
+          runKind: 'single-turn' as const,
+          lastSequence: 0
+        },
+        baseMessages: [...openResult('shared').messages, queued]
+      }))
+      let stream!: CodexChatStreamCallbacks
+      bridge.attachChatStream = vi.fn(async (_id, observed) => {
+        stream = observed
+        return 'observing'
+      })
+      const send = entry.controller.sendMessage(queued, {
+        body: { followUpRequest: { conversationKey: event.threadId, itemId: queued.id } }
+      })
+      stream = callbacks.get(entry.controller.id)!
+      expect(entry.status).toBe('submitted')
+      if (result !== 'won') {
+        if (result === 'lost-after-notification') registry.followRemoteRun(event)
+        stream.onError('Already claimed')
+        await expect(send).rejects.toThrow('Already claimed')
+        if (result === 'lost-before-notification') registry.followRemoteRun(event)
+        await flushRecoveryWork()
+        expect(bridge.attachChatStream).toHaveBeenCalledExactlyOnceWith(
+          event.threadId,
+          expect.anything(),
+          event.runId
+        )
+      }
+      stream.onThreadBound(event.threadId)
+      stream.onTurnLifecycle?.({
+        type: 'turn-started',
+        threadId: event.threadId,
+        turnId: 'turn',
+        sequence: 1
+      })
+      stream.onChunk({ type: 'text-start', id: 'text' })
+      stream.onChunk({ type: 'text-delta', id: 'text', delta: 'Shared answer' })
+      stream.onChunk({ type: 'text-end', id: 'text' })
+      stream.onTurnLifecycle?.({
+        type: 'turn-completed',
+        threadId: event.threadId,
+        turnId: 'turn',
+        sequence: 2,
+        outcome: 'completed'
+      })
+      stream.onFinish(event.threadId)
+      if (result === 'won') await send
+      await flushRecoveryWork()
+      expect(entry.status).toBe('ready')
+      expect(entry.error).toBeUndefined()
+      expect(entry.draft).toBe(draft)
+      expect(entry.draftAttachments).toEqual([file])
+      expect(
+        entry.messages.filter((message) => message.clientUserMessageId === queued.id)
+      ).toHaveLength(1)
+      expect(entry.messages.at(-1)?.parts).toContainEqual(
+        expect.objectContaining({ text: 'Shared answer' })
+      )
+      expect(bridge.startChatStream).toHaveBeenCalledOnce()
+      registry.destroy()
+    }
+  )
+
+  it('stops only the attached run and keeps an unsubmitted goal on sibling completion', async () => {
+    const loadThreadGoal = vi.fn().mockResolvedValue({ status: 'loaded', goal: null })
+    const { bridge, registry } = registryFixture({ loadThreadGoal })
+    const entry = await registry.openConversation('shared', async () => openResult('shared'))
+    await flushRecoveryWork()
+    registry.setGoalEditorActive(entry, true)
+    registry.setDraft(entry, 'Unsent goal')
+    const event = { conversationId: 'shared', threadId: 'thread-shared', runId: 'other-window' }
+    bridge.getActiveSnapshot = vi.fn(async () => ({
+      run: { ...event, state: 'active' as const, runKind: 'single-turn' as const, lastSequence: 0 },
+      baseMessages: []
+    }))
+    let stream!: CodexChatStreamCallbacks
+    bridge.attachChatStream = vi.fn(async (_id, callbacks) => {
+      stream = callbacks
+      return 'attached'
+    })
+    registry.followRemoteRun(event)
+    await flushRecoveryWork()
+    stream.onThreadBound(event.threadId)
+    stream.onThreadGoal?.(event.threadId, null)
+    await entry.controller.stop()
+    expect(bridge.abortChatStream).toHaveBeenCalledExactlyOnceWith('attached')
+    stream.onFinish(event.threadId)
+    await flushRecoveryWork()
+    expect(entry).toMatchObject({ draft: 'Unsent goal', goalEditorActive: true })
+    expect(loadThreadGoal).not.toHaveBeenCalled()
+    expect(bridge.startChatStream).not.toHaveBeenCalled()
+    registry.destroy()
+  })
+
+  it.each(['active', 'terminal'] as const)(
+    'follows a sibling %s run once, preserving the local draft and current selection',
+    async (state) => {
+      const { bridge, registry } = registryFixture()
+      const entry = await registry.openConversation('shared', async () => openResult('shared'))
+      await flushRecoveryWork()
+      registry.setDraft(entry, 'Not sent from this window')
+      const selected = registry.startNewConversation()
+      const event = { conversationId: 'shared', threadId: 'thread-shared', runId: 'other-window' }
+      const remoteUser = {
+        id: 'other-question',
+        role: 'user' as const,
+        parts: [{ type: 'text' as const, text: 'Sent from the other window' }]
+      }
+      bridge.getActiveSnapshot = vi.fn(async () => ({
+        run: { ...event, state, runKind: 'single-turn' as const, lastSequence: 5 },
+        baseMessages: [remoteUser]
+      }))
+      let stream!: CodexChatStreamCallbacks
+      bridge.attachChatStream = vi.fn(async (_id, callbacks) => {
+        stream = callbacks
+        return 'observing'
+      })
+      registry.followRemoteRun(event)
+      registry.followRemoteRun(event)
+      await flushRecoveryWork()
+      expect(bridge.attachChatStream).toHaveBeenCalledExactlyOnceWith(
+        'thread-shared',
+        expect.anything(),
+        event.runId
+      )
+      stream.onThreadBound('thread-shared')
+      const turn = { threadId: 'thread-shared', turnId: 'turn-shared' }
+      stream.onTurnLifecycle?.({ ...turn, type: 'turn-started', sequence: 1 })
+      const steer = {
+        ...turn,
+        type: 'item-completed' as const,
+        sequence: 2,
+        itemId: 'server-steer',
+        itemType: 'userMessage',
+        clientUserMessageId: 'steer',
+        steeringMessage: {
+          id: 'steer',
+          role: 'user' as const,
+          parts: [{ type: 'text' as const, text: 'Change direction' }]
+        }
+      }
+      stream.onTurnLifecycle?.(steer)
+      stream.onTurnLifecycle?.(steer)
+      expect(entry.messages.filter((message) => message.renderId === 'steer:steer')).toMatchObject([
+        { status: 'accepted', parts: steer.steeringMessage.parts }
+      ])
+      stream.onChunk({ type: 'text-start', id: 'text' })
+      stream.onChunk({ type: 'text-delta', id: 'text', delta: 'Answer' })
+      await flushRecoveryWork()
+      expect(entry.status).toBe('streaming')
+      expect(entry.draft).toBe('Not sent from this window')
+      stream.onFinish('thread-shared')
+      await flushRecoveryWork()
+      registry.followRemoteRun(event)
+      expect(entry.messages[0]?.parts).toEqual(remoteUser.parts)
+      expect(entry.messages.at(-1)?.parts).toContainEqual(
+        expect.objectContaining({ text: 'Answer' })
+      )
+      expect(entry.draft).toBe('Not sent from this window')
+      expect(registry.getSnapshot().activeEntry).toBe(selected)
+      expect(bridge.startChatStream).not.toHaveBeenCalled()
+      expect(bridge.abortChatStream).not.toHaveBeenCalled()
+      expect(bridge.attachChatStream).toHaveBeenCalledOnce()
+    }
+  )
+
+  it('does not navigate, replace history or attach on a stale or unrelated run notification', async () => {
+    const { bridge, registry } = registryFixture()
+    const entry = await registry.openConversation('shared', async () => openResult('shared'))
+    await flushRecoveryWork()
+    bridge.getActiveSnapshot = vi.fn(async () => null)
+    bridge.attachChatStream = vi.fn(async () => 'unexpected')
+    registry.followRemoteRun({ conversationId: 'different', runId: 'unknown' })
+    registry.followRemoteRun({ conversationId: 'shared', runId: 'stale' })
+    await flushRecoveryWork()
+    expect(bridge.getActiveSnapshot).toHaveBeenCalledExactlyOnceWith('thread-shared')
+    expect(bridge.attachChatStream).not.toHaveBeenCalled()
+    expect(entry.messages).toHaveLength(1)
+    expect(registry.getSnapshot().activeEntry).toBe(entry)
+  })
+
   it('retains saved notes on the original thread without reattaching or persisting a live handle', () => {
     const drafts = new MemoryStorage()
     const { registry, bridge } = registryFixture({ draftStore: new ConversationDraftStore(drafts) })
@@ -530,7 +804,8 @@ describe('ConversationChatRegistry', () => {
                 id: 'user-recovered',
                 role: 'user',
                 parts: [{ type: 'text', text: 'Restore this local prompt.' }]
-              }
+              },
+              { id: 'assistant-pending', role: 'assistant', parts: [] }
             ] satisfies readonly UIMessage[]
           }
         : null
@@ -568,6 +843,40 @@ describe('ConversationChatRegistry', () => {
       ])
     )
     expect(vi.mocked(bridge.startChatStream)).not.toHaveBeenCalled()
+  })
+
+  it('preserves an identical observer draft across refresh and fetches recovery only once', async () => {
+    const draftStore = new ConversationDraftStore(new MemoryStorage())
+    draftStore.set('shared', 'same prompt')
+    const { bridge, registry } = registryFixture({ draftStore })
+    bridge.getActiveSnapshot = vi.fn(async () => ({
+      run: {
+        runId: 'shared-run',
+        conversationId: 'shared',
+        threadId: 'shared',
+        state: 'active' as const,
+        runKind: 'single-turn' as const,
+        lastSequence: 3
+      },
+      startedHere: false,
+      baseMessages: [
+        {
+          id: 'shared-user',
+          role: 'user' as const,
+          parts: [{ type: 'text' as const, text: 'same prompt' }]
+        },
+        { id: 'assistant-pending', role: 'assistant' as const, parts: [] }
+      ]
+    }))
+    bridge.attachChatStream = vi.fn(async (_id, callbacks) => {
+      callbacks.onFinish('shared')
+      return 'attached'
+    })
+    await registry.restoreActiveConversation('shared')
+    await flushRecoveryWork()
+    expect(registry.getSnapshot().activeEntry.draft).toBe('same prompt')
+    expect(bridge.getActiveSnapshot).toHaveBeenCalledOnce()
+    expect(bridge.startChatStream).not.toHaveBeenCalled()
   })
 
   it('does not attach a duplicate recovery stream to a local stream that is already live', async () => {
@@ -783,6 +1092,37 @@ describe('ConversationChatRegistry', () => {
       role: 'assistant',
       parts: [expect.objectContaining({ type: 'text', text: 'Recovered partial answer.' })]
     })
+  })
+
+  it('preserves rendered text after a failed startup snapshot without replaying a turn', async () => {
+    const { bridge, registry, transcriptRecoveryStore } = registryFixture()
+    transcriptRecoveryStore.saveActiveTextFallback('thread-restore', [
+      { id: 'answer', role: 'assistant', parts: [{ type: 'text', text: 'Already visible.' }] }
+    ])
+    bridge.getActiveSnapshot = vi.fn().mockRejectedValue(new Error('secret-provider-token'))
+    bridge.getActiveRun = vi.fn(async () => ({
+      runId: 'run-restore',
+      conversationId: 'local-restore',
+      threadId: 'thread-restore',
+      state: 'active' as const,
+      runKind: 'single-turn' as const,
+      lastSequence: 4
+    }))
+    bridge.attachChatStream = vi.fn(async () => null)
+    await registry.restoreActiveConversation('local-restore')
+    const entry = registry.getSnapshot().activeEntry
+    expect(entry.recoveryPhase).toBe('needs_resume')
+    expect(entry.recoveryError?.message).toBe('无法确认后台任务状态，请重试。')
+    expect(entry.messages).toContainEqual(
+      expect.objectContaining({
+        role: 'assistant',
+        parts: [{ type: 'text', text: 'Already visible.' }]
+      })
+    )
+    expect(bridge.getActiveSnapshot).toHaveBeenCalledOnce()
+    expect(bridge.getActiveRun).toHaveBeenCalledOnce()
+    expect(bridge.attachChatStream).not.toHaveBeenCalled()
+    expect(bridge.startChatStream).not.toHaveBeenCalled()
   })
 
   it('redacts an active-run probe failure and settles recovery as needs_resume', async () => {

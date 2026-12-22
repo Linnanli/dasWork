@@ -61,10 +61,18 @@ export async function pickLocalContext(
 
   if (result.canceled) return []
 
+  return resolveSelectedPaths(dependencies, result.filePaths, dialogKind)
+}
+
+export async function resolveSelectedPaths(
+  dependencies: Omit<LocalContextPickerDependencies, 'showOpenDialog' | 'choosePickerKind'>,
+  filePaths: string[],
+  dialogKind: LocalContextPickerKind | 'files' | 'folders' = 'filesAndFolders'
+): Promise<LocalContextReference[]> {
   const references: LocalContextReference[] = []
   const seenPaths = new Set<string>()
 
-  for (const path of result.filePaths) {
+  for (const path of filePaths) {
     if (seenPaths.has(path)) continue
     seenPaths.add(path)
 

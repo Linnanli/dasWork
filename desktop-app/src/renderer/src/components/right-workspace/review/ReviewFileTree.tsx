@@ -293,6 +293,7 @@ async function verifyCurrentWorktreeFile(
       workspaceId: 'review-context-menu',
       target: {
         conversationId: target.conversationId,
+        ...(target.draftProject ? { draftProject: target.draftProject } : {}),
         ...(target.threadId ? { threadId: target.threadId } : {})
       }
     })

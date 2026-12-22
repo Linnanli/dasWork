@@ -10,7 +10,8 @@ export type ManagedWorktreeMetadata = {
   managedByApp: true
   repositoryRoot: string
   worktreePath: string
-  branch: string
+  /** Detached conversation forks store their starting commit in ref. */
+  branch: string | null
   ref: string
   createdFrom: 'conversation-fork' | 'new-task'
   recoverable: true
@@ -38,6 +39,63 @@ export type ProjectSelection =
   | { projectKind: 'path'; path: string; hostId?: 'local' }
   | { projectKind: 'projectless' }
 
+export type LocalProjectSelection = Extract<ProjectSelection, { projectKind: 'local' | 'path' }>
+
+export const projectIconNames = [
+  'folder',
+  'finance',
+  'book',
+  'education',
+  'pencil',
+  'pen',
+  'code',
+  'terminal',
+  'music',
+  'movie',
+  'ruler',
+  'palette',
+  'health',
+  'medicine',
+  'lotus',
+  'briefcase',
+  'chart',
+  'weight',
+  'gym',
+  'notes',
+  'law',
+  'earth',
+  'plane',
+  'globe',
+  'wrench',
+  'pet',
+  'flask',
+  'brain',
+  'heart',
+  'plant',
+  'database',
+  'file',
+  'image',
+  'layers',
+  'lightbulb',
+  'rocket',
+  'star',
+  'zap'
+] as const
+export const projectIconColors = [
+  'default',
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'blue',
+  'purple',
+  'pink'
+] as const
+
+export type ProjectIconStyle =
+  | { name: (typeof projectIconNames)[number]; color: (typeof projectIconColors)[number] }
+  | { emoji: string }
+
 export type ThreadProjectAssignment =
   | {
       projectKind: 'local'
@@ -45,6 +103,8 @@ export type ThreadProjectAssignment =
       cwd: string | null
       path?: string
       pendingCoreUpdate?: boolean
+      /** Main approved a directory transition from this specific previous request. */
+      approvedForRequestId?: string
       managedWorktree?: ManagedWorktreeMetadata
     }
   | {
@@ -60,6 +120,7 @@ export type ThreadProjectAssignment =
       workspaceRoot: string | null
       outputDirectory: string | null
       pendingCoreUpdate?: boolean
+      approvedForRequestId?: string
     }
 
 export type ResolvedExecutionTarget = {
@@ -79,6 +140,10 @@ export type WorkspaceRootOption = {
   addedAt: string
   lastOpenedAt: string
   missing?: boolean
+  /** A path remains the project identity, even when its default source changes. */
+  writableRoots?: string[]
+  defaultCwd?: string
+  icon?: ProjectIconStyle
 }
 
 export type LocalProject = {
@@ -90,6 +155,7 @@ export type LocalProject = {
   updatedAt: string
   writableRoots: string[]
   defaultCwd?: string
+  icon?: ProjectIconStyle
 }
 
 export type RemoteProject = {
@@ -113,6 +179,7 @@ export type ProjectState = {
   activeRemoteProjectId?: string
   projectOrder: string[]
   pinnedProjectIds: string[]
+  sidebarPreferences?: import('../codexIpcApi').SidebarPreferences
   projectWritableRoots: Record<string, string[]>
   threadProjectAssignments: Record<string, ThreadProjectAssignment>
   threadWritableRoots: Record<string, string[]>

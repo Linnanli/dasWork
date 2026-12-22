@@ -846,6 +846,22 @@ describe('private native resources through the unified driver', () => {
       )
     }
   )
+  it('retries a cold metadata source once its original configuration is available', async () => {
+    const f = await fixture()
+    const cold = new NativeThreadHost(f.root, process.env, paths)
+    managers.push(cold)
+    const id = randomUUID()
+    await expect(cold.read(id, f.source)).rejects.toThrow()
+    expect(mocks.hosts).toHaveLength(0)
+    await nativeCreationLaunch(f.root, f.source, paths, process.env, true)
+    await Promise.all([cold.read(id, f.source), cold.read(id, f.source)])
+    expect(mocks.hosts).toHaveLength(1)
+    expect(mocks.hosts[0].request.mock.calls.map(([method]) => method)).toEqual([
+      'thread/read',
+      'thread/read'
+    ])
+  })
+
   it('cold metadata reads never create missing original files', async () => {
     const f = await fixture()
     await expect(

@@ -88,7 +88,9 @@ function isSteerRequest(line) {
 
 function isThreadStartRequest(line) {
   try {
-    return JSON.parse(line).method === 'thread/start'
+    const { method, params } = JSON.parse(line)
+    // Only hold the user's thread. Blocking plugin initialization can prevent it from starting.
+    return method === 'thread/start' && params?.threadSource !== 'mcp_extension_host'
   } catch {
     return false
   }

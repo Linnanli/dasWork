@@ -13,7 +13,8 @@ export type ProjectServiceLike = Pick<
   'resolveNewThreadTarget' | 'resolveExistingThreadTarget'
 >
 
-export type ProjectStoreLike = Pick<ProjectStore, 'getState' | 'setState'>
+export type ProjectStoreLike = Pick<ProjectStore, 'getState' | 'setState'> &
+  Partial<Pick<ProjectStore, 'update' | 'holdProjectSources'>>
 
 export type ConversationExecutionTarget = {
   cwd?: string
@@ -76,14 +77,15 @@ export async function persistProjectAssignmentForThread({
 }): Promise<void> {
   if (!projectStore || !projectAssignment) return
 
-  const state = await projectStore.getState()
-  await projectStore.setState({
+  const assign = (state: Awaited<ReturnType<ProjectStore['getState']>>): typeof state => ({
     ...state,
     threadProjectAssignments: {
       ...state.threadProjectAssignments,
       [threadId]: state.threadProjectAssignments[threadId] ?? projectAssignment
     }
   })
+  if (projectStore.update) await projectStore.update(assign)
+  else await projectStore.setState(assign(await projectStore.getState()))
 }
 
 function toConversationExecutionTarget(

@@ -207,6 +207,47 @@ const files = (): OwnerJournalFiles =>
   new OwnerJournalFiles(join(root, 'enterprise'), secrets, process.platform)
 
 describe('versioned session owner journal', () => {
+  it('only allows an explicit fork from the exact completed source of the same account', async () => {
+    const parent = await completed()
+    const child = fresh()
+    child.enterpriseId = parent.enterpriseId
+    child.environment = { cwd: '/project', runtimeWorkspaceRoots: ['/project'] }
+    child.fork = {
+      threadId: parent.nativeThreadId!,
+      turnId: parent.workflow.turn!.nativeTurnId!,
+      requestId: parent.workflow.intent.requestId,
+      layoutId: parent.layout!.intent.creationOperationId,
+      layoutTaskId: parent.layout!.intent.clientTaskId
+    }
+    await expect(
+      store.addSession({ ...child, fork: { ...child.fork, turnId: 'foreign' } })
+    ).rejects.toThrow('tail')
+    await expect(store.addSession({ ...child, subjectId: '43' })).rejects.toThrow('Fork source')
+    await store.addSession(child)
+    const pending = { ...child, pendingForkThreadId: randomUUID() }
+    await store.updateSession(pending)
+    const reopened = new ThreadOwnerStore(root, secrets)
+    expect(await reopened.readSessionOriginal(child.operationId)).toEqual(pending)
+    await expect(
+      reopened.updateSession({ ...pending, pendingForkThreadId: randomUUID() })
+    ).rejects.toThrow('cannot be changed')
+    await expect(
+      reopened.updateSession({ ...child, nativeThreadId: randomUUID(), layout: parent.layout })
+    ).rejects.toThrow('cannot be changed')
+    const bound = await edit(child, (value) => {
+      value.nativeThreadId = pending.pendingForkThreadId
+      value.layout = parent.layout
+    })
+    const cold = new ThreadOwnerStore(root, secrets)
+    expect(await cold.readSessionOriginal(child.operationId)).toEqual(bound)
+    await expect(
+      cold.updateSession({ ...bound, fork: { ...bound.fork!, turnId: 'foreign' } })
+    ).rejects.toThrow('cannot be changed')
+    await cold.markSessionDeleted(bound.nativeThreadId!, child.workflow.intent.requestId)
+    expect(await cold.readSessionOriginal(child.operationId)).toBeUndefined()
+    await expect(cold.addSession(child)).rejects.toThrow()
+    expect(await cold.readSessionOriginal(parent.operationId)).toEqual(parent)
+  })
   it('preserves V1 and session heads through historical updates and a cold reopen', async () => {
     const old = legacy(),
       first = fresh(),

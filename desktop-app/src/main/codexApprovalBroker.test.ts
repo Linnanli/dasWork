@@ -3,6 +3,21 @@ import { describe, expect, it, vi } from 'vitest'
 import { CodexApprovalBroker } from './codexApprovalBroker'
 
 describe('CodexApprovalBroker', () => {
+  it('settles only once when two account windows respond concurrently', async () => {
+    const broker = new CodexApprovalBroker()
+    const settled = vi.fn()
+    broker.onSettled(settled)
+    const pending = broker.request({ kind: 'command', params: { command: 'pwd' } })
+    const [id] = broker.getPendingRequestIds()
+    const outcomes = await Promise.allSettled([
+      Promise.resolve().then(() => broker.respond(id!, { action: 'approve' })),
+      Promise.resolve().then(() => broker.respond(id!, { action: 'cancel' }))
+    ])
+    expect(outcomes.map((result) => result.status)).toEqual(['fulfilled', 'rejected'])
+    await expect(pending).resolves.toEqual({ action: 'approve' })
+    expect(settled).toHaveBeenCalledExactlyOnceWith(id)
+  })
+
   it('publishes and resolves approval requests', async () => {
     const broker = new CodexApprovalBroker({ timeoutMs: 30_000 })
     const listener = vi.fn()

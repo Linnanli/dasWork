@@ -86,6 +86,8 @@ test('P002-E2E-01 restores the local conversation when reload precedes thread bi
         conversationId ? window.desktopApp.chat.getActiveSnapshot?.(conversationId) : null,
       activeConversationId
     )
+    expect(recoverySnapshot?.startedHere).toBe(true)
+    expect(recoverySnapshot?.run.threadId).toBeUndefined()
     expect(recoverySnapshot?.baseMessages).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -97,10 +99,15 @@ test('P002-E2E-01 restores the local conversation when reload precedes thread bi
 
     await page.reload()
     collectRendererLogs(page, logs)
-    await expect(page.getByText(prompt, { exact: true })).toBeVisible()
+    await expect(page.locator('[data-role="user"]')).toHaveText(prompt)
+    const editor = page.locator('.aui-lexical-input[contenteditable="true"]').last()
+    await expect(editor).toHaveText('')
     await writeFile(releaseThreadStartPath, 'release\n', 'utf8')
 
     await expect(page.getByText(finalText, { exact: true })).toBeVisible()
+    await expect(page.locator('[data-role="user"]')).toHaveText(prompt)
+    await expect(editor).toHaveText('')
+    await editor.fill('Independent unsent draft after recovery.')
     await expect(page.getByRole('button', { name: '发送消息', exact: true })).toBeEnabled()
     await expect.poll(() => providerResponseBodies(backend).length).toBe(1)
     expect(logs.filter((line) => line.startsWith('[renderer:pageerror]'))).toEqual([])
@@ -727,7 +734,7 @@ test('P002-E2E-07 redacts an unexpected recovery IPC failure while preserving re
 
   for (const [index, scenario] of scenarios.entries()) {
     const faultDirectory = await mkdtemp(join(tmpdir(), `daswork-e2e-recovery-${index}-`))
-    const errorPath = join(faultDirectory, 'get-active-run-error')
+    const errorPath = join(faultDirectory, 'get-active-snapshot-error')
     const releaseCompletion = deferred()
     const partialText = `Partial history survives recovery diagnostic ${index}.`
     const backend = await startMockBackend({
@@ -798,6 +805,8 @@ test('P002-E2E-10 renders only the workspace recovery actions permitted by main 
 }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
 
+  // Each workspace state starts its own Electron, app-server and isolated account.
+  test.slow()
   const scenarios = [
     {
       get: { state: 'checking-failed', message: '无法检查原工作区。请重试。' },

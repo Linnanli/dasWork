@@ -9,6 +9,25 @@ import type { TransportContext } from '../src/client-settings'
 import type { CodexContextCatalogJsonRpcClientLike } from '../src/context-catalog-client'
 
 describe('host-owned client leases', () => {
+  it('forks at the verified native tail without accepting a caller-supplied history path', async () => {
+    const request = vi.fn().mockResolvedValue({ thread: { id: 'new' } })
+    const release = vi.fn().mockResolvedValue(undefined)
+    const history = createCodexHistoryClient({
+      acquireClient: vi.fn().mockResolvedValue({ client: { request }, release })
+    })
+    const options = {
+      lastTurnId: 'terminal',
+      cwd: '/project',
+      runtimeWorkspaceRoots: ['/project'],
+      sandbox: 'read-only' as const,
+      deferGoalContinuation: true,
+      excludeTurns: true
+    }
+    const untrusted = { ...options, path: '/foreign' }
+    await expect(history.forkThread('source', untrusted)).resolves.toEqual({ id: 'new' })
+    expect(request).toHaveBeenCalledExactlyOnceWith('thread/fork', { threadId: 'source', ...options })
+    expect(release).toHaveBeenCalledOnce()
+  })
   it('uses an acquired history lease without performing another initialize handshake', async () => {
     const client = {
       connect: vi.fn(),
@@ -31,6 +50,68 @@ describe('host-owned client leases', () => {
       sortDirection: 'desc'
     })
     expect(release).toHaveBeenCalledOnce()
+  })
+
+  it('searches only unarchived history and follows cursors to the leased thread', async () => {
+    const match = {
+      thread: {
+        id: 'requested',
+        name: 'Other title',
+        updatedAt: 1234,
+        gitInfo: { branch: 'feature' }
+      },
+      snippet: 'Old message'
+    }
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce({
+        data: [{ ...match, thread: { ...match.thread, id: 'other' } }],
+        nextCursor: 'next'
+      })
+      .mockResolvedValueOnce({ data: [match], nextCursor: null })
+    const release = vi.fn().mockResolvedValue(undefined)
+    const history = createCodexHistoryClient({
+      acquireClient: vi.fn().mockResolvedValue({ client: { request }, release })
+    })
+    await expect(history.searchThread('requested', 'Old')).resolves.toMatchObject({
+      threadId: 'requested',
+      snippet: 'Old message',
+      branch: 'feature',
+      archived: false
+    })
+    expect(request).toHaveBeenNthCalledWith(1, 'thread/search', {
+      searchTerm: 'Old',
+      archived: false,
+      sortKey: 'updated_at',
+      sortDirection: 'desc',
+      limit: 50
+    })
+    expect(request).toHaveBeenNthCalledWith(
+      2,
+      'thread/search',
+      expect.objectContaining({ cursor: 'next' })
+    )
+    expect(release).toHaveBeenCalledOnce()
+  })
+
+  it('stops cursor loops and releases cancelled searches before dispatching another page', async () => {
+    const request = vi.fn().mockResolvedValue({ data: [], nextCursor: 'repeated' })
+    const release = vi.fn().mockResolvedValue(undefined)
+    const history = createCodexHistoryClient({
+      acquireClient: vi.fn().mockResolvedValue({ client: { request }, release })
+    })
+    await expect(history.searchThread('target', 'old')).rejects.toThrow('Repeated thread search cursor')
+    expect(request).toHaveBeenCalledTimes(2)
+    const controller = new AbortController()
+    request.mockImplementationOnce(() => {
+      controller.abort()
+      return Promise.resolve({ data: [], nextCursor: 'another' })
+    })
+    await expect(history.searchThread('target', 'new', controller.signal)).rejects.toMatchObject({
+      name: 'AbortError'
+    })
+    expect(request).toHaveBeenCalledTimes(3)
+    expect(release).toHaveBeenCalledTimes(2)
   })
 
   it('uses an acquired catalog lease without performing another initialize handshake', async () => {

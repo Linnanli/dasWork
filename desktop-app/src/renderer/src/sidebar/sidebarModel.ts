@@ -13,7 +13,10 @@ export function buildSidebarViewModel(input: {
   conversations: SidebarConversationView[]
   preferences: SidebarPreferences
 }): SidebarViewModel {
-  const visibleConversations = input.conversations.filter((conversation) => !conversation.archived)
+  const visibleConversations = sortConversations(
+    input.conversations.filter((conversation) => !conversation.archived),
+    input.preferences.sortKey
+  )
   const projectGroups = input.projectState
     ? buildProjectGroups(input.projectState, visibleConversations, input.preferences)
     : []
@@ -21,13 +24,10 @@ export function buildSidebarViewModel(input: {
   return {
     preferences: input.preferences,
     projectGroups,
-    quickChats: sortConversations(
-      visibleConversations.filter(
-        (conversation) => conversation.projectAssignment?.projectKind === 'projectless'
-      ),
-      input.preferences.sortKey
+    quickChats: visibleConversations.filter(
+      (conversation) => conversation.projectAssignment?.projectKind === 'projectless'
     ),
-    chronologicalChats: sortConversations(visibleConversations, input.preferences.sortKey)
+    chronologicalChats: visibleConversations
   }
 }
 
@@ -72,7 +72,7 @@ function localProjectGroup(
     id,
     label: project.name,
     selection: { projectKind: 'local', projectId: project.id },
-    conversations: sortConversations(groupConversations, preferences.sortKey),
+    conversations: groupConversations,
     threadCount: groupConversations.length,
     warning: missingRoots(projectState, project.writableRoots),
     collapsed: preferences.collapsedGroupIds.includes(id),
@@ -105,7 +105,7 @@ function remoteProjectGroup(
     id,
     label: project.label,
     selection,
-    conversations: sortConversations(groupConversations, preferences.sortKey),
+    conversations: groupConversations,
     threadCount: groupConversations.length,
     collapsed: preferences.collapsedGroupIds.includes(id),
     active: isActiveSelection(projectState.activeProjectSelection, selection)
@@ -124,13 +124,14 @@ function pathProjectGroup(
     (conversation) =>
       conversation.projectAssignment?.projectKind === 'local' &&
       (conversation.projectAssignment.path === option.root ||
-        conversation.projectAssignment.cwd === option.root)
+        conversation.projectAssignment.projectId === 'path:' + option.root ||
+        conversation.projectAssignment.projectId === option.root)
   )
   return {
     id,
     label: option.label ?? basename(option.root),
     selection,
-    conversations: sortConversations(groupConversations, preferences.sortKey),
+    conversations: groupConversations,
     threadCount: groupConversations.length,
     warning: option.missing ? 'This project folder was deleted or moved' : undefined,
     collapsed: preferences.collapsedGroupIds.includes(id),

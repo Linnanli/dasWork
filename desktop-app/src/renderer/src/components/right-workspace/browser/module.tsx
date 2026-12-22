@@ -19,7 +19,7 @@ export const browserModule: DesktopModule = {
     menuLabel: 'Browser',
     icon: GlobeIcon,
     target: { type: 'browser' },
-    shortcut: 'B'
+    shortcut: 'T'
   },
   panel: {
     kind: 'browser',

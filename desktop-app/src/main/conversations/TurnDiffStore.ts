@@ -29,6 +29,10 @@ export class TurnDiffStore
 {
   constructor(private readonly rootPath: string) {}
 
+  async discardThread(threadId: string): Promise<void> {
+    await rm(join(this.rootPath, stableId(threadId)), { recursive: true, force: true })
+  }
+
   async save(turnDiff: PersistedTurnDiff): Promise<void> {
     const filePath = this.filePath(turnDiff.threadId, turnDiff.turnId)
     await writeJsonAtomically(filePath, { version: 1, ...turnDiff })

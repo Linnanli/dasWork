@@ -233,6 +233,7 @@ test('decodes Markdown local URLs, keeps galleries per message, and restores the
     await expectAppReady(page)
     await page
       .locator('[data-slot="codex-sidebar"]')
+      .locator('[data-section="recent"]')
       .getByRole('button', { name: /^查看正文图片 A/u })
       .click()
     const restored = page.locator('[data-role="assistant"]').filter({ hasText: 'Gallery B' })
@@ -337,6 +338,7 @@ test('runs real view_image calls and preserves two-level disclosure and fixed co
     await expectAppReady(page)
     await page
       .locator('[data-slot="codex-sidebar"]')
+      .locator('[data-section="recent"]')
       .getByRole('button', { name: /^检查图片原生查看记录/u })
       .click()
     const restoredProcess = page
@@ -358,6 +360,7 @@ test('runs real view_image calls and preserves two-level disclosure and fixed co
     await expectAppReady(page)
     await page
       .locator('[data-slot="codex-sidebar"]')
+      .locator('[data-section="recent"]')
       .getByRole('button', { name: /^检查图片原生查看记录/u })
       .click()
     const missingProcess = page
@@ -598,6 +601,7 @@ test('keeps a stopped turn without a final answer expanded and restores only per
     await expectAppReady(page)
     await page
       .locator('[data-slot="codex-sidebar"]')
+      .locator('[data-section="recent"]')
       .getByRole('button', { name: /^停止没有最终回答的图片查看/u })
       .click()
     const restored = page
@@ -692,6 +696,7 @@ test('uses the shared gallery for composer and sent attachments while preserving
     await expectAppReady(page)
     await page
       .locator('[data-slot="codex-sidebar"]')
+      .locator('[data-section="recent"]')
       .getByRole('button', { name: /^提交两个图片附件/u })
       .click()
     const restored = page.locator('[data-role="user"]').filter({ hasText: '提交两个图片附件' })

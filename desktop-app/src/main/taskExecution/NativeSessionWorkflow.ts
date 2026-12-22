@@ -55,12 +55,29 @@ export const nativeSessionWorkflowSchema = z.union([
 ])
 export type NativeSessionWorkflow = z.infer<typeof nativeSessionWorkflowSchema>
 
+// A fork references the original native history on disk. It has a separate owner,
+// no synthetic turn and no credential until the first explicit user message.
+const sessionForkSchema = z
+  .object({
+    threadId: z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/),
+    turnId: z.string().regex(/^[A-Za-z0-9._:-]{1,128}$/),
+    requestId: z.string().uuid(),
+    layoutId: z.string().uuid(),
+    layoutTaskId: z.string().uuid(),
+    worktree: z.literal(true).optional()
+  })
+  .strict()
+
 const currentOwnerSchema = z
   .object({
     ...legacySessionThreadOwnerSchema.shape,
     schemaVersion: z.literal(3),
     source: z.literal('MAIN_NATIVE_SESSION_THREAD_V2'),
     workflow: currentWorkflowSchema,
+    fork: sessionForkSchema.optional(),
+    // Native receipt, kept out of the navigable history until verification and project commit.
+    pendingForkThreadId: sessionForkSchema.shape.threadId.optional(),
+    deletedAt: z.iso.datetime({ offset: true }).optional(),
     environment: z
       .object({ cwd: z.string().min(1), runtimeWorkspaceRoots: z.array(z.string()) })
       .strict()
@@ -68,8 +85,25 @@ const currentOwnerSchema = z
   })
   .strict()
   .superRefine((owner, context) => {
-    const { workflow, layout } = owner
+    const { workflow, layout, fork } = owner
     if (
+      (owner.pendingForkThreadId &&
+        (!fork || owner.nativeThreadId || owner.pendingForkThreadId === fork.threadId)) ||
+      (owner.deletedAt && !owner.nativeThreadId) ||
+      (fork &&
+        (owner.legacyBoundary ||
+          owner.nativeThreadId === fork.threadId ||
+          !owner.environment ||
+          owner.operationId === fork.requestId ||
+          Boolean(layout) !== Boolean(owner.nativeThreadId) ||
+          (!workflow.intent.predecessor &&
+            (workflow.bootstrap ||
+              workflow.creation ||
+              workflow.turn ||
+              workflow.stop ||
+              workflow.credentialInstalledAt ||
+              workflow.intent.gitCommitMessage ||
+              workflow.intent.executionMode !== 'TURN')))) ||
       (!workflow.intent.predecessor && owner.operationId !== workflow.intent.requestId) ||
       (owner.legacyBoundary &&
         (!layout ||
@@ -83,9 +117,12 @@ const currentOwnerSchema = z
         (!layout.receipt ||
           layout.intent.enterpriseId !== owner.enterpriseId ||
           layout.intent.subjectId !== owner.subjectId ||
-          layout.intent.clientTaskId !== owner.clientTaskId ||
-          layout.intent.creationOperationId !== owner.operationId)) ||
-      (!workflow.intent.predecessor && layout && !isDeepStrictEqual(layout, workflow.bootstrap)) ||
+          layout.intent.clientTaskId !== (fork?.layoutTaskId ?? owner.clientTaskId) ||
+          layout.intent.creationOperationId !== (fork?.layoutId ?? owner.operationId))) ||
+      (!fork &&
+        !workflow.intent.predecessor &&
+        layout &&
+        !isDeepStrictEqual(layout, workflow.bootstrap)) ||
       workflow.stop?.requestId === owner.operationId ||
       (workflow.bootstrap &&
         (workflow.bootstrap.intent.enterpriseId !== owner.enterpriseId ||
@@ -94,7 +131,8 @@ const currentOwnerSchema = z
       (workflow.creation && !layout) ||
       (workflow.creation?.nativeThreadId &&
         workflow.creation.nativeThreadId !== owner.nativeThreadId) ||
-      (!workflow.intent.predecessor &&
+      (!fork &&
+        !workflow.intent.predecessor &&
         owner.nativeThreadId !== (workflow.creation?.nativeThreadId ?? null))
     )
       context.addIssue({
@@ -121,6 +159,13 @@ export function sessionNativePosition(
   owner: LocalSessionThreadOwner
 ): NativeTurnPosition | undefined {
   const turn = owner.workflow.turn
+  if (owner.fork && owner.nativeThreadId && !owner.workflow.intent.predecessor) {
+    return {
+      nativeThreadId: owner.nativeThreadId,
+      nativeTurnId: owner.fork.turnId,
+      nativeResult: 'COMPLETED'
+    }
+  }
   return owner.nativeThreadId && turn?.nativeTurnId && turn.nativeResult
     ? nativeTurnPositionSchema.parse({
         nativeThreadId: owner.nativeThreadId,
@@ -151,6 +196,11 @@ export function requireSessionOwnerTransition(
   for (const field of ['enterpriseId', 'subjectId', 'operationId', 'clientTaskId'] as const)
     if (previous[field] !== next[field]) fail()
   if (
+    previous.deletedAt ||
+    previous.deletedAt !== next.deletedAt ||
+    !isDeepStrictEqual(previous.fork, next.fork) ||
+    (previous.pendingForkThreadId &&
+      previous.pendingForkThreadId !== (next.pendingForkThreadId ?? next.nativeThreadId)) ||
     (previous.nativeThreadId !== null && previous.nativeThreadId !== next.nativeThreadId) ||
     (previous.layout && !isDeepStrictEqual(previous.layout, next.layout)) ||
     !isDeepStrictEqual(previous.legacyBoundary, next.legacyBoundary) ||

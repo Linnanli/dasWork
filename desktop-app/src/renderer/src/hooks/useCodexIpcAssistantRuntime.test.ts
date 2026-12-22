@@ -21,6 +21,7 @@ describe('useCodexIpcAssistantRuntime approvals', () => {
   let root: Root
   let state: CodexIpcAssistantRuntimeState | null
   let emitApproval: (request: CodexApprovalRequest) => void
+  let emitSettled: (id: string) => void
   let pendingApprovalSnapshot: CodexApprovalRequest[]
 
   beforeEach(() => {
@@ -70,6 +71,15 @@ describe('useCodexIpcAssistantRuntime approvals', () => {
 
     act(() => emitApproval(approval('request-snapshot', 'thread-a')))
     expect(state?.serverRequests.map((request) => request.id)).toEqual(['request-snapshot'])
+  })
+
+  it('never revives an approval settled by a sibling while this window is loading', async () => {
+    const read = deferred<CodexApprovalRequest[]>()
+    vi.mocked(window.desktopApp.codex.listPendingApprovals!).mockReturnValueOnce(read.promise)
+    await renderProbe()
+    act(() => emitSettled('answered'))
+    await act(async () => read.resolve([approval('answered', 'shared')]))
+    expect(state?.serverRequests).toHaveLength(0)
   })
 
   it('updates the local tool request after Main confirms an auto-resolution snooze', async () => {
@@ -339,6 +349,10 @@ describe('useCodexIpcAssistantRuntime approvals', () => {
         listPendingApprovals: vi.fn(async () => pendingApprovalSnapshot),
         respondApproval: vi.fn(async () => undefined),
         snoozeApprovalAutoResolution: vi.fn(async () => true),
+        onApprovalSettled: vi.fn((listener: (id: string) => void) => {
+          emitSettled = listener
+          return vi.fn()
+        }),
         onApprovalRequest: vi.fn((listener: (request: CodexApprovalRequest) => void) => {
           emitApproval = listener
           return vi.fn()

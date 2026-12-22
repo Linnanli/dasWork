@@ -108,6 +108,7 @@ type RunDriverLike = (input: any) => Promise<CodexRunDriverResult> | CodexRunDri
 
 type ActiveConversationRun = {
   browser?: BrowserTurn
+  ownerWebContentsId?: number
   runId: string
   conversationId: string
   baseMessages: readonly UIMessage[]
@@ -159,6 +160,7 @@ type ConversationInterruptReason = 'user-stop' | 'turn-inactivity-timeout'
 
 type PendingSteerClaim = {
   claim: FollowUpClaim
+  message: UIMessage
   targetTurnId: string
   compareKey?: string
   requestSettled: boolean
@@ -240,6 +242,8 @@ export type StartedConversationThread = {
 
 export type StartChatStreamCallbacks = {
   browserWorkspace?: BrowserWorkspaceService
+  ownerWebContentsId?: number
+  onRunStarted?: (run: CodexChatRunDescriptor) => void
   onThreadIdAvailable?: (
     threadId: string,
     thread?: StartedConversationThread
@@ -565,6 +569,7 @@ export class CodexChatRuntimeService {
     let terminalEvent: CodexChatTerminalEvent | undefined
     try {
       activeRun = this.registerActiveConversationRun(effectiveRequest, claimedFollowUp)
+      activeRun.ownerWebContentsId = callbacks?.ownerWebContentsId
       this.attachStreamPort(activeRun, streamId ?? `initial:${activeRun.conversationId}`, port)
     } catch (error) {
       await this.failPreparedFollowUp(claimedFollowUp, error)
@@ -614,7 +619,9 @@ export class CodexChatRuntimeService {
     bindStreamPortControls(port)
     port.start()
 
+    let releaseProjectSources: (() => void) | undefined
     try {
+      callbacks?.onRunStarted?.(this.chatRunDescriptor(activeRun, 'active'))
       const pluginEntries = nativePluginContext(effectiveRequest.body?.pluginContext)
       const reference = effectiveRequest.body?.browserReference
       if (reference) {
@@ -665,6 +672,16 @@ export class CodexChatRuntimeService {
         request: effectiveRequest,
         projectService: this.projectService
       })
+      if (
+        !effectiveRequest.body?.threadId &&
+        conversation.projectAssignment?.projectKind === 'local' &&
+        conversation.executionTarget?.runtimeWorkspaceRoots
+      ) {
+        releaseProjectSources = await this.projectStore?.holdProjectSources?.(
+          conversation.projectAssignment,
+          conversation.executionTarget.runtimeWorkspaceRoots
+        )
+      }
       const approvalSettings = approvalSettingsForMode(
         effectiveRequest.body?.approvalModeKind ?? 'request-approval',
         conversation.executionTarget,
@@ -741,6 +758,7 @@ export class CodexChatRuntimeService {
               )
               if (startsFreshTerminalRetry) persistOrNormalizeProjectAssignment(thread.threadId)
               else await persistStartedProjectAssignment(thread.threadId)
+              releaseProjectSources?.()
               if (!startsFreshTerminalRetry)
                 callbacks?.browserWorkspace?.bindConversation(
                   activeRun.conversationId,
@@ -809,11 +827,17 @@ export class CodexChatRuntimeService {
               )
               activeRun.browser = undefined
             }
+            const steeringMessage =
+              lifecycleEvent.type === 'item-completed' && lifecycleEvent.itemType === 'userMessage'
+                ? this.acceptPendingSteerClaim(
+                    activeRun,
+                    lifecycleEvent.clientUserMessageId,
+                    lifecycleEvent.compareKey
+                  )
+                : undefined
             this.postStreamEvent(activeRun, port, {
               type: 'turn-lifecycle',
-              // Failure details remain main-process-only until sanitized for the
-              // terminal error; lifecycle notifications only carry state.
-              event: turnLifecycleEventForRenderer(lifecycleEvent)
+              event: turnLifecycleEventForRenderer(lifecycleEvent, steeringMessage)
             })
             await this.observeAcceptedTurnLifecycle(activeRun, lifecycleEvent)
           })
@@ -1086,6 +1110,7 @@ export class CodexChatRuntimeService {
         error: errorMessage(error)
       })
     } finally {
+      releaseProjectSources?.()
       activeRun.browser?.stop.abort(terminalEvent?.type === 'finish' ? undefined : 'interrupted')
       activeRun.browser = undefined
       this.clearTurnInactivityWatchdog(activeRun)
@@ -1192,18 +1217,29 @@ export class CodexChatRuntimeService {
     return terminalRun ? this.chatRunDescriptor(terminalRun, 'terminal') : undefined
   }
 
+  discardConversationRun(conversationId: string): void {
+    const run = this.recentTerminalRunForConversation(conversationId)
+    if (run) this.discardRetainedTerminalRun(run)
+  }
+
   getActiveChatRuns(): CodexChatRunDescriptor[] {
     return [...new Set(this.activeConversationRuns.values())].map((run) =>
       this.chatRunDescriptor(run, 'active')
     )
   }
 
-  getActiveChatSnapshot(conversationId: string): CodexChatRecoverySnapshot | undefined {
+  getActiveChatSnapshot(
+    conversationId: string,
+    requesterWebContentsId?: number
+  ): CodexChatRecoverySnapshot | undefined {
     const activeRun = this.activeRunForConversation(conversationId)
     const run = activeRun ?? this.recentTerminalRunForConversation(conversationId)
     if (!run) return undefined
     return {
       run: this.chatRunDescriptor(run, activeRun ? 'active' : 'terminal'),
+      ...(requesterWebContentsId !== undefined
+        ? { startedHere: requesterWebContentsId === run.ownerWebContentsId }
+        : {}),
       baseMessages: cloneRecoveryMessages(run.baseMessages)
     }
   }
@@ -1571,6 +1607,7 @@ export class CodexChatRuntimeService {
 
     const pending: PendingSteerClaim = {
       claim,
+      message: { id: message.id, role: 'user', parts: message.parts },
       targetTurnId: run.turnId,
       requestSettled: false,
       terminalSettled: false,
@@ -1948,6 +1985,11 @@ export class CodexChatRuntimeService {
         messages: [...previousMessages, userMessage],
         body: {
           ...request.body,
+          // A different window can dispatch the queue. Older entries have no recorded grant.
+          approvalModeKind:
+            claim.item.message.trustedContext.approvalModeKind ?? 'request-approval',
+          threadGoalDraft: undefined,
+          threadGoalControl: undefined,
           pluginContext: claim.item.message.pluginContext,
           followUpRequest
         }
@@ -2061,7 +2103,6 @@ export class CodexChatRuntimeService {
       if (followUpIdentityMatches) {
         this.acceptClaimedFollowUp(run)
       }
-      this.acceptPendingSteerClaim(run, event.clientUserMessageId, event.compareKey)
       return
     }
 
@@ -2127,7 +2168,7 @@ export class CodexChatRuntimeService {
     run: ActiveConversationRun,
     clientUserMessageId: string | undefined,
     compareKey: string | undefined
-  ): void {
+  ): UIMessage | undefined {
     let pending = clientUserMessageId ? run.pendingSteerClaims.get(clientUserMessageId) : undefined
     if (!clientUserMessageId && compareKey !== undefined) {
       const selection = selectUniqueLegacyCandidate(
@@ -2148,6 +2189,7 @@ export class CodexChatRuntimeService {
     pending.accepted = true
     this.clearSteerConfirmation(pending)
     void this.settleAcceptedPendingSteerClaim(run, pending).catch(() => undefined)
+    return pending.message
   }
 
   private scheduleSteerConfirmation(run: ActiveConversationRun, pending: PendingSteerClaim): void {
@@ -2722,18 +2764,20 @@ async function normalizeProjectAssignmentThreadId({
 }): Promise<void> {
   if (!projectStore || fromId === toId) return
 
-  const state = await projectStore.getState()
-  const assignment = state.threadProjectAssignments[fromId]
-  if (!assignment) return
-
-  const threadProjectAssignments = { ...state.threadProjectAssignments }
-  delete threadProjectAssignments[fromId]
-  threadProjectAssignments[toId] = threadProjectAssignments[toId] ?? assignment
-
-  await projectStore.setState({
-    ...state,
-    threadProjectAssignments
-  })
+  const move = (state: Awaited<ReturnType<ProjectStoreLike['getState']>>): typeof state => {
+    const assignment = state.threadProjectAssignments[fromId]
+    if (!assignment) return state
+    const threadProjectAssignments = { ...state.threadProjectAssignments }
+    delete threadProjectAssignments[fromId]
+    threadProjectAssignments[toId] = threadProjectAssignments[toId] ?? assignment
+    return { ...state, threadProjectAssignments }
+  }
+  if (projectStore.update) await projectStore.update(move)
+  else {
+    const state = await projectStore.getState()
+    const next = move(state)
+    if (next !== state) await projectStore.setState(next)
+  }
 }
 
 function extractCodexThreadId(chunk: UIMessageChunk): string | undefined {
@@ -2861,7 +2905,10 @@ function isThreadBoundAcknowledgement(
   )
 }
 
-function turnLifecycleEventForRenderer(event: CodexTurnLifecycleEvent): CodexTurnLifecycleEvent {
+function turnLifecycleEventForRenderer(
+  event: CodexTurnLifecycleEvent,
+  steeringMessage?: UIMessage
+): CodexTurnLifecycleEvent {
   switch (event.type) {
     case 'turn-started':
       return event
@@ -2875,7 +2922,8 @@ function turnLifecycleEventForRenderer(event: CodexTurnLifecycleEvent): CodexTur
         itemId: event.itemId,
         itemType: event.itemType,
         ...(event.clientUserMessageId ? { clientUserMessageId: event.clientUserMessageId } : {}),
-        ...(event.compareKey ? { compareKey: event.compareKey } : {})
+        ...(event.compareKey ? { compareKey: event.compareKey } : {}),
+        ...(steeringMessage ? { steeringMessage, clientUserMessageId: steeringMessage.id } : {})
       }
     case 'turn-completed':
       return {

@@ -305,6 +305,7 @@ async function runCompletedToolAndAcceptedSteerRecoveryScenario(
     collectRendererLogs(page, logs)
     await page
       .locator('[data-slot="codex-sidebar"]')
+      .locator('[data-section="recent"]')
       .getByRole('button', { name: new RegExp(`^${prompt}`) })
       .click()
     await expect(
@@ -1038,7 +1039,10 @@ test('M10/G06 @terminal-failure isolates a failed conversation from a concurrent
       ).toHaveCount(1)
 
       releaseFailure.resolve()
-      await sidebar.getByRole('button', { name: new RegExp(`^${firstPrompt}`) }).click()
+      await sidebar
+        .locator('[data-section="recent"]')
+        .getByRole('button', { name: new RegExp(`^${firstPrompt}`) })
+        .click()
       await expectSingleTurnError(
         page,
         logs,
@@ -1055,7 +1059,10 @@ test('M10/G06 @terminal-failure isolates a failed conversation from a concurrent
           '跨对话与信任边界隔离'
         )
       )
-      await sidebar.getByRole('button', { name: new RegExp(`^${secondPrompt}`) }).click()
+      await sidebar
+        .locator('[data-section="recent"]')
+        .getByRole('button', { name: new RegExp(`^${secondPrompt}`) })
+        .click()
       await assertPlanEvidence(evidence, '跨对话与信任边界隔离', async () => {
         await expect(
           page.locator('[data-role="assistant"]').filter({ hasText: successText })

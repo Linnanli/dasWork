@@ -125,6 +125,7 @@ test('E01/E02/E03/E10/E11/E22 queues, reorders, reloads, resumes, and drains fol
     await page.reload()
     await page
       .locator('[data-slot="codex-sidebar"]')
+      .locator('[data-section="recent"]')
       .getByRole('button', { name: /^Start a turn that waits for my follow-up\./u })
       .click()
     await expect(page.locator('[data-slot="queued-follow-up-row"]').first()).toContainText(
@@ -289,8 +290,8 @@ test('M01/A03/A08/A11/A13/B11/E05 steers one of two identical non-head queue ite
           .toBe(1)
     })
     const sidebar = page.locator('[data-slot="codex-sidebar"]')
-    const activeConversation = sidebar.getByRole('button', {
-      name: /^Start a turn that accepts a steer\., running/u
+    const activeConversation = sidebar.locator('[data-section="recent"]').getByRole('button', {
+      name: /^Start a turn that accepts a steer\.，运行中/u
     })
     await expect(activeConversation).toBeVisible()
     await sidebar.getByRole('button', { name: '新对话', exact: true }).click()
@@ -525,8 +526,8 @@ test('A14 steers two concurrent conversations independently without starting ext
     releaseFirstInitialResponse.resolve()
     await expect.poll(() => providerResponseBodies(backend).length).toBe(2)
 
-    const firstConversation = sidebar.getByRole('button', {
-      name: /^Keep the first conversation running\., running/u
+    const firstConversation = sidebar.locator('[data-section="recent"]').getByRole('button', {
+      name: /^Keep the first conversation running\.，运行中/u
     })
     await expect(firstConversation).toBeVisible()
     await sidebar.getByRole('button', { name: '新对话', exact: true }).click()
@@ -581,7 +582,8 @@ test('A14 steers two concurrent conversations independently without starting ext
     ).toHaveCount(1)
 
     await sidebar
-      .getByRole('button', { name: /^Keep the second conversation running\., running/u })
+      .locator('[data-section="recent"]')
+      .getByRole('button', { name: /^Keep the second conversation running\.，运行中/u })
       .click()
     releaseSecondTurn.resolve()
     await expect(

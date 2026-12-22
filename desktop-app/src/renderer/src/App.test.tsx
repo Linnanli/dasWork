@@ -36,6 +36,7 @@ import type {
   DesktopProjectsApi
 } from '../../shared/codexIpcApi'
 import { codexMessageProviderMetadata } from '../../shared/codexMessageMetadata'
+import { terminalWorkspaceTargetSchema } from '../../shared/terminalWorkspaceApi'
 import type { ProjectState } from '../../shared/projects/projectTypes'
 import type { ActiveConversationContext } from './lib/ElectronIpcChatTransport'
 import type { ProjectStateController } from './projects/useProjectState'
@@ -357,6 +358,9 @@ const projectHookState = vi.hoisted<{ controller: ProjectStateController }>(() =
     currentLabel: 'repo',
     currentDetail: '/repo',
     pickWorkspaceRoot: vi.fn(),
+    pickProjectSources: vi.fn(async () => []),
+    editLocalProject: vi.fn(),
+    revealProject: vi.fn(),
     createBlankProject: vi.fn(),
     createLocalProject: vi.fn(),
     selectProject: vi.fn(),
@@ -633,6 +637,9 @@ function installDesktopApp(projects?: Partial<DesktopProjectsApi>): void {
     projects: {
       getState: vi.fn(),
       pickWorkspaceRoot: vi.fn(),
+      pickProjectSources: vi.fn(async () => []),
+      editLocalProject: vi.fn(),
+      revealProject: vi.fn(),
       createBlankProject: vi.fn(),
       createLocalProject: vi.fn(),
       createRemoteProject: vi.fn(),
@@ -684,10 +691,13 @@ function installDesktopApp(projects?: Partial<DesktopProjectsApi>): void {
         collapsedGroupIds: []
       })),
       setPreferences: vi.fn(async (input) => ({
+        ...input,
         organizeMode: input.organizeMode ?? 'project',
         sortKey: input.sortKey ?? 'updated_at',
-        collapsedSectionIds: input.collapsedSectionIds ?? [],
-        collapsedGroupIds: input.collapsedGroupIds ?? []
+        collapsedSectionIds:
+          input.collapse?.collapsed && input.collapse.sectionId ? [input.collapse.sectionId] : [],
+        collapsedGroupIds:
+          input.collapse?.collapsed && input.collapse.groupId ? [input.collapse.groupId] : []
       })),
       onConversationListChange: vi.fn(() => () => undefined)
     }
@@ -824,7 +834,8 @@ vi.mock('./hooks/useCodexIpcAssistantRuntime', () => {
   }
 })
 
-vi.mock('./projects/useProjectState', () => ({
+vi.mock('./projects/useProjectState', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./projects/useProjectState')>()),
   useProjectState: () => projectHookState.controller
 }))
 
@@ -950,7 +961,12 @@ vi.mock('@streamdown/cjk', () => ({
 }))
 
 vi.mock('@/components/right-workspace/terminal/TerminalWorkspace', () => ({
-  TerminalWorkspace: () => <div data-slot="terminal-workspace" />
+  TerminalWorkspace: ({ target }: { target: unknown }) => (
+    <div
+      data-slot="terminal-workspace"
+      data-conversation-id={terminalWorkspaceTargetSchema.parse(target).conversationId}
+    />
+  )
 }))
 
 vi.mock('@/components/ui/avatar', () => ({
@@ -1386,6 +1402,93 @@ describe('App composer', () => {
 
     expect(mounts).toBe(1)
     expect(container.querySelector('[data-testid="workspace-child"]')).toBe(child)
+  })
+
+  it('keeps the inherited draft project on the card, in the catalog and on another new chat', async () => {
+    const projectSelection = { projectKind: 'path' as const, path: '/repo/other' }
+    projectHookState.controller.state = {
+      ...requireProjectHookState(),
+      workspaceRootOptions: ['/repo', '/repo/other'].map((root) => ({
+        root,
+        hostId: 'local',
+        addedAt: '2026-06-30T00:00:00.000Z',
+        lastOpenedAt: '2026-06-30T00:00:00.000Z'
+      }))
+    }
+    runtimeState.activeEntry.context = { conversationId: 'local-test', projectSelection }
+    await renderApp()
+    expect(container.querySelector('[data-slot="composer-project-card"]')?.textContent).toContain(
+      'other'
+    )
+    expect(window.desktopApp.composerContext.list).toHaveBeenCalledWith(
+      expect.objectContaining({ cwd: '/repo/other', projectSelection })
+    )
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="新对话"]')!.click()
+    })
+    expect(runtimeState.startNewConversation).toHaveBeenCalledWith(projectSelection)
+  })
+
+  it('does not copy a removed project from a historical conversation to a new chat', async () => {
+    runtimeState.activeConversation = {
+      threadId: 'history',
+      conversationId: 'history',
+      projectSelection: { projectKind: 'path', path: '/removed' }
+    }
+    runtimeState.activeEntry.context = runtimeState.activeConversation
+    await renderApp()
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="新对话"]')!.click()
+    })
+    expect(runtimeState.startNewConversation).toHaveBeenCalledWith({ projectKind: 'projectless' })
+  })
+
+  it('keeps a projectless draft independent from the most recently selected project', async () => {
+    const projectSelection = { projectKind: 'projectless' as const }
+    runtimeState.activeEntry.context = { conversationId: 'local-test', projectSelection }
+    await renderApp()
+    expect(container.querySelector('[data-slot="composer-project-card"]')?.textContent).toBe(
+      '选择项目'
+    )
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="新对话"]')!.click()
+    })
+    expect(runtimeState.startNewConversation).toHaveBeenCalledWith(projectSelection)
+  })
+
+  it('keeps an archived tab read-only until the confirmed restore arrives', async () => {
+    const chat = { id: 'archive-me', threadId: 'archive-me', title: 'Archive me' }
+    runtimeState.activeConversation = { conversationId: chat.id, threadId: chat.threadId }
+    runtimeState.activeEntry.context = runtimeState.activeConversation
+    runtimeState.activeEntry.newConversation = false
+    runtimeState.activeEntry.draft = '留在这里'
+    vi.mocked(window.desktopApp.conversations.getConversationList).mockResolvedValue({
+      conversations: [],
+      archivedConversationIds: [chat.id],
+      loaded: true
+    })
+    vi.mocked(window.desktopApp.conversations.unarchiveConversation)
+      .mockResolvedValueOnce({
+        conversations: [],
+        archivedConversationIds: [chat.id],
+        loaded: true,
+        error: 'unavailable'
+      })
+      .mockResolvedValueOnce({ conversations: [chat], archivedConversationIds: [], loaded: true })
+    await renderApp()
+    const restore = (): HTMLButtonElement | null =>
+      container.querySelector<HTMLButtonElement>('[data-slot="archived-conversation"] button')
+    expect(container.querySelector('[data-testid="lexical-composer-input"]')).toBeNull()
+    await act(async () => {
+      restore()!.click()
+    })
+    expect(restore()).toBeTruthy()
+    await act(async () => {
+      restore()!.click()
+    })
+    expect(restore()).toBeNull()
+    expect(container.querySelector('[data-testid="lexical-composer-input"]')).toBeTruthy()
+    expect(runtimeState.activeEntry.controller.sendMessage).not.toHaveBeenCalled()
   })
 
   it('uses the shared Lexical context input without the legacy slash popover', async () => {
@@ -2201,12 +2304,12 @@ describe('App composer', () => {
     expect(runtimeState.refreshModelCatalog).not.toHaveBeenCalled()
   })
 
-  it('renders split sidebar sections without delete actions', async () => {
+  it('shows projects and recent conversations with no exposed destructive buttons', async () => {
     await renderApp()
 
-    expect(container.textContent).toContain('Projects')
+    expect(container.textContent).toContain('项目')
     expect(container.textContent).toContain('Remote App')
-    expect(container.textContent).toContain('Quick chats')
+    expect(container.textContent).toContain('最近会话')
     expect(container.textContent).toContain('新对话')
     expect(container.textContent).not.toContain('Remote projects')
     expect(container.textContent).not.toContain('Pinned')
@@ -2407,8 +2510,8 @@ describe('App composer', () => {
     const hideSidebar = container.querySelector<HTMLButtonElement>('button[aria-label="隐藏侧栏"]')
 
     expect(container.querySelectorAll('[data-slot="sidebar-toggle"]')).toHaveLength(1)
-    expect(sidebar?.style.width).toBe('260px')
-    expect(headerSlot?.style.width).toBe('260px')
+    expect(sidebar?.style.width).toBe('340px')
+    expect(headerSlot?.style.width).toBe('340px')
     expect(conversationHeader?.style.paddingLeft).toBe('16px')
     expect(conversationHeader?.style.paddingRight).toBe('80px')
     expect(sidebar?.contains(hideSidebar ?? null)).toBe(false)
@@ -2503,7 +2606,11 @@ describe('App composer', () => {
     expect(container.querySelectorAll('[data-slot="workspace-toggle"]')).toHaveLength(1)
   })
 
-  it('opens a terminal tab when the empty bottom workspace is opened', async () => {
+  it('opens a terminal before thread binding without leaking the Git draft target into its IPC', async () => {
+    runtimeState.activeEntry.context = {
+      conversationId: 'local-test',
+      projectSelection: { projectKind: 'path', path: '/repo/other' }
+    }
     await act(async () => {
       root.render(<App />)
     })
@@ -2518,7 +2625,11 @@ describe('App composer', () => {
 
     const bottomWorkspace = container.querySelector('[data-slot="bottom-workspace-shell"]')
     expect(bottomWorkspace).not.toBeNull()
-    expect(bottomWorkspace?.querySelector('[data-slot="terminal-workspace"]')).not.toBeNull()
+    expect(
+      bottomWorkspace
+        ?.querySelector('[data-slot="terminal-workspace"]')
+        ?.getAttribute('data-conversation-id')
+    ).toBe('local-test')
     expect(bottomWorkspace?.querySelector('[role="tab"]')?.textContent).toContain('Terminal')
   })
 
@@ -2613,11 +2724,19 @@ describe('App composer', () => {
     await act(async () => {
       container.querySelector<HTMLButtonElement>('button[aria-label="Open Files"]')?.click()
     })
+    // The first mount loads FileWorkspace lazily. Wait for its import before measuring the tree.
+    await act(async () => {
+      await vi.dynamicImportSettled()
+    })
     const findRow = (path: string): HTMLButtonElement | null | undefined =>
       container
         .querySelector('file-tree-container')
         ?.shadowRoot?.querySelector(`button[data-item-path="${path}"]`)
     await vi.waitFor(() => expect(findRow('src/')).toBeTruthy())
+    expect(files.prepareRoot).toHaveBeenCalledWith({
+      workspaceId: `conversation:${conversationId}`,
+      target: { conversationId, draftProject: { projectKind: 'path', path: '/repo' } }
+    })
     await act(async () => findRow('src/')?.click())
     await vi.waitFor(() => expect(findRow('src/fixture.ts')).toBeTruthy())
     const fileRow = findRow('src/fixture.ts')
@@ -2655,7 +2774,7 @@ describe('App composer', () => {
     expect(dispose).not.toHaveBeenCalled()
     await act(async () => {
       document.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'b', metaKey: true, bubbles: true })
+        new KeyboardEvent('keydown', { key: 't', metaKey: true, bubbles: true })
       )
     })
     await vi.waitFor(() =>

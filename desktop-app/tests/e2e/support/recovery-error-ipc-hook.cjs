@@ -8,7 +8,7 @@ if (errorPath) {
   const registerHandler = ipcMain.handle.bind(ipcMain)
 
   ipcMain.handle = (channel, listener) => {
-    if (channel !== 'codex-chat:get-active-run') return registerHandler(channel, listener)
+    if (channel !== 'codex-chat:get-active-snapshot') return registerHandler(channel, listener)
     return registerHandler(channel, async (...args) => {
       if (existsSync(errorPath)) {
         throw new Error(readFileSync(errorPath, 'utf8').trim())

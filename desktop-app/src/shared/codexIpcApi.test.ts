@@ -13,10 +13,13 @@ import {
   mcpServerListRequestSchema,
   mcpServerListResultSchema,
   projectCreateBlankPayloadSchema,
+  sidebarBatchArchivePayloadSchema,
   sidebarConversationActionPayloadSchema,
   sidebarConversationGoalSetPayloadSchema,
+  sidebarConversationOpenPayloadSchema,
   sidebarConversationOpenResultSchema,
   sidebarConversationRenamePayloadSchema,
+  sidebarConversationSearchPayloadSchema,
   sidebarPreferencesPatchSchema,
   threadGoalObjectiveSchema
 } from './codexIpcApi'
@@ -355,6 +358,33 @@ describe('codex IPC schemas', () => {
     )
   })
 
+  it('restricts search, preview and batch archive payloads to their authorized inputs', () => {
+    expect(sidebarConversationSearchPayloadSchema.parse({ query: '  消  ' })).toEqual({
+      query: '消'
+    })
+    expect(sidebarConversationSearchPayloadSchema.parse({ query: ' ' })).toEqual({ query: '' })
+    expect(
+      sidebarConversationSearchPayloadSchema.safeParse({ query: 'a'.repeat(513) }).success
+    ).toBe(false)
+    expect(
+      sidebarConversationSearchPayloadSchema.safeParse({ query: 'a', owner: 'other' }).success
+    ).toBe(false)
+    expect(sidebarBatchArchivePayloadSchema.safeParse({ conversationIds: [] }).success).toBe(false)
+    expect(
+      sidebarBatchArchivePayloadSchema.safeParse({ conversationIds: ['t'], owner: 'other' }).success
+    ).toBe(false)
+    expect(
+      sidebarBatchArchivePayloadSchema.parse({ conversationIds: ['first', 'second'] })
+    ).toMatchObject({ conversationIds: ['first', 'second'] })
+    expect(
+      sidebarConversationOpenPayloadSchema.parse({ conversationId: 't', readOnly: true })
+    ).toMatchObject({ readOnly: true })
+    expect(
+      sidebarConversationOpenPayloadSchema.safeParse({ conversationId: 't', readOnly: 'true' })
+        .success
+    ).toBe(false)
+  })
+
   it('validates blank project names before main performs filesystem work', () => {
     expect(
       projectCreateBlankPayloadSchema.parse({
@@ -409,12 +439,29 @@ describe('codex IPC schemas', () => {
   })
 
   it('validates sidebar preference patches', () => {
+    const activity = {
+      activityShowPriority: false,
+      activityShowPinned: true,
+      activityShowScheduled: true,
+      activityHintDismissed: true
+    }
+    expect(sidebarPreferencesPatchSchema.parse(activity)).toEqual(activity)
+    expect(sidebarPreferencesPatchSchema.safeParse({ activityShowPinned: 'yes' }).success).toBe(
+      false
+    )
+    expect(sidebarPreferencesPatchSchema.safeParse({ activityOpen: true }).success).toBe(false)
     expect(
       sidebarPreferencesPatchSchema.safeParse({
         organizeMode: 'chronological',
-        sortKey: 'created_at',
-        collapsedSectionIds: ['projects'],
-        collapsedGroupIds: ['local:project-1']
+        sortKey: 'manual',
+        collapse: { sectionId: 'projects', groupId: 'local:project-1', collapsed: true }
+      }).success
+    ).toBe(true)
+    expect(sidebarPreferencesPatchSchema.safeParse({ collapsedSectionIds: [] }).success).toBe(false)
+    expect(sidebarPreferencesPatchSchema.safeParse({ sections: [] }).success).toBe(false)
+    expect(
+      sidebarPreferencesPatchSchema.safeParse({
+        section: { type: 'create', id: 'section:a', title: '待办', keys: [] }
       }).success
     ).toBe(true)
     expect(sidebarPreferencesPatchSchema.safeParse({ organizeMode: 'remote' }).success).toBe(false)

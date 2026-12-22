@@ -4,6 +4,7 @@ import { WebSocketTransport } from './client/transport-websocket'
 import type { CodexAppServerClientSettings, TransportContext } from './client-settings'
 import { PACKAGE_NAME, PACKAGE_VERSION } from './package-info'
 import type { Thread } from './protocol/app-server-protocol/v2/Thread'
+import type { ThreadForkParams } from './protocol/app-server-protocol/v2/ThreadForkParams'
 import type { TurnItemsView } from './protocol/app-server-protocol/v2/TurnItemsView'
 import type { TurnsPage } from './protocol/app-server-protocol/v2/TurnsPage'
 import type {
@@ -18,6 +19,7 @@ import type {
   ThreadGoalSetResponse
 } from './protocol/types'
 import { stripUndefined } from './utils/object'
+import { type CodexTaskSearchResult, searchThreadPage } from './thread-search'
 
 export type CodexHistorySortKey = 'updated_at' | 'created_at'
 export type CodexHistorySortDirection = 'asc' | 'desc'
@@ -68,10 +70,10 @@ export interface CodexThreadReadParams {
   includeTurns?: boolean
 }
 
-export interface CodexThreadForkParams {
-  ephemeral?: boolean
-  excludeTurns?: boolean
-}
+export type CodexThreadForkParams = Pick<ThreadForkParams,
+  'ephemeral' | 'excludeTurns' | 'cwd' | 'runtimeWorkspaceRoots' | 'lastTurnId' |
+  'deferGoalContinuation' | 'sandbox' | 'approvalPolicy' | 'approvalsReviewer'
+>
 
 export type CodexThreadGoalSetParams = Omit<ThreadGoalSetParams, 'threadId'>
 
@@ -130,6 +132,34 @@ export class CodexHistoryClient {
     })
   }
 
+  /** A history lease may expose other threads. Only return the requested identity. */
+  async searchThread(
+    threadId: string,
+    query: string,
+    signal?: AbortSignal
+  ): Promise<CodexTaskSearchResult | undefined> {
+    return this.withClient(async (client) => {
+      const seen = new Set<string>()
+      let cursor: string | undefined
+      do {
+        signal?.throwIfAborted()
+        const page = await searchThreadPage(client, { query, ...(cursor ? { cursor } : {}) })
+        const match = page.data.find((entry) => entry.threadId === threadId)
+        if (match) {
+          return match
+        }
+        cursor = page.nextCursor ?? undefined
+        if (cursor && seen.has(cursor)) {
+          throw new Error('Repeated thread search cursor')
+        }
+        if (cursor) {
+          seen.add(cursor)
+        }
+      } while (cursor)
+      return undefined
+    })
+  }
+
   async readThread(threadId: string, params: CodexThreadReadParams = {}): Promise<Thread> {
     return this.withClient(async (client) => {
       const response = await client.request<CodexThreadReadResponse>('thread/read', {
@@ -178,7 +208,14 @@ export class CodexHistoryClient {
         stripUndefined({
           threadId,
           ephemeral: params.ephemeral,
-          excludeTurns: params.excludeTurns
+          excludeTurns: params.excludeTurns,
+          cwd: params.cwd,
+          runtimeWorkspaceRoots: params.runtimeWorkspaceRoots,
+          lastTurnId: params.lastTurnId,
+          deferGoalContinuation: params.deferGoalContinuation,
+          sandbox: params.sandbox,
+          approvalPolicy: params.approvalPolicy,
+          approvalsReviewer: params.approvalsReviewer
         })
       )
       return response.thread

@@ -139,6 +139,13 @@ export function useCodexIpcAssistantRuntime(
         serverRequests.flatMap((request) =>
           request.context?.threadId ? [request.context.threadId] : []
         )
+      ),
+      new Set(
+        serverRequests.flatMap((request) =>
+          request.kind === 'tool-user-input' && request.context?.threadId
+            ? [request.context.threadId]
+            : []
+        )
       )
     )
   }, [conversationIndicators, serverRequests])
@@ -151,9 +158,11 @@ export function useCodexIpcAssistantRuntime(
     [registry]
   )
 
+  const previousDefault = useRef<ProjectSelection | undefined>(undefined)
   useLayoutEffect(() => {
-    setActiveProjectSelection(options.projectSelection)
-  }, [options.projectSelection, setActiveProjectSelection])
+    registry.syncDefaultProjectSelection(previousDefault.current, options.projectSelection)
+    previousDefault.current = options.projectSelection
+  }, [options.projectSelection, registry])
 
   const loadModelCatalog = useCallback(
     async (restoreSelection = true): Promise<void> => {
@@ -202,6 +211,7 @@ export function useCodexIpcAssistantRuntime(
 
   useEffect(() => {
     let cancelled = false
+    let settledDuringRead: Set<string> | undefined = new Set()
     const removeApproval = window.desktopApp.codex.onApprovalRequest((request) => {
       registry.markUnreadByThread(request.context?.threadId)
       setServerRequests((current) => {
@@ -210,15 +220,25 @@ export function useCodexIpcAssistantRuntime(
       })
     })
     const removeSettledApproval = window.desktopApp.codex.onApprovalSettled?.((requestId) => {
+      settledDuringRead?.add(requestId)
       setServerRequests((current) => current.filter((item) => item.id !== requestId))
     })
-    void window.desktopApp.codex.listPendingApprovals?.().then((requests) => {
-      if (cancelled) return
-      setServerRequests((current) => {
-        const known = new Set(current.map((request) => request.id))
-        return [...current, ...requests.filter((request) => !known.has(request.id))]
+    void window.desktopApp.codex
+      .listPendingApprovals?.()
+      .then((requests) => {
+        if (cancelled) return
+        const pending = requests.filter((request) => !settledDuringRead?.has(request.id))
+        setServerRequests((current) => {
+          const known = new Set(current.map((request) => request.id))
+          return [...current, ...pending.filter((request) => !known.has(request.id))]
+        })
       })
-    })
+      .catch(() => {
+        if (!cancelled) console.warn('[approval] PENDING_SNAPSHOT_UNAVAILABLE')
+      })
+      .finally(() => {
+        settledDuringRead = undefined
+      })
 
     return () => {
       cancelled = true
@@ -227,13 +247,30 @@ export function useCodexIpcAssistantRuntime(
     }
   }, [registry])
 
-  useEffect(() => {
-    void registry.restoreSingleActiveConversation().catch(() => undefined)
-    const retryTimer = window.setTimeout(() => {
-      void registry.restoreSingleActiveConversation().catch(() => undefined)
-    }, 250)
-    return () => window.clearTimeout(retryTimer)
-  }, [registry])
+  useEffect(
+    () =>
+      window.desktopApp.conversationActions?.onDeleted?.((ids) => {
+        const discarded = registry.discardDeletedConversations(ids)
+        try {
+          for (const key of [activeConversationStorageKey, 'das-cowork.active-conversation.v1']) {
+            const previous = window.sessionStorage.getItem(key)
+            if (previous && discarded.has(previous)) window.sessionStorage.removeItem(key)
+          }
+        } catch {
+          // Session storage may be unavailable. Main always validates a restored thread.
+        }
+      }),
+    [registry]
+  )
+
+  // Startup recovery is coordinated by App after consuming any explicit window destination.
+  useEffect(
+    () =>
+      window.desktopApp.conversations?.onRunStarted?.((event) => {
+        registry.followRemoteRun(event)
+      }),
+    [registry]
+  )
 
   useEffect(() => {
     const destroyRegistry = (): void => {

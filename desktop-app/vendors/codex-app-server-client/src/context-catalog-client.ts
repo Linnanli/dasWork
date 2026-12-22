@@ -51,7 +51,8 @@ import type { SkillMetadata } from './protocol/app-server-protocol/v2/SkillMetad
 import type { SkillsConfigWriteParams } from './protocol/app-server-protocol/v2/SkillsConfigWriteParams'
 import type { SkillsConfigWriteResponse } from './protocol/app-server-protocol/v2/SkillsConfigWriteResponse'
 import type { SkillsListResponse } from './protocol/app-server-protocol/v2/SkillsListResponse'
-import type { ThreadSearchResponse } from './protocol/app-server-protocol/v2/ThreadSearchResponse'
+import { type CodexTaskSearchResult, searchThreadPage } from './thread-search'
+export type { CodexTaskSearchResult } from './thread-search'
 import type { CodexInitializeParams, CodexInitializeResult } from './protocol/types'
 import { stripUndefined } from './utils/object'
 
@@ -169,20 +170,6 @@ export interface CodexAppsManagementReadResult {
 export interface CodexFuzzyFileSearchSession {
   update(query: string): Promise<void>
   stop(): Promise<void>
-}
-
-export interface CodexTaskSearchResult {
-  threadId: string
-  name?: string
-  preview?: string
-  snippet?: string
-  cwd?: string
-  updatedAt: string
-  branch?: string
-  source: unknown
-  threadSource?: string
-  parentThreadId?: string
-  archived: boolean
 }
 
 export interface CodexMcpServerStatusListParams {
@@ -1027,30 +1014,7 @@ export class CodexContextCatalogClient {
   }
 
   async searchThreads(params: { query: string; limit?: number }): Promise<CodexTaskSearchResult[]> {
-    return this.withClient(async (client) => {
-      const response = await client.request<ThreadSearchResponse>('thread/search', {
-        searchTerm: params.query,
-        limit: params.limit ?? 50,
-        sortKey: 'updated_at',
-        sortDirection: 'desc',
-        archived: false
-      })
-      return response.data.map(({ thread, snippet }) =>
-        stripUndefined({
-          threadId: thread.id,
-          name: thread.name ?? undefined,
-          preview: thread.preview || undefined,
-          snippet: snippet || undefined,
-          cwd: thread.cwd || undefined,
-          updatedAt: new Date(thread.updatedAt * 1000).toISOString(),
-          branch: thread.gitInfo?.branch ?? undefined,
-          source: thread.source,
-          threadSource: thread.threadSource ?? undefined,
-          parentThreadId: thread.parentThreadId ?? undefined,
-          archived: false
-        })
-      )
-    })
+    return this.withClient(async (client) => (await searchThreadPage(client, params)).data)
   }
 
   private async requestAppsPage(

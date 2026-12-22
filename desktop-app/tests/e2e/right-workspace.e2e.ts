@@ -16,8 +16,14 @@ import {
   collectRendererLogs,
   launchApp
 } from './support/app'
-import { createLocalProject, sendComposerMessage } from './support/chatActions'
-import { assistantMessageResponse, startMockBackend } from './support/mockBackend'
+import { browserLaunchOptions, openBrowserPair } from './support/browserFixture'
+import { createLocalProject, openSiblingWindow, sendComposerMessage } from './support/chatActions'
+import {
+  assistantMessageResponse,
+  deferred,
+  providerResponseBodies,
+  startMockBackend
+} from './support/mockBackend'
 
 const execFile = promisify(execFileCallback)
 
@@ -174,7 +180,6 @@ test('RW-E2E-03 keeps a terminal session alive when its tab moves between panels
     await page.getByRole('button', { name: '打开底部工作区', exact: true }).click()
     const bottomPanel = page.locator('[data-slot="bottom-workspace-shell"]')
     await expect(bottomPanel).toBeVisible()
-    await page.waitForTimeout(250)
 
     await dragActiveTabToPanel(page, rightPanel, bottomPanel)
     await expect(
@@ -195,6 +200,89 @@ test('RW-E2E-03 keeps a terminal session alive when its tab moves between panels
     await closeApp(app)
     await backend.close()
     await cleanupTempDirs([projectRoot])
+  }
+})
+
+test('keeps live browser drafts and the same terminal when a sending sibling reloads and closes', async ({
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
+  test.setTimeout(120_000)
+  const root = await mkdtemp(join(tmpdir(), 'daswork-e2e-sibling-workspace-'))
+  const releaseTurn = deferred()
+  const backend = await startMockBackend({
+    responses: [
+      assistantMessageResponse('resp-initial', 'msg-initial', '初始回复'),
+      {
+        ...assistantMessageResponse('resp-continued', 'msg-continued', '继续完成'),
+        beforeResponse: () => releaseTurn.promise
+      }
+    ]
+  })
+  const logs: string[] = []
+  let app: ElectronApplication | undefined
+  let pair: Awaited<ReturnType<typeof openBrowserPair>> | undefined
+  try {
+    app = await launchApp(backend, logs, browserLaunchOptions)
+    const page = await app.firstWindow()
+    collectRendererLogs(page, logs)
+    await createLocalProject(page, '双窗口工作区', root)
+    await sendComposerMessage(page, '打开同一个会话')
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('初始回复')
+    const row = page.locator('[data-section="recent"] [data-sidebar-thread]').first()
+    const id = await row.getAttribute('data-sidebar-thread')
+    if (!id) throw new Error('Missing shared conversation')
+
+    pair = await openBrowserPair(app, page)
+    await page.getByRole('button', { name: '移除标签页引用' }).click()
+    await pair.editAndRelease()
+    const drafts = await pair.inspect()
+    expect(drafts[1].value).toBe('原稿B人工')
+    await page.getByRole('button', { name: '打开底部工作区', exact: true }).click()
+    const bottom = page.locator('[data-slot="bottom-workspace-shell"]')
+    await expect(bottom.locator('.xterm')).toBeVisible()
+    const sessionId = await activeTerminalSessionId(bottom)
+    await typeVisibleTerminalCommand(page, 'echo SB_"BEFORE"')
+    await expectTerminalSnapshot(page, sessionId, ['SB_BEFORE'])
+
+    const sibling = await openSiblingWindow(app, page, id, logs)
+    await expect(sibling.locator('[data-role="assistant"]').last()).toContainText('初始回复')
+    await sendComposerMessage(sibling, '发送窗口即将重载')
+    await expect(page.locator('[data-role="user"]').last()).toContainText('发送窗口即将重载')
+    await expect.poll(() => providerResponseBodies(backend).length).toBe(2)
+    await sibling.reload()
+    await expect(sibling.locator('[data-role="user"]').last()).toContainText('发送窗口即将重载')
+    await sibling.close()
+    releaseTurn.resolve()
+    await expect(page.locator('[data-role="assistant"]').last()).toContainText('继续完成')
+    const requests = providerResponseBodies(backend).length
+    expect(requests).toBe(2)
+
+    const retainedSessionId = await activeTerminalSessionId(bottom)
+    expect(retainedSessionId).toBe(sessionId)
+    await typeVisibleTerminalCommand(page, 'echo SB_"AFTER"')
+    await expectTerminalSnapshot(page, sessionId, ['SB_BEFORE', 'SB_AFTER'])
+    await expect(pair.tabs).toHaveCount(2)
+    const retainedDrafts = await pair.inspect()
+    expect(retainedDrafts).toEqual(drafts)
+    expect(pair.loads()).toBe(2)
+    // Keep the evidence free of shell prompts, local paths and page contents.
+    await testInfo.attach('sibling-workspace', {
+      contentType: 'application/json',
+      body: JSON.stringify({
+        requests,
+        sameTerminal: retainedSessionId === sessionId,
+        browserLoads: pair.loads(),
+        retainedDrafts: retainedDrafts.length
+      })
+    })
+  } finally {
+    releaseTurn.resolve()
+    pair?.close()
+    await attachDiagnostics(testInfo, logs, backend, app)
+    await closeApp(app)
+    await backend.close()
+    await cleanupTempDirs([root])
   }
 })
 
@@ -276,8 +364,9 @@ test('RW-E2E-07 keeps task A terminal output continuous after switching A to B a
     await page.evaluate(() => window.localStorage.clear())
     collectRendererLogs(page, logs)
     await createLocalProject(page, `Terminal task switch ${Date.now().toString(36)}`, projectRoot)
+    const recent = page.locator('[data-section="recent"]')
     await sendComposerMessage(page, 'Task A terminal continuity.')
-    await expect(page.getByRole('button', { name: /Task A terminal continuity/u })).toBeVisible()
+    await expect(recent.getByRole('button', { name: /Task A terminal continuity/u })).toBeVisible()
     await openRightWorkspace(page)
     await openWorkspaceMenuItem(page, 'Terminal')
     const firstStarted = await startVisibleTerminalIfAvailable(page)
@@ -288,9 +377,9 @@ test('RW-E2E-07 keeps task A terminal output continuous after switching A to B a
     await expectTerminalSnapshot(page, taskASessionId, ['RW_E2E_07_TASK_A_FIRST'])
 
     await page.getByRole('button', { name: '新对话', exact: true }).click()
-    await expect(page.getByRole('button', { name: /Task A terminal continuity/u })).toBeVisible()
+    await expect(recent.getByRole('button', { name: /Task A terminal continuity/u })).toBeVisible()
     await sendComposerMessage(page, 'Task B terminal continuity.')
-    await expect(page.getByRole('button', { name: /Task B terminal continuity/u })).toBeVisible()
+    await expect(recent.getByRole('button', { name: /Task B terminal continuity/u })).toBeVisible()
     await openRightWorkspace(page)
     await openWorkspaceMenuItem(page, 'Terminal')
     const secondStarted = await startVisibleTerminalIfAvailable(page)
@@ -300,7 +389,7 @@ test('RW-E2E-07 keeps task A terminal output continuous after switching A to B a
     await typeVisibleTerminalCommand(page, 'echo RW_E2E_07_TASK_B_ONLY')
     await expectTerminalSnapshot(page, taskBSessionId, ['RW_E2E_07_TASK_B_ONLY'])
 
-    await page.getByRole('button', { name: /Task A terminal continuity/u }).click()
+    await recent.getByRole('button', { name: /Task A terminal continuity/u }).click()
     await expect(
       page.locator(`[role="tab"][data-workspace-tab-id="terminal:${taskASessionId}"]`)
     ).toBeVisible()
@@ -1001,17 +1090,26 @@ async function dragActiveTabToPanel(
   destinationPanel: Locator
 ): Promise<void> {
   const sourceTab = sourcePanel.locator('[role="tab"][aria-selected="true"]').first()
+  const destinationStrip = destinationPanel.getByRole('tablist')
+  await destinationStrip.hover()
+  await sourceTab.hover()
   const sourceBox = await sourceTab.boundingBox()
-  const destinationBox = await destinationPanel.boundingBox()
-  if (!sourceBox || !destinationBox) throw new Error('Missing workspace drag targets')
-  await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2)
+  const tabId = await sourceTab.getAttribute('data-workspace-tab-id')
+  if (!sourceBox || !tabId) throw new Error('Missing workspace drag source')
   await page.mouse.down()
-  await page.mouse.move(
-    destinationBox.x + destinationBox.width / 2,
-    destinationBox.y + destinationBox.height / 2,
-    { steps: 6 }
-  )
-  await page.mouse.up()
+  try {
+    await page.mouse.move(
+      sourceBox.x + sourceBox.width / 2 + 10,
+      sourceBox.y + sourceBox.height / 2
+    )
+    await expect(page.locator('[data-workspace-drag-overlay]')).toBeVisible()
+    await destinationStrip.hover()
+    await expect(
+      destinationStrip.locator(`[role="tab"][data-workspace-tab-id="${tabId}"]`)
+    ).toBeVisible()
+  } finally {
+    await page.mouse.up()
+  }
 }
 
 async function expectWorkspaceLayout(page: Page): Promise<void> {

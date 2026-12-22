@@ -757,6 +757,20 @@ export class ThreadOwnerStore {
       const document = await this.load()
       const value = localSessionThreadOwnerSchema.parse(owner),
         workflow = value.workflow
+      if (value.fork) {
+        const source = this.sessionOwners.find(
+          (entry) => entry.nativeThreadId === value.fork?.threadId
+        )
+        const tail = source && sessionNativePosition(source)
+        if (
+          !source ||
+          source.deletedAt ||
+          source.workflow.intent.requestId !== value.fork.requestId ||
+          tail?.nativeResult !== 'COMPLETED' ||
+          tail.nativeTurnId !== value.fork.turnId
+        )
+          throw new Error('Fork requires the completed original native tail')
+      }
       if (
         this.manifest.owners.some((entry) => entry.operationId === value.operationId) ||
         workflow.intent.predecessor ||
@@ -766,6 +780,7 @@ export class ThreadOwnerStore {
         workflow.credentialInstalledAt ||
         workflow.stop ||
         value.nativeThreadId !== null ||
+        value.pendingForkThreadId ||
         value.layout
       )
         throw new Error('New session owner must precede every native effect')
@@ -785,8 +800,25 @@ export class ThreadOwnerStore {
       await this.publishSession(value, document)
     })
   }
+  /** Retain original operation reservations so that retries cannot recreate deleted history. */
+  markSessionDeleted(threadId: string, requestId: string): Promise<void> {
+    return this.serial(async () => {
+      const document = await this.load()
+      const owner = this.sessionOwners.find(
+        (entry) =>
+          entry.nativeThreadId === threadId && entry.workflow.intent.requestId === requestId
+      )
+      if (!owner || owner.legacyBoundary) throw new Error('Original session owner unavailable')
+      if (!owner.deletedAt)
+        await this.publishSession({ ...owner, deletedAt: new Date().toISOString() }, document)
+    })
+  }
   /** A new explicit input can advance only the latest, recorded actual native result. */
-  appendSessionWorkflow(ownerOperationId: string, workflow: NativeSessionWorkflow): Promise<void> {
+  appendSessionWorkflow(
+    ownerOperationId: string,
+    workflow: NativeSessionWorkflow,
+    environment?: LocalSessionThreadOwner['environment']
+  ): Promise<void> {
     z.string().uuid().parse(ownerOperationId)
     return this.serial(async () => {
       const document = await this.load()
@@ -794,6 +826,7 @@ export class ThreadOwnerStore {
       const nextWorkflow = nativeSessionWorkflowSchema.parse(workflow)
       if (
         !previous ||
+        previous.deletedAt ||
         !sessionNativePosition(previous) ||
         !previous.nativeThreadId ||
         previous.workflow.intent.gitCommitMessage ||
@@ -817,7 +850,11 @@ export class ThreadOwnerStore {
         undefined
       )
         throw new Error('Original session request was already reserved; query its original result')
-      const next = localSessionThreadOwnerSchema.parse({ ...previous, workflow: nextWorkflow })
+      const next = localSessionThreadOwnerSchema.parse({
+        ...previous,
+        environment: environment ?? previous.environment,
+        workflow: nextWorkflow
+      })
       await this.publishSession(next, document, previous)
     })
   }
@@ -1316,6 +1353,19 @@ export class ThreadOwnerStore {
     const owners: Array<Pick<LocalThreadOwner, 'operationId' | 'clientTaskId' | 'nativeThreadId'>> =
       [...legacy]
     for (const owner of sessions) {
+      if (owner.fork) {
+        const fork = owner.fork
+        const parent = sessions.find((entry) => entry.nativeThreadId === fork.threadId)
+        if (
+          !parent ||
+          parent.enterpriseId !== owner.enterpriseId ||
+          parent.subjectId !== owner.subjectId ||
+          parent.layout?.intent.creationOperationId !== fork.layoutId ||
+          parent.layout.intent.clientTaskId !== fork.layoutTaskId ||
+          (owner.layout && !isDeepStrictEqual(parent.layout, owner.layout))
+        )
+          throw new Error('Fork source differs from its original native owner')
+      }
       const old = legacy.find((entry) => entry.operationId === owner.operationId)
       if (owner.legacyBoundary) {
         if (
@@ -1334,7 +1384,11 @@ export class ThreadOwnerStore {
           !isDeepStrictEqual(source.position, owner.legacyBoundary.position)
         )
           throw new Error('Session adoption differs from the original closure')
-      } else owners.push(owner)
+      } else
+        owners.push({
+          ...owner,
+          nativeThreadId: owner.nativeThreadId ?? owner.pendingForkThreadId ?? null
+        })
     }
     for (const field of ['operationId', 'clientTaskId', 'nativeThreadId'] as const) {
       const ids = owners.map((owner) => owner[field]).filter((value) => value !== null)
@@ -1422,7 +1476,7 @@ export class ThreadOwnerStore {
     const head = this.sessionOwners.find(
       (owner) => owner.operationId === reference.ownerOperationId
     )
-    if (!head) return undefined // An unpublished reservation cannot resurrect a workflow.
+    if (!head || head.deletedAt) return undefined // A reservation cannot resurrect a deleted workflow.
     const rawOriginal =
       reference.workflowRequestId === head.workflow.intent.requestId
         ? head
