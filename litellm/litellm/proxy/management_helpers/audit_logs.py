@@ -9,6 +9,7 @@ import json
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from importlib.util import find_spec
 from typing import TYPE_CHECKING, Final, TypeVar
 from weakref import WeakKeyDictionary
 
@@ -30,6 +31,12 @@ from litellm.types.utils import StandardAuditLogPayload
 
 if TYPE_CHECKING:
     from litellm.integrations.s3_v2 import S3Logger
+
+_daswork_package: Final = find_spec("daswork_enterprise")
+if _daswork_package is not None and _daswork_package.origin is not None:
+    from daswork_enterprise.proxy.management_helpers.audit_logs import write_management_audit
+else:
+    write_management_audit = None
 
 _audit_log_callback_cache: Final[dict[str, "CustomLogger | S3Logger"]] = {}
 ALLOW_LITELLM_CHANGED_BY_HEADER_METADATA_KEY: Final = "allow_litellm_changed_by_header"
@@ -78,7 +85,7 @@ def is_audit_logging_enabled(store_audit_logs: bool | None = None) -> bool:
 
     from litellm.proxy.proxy_server import premium_user
 
-    return premium_user is True
+    return premium_user is True or write_management_audit is not None
 
 
 def _allows_litellm_changed_by_header(user_api_key_dict: UserAPIKeyAuth) -> bool:
@@ -510,6 +517,8 @@ async def create_audit_log_for_update(request_data: LiteLLM_AuditLogs):
     from litellm.proxy.proxy_server import premium_user, prisma_client
 
     if premium_user is not True:
+        if write_management_audit is not None:
+            await write_management_audit(prisma_client, (_json_encoded(request_data),))
         return
 
     verbose_proxy_logger.debug("creating audit log for %s", request_data)
@@ -538,6 +547,8 @@ async def create_audit_logs_for_updates(rows: Sequence[LiteLLM_AuditLogs]) -> No
     from litellm.proxy.proxy_server import premium_user, prisma_client
 
     if premium_user is not True:
+        if write_management_audit is not None:
+            await write_management_audit(prisma_client, tuple(_json_encoded(row) for row in rows))
         return
 
     encoded: Final = tuple(_json_encoded(row) for row in rows)
