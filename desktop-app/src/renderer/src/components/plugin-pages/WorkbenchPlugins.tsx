@@ -24,14 +24,12 @@ export function WorkbenchPlugins({
   active,
   onOpen,
   onClose,
-  headerActions,
   pendingRequests,
   children
 }: {
   active?: GlobalPluginPage
   onOpen: (page: GlobalPluginPage) => void
   onClose: () => void
-  headerActions?: ReactNode
   pendingRequests?: ReactNode
   children: ReactNode
 }): React.JSX.Element {
@@ -104,7 +102,6 @@ export function WorkbenchPlugins({
                 <ArrowLeftIcon />
               </Button>
               <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h1>
-              {visible && headerActions}
             </header>
             <div className="min-h-0 flex-1">
               <WorkbenchActivation visible={visible}>

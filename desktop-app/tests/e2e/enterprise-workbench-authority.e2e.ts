@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron, expect, test, type ElectronApplication } from '@playwright/test'
 import electronExecutable from 'electron'
+import { logoutFromUserMenu, userMenuTrigger } from './support/userMenu'
 import { EnterpriseBackend, field } from './support/enterpriseBackend'
 
 test('production workbench hides unqualified models, rejects selection and discards delayed Java catalog results after account changes', async () => {
@@ -102,7 +103,7 @@ test('production workbench hides unqualified models, rejects selection and disca
     await page.getByLabel('新密码', { exact: true }).fill(password)
     await page.getByLabel('确认新密码', { exact: true }).fill(password)
     await page.getByRole('button', { name: '保存密码', exact: true }).click()
-    await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
+    await expect(userMenuTrigger(page)).toBeVisible()
     const first = await page.evaluate(() => window.desktopApp.codex.listModels())
     expect(first.models).toEqual([])
     expect(first.selectedModelId).toBeUndefined()
@@ -156,15 +157,14 @@ test('production workbench hides unqualified models, rejects selection and disca
             : 'UNEXPECTED_REJECTION'
       )
     await held.arrived
-    await page.getByRole('button', { name: '账户', exact: true }).click()
-    await page.getByRole('button', { name: '退出登录', exact: true }).click()
+    await logoutFromUserMenu(page)
     await expect(page.getByRole('button', { name: '登录', exact: true })).toBeVisible()
     held.release()
     expect(await late).toBe('AUTHORITY_INVALIDATED')
     await page.getByLabel('账号', { exact: true }).fill('catalog.admin')
     await page.getByLabel('密码', { exact: true }).fill(password)
     await page.getByRole('button', { name: '登录', exact: true }).click()
-    await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
+    await expect(userMenuTrigger(page)).toBeVisible()
     const account = await page.evaluate(async () => ({
       models: await window.desktopApp.codex.listModels(),
       conversations: await window.desktopApp.conversations.getConversationList()

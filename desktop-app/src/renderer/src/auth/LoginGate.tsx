@@ -59,6 +59,8 @@ export function LoginGate({ children }: { children: ReactNode }): React.JSX.Elem
         if (result.ok && clearInput) {
           setEditPassword(false)
           setAccountOpen(false)
+        } else if (!result.ok && clearInput && result.state.status === 'authenticated') {
+          setAccountOpen(true)
         }
       } catch {
         if (mounted.current && activeRequest.current === requestId) {
@@ -163,298 +165,284 @@ export function LoginGate({ children }: { children: ReactNode }): React.JSX.Elem
     return () => window.clearTimeout(timer)
   }, [state?.user, state?.expiresAt, invalidateSession])
   const showWorkbench = authenticated && !(busy && accountMutation)
-  return (
-    <div className="flex h-screen flex-col bg-background text-foreground">
-      {showWorkbench && (
+  const logout = (): void => {
+    void run((options) => window.desktopApp.enterprise.logout(options))
+  }
+  const changeAccountOpen = (open: boolean): void => {
+    if (!open) {
+      clearSecrets()
+      setEditPassword(false)
+      setMessage(null)
+    }
+    setAccountOpen(open)
+  }
+  const panel = (!showWorkbench || accountOpen) && (
+    <section aria-label="账户" className="w-full max-w-sm space-y-5">
+      <div>
+        <h1 className={showWorkbench ? 'text-lg font-medium' : 'text-xl font-semibold'}>账户</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {limited
+            ? '请先设置登录密码。'
+            : account
+              ? '已登录。'
+              : state?.errorCode === 'NOT_CONFIGURED'
+                ? '连接到企业服务后，即可使用分配给你的账号登录。'
+                : '使用分配给你的账号登录。'}
+        </p>
+        {state?.serverAddress && (
+          <p className="mt-2 break-all text-sm text-muted-foreground">
+            企业服务 {state.serverAddress}
+          </p>
+        )}
+      </div>
+      {message && (
+        <p role="alert" className="text-sm text-destructive">
+          {message}
+        </p>
+      )}
+      {(!state ||
+        state.errorCode === 'SERVICE_UNAVAILABLE' ||
+        state.errorCode === 'INVALID_RESPONSE') && (
+        <button className={buttonClass} disabled={busy} onClick={() => void refresh()}>
+          {busy ? '正在核验…' : '重新核验'}
+        </button>
+      )}
+      {state?.errorCode === 'NOT_CONFIGURED' && (
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void run((options) => window.desktopApp.enterprise.connect({ connection }, options))
+          }}
+        >
+          <label className="block space-y-1 text-sm">
+            企业连接信息
+            <input
+              className={inputClass}
+              autoComplete="off"
+              maxLength={255}
+              required
+              disabled={busy}
+              value={connection}
+              onChange={(event) => setConnection(event.target.value)}
+            />
+          </label>
+          <button className={buttonClass} type="submit" disabled={busy}>
+            连接企业服务
+          </button>
+        </form>
+      )}
+      {state && !account && state.errorCode !== 'NOT_CONFIGURED' && (
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const input = { login, password }
+            void run((options) =>
+              resetLogin
+                ? window.desktopApp.enterprise.resetLogin(
+                    { login: input.login, code: input.password },
+                    options
+                  )
+                : window.desktopApp.enterprise.login(input, options)
+            )
+          }}
+        >
+          <label className="block space-y-1 text-sm">
+            账号
+            <input
+              className={inputClass}
+              autoComplete="username"
+              maxLength={64}
+              required
+              disabled={busy}
+              value={login}
+              onChange={(event) => setLogin(event.target.value)}
+            />
+          </label>
+          <label className="block space-y-1 text-sm">
+            {resetLogin ? '重置码' : '密码'}
+            <input
+              className={inputClass}
+              type="password"
+              autoComplete="off"
+              maxLength={1024}
+              required
+              disabled={busy}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button className={buttonClass} type="submit" disabled={busy}>
+              登录
+            </button>
+            <button
+              className={buttonClass}
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                clearSecrets()
+                setResetLogin((value) => !value)
+                setMessage(null)
+              }}
+            >
+              {resetLogin ? '使用密码登录' : '使用重置码'}
+            </button>
+          </div>
+          {state.status === 'unavailable' && (
+            <button className={buttonClass} type="button" disabled={busy} onClick={logout}>
+              重试退出原账户
+            </button>
+          )}
+        </form>
+      )}
+      {account && state?.user && (
         <>
-          <div key={state?.user?.id} className="min-h-0 flex-1">
-            <AccountSessionContext.Provider
-              value={{
-                busy,
-                invalidateSession,
-                displayName: state?.user?.name,
-                accountControl: (
-                  <button
-                    className={`${buttonClass} shrink-0 bg-background [-webkit-app-region:no-drag]`}
-                    onClick={() => setAccountOpen((open) => !open)}
-                    aria-expanded={accountOpen}
-                  >
-                    账户
-                  </button>
+          <p className="break-all text-sm">
+            {state.user.name}（{state.user.login}）
+          </p>
+          {(limited || editPassword) && (
+            <form
+              className="space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault()
+                if (password !== confirmation) {
+                  setMessage('两次输入的密码不一致。')
+                  return
+                }
+                const input = { password, confirmPassword: confirmation, oldPassword }
+                void run((options) =>
+                  limited
+                    ? window.desktopApp.enterprise.changePassword(
+                        {
+                          password: input.password,
+                          confirmPassword: input.confirmPassword
+                        },
+                        options
+                      )
+                    : window.desktopApp.enterprise.ownPassword(
+                        { oldPassword: input.oldPassword, password: input.password },
+                        options
+                      )
                 )
               }}
             >
-              {children}
-            </AccountSessionContext.Provider>
+              {!limited && (
+                <label className="block space-y-1 text-sm">
+                  当前密码
+                  <input
+                    className={inputClass}
+                    type="password"
+                    autoComplete="off"
+                    required
+                    maxLength={1024}
+                    disabled={busy}
+                    value={oldPassword}
+                    onChange={(event) => setOldPassword(event.target.value)}
+                  />
+                </label>
+              )}
+              <label className="block space-y-1 text-sm">
+                新密码
+                <input
+                  className={inputClass}
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  maxLength={1024}
+                  disabled={busy}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </label>
+              <label className="block space-y-1 text-sm">
+                确认新密码
+                <input
+                  className={inputClass}
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  maxLength={1024}
+                  disabled={busy}
+                  value={confirmation}
+                  onChange={(event) => setConfirmation(event.target.value)}
+                />
+              </label>
+              <button className={buttonClass} type="submit" disabled={busy}>
+                保存密码
+              </button>
+              {!limited && (
+                <button
+                  className={`${buttonClass} ml-2`}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    clearSecrets()
+                    setEditPassword(false)
+                    setMessage(null)
+                  }}
+                >
+                  放弃修改
+                </button>
+              )}
+            </form>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {authenticated && !editPassword && (
+              <button
+                className={buttonClass}
+                disabled={busy}
+                onClick={() => {
+                  clearSecrets()
+                  setEditPassword(true)
+                }}
+              >
+                修改密码
+              </button>
+            )}
+            <button className={buttonClass} disabled={busy} onClick={() => void refresh()}>
+              刷新账户
+            </button>
+            <button className={buttonClass} disabled={busy} onClick={logout}>
+              退出登录
+            </button>
           </div>
         </>
       )}
-      {(!showWorkbench || accountOpen) && (
-        <div
-          className={
-            showWorkbench
-              ? 'fixed right-2 top-12 z-50 w-80 rounded-xl border bg-background p-4 shadow-lg'
-              : 'contents'
-          }
-        >
-          {!showWorkbench && <div className="h-10 shrink-0 [-webkit-app-region:drag]" />}
-          <main className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-6">
-            <section aria-label="账户" className="w-full max-w-sm space-y-5">
-              <div>
-                <h1 className="text-xl font-semibold">账户</h1>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {limited
-                    ? '请先设置登录密码。'
-                    : account
-                      ? '已登录。'
-                      : state?.errorCode === 'NOT_CONFIGURED'
-                        ? '连接到企业服务后，即可使用分配给你的账号登录。'
-                        : '使用分配给你的账号登录。'}
-                </p>
-                {state?.serverAddress && (
-                  <p className="mt-2 break-all text-sm text-muted-foreground">
-                    企业服务 {state.serverAddress}
-                  </p>
-                )}
-              </div>
-              {message && (
-                <p role="alert" className="text-sm text-destructive">
-                  {message}
-                </p>
-              )}
-              {(!state ||
-                state.errorCode === 'SERVICE_UNAVAILABLE' ||
-                state.errorCode === 'INVALID_RESPONSE') && (
-                <button className={buttonClass} disabled={busy} onClick={() => void refresh()}>
-                  {busy ? '正在核验…' : '重新核验'}
-                </button>
-              )}
-              {state?.errorCode === 'NOT_CONFIGURED' && (
-                <form
-                  className="space-y-4"
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    void run((options) =>
-                      window.desktopApp.enterprise.connect({ connection }, options)
-                    )
-                  }}
-                >
-                  <label className="block space-y-1 text-sm">
-                    企业连接信息
-                    <input
-                      className={inputClass}
-                      autoComplete="off"
-                      maxLength={255}
-                      required
-                      disabled={busy}
-                      value={connection}
-                      onChange={(event) => setConnection(event.target.value)}
-                    />
-                  </label>
-                  <button className={buttonClass} type="submit" disabled={busy}>
-                    连接企业服务
-                  </button>
-                </form>
-              )}
-              {state && !account && state.errorCode !== 'NOT_CONFIGURED' && (
-                <form
-                  className="space-y-4"
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    const input = { login, password }
-                    void run((options) =>
-                      resetLogin
-                        ? window.desktopApp.enterprise.resetLogin(
-                            { login: input.login, code: input.password },
-                            options
-                          )
-                        : window.desktopApp.enterprise.login(input, options)
-                    )
-                  }}
-                >
-                  <label className="block space-y-1 text-sm">
-                    账号
-                    <input
-                      className={inputClass}
-                      autoComplete="username"
-                      maxLength={64}
-                      required
-                      disabled={busy}
-                      value={login}
-                      onChange={(event) => setLogin(event.target.value)}
-                    />
-                  </label>
-                  <label className="block space-y-1 text-sm">
-                    {resetLogin ? '重置码' : '密码'}
-                    <input
-                      className={inputClass}
-                      type="password"
-                      autoComplete="off"
-                      maxLength={1024}
-                      required
-                      disabled={busy}
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                    />
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    <button className={buttonClass} type="submit" disabled={busy}>
-                      登录
-                    </button>
-                    <button
-                      className={buttonClass}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        clearSecrets()
-                        setResetLogin((value) => !value)
-                        setMessage(null)
-                      }}
-                    >
-                      {resetLogin ? '使用密码登录' : '使用重置码'}
-                    </button>
-                  </div>
-                  {state.status === 'unavailable' && (
-                    <button
-                      className={buttonClass}
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        void run((options) => window.desktopApp.enterprise.logout(options))
-                      }
-                    >
-                      重试退出原账户
-                    </button>
-                  )}
-                </form>
-              )}
-              {account && state?.user && (
-                <>
-                  <p className="text-sm">
-                    {state.user.name}（{state.user.login}）
-                  </p>
-                  {(limited || editPassword) && (
-                    <form
-                      className="space-y-4"
-                      onSubmit={(event) => {
-                        event.preventDefault()
-                        if (password !== confirmation) {
-                          setMessage('两次输入的密码不一致。')
-                          return
-                        }
-                        const input = { password, confirmPassword: confirmation, oldPassword }
-                        void run((options) =>
-                          limited
-                            ? window.desktopApp.enterprise.changePassword(
-                                {
-                                  password: input.password,
-                                  confirmPassword: input.confirmPassword
-                                },
-                                options
-                              )
-                            : window.desktopApp.enterprise.ownPassword(
-                                { oldPassword: input.oldPassword, password: input.password },
-                                options
-                              )
-                        )
-                      }}
-                    >
-                      {!limited && (
-                        <label className="block space-y-1 text-sm">
-                          当前密码
-                          <input
-                            className={inputClass}
-                            type="password"
-                            autoComplete="off"
-                            required
-                            maxLength={1024}
-                            disabled={busy}
-                            value={oldPassword}
-                            onChange={(event) => setOldPassword(event.target.value)}
-                          />
-                        </label>
-                      )}
-                      <label className="block space-y-1 text-sm">
-                        新密码
-                        <input
-                          className={inputClass}
-                          type="password"
-                          autoComplete="new-password"
-                          required
-                          maxLength={1024}
-                          disabled={busy}
-                          value={password}
-                          onChange={(event) => setPassword(event.target.value)}
-                        />
-                      </label>
-                      <label className="block space-y-1 text-sm">
-                        确认新密码
-                        <input
-                          className={inputClass}
-                          type="password"
-                          autoComplete="new-password"
-                          required
-                          maxLength={1024}
-                          disabled={busy}
-                          value={confirmation}
-                          onChange={(event) => setConfirmation(event.target.value)}
-                        />
-                      </label>
-                      <button className={buttonClass} type="submit" disabled={busy}>
-                        保存密码
-                      </button>
-                      {!limited && (
-                        <button
-                          className={`${buttonClass} ml-2`}
-                          type="button"
-                          disabled={busy}
-                          onClick={() => {
-                            clearSecrets()
-                            setEditPassword(false)
-                            setMessage(null)
-                          }}
-                        >
-                          放弃修改
-                        </button>
-                      )}
-                    </form>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    {authenticated && !editPassword && (
-                      <button
-                        className={buttonClass}
-                        disabled={busy}
-                        onClick={() => {
-                          clearSecrets()
-                          setEditPassword(true)
-                        }}
-                      >
-                        修改密码
-                      </button>
-                    )}
-                    <button className={buttonClass} disabled={busy} onClick={() => void refresh()}>
-                      刷新账户
-                    </button>
-                    <button
-                      className={buttonClass}
-                      disabled={busy}
-                      onClick={() =>
-                        void run((options) => window.desktopApp.enterprise.logout(options))
-                      }
-                    >
-                      退出登录
-                    </button>
-                  </div>
-                </>
-              )}
-              {busy && (
-                <button className={buttonClass} onClick={() => void cancel()}>
-                  取消操作
-                </button>
-              )}
-            </section>
-          </main>
+      {busy && (
+        <button className={buttonClass} onClick={() => void cancel()}>
+          取消操作
+        </button>
+      )}
+    </section>
+  )
+
+  return (
+    <div className="flex h-screen flex-col bg-background text-foreground">
+      {showWorkbench ? (
+        <div key={state.user?.id} className="min-h-0 flex-1">
+          <AccountSessionContext.Provider
+            value={{
+              busy,
+              invalidateSession,
+              displayName: state.user?.name,
+              login: state.user?.login,
+              accountPanel: panel,
+              setAccountOpen: changeAccountOpen,
+              logout
+            }}
+          >
+            {children}
+          </AccountSessionContext.Provider>
         </div>
+      ) : (
+        <>
+          <div className="h-10 shrink-0 [-webkit-app-region:drag]" />
+          <main className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-6">
+            {panel}
+          </main>
+        </>
       )}
     </div>
   )

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { expect, test, type ElectronApplication } from '@playwright/test'
 import { withoutRealModelSmokeCredentials } from '../../scripts/lib/real-model-smoke-config.mjs'
+import { logoutFromUserMenu } from './support/userMenu'
 import { attachDiagnostics, closeApp, collectRendererLogs, launchApp } from './support/app'
 import { sendMessage } from './support/chatActions'
 import { assistantMessageResponse, startMockBackend } from './support/mockBackend'
@@ -54,8 +55,7 @@ test('authenticates and selects a managed model without a direct-provider fallba
     expect(calls).toHaveLength(1)
     expect(calls[0].headers.authorization).toMatch(/^Bearer sk-fixture-/)
     expect(JSON.parse(calls[0].body).model).toBe('dw-model-1')
-    await page.getByRole('button', { name: '账户', exact: true }).click()
-    await page.getByRole('button', { name: '退出登录', exact: true }).click()
+    await logoutFromUserMenu(page)
     await expect(page.getByRole('button', { name: '登录', exact: true })).toBeVisible()
     expect(await page.evaluate(() => window.desktopApp.enterprise.getState())).toMatchObject({
       ok: true,

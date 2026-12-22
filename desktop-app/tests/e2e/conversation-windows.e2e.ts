@@ -25,6 +25,7 @@ import {
   providerResponseBodies,
   startMockBackend
 } from './support/mockBackend'
+import { logoutFromUserMenu } from './support/userMenu'
 
 const assistant = (page: Page): Locator => page.locator('[data-role="assistant"]').last()
 const input = (page: Page): Locator =>
@@ -338,8 +339,7 @@ test('opens a local conversation in an authorized sibling window and follows one
     await expect(assistant(restarted)).toContainText('Original window again')
     const other = await openSiblingWindow(app, restarted, id, logs)
     await expect(assistant(other)).toContainText('Original window again')
-    await other.getByRole('button', { name: '账户', exact: true }).click()
-    await other.getByRole('button', { name: '退出登录', exact: true }).click()
+    await logoutFromUserMenu(other)
     await expect.poll(() => app!.windows().length).toBe(1)
     const login = app.windows()[0]
     await expect(login.getByLabel('账号', { exact: true })).toBeVisible()

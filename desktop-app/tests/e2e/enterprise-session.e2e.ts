@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import electronExecutable from 'electron'
 import type { EnterpriseResult } from '../../src/shared/enterpriseAuthApi'
+import { logoutFromUserMenu, userMenuTrigger } from './support/userMenu'
 import { EnterpriseBackend } from './support/enterpriseBackend'
 import { startMockBackend } from './support/mockBackend'
 
@@ -69,7 +70,7 @@ test('real enterprise login keeps the original 24-hour session across restart an
       await page.getByLabel('账号', { exact: true }).fill('session.admin')
       await page.getByLabel('密码', { exact: true }).fill(password)
       await page.getByRole('button', { name: '登录', exact: true }).click()
-      await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
+      await expect(userMenuTrigger(page)).toBeVisible()
     }
     const state = (page: Page): Promise<EnterpriseResult> =>
       page.evaluate(() => window.desktopApp.enterprise.getState())
@@ -151,7 +152,7 @@ test('real enterprise login keeps the original 24-hour session across restart an
     await app!.close()
     app = undefined
     page = await launch()
-    await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
+    await expect(userMenuTrigger(page)).toBeVisible()
     expect((await state(page)).state).toEqual(original.state)
     expect(await sessionRows()).toEqual(issued)
     await assertNoModelFallback()
@@ -161,8 +162,7 @@ test('real enterprise login keeps the original 24-hour session across restart an
     expect(await sessionRows()).toEqual(issued)
     await assertNoModelFallback()
     proof.configurationChangeDoesNotExtendOriginalSession = true
-    await page.getByRole('button', { name: '账户', exact: true }).click()
-    await page.getByRole('button', { name: '退出登录', exact: true }).click()
+    await logoutFromUserMenu(page)
     await expect(page.getByRole('button', { name: '登录', exact: true })).toBeVisible()
     expect((await sessionRows())[0]).toMatchObject({ ...issued[0], revoked: true })
     await login(page)

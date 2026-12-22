@@ -16,6 +16,7 @@ import {
   collectRendererLogs,
   launchApp
 } from './support/app'
+import { openAccount, userMenuTrigger } from './support/userMenu'
 import { browserLaunchOptions, openBrowserPair } from './support/browserFixture'
 import { createLocalProject, openSiblingWindow, sendComposerMessage } from './support/chatActions'
 import {
@@ -51,12 +52,7 @@ test('RW-E2E-01 opens the four workspace surfaces from a real local conversation
     await sendComposerMessage(page, 'Open the right workspace acceptance test.')
     await expect(page.locator('[data-role="assistant"]')).toContainText('Thread ready')
     await openRightWorkspace(page)
-    await expect(
-      page.locator('[data-slot="workspace-header-actions"]').getByRole('button', {
-        name: '账户',
-        exact: true
-      })
-    ).toBeVisible()
+    await expect(page.locator('[data-slot="workspace-header-actions"]')).not.toContainText('账户')
 
     await expect(page.getByRole('button', { name: 'Open Files', exact: true })).toBeVisible()
     await captureWorkspaceScreenshot(page, testInfo, 'RW-01-launcher')
@@ -97,9 +93,10 @@ test('RW-E2E-01 opens the four workspace surfaces from a real local conversation
     await expect(page.getByText('只读预览')).toBeVisible()
     await openWorkspaceMenuItem(page, 'Browser')
     await expect(page.getByRole('textbox', { name: 'Browser address' })).toBeVisible()
-    await page.getByRole('button', { name: '账户', exact: true }).click()
-    await expect(page.getByRole('button', { name: '退出登录', exact: true })).toBeVisible()
-    await page.getByRole('button', { name: '账户', exact: true }).click()
+    const panel = await openAccount(page)
+    await expect(panel.getByRole('button', { name: '修改密码' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(userMenuTrigger(page)).toBeFocused()
     await page.getByRole('tab', { name: 'Files', exact: true }).click()
     await captureWorkspaceScreenshot(page, testInfo, 'RW-06-narrow-files')
     await page.getByRole('button', { name: '最大化工作区', exact: true }).click()

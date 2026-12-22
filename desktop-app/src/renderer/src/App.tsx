@@ -14,7 +14,6 @@ import { ModuleBoundary } from './modules/ModuleBoundary'
 import { BrowserReferenceContext } from './components/right-workspace/browser/browserReferenceContext'
 import { BrowserComposerContext } from './components/right-workspace/browser/BrowserComposerContext'
 import { readMigratedStorageValue } from './runtime/storageMigration'
-import { useAccountSession } from './auth/AccountSessionContext'
 import {
   ActionBarPrimitive,
   AssistantRuntimeProvider,
@@ -443,7 +442,7 @@ const assistantMarkdownComponents = {
 } satisfies Components
 
 const sidebarBaseClass =
-  'hidden h-full shrink-0 flex-col overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none md:flex'
+  'flex shrink-0 flex-col overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none max-md:order-last max-md:h-12 max-md:w-full! md:h-full'
 
 const collapsedSidebarHeaderSlotWidth = 48
 const conversationHeaderPadding = 16
@@ -579,7 +578,6 @@ async function sendCodeReviewMessage(
 }
 
 function App(): React.JSX.Element {
-  const accountSession = useAccountSession()
   const storedProjectState = useProjectState()
   const storedProjectSelection = storedProjectState.state?.activeProjectSelection
   const persistProjectSelection = storedProjectState.selectProject
@@ -932,7 +930,7 @@ function App(): React.JSX.Element {
       <BrowserPreferencesContext.Provider value={preferencesContext}>
         <main
           className={cn(
-            'relative flex h-screen w-full text-foreground',
+            'relative flex h-screen w-full text-foreground max-md:flex-col',
             nativeBackdrop ? 'bg-background/10 dark:bg-background/10' : 'bg-muted/30'
           )}
         >
@@ -968,7 +966,6 @@ function App(): React.JSX.Element {
             active={surface.kind === 'globalPlugin' ? surface : undefined}
             onOpen={setSurface}
             onClose={() => setSurface({ kind: 'conversation' })}
-            headerActions={accountSession?.accountControl}
             pendingRequests={pendingPluginRequests}
           >
             <CodexSidebar
@@ -996,7 +993,6 @@ function App(): React.JSX.Element {
               >
                 <ModuleBoundary name="插件中心">
                   <PluginCenterPage
-                    headerActions={accountSession?.accountControl}
                     surface={surface}
                     onSurfaceChange={(nextSurface) =>
                       setSurface({ kind: 'pluginCenter', ...nextSurface })
@@ -1832,7 +1828,7 @@ const CodexSidebar = memo(function CodexSidebar({
           transitionDuration: dragging ? '0ms' : undefined
         }}
       >
-        <div className="relative min-h-0 flex-1 overflow-hidden pt-14">
+        <div className="relative min-h-0 flex-1 overflow-hidden md:pt-14">
           <SidebarRoot
             onDropFiles={onDropFiles}
             onToggleSidebar={toggle}
@@ -1848,7 +1844,7 @@ const CodexSidebar = memo(function CodexSidebar({
         </div>
         <div
           {...handle}
-          className="absolute inset-y-0 right-0 z-40 w-1.5 cursor-col-resize touch-none hover:bg-border focus-visible:bg-border [-webkit-app-region:no-drag]"
+          className="absolute inset-y-0 right-0 z-40 w-1.5 cursor-col-resize touch-none hover:bg-border focus-visible:bg-border [-webkit-app-region:no-drag] max-md:hidden"
         />
       </aside>
     </ConversationRuntimeIndicatorProvider>
@@ -1960,7 +1956,6 @@ function WorkspaceHeaderActions({
 }: {
   onOpenBottomTerminal(): void
 }): React.JSX.Element {
-  const accountSession = useAccountSession()
   const { collapse, restore, state, toggleMaximized } = useRightWorkspace()
   const container = useWorkspaceContainer()
   const { reportWidth } = useContext(WorkspaceHeaderActionSlotContext)
@@ -2001,7 +1996,6 @@ function WorkspaceHeaderActions({
       ref={actionRailRef}
       className="absolute top-2 right-2 z-50 flex items-center"
     >
-      {accountSession?.accountControl}
       <div
         aria-hidden={!state.isOpen}
         inert={!state.isOpen}

@@ -18,7 +18,9 @@ export function useSidebarSize({ preferences, setPreferences }: ConversationStat
   const drag = useRef<{ x: number; width: number } | null>(null)
   const [preview, setPreview] = useState<number>()
   const [pending, setCollapsed] = useState<boolean>()
-  const collapsed = pending ?? !!preferences.collapsed
+  // Below the md breakpoint the sidebar becomes a persistent user menu in the footer.
+  const compact = viewport < 768
+  const collapsed = !compact && (pending ?? !!preferences.collapsed)
   useEffect(() => {
     const resize = (): void => setViewport(window.innerWidth)
     window.addEventListener('resize', resize)
@@ -26,13 +28,14 @@ export function useSidebarSize({ preferences, setPreferences }: ConversationStat
   }, [])
   const width = sidebarWidth(preview ?? preferences.width ?? defaultWidth, viewport)
   const toggle = useCallback(() => {
+    if (compact) return
     setCollapsed(!collapsed)
     void setPreferences({ collapsed: !collapsed })
       .catch(() => {
         toast.error('未能保存侧栏状态')
       })
       .finally(() => setCollapsed(undefined))
-  }, [collapsed, setPreferences])
+  }, [collapsed, compact, setPreferences])
   function commit(next: number): void {
     const value = sidebarWidth(next, viewport)
     setPreview(value)

@@ -2,9 +2,12 @@ import { createContext, useContext, type ReactNode } from 'react'
 
 export type AccountSessionState = {
   displayName?: string
+  login?: string
   busy: boolean
   invalidateSession(): void
-  accountControl?: ReactNode
+  accountPanel: ReactNode
+  setAccountOpen(open: boolean): void
+  logout(): void
 }
 
 export const AccountSessionContext = createContext<AccountSessionState | null>(null)

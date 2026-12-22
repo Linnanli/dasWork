@@ -22,6 +22,55 @@ import {
   providerResponseBodies,
   startMockBackend
 } from './support/mockBackend'
+import { logoutFromUserMenu, openAccount, userMenuTrigger } from './support/userMenu'
+
+test('opens account actions above the sidebar user and keeps logout available in narrow windows', async ({
+  browserName
+}, testInfo) => {
+  test.skip(browserName !== 'chromium', 'Electron E2E runs through Chromium')
+  const backend = await startMockBackend({ responses: [] })
+  let app: ElectronApplication | undefined
+  try {
+    app = await launchApp(backend, [], { waitFor: 'workbench' })
+    const page = await app.firstWindow()
+    await page.emulateMedia({ colorScheme: 'dark' })
+    const trigger = userMenuTrigger(page)
+    await expect(page.getByRole('button', { name: '账户', exact: true })).toHaveCount(0)
+    await expect(trigger).toHaveAccessibleName('E2E member，用户菜单')
+    const anchor = await trigger.boundingBox()
+    await trigger.press('Enter')
+    const menu = page.getByRole('menu')
+    await expect(menu.getByRole('menuitem')).toHaveText(['账户', '设置', '退出登录'])
+    await expect(menu).toContainText('e2e.member')
+    await page.screenshot({ path: testInfo.outputPath('user-menu.png'), animations: 'disabled' })
+    await menu.getByRole('menuitem', { name: '账户', exact: true }).press('Enter')
+    const panel = page.getByRole('dialog', { name: '账户', exact: true })
+    await expect(panel.getByRole('button', { name: '关闭账户' })).toBeFocused()
+    await expect(panel).toContainText('E2E member（e2e.member）')
+    const bounds = await panel.boundingBox()
+    expect(Math.abs(bounds!.x - anchor!.x)).toBeLessThan(8)
+    expect(bounds!.y + bounds!.height).toBeLessThan(anchor!.y)
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+
+    await page.getByRole('button', { name: '隐藏侧栏' }).click()
+    await expect(trigger).toBeHidden()
+    await page.setViewportSize({ width: 640, height: 540 })
+    await expect(trigger).toBeVisible()
+    const composer = page.locator('.aui-composer-root')
+    await expect(composer).toBeVisible()
+    const box = await composer.boundingBox()
+    expect(box!.y + box!.height).toBeLessThanOrEqual((await trigger.boundingBox())!.y)
+    await openAccount(page)
+    await page.getByRole('button', { name: '关闭账户' }).click()
+    await expect(trigger).toBeFocused()
+    await logoutFromUserMenu(page)
+    await expect(page.getByRole('button', { name: '登录', exact: true })).toBeVisible()
+  } finally {
+    await closeApp(app)
+    await backend.close()
+  }
+})
 
 test('expands project names without switching and starts in the chosen project using its action', async ({
   browserName

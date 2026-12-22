@@ -21,6 +21,7 @@ import {
   providerResponseBodies,
   startMockBackend
 } from './support/mockBackend'
+import { logoutFromUserMenu } from './support/userMenu'
 
 async function search(page: Page, query: string): Promise<void> {
   await page
@@ -182,8 +183,7 @@ test('isolates searches and archives between enterprises sharing the same deskto
     await search(first, keyword)
     await expect(first.getByRole('option').filter({ hasText: keyword })).toHaveCount(1)
     await first.keyboard.press('Escape')
-    await first.getByRole('button', { name: '账户', exact: true }).click()
-    await first.getByRole('button', { name: '退出登录', exact: true }).click()
+    await logoutFromUserMenu(first)
     await expect(first.getByLabel('账号', { exact: true })).toBeVisible()
     await closeApp(app)
     app = undefined

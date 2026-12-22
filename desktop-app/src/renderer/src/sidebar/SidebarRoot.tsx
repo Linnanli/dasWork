@@ -1,15 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { Search, SettingsIcon } from 'lucide-react'
-import { useAccountSession } from '../auth/AccountSessionContext'
+import { Search } from 'lucide-react'
 import type { SettingsSection } from '@/settings/SettingsPage'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem
-} from '@/components/ui/dropdown-menu'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { ActivityButton, ActivityList } from './SidebarActivity'
 import { useSidebarActivity } from './useSidebarActivity'
@@ -20,6 +12,7 @@ import { ConversationRuntimeIndicatorContext } from './ConversationRuntimeIndica
 import { ConversationSearchDialog } from './ConversationSearchDialog'
 import { SidebarPrompt } from './SidebarPrompt'
 import { SidebarPrimaryActions } from './SidebarPrimaryActions'
+import { SidebarUserMenu } from './SidebarUserMenu'
 import { SidebarChatsSection, MoreRows } from './SidebarChatsSection'
 import { useSidebarDrag } from './useSidebarDrag'
 import { ProjectGroupRow } from './ProjectGroupRow'
@@ -65,13 +58,6 @@ export function SidebarRoot({
   onToggleSidebar,
   onDropFiles
 }: Props): React.JSX.Element {
-  const name = useAccountSession()?.displayName?.trim() || '本地用户'
-  const initials = name
-    .split(/\s+/)
-    .map((word) => Array.from(word)[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
   const p = state.preferences
   const store = useContext(ConversationRuntimeIndicatorContext)
   const status = useSyncExternalStore(
@@ -296,8 +282,8 @@ export function SidebarRoot({
       />
     )
   }
-  return (
-    <div className="flex h-full min-h-0 w-full min-w-0 flex-col gap-3 [&_[data-drop=true]]:bg-primary/10 [&_[data-drop=true]]:ring-1 [&_[data-drop=true]]:ring-inset [&_[data-drop=true]]:ring-primary/50 [&_[data-dragging=true]]:opacity-50">
+  const navigation = (
+    <div className="hidden md:contents">
       <div className="absolute top-2 right-12 z-30 flex h-8 items-center gap-2 [-webkit-app-region:no-drag]">
         <ActivityButton activity={activity} toggle={toggleActivity} />
         <Button
@@ -408,6 +394,11 @@ export function SidebarRoot({
           )}
         </div>
       </ScrollArea>
+    </div>
+  )
+  return (
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-col gap-3 [&_[data-drop=true]]:bg-primary/10 [&_[data-drop=true]]:ring-1 [&_[data-drop=true]]:ring-inset [&_[data-drop=true]]:ring-primary/50 [&_[data-dragging=true]]:opacity-50">
+      {navigation}
       {search && (
         <ConversationSearchDialog
           open
@@ -442,37 +433,8 @@ export function SidebarRoot({
           }
         />
       )}
-      <div className="shrink-0 px-2 pb-2 [-webkit-app-region:no-drag]">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              className="h-11 w-full justify-start gap-2 rounded-xl px-3"
-              aria-label={name + '，用户菜单'}
-            >
-              <Avatar className="size-7">
-                <AvatarFallback className="bg-primary text-xs font-medium text-primary-foreground">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
-              <span className="truncate">{name}</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            side="top"
-            align="start"
-            sideOffset={6}
-            className="w-(--radix-dropdown-menu-trigger-width) rounded-xl p-1.5"
-          >
-            <DropdownMenuItem
-              className="rounded-lg py-2"
-              onSelect={() => onOpenSettings?.('browser')}
-            >
-              <SettingsIcon />
-              设置
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+      <div className="shrink-0 px-2 pb-2 [-webkit-app-region:no-drag] max-md:max-w-xs max-md:py-1">
+        <SidebarUserMenu onOpenSettings={() => onOpenSettings?.('browser')} />
       </div>
     </div>
   )

@@ -120,7 +120,6 @@ export type PluginCenterSurface =
     }
 
 export type PluginCenterPageProps = {
-  headerActions?: React.ReactNode
   surface: PluginCenterSurface
   onSurfaceChange: (surface: PluginCenterSurface) => void
   cwd?: string
@@ -664,7 +663,6 @@ function isInitialResourceLoading<T>(state: PluginCenterResourceSnapshot<T>): bo
 }
 
 export function PluginCenterPage({
-  headerActions,
   surface,
   onSurfaceChange,
   cwd,
@@ -1652,7 +1650,6 @@ export function PluginCenterPage({
             </span>
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            {headerActions}
             <Button
               variant="ghost"
               size="icon-sm"
@@ -1846,7 +1843,6 @@ export function PluginCenterPage({
       <header className="flex h-14 shrink-0 items-center justify-between px-5">
         {headerNavigation}
         <div className="ml-auto flex items-center gap-2">
-          {headerActions}
           <Button
             variant="ghost"
             size="icon-sm"

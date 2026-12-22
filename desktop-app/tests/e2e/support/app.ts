@@ -138,7 +138,8 @@ export async function launchApp(
         .fill(options.enterprise?.password ?? 'fixture-login-only')
       await page.getByRole('button', { name: '登录', exact: true }).click()
     }
-    await expect(page.getByRole('button', { name: '账户', exact: true })).toBeVisible()
+    // The signed-in workbench also mounts the sidebar when the user has collapsed it.
+    await expect(page.locator('[data-slot="codex-sidebar"]')).toBeAttached()
     if (options.waitFor === 'workbench') return app
     if (options.enterprise) {
       await expect
