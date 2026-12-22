@@ -15,9 +15,10 @@ from litellm.proxy._types import (
 )
 from litellm.proxy.auth.auth_checks import can_user_call_model
 from litellm.proxy.auth.user_api_key_auth import user_api_key_auth
-from litellm.proxy.common_utils.auth_cache_invalidation_pubsub import evict_and_broadcast
+from litellm.proxy.common_utils.cache_invalidation_pubsub import evict_and_broadcast
 from litellm.proxy.deps.database import DatabaseDep
 from litellm.proxy.management_endpoints.organization_endpoints import verify_org_access
+from litellm.redis.stores.auth_cache import AuthObject
 from litellm.repositories.user_repository import UserRepository
 
 
@@ -97,8 +98,9 @@ async def update_organization(
     if row is None:
         raise ValueError("The authorized organization no longer exists")
 
-    cache_key = f"org_id:{row.organization_id}"
+    org_id = row.organization_id
     await evict_and_broadcast(
-        (cache_key, f"{cache_key}:with_budget", f"{cache_key}:with_budget:last_known"), user_api_key_cache
+        (AuthObject.org(org_id).key, AuthObject.org_with_budget(org_id).key, AuthObject.org_with_budget_last_known(org_id).key),
+        user_api_key_cache,
     )
     return row
