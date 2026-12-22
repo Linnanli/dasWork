@@ -719,6 +719,7 @@ class CommunityBuildTest(unittest.TestCase):
         builder = self.community_builder()
         with (tempfile.TemporaryDirectory() as tmp,
               patch.object(builder, 'prepare_context', return_value='a' * 64),
+              patch.object(builder, 'build_dashboard'),
               patch.object(builder.subprocess, 'run') as docker,
               patch('sys.argv', ['builder', 'local:test', '--wheelhouse', tmp])):
             builder.main()
@@ -735,15 +736,18 @@ class CommunityBuildTest(unittest.TestCase):
             result = SimpleNamespace(returncode=0 if current else 1, stdout=f'{current} {fingerprint}\n')
             with (self.subTest(current=current, fingerprint=fingerprint), tempfile.TemporaryDirectory() as tmp,
                   patch.object(builder, 'prepare_context', return_value=digest),
+                  patch.object(builder, 'build_dashboard') as dashboard,
                   patch.object(builder.subprocess, 'run', return_value=result) as docker):
                 iid = Path(tmp) / 'id'
                 with patch('sys.argv', ['builder', 'local:test', '--iidfile', str(iid), '--reuse-image-id', IMAGE_ID]):
                     builder.main()
                 self.assertEqual(docker.call_args_list[0].args[0][:3], ['docker', 'image', 'inspect'])
                 if reuse:
+                    dashboard.assert_not_called()
                     docker.assert_called_once()
                     self.assertEqual(iid.read_text(), IMAGE_ID)
                 else:
+                    dashboard.assert_called_once()
                     self.assertEqual(docker.call_args.args[0][:2], ['docker', 'build'])
                     self.assertNotIn('--build-context', docker.call_args.args[0])
 

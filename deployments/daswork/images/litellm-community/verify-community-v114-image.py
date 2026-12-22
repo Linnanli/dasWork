@@ -55,6 +55,11 @@ versions = {name: metadata.version(name) for name in ('litellm', 'litellm-proxy-
 if versions != {'litellm': core, 'litellm-proxy-extras': '0.4.126.post2', 'prisma': '0.11.0'}:
     raise RuntimeError('Unexpected community runtime package versions: ' + str(versions))
 package_root = Path(litellm.__file__).resolve().parent.parent
+dashboard = Path(proxy_server.__file__).resolve().parent / '_experimental' / 'out'
+if not all((dashboard / page).is_file() for page in ('index.html', 'skills/index.html')) or not any(
+    (dashboard / '_next/static').rglob('*.js')
+):
+    raise RuntimeError('The packaged admin UI or Skills Hub page is missing')
 for name, digest in json.loads(pricing_files).items():
     if hashlib.sha256((package_root / name).read_bytes()).hexdigest() != digest:
         raise RuntimeError('Installed pricing source differs from the pinned Git tree: ' + name)
@@ -84,6 +89,7 @@ print(marker + json.dumps({
     'licenseEnvironmentPresent': False, 'upstreamEnterpriseImportable': False,
     'distributions': versions, 'extension': extension, 'prismaCli': prisma_cli,
     'nativeBridge': str(bridge.__file__), 'proxyModule': proxy_server.__name__,
+    'skillsHubPage': 'skills/index.html',
 }, sort_keys=True))
 """
 

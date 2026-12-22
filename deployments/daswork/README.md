@@ -18,7 +18,7 @@ LiteLLM 服务名为 `litellm`、`litellm-postgres`。Java 使用 `https://litel
 
 ## 启动
 
-需要 Docker Engine 28.0 以上、Docker Compose 2.36 以上、Python 3.9 以上、OpenSSL 3 和 Java 21 的 `keytool`。初始化不需要第三方 Python 包。源码构建需要下载镜像及 Maven/pnpm 依赖，社区镜像使用 uv 导出冻结依赖，CI 使用 uv 0.10.9。
+需要 Docker Engine 28.0 以上、Docker Compose 2.36 以上、Python 3.9 以上、OpenSSL 3 和 Java 21 的 `keytool`。初始化不需要第三方 Python 包。源码构建需要下载镜像及 Maven/pnpm 依赖，社区镜像使用 uv 导出冻结依赖，CI 使用 uv 0.10.9。构建内网管理界面需要 tar、Node.js 24.14.1 以上和 npm 11.10.0 以上。
 
 本机开发在仓库根目录运行以下命令。每次执行时检查一次，脚本退出后不监听文件变化。
 
@@ -62,6 +62,8 @@ Docker Desktop 休眠后，首次查询镜像或数据卷可能需要几十秒�
 新配置默认使用 `DASWORK_NATIVE_VARIANT=community-v114` 和社区镜像 `daswork/litellm-community:1.114.2`。社区部署的管理端和网关都使用 1.114.2 的时段和星期价格规则。Java 同步、改绑并清理会话 Key。使用真实模型前，通过管理端配置供应商凭据和人民币报价。
 
 从 `community-v109` 升级时，先备份网关数据库，在独立副本上运行新镜像的原生迁移。保留原来的主密钥和加密盐。在部署配置中同步调整上面的两个字段，重新构建网关和管理端。若固定了 `DASWORK_NATIVE_EXPECTED_IMAGE_ID`，应更新为审核通过的新镜像 ID。回退时配套恢复迁移前的数据库备份、旧镜像和配置。
+
+**数据保留提醒**　从 1.109.1 到 1.114.2 新增 53 个原生迁移。其中[这项迁移](../../litellm/litellm/proxy-extras/litellm_proxy_extras/migrations/20261104010000_drop_accounting_event_tables/migration.sql)会删除 `LiteLLM_AccountingEvent` 和 `LiteLLM_AccountingDelivery` 表。升级前核对这两张表的记录和下游使用情况，需要留存的数据应单独归档。确认备份可以恢复后再切换，单独换回旧镜像无法恢复已删除的数据。
 
 LiteLLM 通过 Compose 默认网络直接访问供应商。管理端校验显式填写的服务地址，要求使用 HTTPS 域名和默认端口或 443，地址中不能包含凭据、查询参数或片段。供应商默认地址由 LiteLLM 解析。
 

@@ -90,6 +90,23 @@ def prepare_context(context, base_only, revision=None):
     return fingerprint.hexdigest()
 
 
+def build_dashboard(context):
+    # The 1.114.2 wheel no longer ships the UI. Export the same immutable source
+    # as the proxy, without passing deployment secrets or local Next.js overrides.
+    source = context.parent / "dashboard"
+    source.mkdir()
+    archive = git("archive", "--format=tar", f"{SOURCE_TREE}:litellm/ui/litellm-dashboard")
+    subprocess.run(["tar", "-xf", "-"], cwd=source, input=archive.stdout, check=True)
+    inherited = {"PATH", "HOME", "TMPDIR", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS",
+                 "SSL_CERT_FILE", "NPM_CONFIG_CACHE", "NPM_CONFIG_REGISTRY", "RAYON_NUM_THREADS"}
+    env = {key: value for key, value in os.environ.items() if key.upper() in inherited}
+    env.update(NEXT_TELEMETRY_DISABLED="1", NODE_OPTIONS="--max-old-space-size=5120")
+    subprocess.run(["npm", "ci", "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund"],
+                   cwd=source, env=env, check=True)
+    subprocess.run(["npm", "run", "build"], cwd=source, env=env, check=True)
+    (source / "out").rename(context / "dashboard")
+
+
 def matches_local_build(tag, image_id, fingerprint):
     # Only reuse a tag still pointing to this deployment's last verified build.
     template = '{{.Id}} {{index .Config.Labels "org.daswork.source-input-sha256"}}'
@@ -126,6 +143,7 @@ def main():
             iid_file.write_text(args.reuse_image_id)
             print("LiteLLM 构建输入未变化，复用本地镜像。")
             return
+        build_dashboard(context)
         variant = "community-v114-base" if args.base_only else "community-v114"
         labels = ["--label", f"org.daswork.litellm-runtime={variant}",
                   "--label", f"org.daswork.source-commit={BASELINE}",

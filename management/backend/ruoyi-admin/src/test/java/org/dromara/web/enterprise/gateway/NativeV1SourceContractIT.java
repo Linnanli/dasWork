@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @Tag("integration") @Testcontainers @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="daswork.native.source",matches="true")
 class NativeV1SourceContractIT {
+    private static final Duration STARTUP_TIMEOUT = Duration.ofMinutes(3);
     private static final DeploymentTestTls TLS=new DeploymentTestTls();
     private static final String PASSWORD=UUID.randomUUID().toString(),MASTER="sk-"+UUID.randomUUID().toString(),SALT=UUID.randomUUID().toString();
     private static final JsonMapper MAPPER=JsonMapper.builder().build();private static final AiJson JSON=new AiJson(MAPPER);
@@ -48,7 +49,7 @@ class NativeV1SourceContractIT {
         .withCopyToContainer(MountableFile.forHostPath(TLS.root.resolve("server.key")),"/tests/server.key")
         .withCopyToContainer(MountableFile.forHostPath(TLS.root.resolve("server.crt")),"/tests/server.crt")
         .withCommand("--config","/tests/config.yaml","--host","0.0.0.0","--port","4000","--num_workers","1","--ssl_keyfile_path","/tests/server.key","--ssl_certfile_path","/tests/server.crt")
-        .waitingFor(Wait.forLogMessage(".*Application startup complete.*\\n",1).withStartupTimeout(Duration.ofMinutes(3)));
+        .waitingFor(Wait.forLogMessage(".*Application startup complete.*\\n",1).withStartupTimeout(STARTUP_TIMEOUT));
 
     @BeforeAll static void verifyRuntime() throws Exception {CommunityRuntimeTestImage.verifyPinned(litellm);}
     @AfterAll static void close() throws Exception {litellm.stop();postgres.stop();TLS.close();NETWORK.close();}
@@ -160,7 +161,8 @@ class NativeV1SourceContractIT {
             assertEquals(List.of("MATCHED_MANAGEMENT_SAMPLE","MATCHED_MANAGEMENT_SAMPLE"),afterReload);
             litellm.getDockerClient().restartContainerCmd(litellm.getContainerId()).exec();
             boolean restarted=false;
-            for(int attempt=0;attempt<90;attempt++){
+            long start = System.nanoTime();
+            while (System.nanoTime() - start < STARTUP_TIMEOUT.toNanos()) {
                 try{if(call("GET","/health/readiness",null).statusCode()==200){restarted=true;break;}}
                 catch(java.io.IOException starting){/* The isolated process is still starting. */}
                 Thread.sleep(500);
@@ -288,6 +290,10 @@ class NativeV1SourceContractIT {
     }
     @Test @Order(1)
     void skillHubPublishesPortableArchivesAndEnforcesPrivateGrants() throws Exception {
+        var page = call("GET", "/ui/skills/", null);
+        assertEquals(200, page.statusCode());
+        assertTrue(page.headers().firstValue("Content-Type").orElse("").startsWith("text/html"));
+        assertTrue(page.body().contains("/_next/static/"));
         String hub = "/skill-hub/skills";
         String name = "dw-skill-" + UUID.randomUUID();
         String path = hub + "/" + name;

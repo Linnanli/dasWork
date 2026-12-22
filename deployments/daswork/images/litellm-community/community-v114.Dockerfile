@@ -70,6 +70,7 @@ COPY --from=builder /opt/prisma /opt/prisma
 RUN chmod -R a+rX /opt/prisma && \
     test -x "$PRISMA_CLI_PATH" && \
     python -c "from prisma.client import BINARY_PATHS; assert BINARY_PATHS.query_engine and all(p.startswith('/opt/prisma/') for p in BINARY_PATHS.query_engine.values())"
+COPY dashboard/ /app/.venv/lib/python3.13/site-packages/litellm/proxy/_experimental/out/
 EXPOSE 4000/tcp
 ENTRYPOINT ["litellm"]
 CMD ["--port", "4000"]
