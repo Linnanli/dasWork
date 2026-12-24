@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-23",
+  "project": "chromium",
+  "spec": "management/frontend/tests/e2e/skills-hub.spec.ts",
+  "passed": 11,
+  "runs": [
+    {
+      "scenario": "最终候选镜像，空库，无故障挂载",
+      "backend_image_id_prefix": "45b2b5590f58",
+      "passed": 8,
+      "cases": [
+        {
+          "test": "Skill locks each declared field and resets manual values when replacing the ZIP",
+          "seconds": 4.3
+        },
+        {
+          "test": "plugin name and declared version come only from the selected ZIP",
+          "seconds": 3.5
+        },
+        {
+          "test": "admin uploads require review and a fresh scan after replacing a risky ZIP",
+          "seconds": 44.5
+        },
+        {
+          "test": "plugin center isolates the lists and limits employee submissions to the signed-in member",
+          "seconds": 5.3
+        },
+        {
+          "test": "employee submits an update, admin scans the exact ZIP and publishes it once",
+          "seconds": 21.9
+        },
+        {
+          "test": "list controls keep independent state across a page boundary",
+          "seconds": 3.3
+        },
+        {
+          "test": "legacy Skill downloads preserve files with and without partial frontmatter",
+          "seconds": 26.0
+        },
+        {
+          "test": "rejection retains the previous plugin, admin can restore, unlist and relist its verified archive",
+          "seconds": 14.6
+        }
+      ]
+    },
+    {
+      "scenario": "回退后重新部署，21 条真实分页数据",
+      "backend_image_id_prefix": "0ae38b63ecac",
+      "passed": 1,
+      "cases": [
+        {
+          "test": "native paging keeps filtered totals and sorting while switching tabs and returning from detail",
+          "seconds": 5.6
+        }
+      ]
+    },
+    {
+      "scenario": "回退验证，网关配置不含扫描器",
+      "backend_image_id_prefix": "a8426d3c6a04",
+      "passed": 1,
+      "cases": [
+        {
+          "test": "unconfigured gateway disables release and the author can edit and withdraw",
+          "seconds": 11.7
+        }
+      ]
+    },
+    {
+      "scenario": "已配置扫描器，测试时停止服务并复验重试",
+      "backend_image_id_prefix": "45b2b5590f58",
+      "passed": 1,
+      "cases": [
+        {
+          "test": "offline scanner explains the failure and keeps release disabled after retry",
+          "seconds": 11.9
+        }
+      ]
+    }
+  ]
+}

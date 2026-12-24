@@ -1,4 +1,4 @@
-import { history } from '@umijs/max';
+import { history, Outlet, useLocation } from '@umijs/max';
 import { Alert, Button, Result, Spin } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { enterpriseLogout, enterpriseMe, reportActivity } from '@/api/enterprise';
@@ -42,6 +42,7 @@ function safePeopleNavigation(state: unknown, userId: string, generation: number
 }
 
 export default function EnterpriseLayout() {
+  const { pathname } = useLocation();
   const token = useEnterpriseStore(state => state.token);
   const identity = useEnterpriseStore(state => state.identity);
   const generation = useEnterpriseStore(state => state.generation);
@@ -124,6 +125,12 @@ export default function EnterpriseLayout() {
   }, [identity, generation, enterpriseRoutes, error]);
   if (!token || loading || verifiedGeneration !== generation || identity?.purpose === 'PASSWORD_CHANGE') return <div className="enterprise-loading"><Spin /></div>;
   if (error?.blocking) return <Result status="error" title="读取账号信息失败" subTitle={error.message} extra={<Button onClick={() => window.location.reload()}>重新读取</Button>} />;
+  if (identity?.role === 'EMPLOYEE' && identity.state === 'ACTIVE' && identity.purpose === 'NORMAL' && pathname === '/admin/skills-hub') {
+    return <main key={adapter?.sessionKey} style={{ maxWidth: 1300, margin: '0 auto', padding: 24 }}>
+      <div style={{ textAlign: 'right', marginBottom: 12 }}>{identity.name} <Button type="link" onClick={() => void adapter?.onLogout()}>退出</Button></div>
+      <Outlet />
+    </main>;
+  }
   if (identity?.role === 'EMPLOYEE') return <Result status="403" title="请使用客户端" subTitle="普通员工不能进入管理数据。" extra={<Button onClick={() => void adapter?.onLogout()}>退出</Button>} />;
   if (!identity || !adapter) return null;
   if (identity.state !== 'ACTIVE') return <Result status="403" title="当前账号不能访问管理系统" extra={<Button onClick={() => void adapter.onLogout()}>退出</Button>} />;

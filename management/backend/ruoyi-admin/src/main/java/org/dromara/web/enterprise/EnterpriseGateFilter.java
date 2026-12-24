@@ -7,6 +7,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.dromara.common.json.utils.JsonUtils;
 import org.dromara.web.enterprise.release.DesktopReleaseController;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.MultipartHttpServletRequest;
+import org.springframework.web.multipart.support.StandardServletMultipartResolver;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -44,6 +48,7 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
     private final EnterpriseAuthService auth;
     private final EnterpriseSessions sessions;
     private final byte[] desktopPublisher;
+    private final StandardServletMultipartResolver hubUploads = new StandardServletMultipartResolver();
 
     public EnterpriseGateFilter(EnterpriseAuthService auth, EnterpriseSessions sessions) {
         this(auth, sessions, "");
@@ -63,6 +68,7 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
         response.setHeader("Cache-Control", "no-store");
         String path = request.getServletPath();
         String mvcPath = PATH_PARAMETERS.matcher(path).replaceAll("");
+        MultipartHttpServletRequest upload = null;
         try {
             if ("/actuator/health".equals(path) || "/error".equals(path)) { chain.doFilter(request, response); return; }
             if (DesktopReleaseController.PUBLIC_PATH.equals(mvcPath) || RELEASE_FILE.matcher(mvcPath).matches()) {
@@ -154,6 +160,19 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
                 chain.doFilter(request, response); return;
             }
             auth.requireReady();
+            // Sa-Token can read parameters before MVC. Let Spring classify size errors
+            // and pass the same parsed request through authentication and dispatch.
+            if ("/enterprise/skills-hub/upload".equals(mvcPath) && "POST".equals(request.getMethod())
+                && hubUploads.isMultipart(request) && !(request instanceof MultipartHttpServletRequest)) {
+                try {
+                    upload = hubUploads.resolveMultipart(request);
+                    request = upload;
+                } catch (MaxUploadSizeExceededException tooLarge) {
+                    throw new EnterpriseException("FILE_TOO_LARGE", 413, "上传文件超出大小限制");
+                } catch (MultipartException malformed) {
+                    throw new EnterpriseException("VALIDATION_ERROR", 400, "请求格式或参数无效");
+                }
+            }
             EnterpriseActor actor = sessions.resolve(request);
             if (EnterpriseActor.DESKTOP.equals(actor.audience())) throw desktopRouteDenied();
             if (mvcPath.equals("/enterprise/ai") || mvcPath.startsWith("/enterprise/ai/")) {
@@ -181,7 +200,9 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
             if (EnterpriseActor.NORMAL.equals(actor.purpose()) && path.startsWith("/enterprise/auth/")) {
                 chain.doFilter(request, response); return;
             }
-            if (EnterpriseActor.NORMAL.equals(actor.purpose()) && !commandQuery) actor.requireManagement();
+            boolean hub = EnterpriseActor.WEB.equals(actor.audience()) && path.startsWith("/enterprise/skills-hub/")
+                && mvcPath.startsWith("/enterprise/skills-hub/");
+            if (EnterpriseActor.NORMAL.equals(actor.purpose()) && !commandQuery && !hub) actor.requireManagement();
             chain.doFilter(request, response);
         } catch (EnterpriseException failure) { writeError(response, failure, correlation); }
         catch (org.springframework.dao.DataAccessException unavailable) {
@@ -190,6 +211,8 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
             writeError(response, new EnterpriseException("SERVICE_UNAVAILABLE", 503, "业务状态暂时无法核验，请稍后重试"), correlation);
         } catch (RuntimeException unexpected) {
             writeError(response, new EnterpriseException("INTERNAL_ERROR", 500, "请求未完成，请使用关联编号联系部署负责人"), correlation);
+        } finally {
+            if (upload != null) hubUploads.cleanupMultipart(upload);
         }
     }
 

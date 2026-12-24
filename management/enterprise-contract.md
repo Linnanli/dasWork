@@ -85,6 +85,12 @@ A04 的 M1（T02–T07）旧目标已完成严格的 `/enterprise/ai/*` 配置�
 - GET `/deliveries/{id}` -> `{deliveryId,state,expiresAt,kind}`。
 - GET `/commands/{commandId}` -> `{commandId,result}` 或不存在；业务命令仅当前企业管理员可查。本人可查询自己的改密命令元数据；原操作者降级后不会保留业务结果访问权。所有结果均不含敏感值。
 
+### 管理端插件中心
+
+启用企业原生网关管理后，已完成改密的有效 Web 会话可以访问 `/skills-hub/`。普通员工与部门管理员可以浏览已发布的市场、上传和管理本人提交。企业管理员还可以查看全体提交、扫描、拒绝、确认发布、恢复已核验的历史版本、下架和重新上架。员工进入该页不会获得组织管理或原生管理接口的访问权限。
+
+插件中心的条目和提交沿用 LiteLLM 字符串 ID，变更以原生更新时间或修订号校验并发。批准还须提供最新扫描 ID 与归档摘要。恢复和重新上架前，Java 核对目标归档与已批准提交的扫描报告。无法查证时拒绝操作。完整字段和错误场景见[插件中心接口和验证记录](testing/skills-hub/README.md#java-接口)。
+
 ### Desktop 会话（后端绝对路径）
 
 以下路径不加 `/enterprise` 前缀。客户端只能提交账号凭据，由服务端固定 `audience=DESKTOP`。2026-10-31 确认的目标为：普通 Desktop 会话时长默认 24 小时（86400 秒），无空闲续期；与会话 Key 共用服务端时长配置，分别计算到期，配置变化只影响新会话。MIG-01 已实现时长配置、V049/V050、会话 Key 创建关联、加密重复交付、登录/改密即时交付和 Main 私有接收/恢复；Java 会话检查与新 Hook factory 随后已接；Main 推理、助手及部署尚未协调切换，不能据此宣称新模型链已生效。Web 管理会话及受限临时凭据仍按原期限规则执行。服务端保存独立会话引用、认证版本、原期限和 token 指纹，明文仅存 Sa-Token/私有 Redis。`enterpriseId` 是数据库持久企业标识，`sessionRef` 是本次会话引用；两者均不授予执行实例或模型调用资格。会话 Key 的即时交付、私有 modelCredential.expiresAt 和失效拒绝合同见[T01 第 2 节](../docs/specs/litellm-a04-t01-contract-checklist.md#2-desktop-与-hook-目标合同)。

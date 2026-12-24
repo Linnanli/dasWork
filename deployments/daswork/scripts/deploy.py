@@ -98,7 +98,7 @@ def environment(values):
     # Host dotenv/Compose settings must not silently change the selected deployment.
     inherited = {
         key: value for key, value in os.environ.items()
-        if key != "LITELLM_LICENSE" and not key.startswith(("COMPOSE_", "ENTERPRISE_", "NATIVE_", "DASWORK_"))
+        if key not in {"LITELLM_LICENSE", "SKILL_SCANNER_API_KEY"} and not key.startswith(("COMPOSE_", "ENTERPRISE_", "NATIVE_", "DASWORK_"))
     }
     return {**inherited, **values}
 
@@ -225,6 +225,7 @@ def initialize():
             "ENTERPRISE_AI_SETTLEMENT_CURRENCY": "CNY",
             "ENTERPRISE_WEB_PORT": "8002", "NATIVE_PORT": "4000", "NATIVE_POSTGRES_DB": "litellm",
             "NATIVE_POSTGRES_USER": "litellm", "NATIVE_POSTGRES_PASSWORD": secrets.token_hex(24),
+            "SKILL_SCANNER_API_KEY": secrets.token_hex(32),
             "NATIVE_SALT_KEY": secrets.token_hex(32), "LITELLM_LICENSE": "",
             "ENTERPRISE_NATIVE_DEPLOYMENT_ROOT": str(tls / "backend"), "NATIVE_TLS_ROOT": str(tls / "native"),
             "NATIVE_INGRESS_TLS_ROOT": str(tls / "inference"),
@@ -318,6 +319,8 @@ def preflight(values, *, mode=None):
     require_supported_docker()
     config = resolved(values)
     project = values.get("DASWORK_PROJECT", DEFAULT_PROJECT)
+    if "skill-scanner" in config["services"]:
+        require(values.get("SKILL_SCANNER_API_KEY"), "启用 skills 时请在私有部署配置中设置 SKILL_SCANNER_API_KEY。")
     require(all(v["name"].startswith(project + "_") for v in config["volumes"].values()), "数据卷必须属于当前项目。")
     for service in config["services"].values():
         for key in service.get("environment", {}):
@@ -638,7 +641,7 @@ def main():
         prepare_runtime_feed_root(values)
         compose(values, ["up", "-d", "--remove-orphans", "--wait", "--wait-timeout", "90", "--no-build", "--pull", "never", "postgres", "redis", "delivery-redis", "litellm-postgres"], timeout=120)
         check_native_database(values)
-        compose(values, ["up", "-d", "--wait", "--wait-timeout", "180", "--no-build", "--pull", "never"], timeout=210)
+        compose(values, ["up", "-d", "--wait", "--wait-timeout", "360", "--no-build", "--pull", "never"], timeout=390)
         smoke(values, probe, runtime)
     elif operation == "down":
         require(not rest, "down 保留数据，不接受删卷参数。")

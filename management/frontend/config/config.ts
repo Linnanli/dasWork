@@ -28,6 +28,7 @@ export default defineConfig({
       routes: [
         { path: '/admin', redirect: '/system/user' },
         { path: '/admin/home', component: './index' },
+        { path: '/admin/skills-hub', component: './admin/skills-hub' },
         { path: '/admin/models', component: './admin/ai-catalog' },
         { path: '/admin/budgets', component: './admin/budgets' },
         { path: '/admin/native-logs', component: './admin/native-logs' },

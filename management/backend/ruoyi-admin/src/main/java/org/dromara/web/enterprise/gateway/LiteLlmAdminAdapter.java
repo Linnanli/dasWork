@@ -28,6 +28,7 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
     private enum Reply {
         JSON("application/json",MAX_BODY,4096,MAX_HEADERS),
         CATALOG("application/json",8*1024*1024,16384,262144),
+        ARCHIVE("application/zip",10*1024*1024,16384,262144),
         CSV("text/csv",4*1024*1024,16384,262144);
         final String mediaType;final int maxBody,maxChunks,maxFraming;
         Reply(String mediaType,int maxBody,int maxChunks,int maxFraming){this.mediaType=mediaType;this.maxBody=maxBody;this.maxChunks=maxChunks;this.maxFraming=maxFraming;}
@@ -94,10 +95,24 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
     }
 
     private Response exchange(String method,String path,String body,Duration timeout,Reply reply,char[] bearer,String contentType) {
+        return send(method,path,body==null?new byte[0]:body.getBytes(StandardCharsets.UTF_8),timeout,reply,bearer,contentType);
+    }
+
+    Response hub(String method, String path, byte[] payload, String contentType, char[] key, boolean archive) {
+        if (!(path.startsWith("/skill-hub/") || path.startsWith("/claude-code/plugins/"))
+            || !path.matches("[A-Za-z0-9_./?%&=+~-]+") || path.contains("..")
+            || !Set.of("GET","POST","PUT").contains(method) || payload.length > 11*1024*1024
+            || !("application/json".equals(contentType) || contentType.matches("multipart/form-data; boundary=[a-f0-9-]{36}"))
+            || (archive && !"GET".equals(method))) throw AiJson.invalid();
+        return send(method, path, payload, Duration.ofMillis(TIMEOUT_MS), archive?Reply.ARCHIVE:Reply.CATALOG,
+            key == null ? master : key, contentType);
+    }
+
+    private Response send(String method,String path,byte[] payload,Duration timeout,Reply reply,char[] bearer,String contentType) {
         external();if(closed)throw notSent();
         if(timeout==null || timeout.isZero() || timeout.isNegative()
             || timeout.compareTo(java.time.Duration.ofMillis(TIMEOUT_MS))>0)throw AiJson.invalid();
-        byte[] payload=body==null?new byte[0]:body.getBytes(StandardCharsets.UTF_8);
+
         int port=origin.getPort()<0?443:origin.getPort();
         // A fresh raw TLS socket sends exactly one HTTP request. JDK HTTP reconnect/retry behavior cannot repeat POST.
         boolean possiblySent = false;
