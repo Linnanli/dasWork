@@ -168,6 +168,31 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+  skill-scanner:
+    profiles: [skills]
+    image: ${DASWORK_SKILL_SCANNER_IMAGE:-daswork/skillspector:62c2fe8}
+    # The native adapter only binds loopback. No service or host port is published.
+    network_mode: service:litellm
+    depends_on:
+      litellm:
+        condition: service_started
+        restart: true
+    environment:
+      SKILL_SCANNER_API_KEY: ${SKILL_SCANNER_API_KEY:-}
+      PORT: '8099'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=256m
+    pids_limit: 128
+    mem_limit: 1536m
+    restart: ${DASWORK_RESTART_POLICY:-no}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',8099),timeout=2).close()"]
+      interval: 10s
+      timeout: 6s
+      retries: 10
   litellm-postgres:
     image: postgres:17-alpine
     networks: [litellm-data]
@@ -193,6 +218,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${NATIVE_POSTGRES_USER:-litellm}:${NATIVE_POSTGRES_PASSWORD:-}@litellm-postgres:5432/${NATIVE_POSTGRES_DB:-litellm}
       CONFIG_FILE_PATH: /etc/daswork/native.yaml
+      SKILL_SCANNER_API_KEY: ${SKILL_SCANNER_API_KEY:-}
       LITELLM_MASTER_KEY: ${ENTERPRISE_NATIVE_ADMIN_MASTER_KEY:-}
       LITELLM_SALT_KEY: ${NATIVE_SALT_KEY:-}
       DASWORK_NATIVE_REDIS_PASSWORD: ${ENTERPRISE_REDIS_PASSWORD:?Run ./daswork init first}
@@ -254,7 +280,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
-      start_period: 20s
+      # Fresh Prisma migrations can exceed three minutes under amd64 emulation.
+      start_period: 150s
 
 networks:
   default:

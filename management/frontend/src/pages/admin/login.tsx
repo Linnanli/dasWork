@@ -11,7 +11,7 @@ import { Feedback, loginRules } from './common';
 
 export function acceptSession(session: SessionResult) {
   useEnterpriseStore.getState().setSession(session.token, { ...session.user, purpose: session.purpose, expiresAt: session.expiresAt });
-  history.replace(session.purpose === 'PASSWORD_CHANGE' ? '/admin/change-password' : '/system/user');
+  history.replace(session.purpose === 'PASSWORD_CHANGE' ? '/admin/change-password' : session.user.role === 'EMPLOYEE' ? '/admin/skills-hub' : '/system/user');
 }
 
 export default function EnterpriseLoginPage() {
@@ -40,9 +40,9 @@ export default function EnterpriseLoginPage() {
   return <AuthLayout>
     <LoginForm
       title="登录企业管理端"
-      subTitle="使用企业管理员或部门管理员账号登录"
+      subTitle="使用企业账号登录"
       form={form} layout="vertical" onFinish={submit} autoComplete="off" submitter={false}
-      actions={<Typography.Paragraph type="secondary">普通员工请使用客户端。凭据过期请联系企业管理员；全部管理员失联请由部署负责人使用既定恢复流程。</Typography.Paragraph>}
+      actions={<Typography.Paragraph type="secondary">普通员工登录后可访问插件中心。凭据过期请联系企业管理员；全部管理员失联请由部署负责人使用既定恢复流程。</Typography.Paragraph>}
     >
       <Tabs activeKey={mode} items={[{ key: 'password', label: '账号密码登录' }, { key: 'reset', label: '使用重置码' }]} onChange={key => { setMode(key); setError(undefined); form.setFieldsValue({ password: '', code: '' }); }} />
       <Feedback error={error} />

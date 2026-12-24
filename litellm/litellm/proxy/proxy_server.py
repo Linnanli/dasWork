@@ -3270,6 +3270,7 @@ _ROUTE_MAX_REQUEST_SIZE_MB: Final[Mapping[tuple[str, str], float]] = MappingProx
     {
         ("POST", "/claude-code/plugins/upload"): 11,
         ("POST", "/skill-hub/skills/upload"): 11,
+        ("POST", "/skill-hub/codex-plugins/upload"): 11,
         ("PUT", "/skill-hub/skills/{name}/upload"): 11,
         ("PUT", "/skill-hub/submissions/{submission_id}/upload"): 11,
     }
@@ -23774,7 +23775,10 @@ _daswork_package: Final = importlib.util.find_spec("daswork_enterprise")
 if not premium_user and _daswork_package is not None and _daswork_package.origin is not None:
     from daswork_enterprise.proxy.enterprise_routes import build_organization_router  # pyright: ignore[reportMissingImports]
 
+    from daswork_enterprise.proxy.management_endpoints.codex_plugin_endpoints import router as codex_plugin_router
+
     app.include_router(build_organization_router(organization_router))
+    app.include_router(codex_plugin_router)
 else:
     app.include_router(organization_router)
 app.include_router(customer_router)

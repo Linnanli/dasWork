@@ -84,6 +84,32 @@ Java 通过原生 Virtual Key API 签发和撤销员工会话 Key。已受理的
 
 原生预算协调通过 `native.yaml` 的 `general_settings.coordination_redis` 连接共享 Redis 的库 2，密码引用由 Compose 注入。
 
+## 管理端插件中心
+
+`/admin/skills-hub` 包含 Skills、Plugins 和提交三个页签。员工可以查看已发布的内容和管理自己的提交，企业管理员可以扫描并批准或拒绝。所有上传先进入待审。扫描服务是可选部署组件，未启用时仍可浏览和提交，不能通过 Java 发布。
+
+在仓库根目录构建扫描服务。新版本需要同时构建社区网关、管理后端和前端，老的 1.114.2 镜像没有 Codex 原包路由。
+
+```bash
+docker build -f deployments/daswork/images/skill-scanner/Dockerfile -t daswork/skillspector:62c2fe8 .
+./deployments/daswork/daswork build
+```
+
+在当前部署的私有 `deployment.env` 启用 `COMPOSE_PROFILES=skills`。新初始化会生成独立的 `SKILL_SCANNER_API_KEY`。已有部署需补齐此项，可执行以下一次性命令。保留原有密钥和证书，避免打印整个配置。
+
+```bash
+config="${DASWORK_ENV_FILE:-deployments/daswork/.local/deployment.env}"
+test -f "$config" && ! grep -q '^SKILL_SCANNER_API_KEY=' "$config" && printf '\nSKILL_SCANNER_API_KEY=%s\n' "$(openssl rand -hex 32)" >> "$config"
+./deployments/daswork/daswork up
+./deployments/daswork/daswork smoke
+```
+
+扫描服务运行在单独的非特权容器中，使用 LiteLLM 的网络命名空间。原生适配器只监听 `127.0.0.1:8099`，没有宿主端口，也没有跨容器网桥的明文传输。Java 到 LiteLLM 继续使用内网 HTTPS 和证书指纹校验。默认静态扫描，不注入任何模型凭据。改成独立网络地址时须使用受信的 HTTPS 端点，不能用网桥 HTTP 地址。替换网关容器后需一起重建扫描容器。
+
+`native.yaml` 固定使用原生 `skill_scanner` 协议，超时 180 秒。镜像固定 NVIDIA SkillSpector 源码版本并校验下载摘要。自动执行的 Hooks 可能触发 BH1，即使脚本很简单也可能无法发布。不要移除规则或将失败、扫描不完整视为通过。详见[接入与验证记录](../../management/testing/skills-hub/README.md)。
+
+如需停用扫描，可在维护窗口用当前配置执行 `./deployments/daswork/daswork down` 停止整套服务，再移除 `COMPOSE_PROFILES=skills` 并执行 `up`。回退时用原有镜像、配置和配套证书启动，保留数据库和卷。本次未新增表或修改原生数据库结构。旧版无法提供原包接口，回退后不能通过本管理页面发布或下载插件。
+
 ## 网络与升级
 
 | Compose 网络 | 类型 | 服务 |

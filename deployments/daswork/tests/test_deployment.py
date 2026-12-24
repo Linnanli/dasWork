@@ -130,6 +130,7 @@ class ConfigurationTest(unittest.TestCase):
         self.assertNotIn('ca.key', {p.name for p in native.iterdir()})
         self.assertNotIn('worker.key', {p.name for p in backend.iterdir()})
         values = deployment.load_config()
+        self.assertRegex(values["SKILL_SCANNER_API_KEY"], r"^[0-9a-f]{64}$")
         self.assertEqual(values["DASWORK_NATIVE_VARIANT"], "community-v114")
         self.assertEqual(values["DASWORK_NATIVE_IMAGE"], deployment.COMMUNITY_IMAGE)
         self.assertFalse(values['LITELLM_LICENSE'])
@@ -242,6 +243,18 @@ class ConfigurationTest(unittest.TestCase):
             del values['ENTERPRISE_NATIVE_CONTROL_KEY_STORE_PASSWORD']
             del values['ENTERPRISE_NATIVE_CONTROL_TRUST_STORE_PASSWORD']
             self.assertEqual(deployment.preflight(values)[:2], ('127.0.0.1', 4000))
+
+    @patch.object(deployment, 'check_initial_volumes')
+    def test_scanner_profile_requires_its_own_secret(self, _volumes):
+        deployment.initialize()
+        values = deployment.load_config()
+        self.assertNotEqual(values['SKILL_SCANNER_API_KEY'], values['ENTERPRISE_NATIVE_ADMIN_MASTER_KEY'])
+        del values['SKILL_SCANNER_API_KEY']
+        config = {'services': {'skill-scanner': {}}, 'volumes': {}}
+        with (patch.object(deployment, 'require_supported_docker'),
+              patch.object(deployment, 'resolved', return_value=config),
+              self.assertRaisesRegex(RuntimeError, 'SKILL_SCANNER_API_KEY')):
+            deployment.preflight(values)
 
     def test_safe_commands_refuse_volume_deletion_and_secret_dump(self):
         self.write('DASWORK_PROJECT=owned\n')
@@ -788,6 +801,18 @@ class ComposeTest(unittest.TestCase):
     def assert_test_labels(self, config):
         for name in config['networks']:
             self.assertEqual(config['networks'][name]['labels']['com.daswork.test-run'], 'abcdef12')
+
+    def test_scanner_profile_uses_gateway_loopback_and_private_credentials(self):
+        self.env["SKILL_SCANNER_API_KEY"] = "fixture-only-scanner"
+        services = self.config(profiles=("skills",))["services"]
+        scanner = services["skill-scanner"]
+        self.assertEqual(scanner["network_mode"], "service:litellm")
+        self.assertTrue(scanner["read_only"])
+        self.assertNotIn("ports", scanner)
+        self.assertEqual({name for name, spec in services.items()
+                          if spec.get("environment", {}).get("SKILL_SCANNER_API_KEY") == "fixture-only-scanner"},
+                         {"skill-scanner", "litellm"})
+        self.assertNotIn("LITELLM_MASTER_KEY", scanner["environment"])
 
     def test_default_deployment_connects_litellm_directly_and_keeps_data_private(self):
         config = self.config()

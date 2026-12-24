@@ -1,5 +1,10 @@
 model_list: []
 general_settings:
+  skill_scanner:
+    endpoint: http://127.0.0.1:8099/scan
+    api_key_env: SKILL_SCANNER_API_KEY
+    use_llm: false
+    timeout_seconds: 180
   store_model_in_db: true
   require_key_mcp_access_defined: true
   master_key: os.environ/LITELLM_MASTER_KEY

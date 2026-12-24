@@ -181,7 +181,9 @@ public class EnterpriseGateFilter extends OncePerRequestFilter {
             if (EnterpriseActor.NORMAL.equals(actor.purpose()) && path.startsWith("/enterprise/auth/")) {
                 chain.doFilter(request, response); return;
             }
-            if (EnterpriseActor.NORMAL.equals(actor.purpose()) && !commandQuery) actor.requireManagement();
+            boolean hub = EnterpriseActor.WEB.equals(actor.audience()) && path.startsWith("/enterprise/skills-hub/")
+                && mvcPath.startsWith("/enterprise/skills-hub/");
+            if (EnterpriseActor.NORMAL.equals(actor.purpose()) && !commandQuery && !hub) actor.requireManagement();
             chain.doFilter(request, response);
         } catch (EnterpriseException failure) { writeError(response, failure, correlation); }
         catch (org.springframework.dao.DataAccessException unavailable) {
