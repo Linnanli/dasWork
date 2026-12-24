@@ -51,7 +51,6 @@ const knownRouteTitles: Array<[RegExp, string, string?]> = [
   [/^\/system\/oss-config\/index$/, 'OSS配置', 'oss'],
   [/^\/system\/role-auth\/user\//, '分配用户', 'usergroup'],
   [/^\/system\/user-auth\/role\//, '分配角色', 'user-switch'],
-  [/^\/tool\/gen-edit\/index\//, '修改生成配置', 'edit'],
   [/^\/workflow\/design\/index$/, '流程设计', 'process'],
   [/^\/workflow\/leaveEdit\/index$/, '请假申请', 'form'],
   [/^\/workflow\/task\/taskWaiting$/, '待办任务', 'waiting'],

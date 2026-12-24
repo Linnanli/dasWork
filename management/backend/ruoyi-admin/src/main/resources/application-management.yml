@@ -58,10 +58,6 @@ mybatis-plus:
   sql-log:
     enabled: false
 
-snail-job:
-  enabled: false
-snail-ai:
-  enabled: false
 warm-flow:
   enabled: false
   ui: false

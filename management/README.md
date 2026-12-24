@@ -13,15 +13,15 @@ A04 模型管理与页面合同见[详细设计](../docs/specs/litellm-a04-detai
 ## 项目结构与来源
 
 - `frontend/`：官方 `plus-ui` 的 `6.X-React` 分支，包含登录、用户、组织、角色、菜单、文件和日志等管理页面。
-- `backend/`：RuoYi-Vue-Plus `v6.0.0`，保留上游完整工程源码；应用入口默认使用 `management` 配置和 PostgreSQL 驱动。
-- `database/`：新开发数据库的初始化覆盖；上游 SQL 原件保留。
+- `backend/`：基于 RuoYi-Vue-Plus `v6.0.0` 裁剪，应用入口默认使用 `management` 配置和 PostgreSQL 驱动。
+- `database/`：企业库版本迁移和模板联测库初始化配置。
 - `../deployments/daswork/`：当前系统唯一的产品部署定义、初始化、构建和运维入口。
 - `testing/`：叠加产品定义的隔离测试配置；`template-reference/` 仅保留上游模板验证参考。
 - `upstream.json`：来源、固定提交和选型记录。两端版本号均为 6.0.0，前端含后续分支修复；接口兼容仍需真实联测。
 
-后端应用入口不引入上游 Snail-AI、MCP、Demo、工作流和任务模块；对应源码仍保留。开发代码生成器保留。账号、组织、权限、Excel、OSS、日志、Redis 等基础继续复用。文件上传须先配置实际 S3 对象存储；本次没有部署对象存储。
+已移除上游 Snail-AI、SnailJob、Demo 和代码生成器。后端应用入口不引入上游 MCP 和工作流模块。账号、组织、权限、Excel、OSS、日志、Redis 等基础继续复用。文件上传须先配置实际 S3 对象存储；本次没有部署对象存储。
 
-上游 `application-dev.yml` 和 `application-prod.yml` 作为参考原件保留；本项目运行时统一使用 `management` 配置，生产配置在正式部署阶段另行完善。
+上游 `application-dev.yml` 和 `application-prod.yml` 仅作参考。本项目运行时统一使用 `management` 配置，生产配置在正式部署阶段另行完善。
 
 上游说明见 `backend/UPSTREAM-README.md` 和 `frontend/UPSTREAM-README.md`。后端 MIT 许可保留于 `backend/LICENSE`，前端许可与来源见 `THIRD-PARTY-NOTICES.md`。
 
@@ -39,11 +39,11 @@ A04 模型管理与页面合同见[详细设计](../docs/specs/litellm-a04-detai
 
 旧 `scripts/init-env.sh`、`init-enterprise-env.sh`、`enterprise-compose.sh` 和 `enterprise-native-compose.sh` 已停用并给出迁移提示，不再提供另一套启动方式。旧 `.env`、`.env.enterprise` 和旧卷保留，当前入口不会自动读取或接管它们。
 
-已增加 `/enterprise/*` 业务服务与 `/admin/*` 页面：一次初始化、三种固定角色、独立管理范围、账号状态和版本校验、个人密码设置、单次凭据交付、组织人员详情和 XLSX 逐行导入（允许部分成功）。企业模式保留原模板菜单及字典、参数、岗位、公告、日志、在线用户、缓存、文件配置和代码生成等服务，企业管理员通过企业会话使用。人员、部门、角色写入统一走企业业务服务，命令结果及成功审计同事务提交。
+已增加 `/enterprise/*` 业务服务与 `/admin/*` 页面：一次初始化、三种固定角色、独立管理范围、账号状态和版本校验、个人密码设置、单次凭据交付、组织人员详情和 XLSX 逐行导入（允许部分成功）。企业模式保留系统管理、系统监控，以及字典、参数、岗位、公告、日志、在线用户、缓存和文件配置等服务，企业管理员通过企业会话使用。人员、部门、角色写入统一走企业业务服务，命令结果及成功审计同事务提交。
 
 企业页面沿用原 RuoYi 的 `BasicLayout`、导航、主题、页签及原用户、部门页面和完整表单。原搜索、导出、岗位、资料字段与快捷操作接入企业接口；详情与列表共用原用户表单。启用开关打开确认弹窗，删除为带版本与审计的逻辑删除，重置密码进入一次性凭据交付，角色使用固定三角色与独立范围。恢复原个人中心及正常会话自主改密。旧绕过业务校验的写入口仍关闭。导入按文件顺序逐行校验保存，错误行不影响成功行，批次及行结果可查询、重试不重复建号。企业会话受当前状态、认证版本和超时约束；SSE 使用请求头，不在 URL 传令牌。逐项保留、适配及未接入范围见[功能与验收说明](verification/README.md)。
 
-V004 只补回固定上游版本的菜单，不覆盖现有菜单、不补演示账号或组织。未配置的对象存储仍须先配置；当前未编入或未启用的 AI、Demo、工作流、任务调度及 Admin 监控保留入口并明确显示未启用，不返回模拟结果。菜单及权限验证见 [功能与验收说明](verification/README.md)。
+已有环境升级时，在仓库根目录执行 `./deployments/daswork/daswork migrate` 并更新管理端前后端。新库启动时自动执行迁移。[V075](database/enterprise/migrations/V075__remove_unused_template_menus.sql) 清除 V004 中的 PLUS 官网、AI 会话、测试菜单、系统工具、任务调度中心、AI 控制台及其子页面、按钮和角色关联。挂在这些节点下的自定义菜单移至顶层，保留原有授权。Admin 监控仍按部署状态显示。详见[功能与验收说明](verification/README.md)。
 
 自动化回归使用 JUnit 5、Testcontainers 和项目内 Playwright Test，环境、测试数据和报告由框架管理，并接入 GitHub Actions。运行命令、测试输入和报告位置见 [测试指南](testing/README.md)。
 

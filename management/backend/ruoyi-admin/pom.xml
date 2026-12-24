@@ -142,21 +142,6 @@
                 </plugins>
             </build>
         </profile>
-        <!-- 仅在激活 'gen' profile 时，才引入代码生成模块 -->
-        <profile>
-            <id>gen</id>
-            <dependencies>
-                <!-- 代码生成-->
-                <dependency>
-                    <groupId>org.dromara</groupId>
-                    <artifactId>ruoyi-gen</artifactId>
-                </dependency>
-            </dependencies>
-            <activation>
-                <!-- 默认激活 -->
-                <activeByDefault>true</activeByDefault>
-            </activation>
-        </profile>
     </profiles>
 
     <build>

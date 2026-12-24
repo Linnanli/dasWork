@@ -17,11 +17,13 @@ export interface EnterpriseIdentity {
   expiresAt?: string;
 }
 
+export interface TemplateModules { workflow: boolean; admin: boolean }
+
 interface EnterpriseState {
   deploymentMode?: 'TEMPLATE' | 'ENTERPRISE';
-  modules?: { workflow: boolean; ai: boolean; admin: boolean; job: boolean; demo: boolean };
+  modules?: TemplateModules;
   setDeploymentMode: (mode: 'TEMPLATE' | 'ENTERPRISE') => void;
-  setModules: (modules: { workflow: boolean; ai: boolean; admin: boolean; job: boolean; demo: boolean }) => void;
+  setModules: (modules: TemplateModules) => void;
   token?: string;
   identity?: EnterpriseIdentity;
   generation: number;

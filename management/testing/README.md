@@ -8,10 +8,10 @@
 
 Playwright 中完成企业初始化的用例使用独立 LiteLLM 容器。请先按[单机部署验证](../../deployments/daswork/README.md#隔离环境验证)准备包含当前扩展的社区镜像，设置 `MANAGEMENT_NATIVE_IMAGE` 和 `MANAGEMENT_NATIVE_EXPECTED_IMAGE_ID`。首次自动同步的浏览器验收还需设置 `MANAGEMENT_NATIVE_BROWSER=true`，运行 `tests/e2e/automatic-native-creation.spec.ts`。Java 的 `EnterpriseContractIT` 仅替换创建时的外部网关适配器，`NativeManagementPublicHttpIT` 使用真实 LiteLLM 和本地模拟的上游服务。
 
-从仓库根目录运行。后端 `verify` 生成 Playwright 使用的 JAR，`gen` 显式启用代码生成模块。
+从仓库根目录运行。后端 `verify` 生成 Playwright 使用的 JAR。
 
 ```sh
-(cd management/backend && ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify)
+(cd management/backend && ./mvnw -B -ntp -Pdev,integration-tests -pl ruoyi-admin -am verify)
 (cd management/frontend && pnpm install --frozen-lockfile)
 (cd management/frontend && pnpm lint && pnpm test:typecheck && pnpm exec oxlint tests playwright.config.ts)
 (cd management/frontend && pnpm build:prod && pnpm exec playwright install chromium)
@@ -21,7 +21,7 @@ Playwright 中完成企业初始化的用例使用独立 LiteLLM 容器。请先
 按需运行单个测试层。Playwright 的 API 和浏览器项目使用已构建的 JAR 和 `frontend/dist/`。
 
 ```sh
-(cd management/backend && ./mvnw -B -ntp -Pdev,gen -pl ruoyi-admin -am test)
+(cd management/backend && ./mvnw -B -ntp -Pdev -pl ruoyi-admin -am test)
 (cd management/frontend && pnpm test:unit)
 (cd management/frontend && pnpm test:api)
 (cd management/frontend && pnpm test:e2e)
@@ -41,7 +41,7 @@ Playwright 以产品 Compose 为底，通过 [测试覆盖文件](compose.yml) �
 Java 和 Playwright 共用 [5 份 Excel 样本](fixtures/import/)。样本覆盖有效部门和人员、部门循环、重复登录名及未知部门。接口用例还核对前导零、部分成功、错误报告和重复提交。
 
 ```sh
-(cd management/backend && ./mvnw -B -ntp -Pdev,gen -pl ruoyi-admin -am -Dtest=EnterpriseImportServiceTest -Dsurefire.failIfNoSpecifiedTests=false test)
+(cd management/backend && ./mvnw -B -ntp -Pdev -pl ruoyi-admin -am -Dtest=EnterpriseImportServiceTest -Dsurefire.failIfNoSpecifiedTests=false test)
 (cd management/frontend && pnpm exec playwright test --project=api tests/api/import-fixtures.spec.ts)
 ```
 
@@ -58,7 +58,7 @@ Java 和 Playwright 共用 [5 份 Excel 样本](fixtures/import/)。样本覆盖
 在 `management/backend` 运行以下命令。`native_image` 使用仓库固定的 1.114.2 社区版镜像，`native_image_id` 使用该镜像的完整 ID。用例启动独立的 PostgreSQL、Redis 和 LiteLLM，经在线管理接口提交调岗、部门层级、XLSX 导入和授权命令。测试通过 PostgreSQL 约束及真实 TLS 故障控制提交与回包边界，并核对两侧状态。
 
 ```sh
-./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
+./mvnw -B -ntp -Pdev,integration-tests -pl ruoyi-admin -am \
   -DskipTests=false -Dtest=NativeV1AdminAdapterTest -Dsurefire.failIfNoSpecifiedTests=false \
   -Dit.test='NativeManagementPublicHttpIT,NativeSessionAccessIT,NativeBaselineIT#freshInstallIsRepeatableAndCreatesNoExecutionAuthority+nativeCatalogUpgradePreservesHistoricalModelsAndEmployees' \
   -Ddaswork.native.public-http=true -Ddaswork.native.image="$native_image" \

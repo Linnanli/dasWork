@@ -29,7 +29,7 @@ python3 management/testing/managed-mcp/native_test.py
 ```bash
 DASWORK_COMPOSE_TEST=1 python3 -m unittest discover -s deployments/daswork/tests -p 'test*.py'
 cd management/backend
-./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
+./mvnw -B -ntp -Pdev,integration-tests -pl ruoyi-admin -am \
   -Dtest='NativeSession*,NativeV1AdminAdapterTest,ManagedMcp*,DesktopSessionKeyControllerTest' \
   -Dsurefire.failIfNoSpecifiedTests=false -Dit.test='NativeSessionAccessIT,NativeSessionKeyIT' verify
 cd ../frontend

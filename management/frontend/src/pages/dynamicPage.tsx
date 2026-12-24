@@ -3,17 +3,14 @@ import { useLocation } from '@umijs/max';
 import { useMemo } from 'react';
 import { Result } from 'antd';
 import { useEnterpriseStore } from '@/stores/enterpriseStore';
+import NotFound from './error/404';
 import EnterpriseRolesPage from './admin/roles';
-import AiChatPage from '@/pages/ai/chat';
-import DemoDemoPage from '@/pages/demo/demo';
-import DemoTreePage from '@/pages/demo/tree';
 import MonitorAdminPage from '@/pages/monitor/admin';
 import MonitorCachePage from '@/pages/monitor/cache';
 import MonitorIframePage from '@/pages/monitor/iframePage';
 import MonitorLoginInfoPage from '@/pages/monitor/logininfo';
 import MonitorOnlinePage from '@/pages/monitor/online';
 import MonitorOperlogPage from '@/pages/monitor/operlog';
-import MonitorSnailJobPage from '@/pages/monitor/snailjob';
 import SystemClientPage from '@/pages/system/client';
 import SystemConfigPage from '@/pages/system/config';
 import SystemDeptPage from '@/pages/system/dept';
@@ -27,8 +24,6 @@ import SystemRolePage from '@/pages/system/role';
 import RoleAuthUserPage from '@/pages/system/role/authUser';
 import SystemUserPage from '@/pages/system/user';
 import UserAuthRolePage from '@/pages/system/user/authRole';
-import ToolGenPage from '@/pages/tool/gen';
-import ToolGenEditPage from '@/pages/tool/gen/edit';
 import WorkflowCategoryPage from '@/pages/workflow/category';
 import WorkflowLeavePage from '@/pages/workflow/leave';
 import WorkflowLeaveEditPage from '@/pages/workflow/leave/leaveEdit';
@@ -45,15 +40,11 @@ import { usePermissionStore } from '@/stores/permissionStore';
 import { flattenBackendRoutes } from '@/utils/menu';
 
 const migratedPages: Record<string, React.ComponentType> = {
-  'ai/chat/index': AiChatPage,
-  'demo/demo/index': DemoDemoPage,
-  'demo/tree/index': DemoTreePage,
   'monitor/admin/index': MonitorAdminPage,
   'monitor/cache/index': MonitorCachePage,
   'monitor/logininfo/index': MonitorLoginInfoPage,
   'monitor/online/index': MonitorOnlinePage,
   'monitor/operlog/index': MonitorOperlogPage,
-  'monitor/snailjob/index': MonitorSnailJobPage,
   'system/client/index': SystemClientPage,
   'system/config/index': SystemConfigPage,
   'system/dept/index': SystemDeptPage,
@@ -69,10 +60,6 @@ const migratedPages: Record<string, React.ComponentType> = {
   'system/role/index': SystemRolePage,
   'system/user/authRole': UserAuthRolePage,
   'system/user/index': SystemUserPage,
-  'tool/gen/editTable': ToolGenEditPage,
-  'tool/gen/index': ToolGenPage,
-  'tool/gen/edit': ToolGenEditPage,
-  'tool/gen-edit/index': ToolGenEditPage,
   'workflow/category/index': WorkflowCategoryPage,
   'workflow/leave/leaveEdit': WorkflowLeaveEditPage,
   'workflow/leave/index': WorkflowLeavePage,
@@ -99,7 +86,6 @@ const migratedPathPrefixes: Array<[string, React.ComponentType]> = [
   ['/system/oss-config/index', SystemOssConfigPage],
   ['/system/role-auth/user/', RoleAuthUserPage],
   ['/system/user-auth/role/', UserAuthRolePage],
-  ['/tool/gen-edit/index/', ToolGenEditPage],
   ['/workflow/design/index', WorkflowProcessDefinitionDesignPage],
   ['/workflow/leaveEdit/index', WorkflowLeaveEditPage]
 ];
@@ -129,7 +115,7 @@ export default function DynamicPage() {
   if (mode === 'ENTERPRISE') {
     if (componentKey === 'system/role/index') return <EnterpriseRolesPage />;
     if (location.pathname.startsWith('/system/user-auth/') || location.pathname.startsWith('/system/role-auth/')) return <Result status="403" title="请在人员详情中分配固定角色与管理范围" />;
-    if ((componentKey.startsWith('workflow/') && !modules?.workflow) || (componentKey.startsWith('ai/') && !modules?.ai) || componentKey === 'monitor/snailai/index' || (componentKey === 'monitor/admin/index' && !modules?.admin) || (componentKey === 'monitor/snailjob/index' && !modules?.job) || (componentKey.startsWith('demo/') && !modules?.demo)) {
+    if ((componentKey.startsWith('workflow/') && !modules?.workflow) || (componentKey === 'monitor/admin/index' && !modules?.admin)) {
       return <PageContainer title={currentRoute?.meta?.title}><Result status="info" title="当前部署未启用此模板模块" subTitle="菜单和原页面保留；启用对应服务后可使用。" /></PageContainer>;
     }
   }
@@ -138,16 +124,18 @@ export default function DynamicPage() {
     return <MigratedPage />;
   }
 
+  if (!currentRoute) return <NotFound />;
+
   if (iframeLink) {
     const search = location.search || '';
     const src = search ? `${iframeLink}${iframeLink.includes('?') ? '&' : '?'}${search.slice(1)}` : iframeLink;
-    return <MonitorIframePage title={currentRoute?.meta?.title || currentRoute?.name || '内嵌页面'} src={src} />;
+    return <MonitorIframePage title={currentRoute.meta?.title || currentRoute.name || '内嵌页面'} src={src} />;
   }
 
   return (
-    <PageContainer title={currentRoute?.meta?.title || '页面迁移中'}>
+    <PageContainer title={currentRoute.meta?.title || '页面迁移中'}>
       <ProCard>
-        <h2 className="dynamic-placeholder-title">{currentRoute?.meta?.title || '页面迁移中'}</h2>
+        <h2 className="dynamic-placeholder-title">{currentRoute.meta?.title || '页面迁移中'}</h2>
         <p>这个路由已经从后端菜单加载，React 页面还未迁移。</p>
         <p className="dynamic-placeholder-path">path: {location.pathname}</p>
         <p className="dynamic-placeholder-path">component: {componentKey || '-'}</p>

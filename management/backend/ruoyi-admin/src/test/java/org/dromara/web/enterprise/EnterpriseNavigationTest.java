@@ -30,6 +30,7 @@ class EnterpriseNavigationTest {
         assertEquals(List.of("/system", "/monitor"), routes.stream().map(RouterVo::getPath).toList());
         assertEquals(List.of("user", "dept", "role"), routes.getFirst().getChildren().stream().map(RouterVo::getPath).toList());
         assertEquals(Set.of("*:*:*"), permissions(result));
+        assertEquals(Map.of("workflow", false, "admin", false), result.get("modules"));
     }
 
     @Test void departmentAdminUsesOnlyOriginalUserMenuAndItsParents() {

@@ -36,8 +36,14 @@ class NativeBaselineIT {
         migrate(db, "/opt/enterprise-database");
         assertEquals(before, history(db));
         assertEquals(identity, sql(db, "select public_id from enterprise_ai_desktop_identity where instance_id=1"));
-        assertEquals(IntStream.rangeClosed(1, 71).mapToObj(version -> "V%03d".formatted(version)).collect(Collectors.joining(",")),
+        assertEquals(IntStream.rangeClosed(1, 75).mapToObj(version -> "V%03d".formatted(version)).collect(Collectors.joining(",")),
             sql(db, "select string_agg(version,',' order by version) from enterprise_schema_history"));
+        assertEquals("monitor,system", sql(db, "select string_agg(path,',' order by path) from sys_menu where parent_id=0"));
+        assertEquals("0", sql(db, """
+            select count(*) from sys_menu
+            where path in ('snailjob','snailai') or component like 'tool/%' or component like 'demo/%'
+               or perms like 'tool:gen:%' or perms like 'demo:%'
+            """));
         assertEquals("0", sql(db, "select count(*) from enterprise_desktop_release"));
         assertEquals("LITELLM|t", catalogOwner(db));
         for (String table : List.of("enterprise_ai_task", "enterprise_ai_generation", "enterprise_ai_binding",
@@ -69,6 +75,30 @@ class NativeBaselineIT {
             + "where conrelid='enterprise_ai_operation'::regclass and conname='enterprise_ai_operation_execution_backend_check'");
         assertTrue(backendConstraint.contains("LITELLM_DB_API"));
         assertFalse(backendConstraint.contains("LEGACY_PACKAGE"));
+    }
+
+    @Test void templateMenuUpgradePreservesCustomMenusAndTheirGrants() throws Exception {
+        String db = database(), dir = directory(db);
+        copy(dir, "V0[0-6][0-9]__*.sql");
+        copy(dir, "V07[0-4]__*.sql");
+        migrate(db, dir);
+        sql(db, """
+            insert into sys_menu(menu_id,menu_name,parent_id,path) values
+                (901,'测试菜单',1761400000000000003,'custom'), (902,'自定义页面',901,'child');
+            update sys_menu set parent_id=0,menu_name='旧入口' where component='tool/gen/editTable';
+            insert into sys_role_menu(role_id,menu_id) select 1761300000000001001,menu_id from sys_menu;
+            """);
+        int original = Integer.parseInt(sql(db, "select count(*) from sys_menu"));
+        copy(dir, "V075__*.sql");
+        migrate(db, dir);
+        migrate(db, dir);
+        assertEquals(original - 26, Integer.parseInt(sql(db, "select count(*) from sys_menu")));
+        assertEquals("0,901", sql(db, "select string_agg(parent_id::text,',' order by menu_id) from sys_menu where menu_id in (901,902)"));
+        assertEquals("0", sql(db, """
+            select count(*) from sys_menu m full join sys_role_menu r using (menu_id)
+            where m.menu_id is null or r.menu_id is null
+            """));
+        assertEquals("0", sql(db, "select count(*) from sys_menu where parent_id <> 0 and parent_id not in (select menu_id from sys_menu)"));
     }
 
     @Test void nativeCatalogUpgradePreservesHistoricalModelsAndEmployees() throws Exception {

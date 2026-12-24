@@ -1,5 +1,5 @@
 ﻿import type { CSSProperties, ReactNode } from 'react';
-import { EllipsisOutlined, LogoutOutlined, SettingOutlined, UserOutlined } from '@ant-design/icons';
+import { EllipsisOutlined, LogoutOutlined, QuestionCircleOutlined, SettingOutlined, UserOutlined } from '@ant-design/icons';
 import { ProLayout } from '@ant-design/pro-components';
 import { history, Outlet, useLocation } from '@umijs/max';
 import { Avatar, Button, ConfigProvider, Dropdown, message, Popover, Space, Spin, Tooltip, theme as antdTheme, type MenuProps } from 'antd';
@@ -13,7 +13,6 @@ import { logout } from '@/api/login';
 import { isHandledRequestError } from '@/api/request';
 import defaultAvatar from '@/assets/images/profile.jpg';
 import appLogo from '@/assets/logo/logo.png';
-import ExternalLinkButton from '@/components/layout/ExternalLinkButton';
 import KeepAliveTabs from '@/components/layout/KeepAliveTabs';
 import LayoutSettings from '@/components/layout/LayoutSettings';
 import LocaleSelect from '@/components/layout/LocaleSelect';
@@ -453,8 +452,15 @@ export default function BasicLayout({ adapter }: { adapter?: BasicLayoutAdapter 
 
   const accountName = adapter ? adapter.identity.title : userInfo?.user.nickName || userInfo?.user.userName;
   const layoutActions = [
-    <ExternalLinkButton key="git" type="git" />,
-    <ExternalLinkButton key="doc" type="doc" />,
+    <Tooltip key="doc" title="文档">
+      <Button
+        type="text"
+        className="layout-action-button"
+        icon={<QuestionCircleOutlined />}
+        aria-label="文档"
+        onClick={() => window.open('https://plus-doc.dromara.org/', '_blank', 'noopener,noreferrer')}
+      />
+    </Tooltip>,
     <Screenfull key="screenfull" />,
     <LocaleSelect key="locale" value={appLocale} onChange={setAppLocale} />,
     <SizeSelect key="size" value={componentSize} onChange={setComponentSize} />,

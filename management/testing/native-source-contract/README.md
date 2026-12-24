@@ -11,7 +11,7 @@
 ```sh
 native_image=daswork/litellm-community:1.114.2
 native_image_id=$(docker image inspect --format '{{.Id}}' "$native_image")
-./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
+./mvnw -B -ntp -Pdev,integration-tests -pl ruoyi-admin -am \
   -Dtest=NoUnitTestsSelected -Dsurefire.failIfNoSpecifiedTests=false \
   -Dit.test=NativeV1SourceContractIT,NativeV1EnterpriseDevelopmentIT,NativeManagementPublicHttpIT \
   -Ddaswork.native.source=true -Ddaswork.native.team-access=true -Ddaswork.native.public-http=true \

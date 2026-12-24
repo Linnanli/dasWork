@@ -94,7 +94,6 @@ export function createViteOptimizeDepsConfig() {
     include: [
       '@ant-design/icons',
       '@ant-design/pro-components',
-      '@ant-design/x',
       '@wangeditor-next/editor',
       '@wangeditor-next/editor-for-react',
       '@iconify/react',
@@ -113,8 +112,6 @@ export function createViteOptimizeDepsConfig() {
       'jsencrypt',
       'nprogress',
       'react-json-view-lite',
-      'react-syntax-highlighter',
-      'react-syntax-highlighter/dist/esm/styles/prism',
       'screenfull',
       'zustand'
     ]

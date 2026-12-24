@@ -53,10 +53,7 @@ public class EnterpriseTemplateController {
                 "nickName", user.get("nick_name")), "roles", List.of(actor.role()),
                 "permissions", EnterpriseSessions.templateMenuPermissions(actor.role())),
             "modules", Map.of("workflow", environment.getProperty("warm-flow.enabled", Boolean.class, false),
-                "ai", environment.getProperty("snail-ai.enabled", Boolean.class, false),
-                "admin", environment.getProperty("spring.boot.admin.client.enabled", Boolean.class, false),
-                "job", environment.getProperty("snail-job.enabled", Boolean.class, false),
-                "demo", org.springframework.util.ClassUtils.isPresent("org.dromara.demo.controller.TestDemoController", getClass().getClassLoader()))));
+                "admin", environment.getProperty("spring.boot.admin.client.enabled", Boolean.class, false))));
     }
 
     /** 部门管理员沿用原用户菜单及上级目录，不开放其兄弟菜单或任何写入权限。 */

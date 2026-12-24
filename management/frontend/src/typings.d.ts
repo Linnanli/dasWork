@@ -15,7 +15,6 @@ interface ImportMetaEnv {
   readonly VITE_APP_MESSAGE_TRANSPORT?: string;
   readonly VITE_APP_MESSAGE_PATH?: string;
   readonly VITE_APP_MONITOR_ADMIN?: string;
-  readonly VITE_APP_SNAILJOB_ADMIN?: string;
 }
 
 interface ImportMeta {

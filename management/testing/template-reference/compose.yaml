@@ -15,6 +15,7 @@ services:
       - postgres-data:/var/lib/postgresql/data
       - ../../backend/script/sql/postgres/postgres_ry_vue.sql:/docker-entrypoint-initdb.d/010-ruoyi.sql:ro
       - ../../database/020-management.sql:/docker-entrypoint-initdb.d/020-management.sql:ro
+      - ../../database/enterprise/migrations/V075__remove_unused_template_menus.sql:/docker-entrypoint-initdb.d/030-menus.sql:ro
     healthcheck:
       test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
       interval: 5s

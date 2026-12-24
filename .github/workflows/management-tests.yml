@@ -31,7 +31,7 @@ jobs:
           cache-dependency-path: management/backend/**/pom.xml
       - name: Unit and real-service integration tests
         working-directory: management/backend
-        run: ./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am verify
+        run: ./mvnw -B -ntp -Pdev,integration-tests -pl ruoyi-admin -am verify
       - name: Test reports
         if: always()
         uses: actions/upload-artifact@v4

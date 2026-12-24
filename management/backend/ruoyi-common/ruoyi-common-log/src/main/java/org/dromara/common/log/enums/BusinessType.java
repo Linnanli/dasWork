@@ -47,7 +47,7 @@ public enum BusinessType {
     FORCE,
 
     /**
-     * 生成代码
+     * 历史代码生成日志。操作类型按 ordinal 存储，保留此位置以免后续类型错位。
      */
     GENCODE,
 

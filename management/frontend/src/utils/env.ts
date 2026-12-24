@@ -14,6 +14,5 @@ export const appEnv = {
   messageEnabled: env.VITE_APP_MESSAGE_ENABLED !== 'false',
   messageTransport: (env.VITE_APP_MESSAGE_TRANSPORT || 'sse').toLowerCase(),
   messagePath: env.VITE_APP_MESSAGE_PATH || '/resource/message',
-  monitorAdmin: env.VITE_APP_MONITOR_ADMIN || '',
-  snailJobAdmin: env.VITE_APP_SNAILJOB_ADMIN || ''
+  monitorAdmin: env.VITE_APP_MONITOR_ADMIN || ''
 };

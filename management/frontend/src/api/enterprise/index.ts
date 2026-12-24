@@ -1,4 +1,4 @@
-import type { AccountStatus, EnterpriseIdentity, EnterpriseRole } from '@/stores/enterpriseStore';
+import type { AccountStatus, EnterpriseIdentity, EnterpriseRole, TemplateModules } from '@/stores/enterpriseStore';
 import { enterpriseRequest } from './request';
 import type { BackendRoute } from '@/api/types';
 import type { PostVO } from '@/api/system/post/types';
@@ -42,7 +42,7 @@ export const setupStatus = () => get<SetupStatus>('/setup/status', undefined, tr
 export const initialize = (data: { enterpriseName: string; login: string; name: string; password: string; confirmPassword: string; commandId: string }) => post<{ state: 'READY' }>('/setup', data, true);
 export const enterpriseLogin = (data: { login: string; password: string }) => post<SessionResult>('/auth/login', data, true);
 export const enterpriseMe = () => get<EnterpriseIdentity>('/auth/me');
-export const enterpriseNavigation = () => get<{ routes: BackendRoute[]; userInfo: UserInfo; modules: { workflow: boolean; ai: boolean; admin: boolean; job: boolean; demo: boolean } }>('/navigation');
+export const enterpriseNavigation = () => get<{ routes: BackendRoute[]; userInfo: UserInfo; modules: TemplateModules }>('/navigation');
 export const enterpriseRoles = () => get<{ items: Array<{ id: string; role: EnterpriseRole; name: string; memberCount: number }> }>('/roles');
 export const enterpriseLogout = () => post<object>('/auth/logout', {});
 export const reportActivity = () => post<object>('/auth/activity', {});

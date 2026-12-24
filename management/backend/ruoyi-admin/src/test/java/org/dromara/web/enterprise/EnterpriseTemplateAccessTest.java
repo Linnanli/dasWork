@@ -21,7 +21,7 @@ class EnterpriseTemplateAccessTest {
     }
 
     @Test void enterpriseAdminCanUseOriginalInfrastructureModules() {
-        for (String path : new String[]{"/system/dict/type", "/system/config", "/system/menu", "/system/post", "/system/notice", "/system/client", "/resource/oss/config", "/tool/gen"}) {
+        for (String path : new String[]{"/system/dict/type", "/system/config", "/system/menu", "/system/post", "/system/notice", "/system/client", "/resource/oss/config"}) {
             assertDoesNotThrow(() -> EnterpriseTemplateAccess.authorize(admin, "POST", path));
         }
         assertDoesNotThrow(() -> EnterpriseTemplateAccess.authorize(admin, "GET", "/monitor/cache/getNames"));
@@ -52,6 +52,13 @@ class EnterpriseTemplateAccessTest {
     @Test void temporaryCredentialsCannotUseTemplatePermissions() {
         EnterpriseActor actor = new EnterpriseActor(7, "admin007", EnterpriseActor.ADMIN, EnterpriseActor.CHANGE_PASSWORD, 1);
         assertEquals(403, assertThrows(EnterpriseException.class, () -> EnterpriseTemplateAccess.authorize(actor, "GET", "/system/menu/list")).status());
+    }
+
+    @Test void removedTemplateEndpointsStayClosed() {
+        for (String path : new String[]{"/demo/demo/list", "/demo/tree/list", "/tool/gen/list"}) {
+            assertFalse(EnterpriseTemplateAccess.allows("GET", path), path);
+        }
+        assertFalse(EnterpriseTemplateAccess.allows("POST", "/snail-ai/user/register"));
     }
 
     @Test void prefixesDoNotOpenAuthenticationOrAdjacentModules() {

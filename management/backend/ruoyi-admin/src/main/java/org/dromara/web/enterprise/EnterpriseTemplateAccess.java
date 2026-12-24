@@ -12,7 +12,7 @@ public final class EnterpriseTemplateAccess {
     private static final Set<String> MODULES = Set.of(
         "/system/menu", "/system/dict", "/system/config", "/system/post", "/system/notice", "/system/client",
         "/resource/oss", "/resource/message", "/monitor/operlog", "/monitor/loginInfo", "/monitor/online",
-        "/monitor/cache", "/tool/gen", "/demo/demo", "/demo/tree", "/workflow", "/business");
+        "/monitor/cache", "/workflow", "/business");
 
     private EnterpriseTemplateAccess() { }
 

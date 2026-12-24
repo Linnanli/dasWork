@@ -21,12 +21,19 @@ const test = enterpriseTest.extend<{
   }
 });
 
-test('管理员使用唯一的原用户菜单，保留原模块和管理工具栏', async ({ page, admin }) => {
+test('管理员使用唯一的原用户菜单，保留监控入口并移除无用菜单和旧地址', async ({ page, admin }) => {
   await loginPage(page, 'test.admin');
-  await expect(page.getByRole('menuitem', { name: /组织人员/ })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: /组织人员|PLUS官网|AI会话|测试菜单|系统工具/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Gitee' })).toHaveCount(0);
   await expect(page.getByRole('menuitem', { name: /用户管理/ })).toHaveCount(1);
-  await expect(page.getByRole('menuitem', { name: /系统监控/ })).toHaveCount(1);
   await expect(page.getByRole('button', { name: /新\s*增/ })).toBeVisible();
+  await page.getByRole('menuitem', { name: /系统监控/ }).click();
+  await expect(page.getByRole('menuitem', { name: /在线用户/ })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /任务调度中心|AI控制台/ })).toHaveCount(0);
+  for (const path of ['/aichat', '/demo/demo', '/demo/tree', '/tool/gen', '/tool/gen-edit/index/1', '/monitor/snailjob', '/monitor/snailai']) {
+    await page.goto(path);
+    await expect(page.getByText('页面不存在', { exact: true })).toBeVisible();
+  }
   // Request the fixture explicitly so the administrator exists before browser login.
   expect(admin.token.length > 0).toBe(true);
 });

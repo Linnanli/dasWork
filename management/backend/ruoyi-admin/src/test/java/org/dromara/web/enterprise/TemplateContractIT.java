@@ -42,6 +42,7 @@ class TemplateContractIT {
         .withEnv("POSTGRES_PASSWORD", SERVICE_PASSWORD).withExposedPorts(5432)
         .withCopyToContainer(MountableFile.forHostPath(Path.of("../script/sql/postgres/postgres_ry_vue.sql")), "/docker-entrypoint-initdb.d/010.sql")
         .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/020-management.sql")), "/docker-entrypoint-initdb.d/020.sql")
+        .withCopyToContainer(MountableFile.forHostPath(Path.of("../../database/enterprise/migrations/V075__remove_unused_template_menus.sql")), "/docker-entrypoint-initdb.d/030.sql")
         .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\n", 2));
     @Container
     static final GenericContainer<?> redis = new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379)
@@ -85,6 +86,8 @@ class TemplateContractIT {
             "menuType", "F", "path", "", "isFrame", "N", "isCache", "N", "visible", "1", "status", "0", "perms", "it:test:query"));
         data("POST", "/system/menu", admin, menu);
         var menus = rows(data("GET", "/system/menu/list", admin, null));
+        var removed = Set.of("系统工具", "测试菜单", "PLUS官网", "AI会话", "任务调度中心", "AI控制台");
+        assertTrue(menus.stream().noneMatch(value -> removed.contains(value.get("menuName"))));
         var createdMenu = menus.stream().filter(value -> menu.get("menuName").equals(value.get("menuName"))).findFirst().orElseThrow();
         menu.put("menuId", createdMenu.get("menuId")); menu.put("menuName", "it_" + suffix + "_edit");
         data("PUT", "/system/menu", admin, menu);

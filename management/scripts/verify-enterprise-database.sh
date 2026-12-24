@@ -52,7 +52,8 @@ snapshot native_probe "$work/fresh.sql"
 migrate native_probe >/dev/null
 snapshot native_probe "$work/repeated.sql"
 cmp "$work/fresh.sql" "$work/repeated.sql" >/dev/null
-[[ $(sql native_probe 'select count(*) from enterprise_schema_history') == 17 ]]
+migrations=(database/enterprise/migrations/V[0-9]*__*.sql)
+[[ $(sql native_probe 'select count(*) from enterprise_schema_history') == "${#migrations[@]}" ]]
 for rejected in checksum old_history unknown_version; do
   docker exec "$probe_id" createdb -U native_probe -T native_probe "$rejected"
 done

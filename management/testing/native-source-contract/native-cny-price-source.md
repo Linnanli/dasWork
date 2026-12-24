@@ -60,11 +60,11 @@ V016 在原检查受理事务中保存完整成本期望、该审核条目及声
 在 `management/backend` 执行：
 
 ```sh
-./mvnw -B -ntp -Pdev,gen -pl ruoyi-admin -am \
+./mvnw -B -ntp -Pdev -pl ruoyi-admin -am \
   -Dtest=NativeCnyPriceSourceTest,NativeModelDiagnosticPreflightServiceTest,NativeModelCheckCommandServiceTest \
   -Dsurefire.failIfNoSpecifiedTests=false test
 
-./mvnw -B -ntp -Pdev,gen,integration-tests -pl ruoyi-admin -am \
+./mvnw -B -ntp -Pdev,integration-tests -pl ruoyi-admin -am \
   -Dtest=NativeCnyPriceSourceTest -Dsurefire.failIfNoSpecifiedTests=false \
   -Dit.test=NativeModelRegistrationIT#pinnedCnyReviewMatchesRealStoredCatalogVersionsWithoutPromotingTheManagementSample \
   -Dfailsafe.failIfNoSpecifiedTests=false verify

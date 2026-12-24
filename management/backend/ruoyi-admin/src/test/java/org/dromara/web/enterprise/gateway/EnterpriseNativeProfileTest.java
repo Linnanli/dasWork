@@ -89,7 +89,7 @@ class EnterpriseNativeProfileTest {
             assertEquals(3600,context.getEnvironment().getRequiredProperty("enterprise.desktop-session-duration-seconds",Integer.class)));
     }
 
-    @Test void enterpriseNativeSchedulesLegacyExportCleanupWithSnailJobDisabled() {
+    @Test void enterpriseNativeSchedulesLegacyExportCleanup() {
         var store = mock(EnterpriseStore.class);
         var jdbc = mock(JdbcTemplate.class);
         when(store.jdbc()).thenReturn(jdbc);
@@ -103,7 +103,6 @@ class EnterpriseNativeProfileTest {
             })
             .run(context -> {
                 assertNull(context.getStartupFailure());
-                assertFalse(context.getEnvironment().getRequiredProperty("snail-job.enabled", Boolean.class));
                 verify(jdbc, timeout(5000)).update(contains("delete from enterprise_ai_usage_export"));
             });
     }

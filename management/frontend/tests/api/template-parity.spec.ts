@@ -1,17 +1,28 @@
 import { test, expect, command, password, Enterprise } from '../fixtures/enterprise.js';
 
-test('企业会话保留原模块读取接口、菜单和三个固定角色', async ({ admin }) => {
+test('企业会话保留系统管理、系统监控和固定角色，移除模板菜单及其接口', async ({ admin }) => {
   const navigation = await admin.get('/enterprise/navigation');
-  const titles = navigation.routes.map((route: any) => route.meta?.title);
-  expect(titles).toEqual(expect.arrayContaining(['系统管理', '系统监控', '系统工具', '测试菜单']));
+  const titles = (routes: any[]): string[] => routes.flatMap(route => [route.meta?.title, ...titles(route.children ?? [])]);
+  const visible = titles(navigation.routes);
+  expect(visible).toEqual(expect.arrayContaining(['系统管理', '用户管理', '系统监控', '在线用户', '缓存监控', 'Admin监控']));
+  const menus = await admin.get('/system/menu/list');
+  const configured = (Array.isArray(menus) ? menus : menus.rows).map((menu: any) => menu.menuName);
+  for (const name of ['PLUS官网', 'AI会话', '测试菜单', '测试单表', '测试树表', '系统工具', '代码生成', '修改生成配置', '任务调度中心', 'AI控制台']) {
+    expect(visible).not.toContain(name);
+    expect(configured).not.toContain(name);
+  }
   expect(navigation.userInfo.permissions).toEqual(['*:*:*']);
-  expect(Object.values(navigation.modules).every(value => !value)).toBe(true);
+  expect(navigation.modules).toEqual({ workflow: false, admin: false });
   expect((await admin.get('/enterprise/roles')).items).toHaveLength(3);
-  for (const path of ['/system/menu/list', '/system/dict/type/list', '/system/config/list', '/system/post/list',
+  for (const path of ['/system/dict/type/list', '/system/config/list', '/system/post/list',
     '/system/notice/list', '/system/client/list', '/monitor/operlog/list', '/monitor/loginInfo/list',
-    '/monitor/online/list', '/monitor/cache', '/tool/gen/list', '/resource/oss/config/list', '/resource/message/box']) {
+    '/monitor/online/list', '/monitor/cache', '/resource/oss/config/list', '/resource/message/box']) {
     await test.step(path, async () => { await admin.get(path); });
   }
+  for (const path of ['/tool/gen/list', '/demo/demo/list', '/demo/tree/list']) {
+    expect((await admin.get(path, 404)).errorCode).toBe('TEMPLATE_API_DISABLED');
+  }
+  expect((await admin.post('/snail-ai/user/register', {}, 404)).errorCode).toBe('TEMPLATE_API_DISABLED');
 });
 
 test('原人员表单字段、岗位、筛选、版本与 XLSX 导出兼容', async ({ admin }) => {
