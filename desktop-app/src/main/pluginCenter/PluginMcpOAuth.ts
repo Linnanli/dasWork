@@ -13,6 +13,7 @@ type LoginDependencies = {
   invalidate: (name: string) => void
   snapshot: () => Promise<PluginCenterSnapshot>
   verifyLegacyOwner: (pluginId: string) => Promise<boolean>
+  canUsePlugin?: (pluginId: string) => boolean
 }
 
 const errors = {
@@ -61,7 +62,11 @@ export class PluginMcpOAuth {
     if (this.disposed || name === 'codex_apps' || name === 'daswork_app') return stale()
     const attempt: PendingLogin = { name, pluginId: input.pluginId, stale: false }
     this.attempts.add(attempt)
-    const inactive = (): boolean => this.disposed || attempt.stale || signal?.aborted === true
+    const inactive = (): boolean =>
+      this.disposed ||
+      attempt.stale ||
+      signal?.aborted === true ||
+      Boolean(attempt.pluginId && dependencies.canUsePlugin?.(attempt.pluginId) === false)
     try {
       const server = findServer(await dependencies.snapshot(), name)
       if (

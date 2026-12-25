@@ -21,7 +21,7 @@ const settingsSchema = z.object({
 
 /** Main-owned skill discovery settings only; never a copy of provider or credential config. */
 export const workbenchSkillsSchema = z.object({
-  extraRoots: z.array(absolutePath).max(1),
+  extraRoots: z.array(absolutePath),
   settings: settingsSchema
 })
 export type WorkbenchSkills = z.infer<typeof workbenchSkillsSchema> & SkillsExtraRootsSetParams

@@ -60,11 +60,23 @@ import { toAppMediaUrl } from '../localMediaProtocol'
 import { RecommendedSkillsService } from './RecommendedSkillsService'
 import {
   LOCAL_MARKETPLACE,
+  HUB,
   ManagedPluginMarketplace,
   PackageError,
   stagePlugin,
+  confirmPlugin,
   type StagedPlugin
 } from './ManagedPluginPackages'
+import type {
+  MarketListInput,
+  MarketListResult,
+  MarketDetailInput,
+  MarketDetailResult,
+  MarketActionInput,
+  MarketActionResult
+} from '../../shared/enterpriseMarketApi'
+import type { EnterpriseMarket } from './enterprise/EnterpriseMarket'
+import { enterpriseReference, isHubPlugin } from './enterprise/MarketReferences'
 import { PluginMcpOAuth } from './PluginMcpOAuth'
 import type { PluginInstallPrompts } from './PluginInstallPrompts'
 
@@ -307,6 +319,7 @@ export class PluginCenterService {
       nowMs?: () => number
       logger?: PluginCenterPerformanceLogger
       removeSkillDirectory?: (path: string) => Promise<void>
+      enterprise?: EnterpriseMarket
       recommendedSkills?: RecommendedSkillsService
       codexHome?: string
       installPrompts?: PluginInstallPrompts
@@ -318,6 +331,54 @@ export class PluginCenterService {
       primaryRuntime?: PluginCenterPrimaryRuntimeController
     }
   ) {}
+
+  private canUsePlugin(id?: string): boolean {
+    return (
+      !id ||
+      !isHubPlugin(id) ||
+      this.dependencies.enterprise?.policy.references().allowsPlugin(id) === true
+    )
+  }
+
+  private canReadSkill(path: string, pluginId?: string): boolean {
+    const input = { type: 'skill', path }
+    if (!enterpriseReference(input)) return this.canUsePlugin(pluginId)
+    const allowed = this.dependencies.enterprise?.policy.references()
+    return (pluginId ? allowed?.allowsPluginSkill(path, pluginId) : allowed?.allows(input)) === true
+  }
+
+  enterpriseChanged(id?: string): void {
+    this.invalidateCatalogCaches()
+    if (id) this.notifyPluginChange(id, this.canUsePlugin(id) ? 'updated' : 'disabled')
+  }
+
+  enterpriseImage(url: string): Promise<Response> | undefined {
+    return this.dependencies.enterprise?.client.serve(url)
+  }
+
+  async listEnterpriseMarket(
+    input: MarketListInput,
+    context?: PluginCenterExecutionContext
+  ): Promise<MarketListResult> {
+    const market = this.dependencies.enterprise
+    if (this.disposed || !market) return { ok: false, message: '请先登录企业账号。' }
+    return market.list(input, context?.signal)
+  }
+
+  async getEnterpriseDetail(
+    input: MarketDetailInput,
+    context?: PluginCenterExecutionContext
+  ): Promise<MarketDetailResult> {
+    const market = this.dependencies.enterprise
+    if (this.disposed || !market) return { ok: false, message: '请先登录企业账号。' }
+    return market.detail(input, context?.signal)
+  }
+
+  async changeEnterpriseItem(input: MarketActionInput): Promise<MarketActionResult> {
+    const market = this.dependencies.enterprise
+    if (this.disposed || !market) return { ok: false, message: '请先登录企业账号。' }
+    return market.act(input)
+  }
 
   async getPrimaryRuntimeStatus(_input: unknown): Promise<PluginCenterPrimaryRuntimeResult> {
     void _input
@@ -440,7 +501,7 @@ export class PluginCenterService {
       : { config: {}, userConfig: {}, origins: {}, servers: [] }
     const pluginDetails = arrayValue(
       catalogResult.ok && catalogPluginDetails.ok ? catalogPluginDetails.value : []
-    )
+    ).filter((detail) => !isHubPlugin(stringValue(objectValue(objectValue(detail).summary).id)))
     let recommendedSkills: PluginCenterGetRecommendedSkillsResult['skills'] | null = null
     if (needsManagedRecommendedSkills && recommendedSkillsResult.ok) {
       const recommendedCatalog = recommendedSkillsResult.value
@@ -455,7 +516,7 @@ export class PluginCenterService {
     const plugins = mergePluginsWithInstalled(
       normalizePlugins(catalog, pluginDetails),
       installedResult.ok ? installedResult.value : []
-    ).filter((plugin) => !this.isInternalPlugin(plugin))
+    ).filter((plugin) => !this.isInternalPlugin(plugin) && !isHubPlugin(plugin.id))
     let catalogUnavailableMessage: string | undefined
     if (includePlugins) {
       catalogUnavailableMessage =
@@ -475,7 +536,11 @@ export class PluginCenterService {
       version: PLUGIN_CENTER_API_VERSION,
       generatedAt: (this.dependencies.now ?? (() => new Date()))().toISOString(),
       plugins,
-      skills: normalizeSkills(skills, isManagedSkillList ? [] : pluginDetails, plugins),
+      skills: normalizeSkills(skills, isManagedSkillList ? [] : pluginDetails, plugins).filter(
+        (skill) =>
+          !enterpriseReference({ type: 'skill', path: skill.id }) &&
+          !isHubPlugin(skill.pluginId ?? '')
+      ),
       apps,
       mcp: {
         ...normalizeMcpForUi(mcp, pluginDetails),
@@ -534,7 +599,7 @@ export class PluginCenterService {
     const result = pluginCenterInstalledPluginsResultSchema.parse({
       version: PLUGIN_CENTER_API_VERSION,
       generatedAt: (this.dependencies.now ?? (() => new Date()))().toISOString(),
-      plugins
+      plugins: plugins.filter((plugin) => !isHubPlugin(plugin.id))
     })
     this.logPerformance('installed:complete', {
       requestId,
@@ -550,6 +615,8 @@ export class PluginCenterService {
     if (context.signal?.aborted) throw new PluginCenterAbortError()
     this.assertUserManagedPlugin(input.plugin)
     const cwd = this.cwdFor(input)
+    if (!this.canUsePlugin(input.plugin.id))
+      return { version: PLUGIN_CENTER_API_VERSION, status: 'missing', missingReason: 'not_found' }
     const located = await this.resolvePluginLocator(input)
     if (context.signal?.aborted) throw new PluginCenterAbortError()
     if (located.status === 'missing') {
@@ -701,10 +768,15 @@ export class PluginCenterService {
     }
 
     const detail = await this.waitForSharedPluginDetail(entry, context.signal)
+    const result = this.dependencies.managed
+      ? await this.dependencies.managed.detail(detail)
+      : detail
+    if (!this.canUsePlugin(result.plugin.id))
+      return { version: PLUGIN_CENTER_API_VERSION, status: 'missing', missingReason: 'not_found' }
     return pluginCenterGetPluginDetailResultSchema.parse({
       version: PLUGIN_CENTER_API_VERSION,
       status: 'ready',
-      detail: this.dependencies.managed ? await this.dependencies.managed.detail(detail) : detail
+      detail: result
     })
   }
 
@@ -764,6 +836,8 @@ export class PluginCenterService {
     context: PluginCenterExecutionContext = {}
   ): Promise<PluginCenterGetSkillContentsResult> {
     const plugin = input.plugin
+    if (!this.canReadSkill(input.skill.id, plugin?.id))
+      return this.missingSkillContents(input, 'not_found')
     if (!plugin) return this.getLocalSkillContents(input, context)
 
     const pluginInput = { ...input, plugin }
@@ -816,6 +890,8 @@ export class PluginCenterService {
     }
 
     if (trustedSkill.localPath) {
+      if (!this.canReadSkill(trustedSkill.localPath, plugin.id))
+        return this.missingSkillContents(input, 'not_found')
       const readSkillFileContents = this.dependencies.provider.readSkillFileContents
       if (!readSkillFileContents) {
         return this.missingSkillContents(input, 'unavailable')
@@ -828,6 +904,8 @@ export class PluginCenterService {
         },
         ...pluginCenterProviderContextArgs(context)
       )
+      if (!this.canReadSkill(trustedSkill.localPath, plugin.id))
+        return this.missingSkillContents(input, 'not_found')
       return pluginCenterGetSkillContentsResultSchema.parse({
         version: PLUGIN_CENTER_API_VERSION,
         status: 'ready',
@@ -924,7 +1002,8 @@ export class PluginCenterService {
     if (!rawSkills.ok) return this.missingSkillContents(input, 'unavailable')
 
     const localPath = findTrustedLocalSkillPath(rawSkills.value, input.skill)
-    if (!localPath) return this.missingSkillContents(input, 'not_found')
+    if (!localPath || !this.canReadSkill(localPath))
+      return this.missingSkillContents(input, 'not_found')
 
     const contents = await readSkillFileContents.call(
       this.dependencies.provider,
@@ -934,6 +1013,7 @@ export class PluginCenterService {
       },
       ...pluginCenterProviderContextArgs(context)
     )
+    if (!this.canReadSkill(localPath)) return this.missingSkillContents(input, 'not_found')
     return pluginCenterGetSkillContentsResultSchema.parse({
       version: PLUGIN_CENTER_API_VERSION,
       status: 'ready',
@@ -1465,6 +1545,7 @@ export class PluginCenterService {
   ): Promise<PluginCenterMutationResult> {
     this.assertUserManagedPlugin(input.plugin)
     return this.queue('plugin:' + input.plugin.id, async () => {
+      if (isHubPlugin(input.plugin.id)) return installProblem('请从企业市场安装或更新此插件。')
       const locator = await this.findPluginLocator(input)
       const { plugin, pluginName, marketplacePath, marketplaceName } = locator
       if (
@@ -1473,6 +1554,7 @@ export class PluginCenterService {
       ) {
         return installProblem('此插件当前不可安装，请检查市场策略。')
       }
+      if (marketplaceName === HUB) return installProblem('请从企业市场安装或更新此插件。')
       if (marketplaceName === LOCAL_MARKETPLACE)
         return installProblem('请在插件详情中选择“从目录更新”。')
       const source = objectValue(plugin.source)
@@ -1565,22 +1647,14 @@ export class PluginCenterService {
     const request = { marketplacePath, pluginName: entry.name }
     const updating = Boolean(previous)
     if (this.disposed) return cancelledInstall()
-    if (!installPrompts || !provider.readPluginDetailForManagement)
-      return installProblem('当前工作台无法核对插件内容。')
-    const detail = objectValue(await provider.readPluginDetailForManagement(request))
-    if (arrayValue(detail.mcpServers).some((name) => !candidate.serverNames.has(stringValue(name))))
-      return installProblem('原生服务列表与已核对的插件配置不一致，请检查插件来源。')
-    const summary = objectValue(detail.summary)
     if (
-      summary.id !== id ||
-      summary.installPolicy === 'NOT_AVAILABLE' ||
-      (summary.availability && summary.availability !== 'AVAILABLE') ||
-      (market && Boolean(summary.installed) !== updating)
-    ) {
-      return installProblem('插件标识、安装状态或市场策略已变化，请刷新后重试。')
-    }
-    if (
-      !(await installPrompts.confirm({ ...review, action: updating ? 'update' : 'install' })) ||
+      !(await confirmPlugin(
+        candidate,
+        provider,
+        installPrompts,
+        updating,
+        market ? updating : undefined
+      )) ||
       this.disposed
     )
       return cancelledInstall()
@@ -1609,7 +1683,7 @@ export class PluginCenterService {
       write = await provider.installPlugin({ ...request, installAttemptId: crypto.randomUUID() })
     } catch {
       // A failed reply may follow an atomic cache replacement. localVersion is the source version.
-      const state = await provider.readPluginDetailForManagement(request).then(
+      const state = await provider.readPluginDetailForManagement!(request).then(
         (result) => objectValue(objectValue(result).summary),
         () => undefined
       )
@@ -1680,7 +1754,9 @@ export class PluginCenterService {
   ): Promise<PluginCenterMutationResult> {
     this.assertUserManagedPlugin(input.plugin)
     return this.queue('plugin:' + input.plugin.id, async () => {
+      if (isHubPlugin(input.plugin.id)) return installProblem('请在企业市场的已安装列表中卸载。')
       const locator = await this.findPluginLocator(input)
+      if (locator.marketplaceName === HUB) return installProblem('请在企业市场的已安装列表中卸载。')
       if (locator.remoteMarketplaceName) {
         if (!this.dependencies.installPrompts) return installProblem('当前无法确认账号联动卸载。')
         if (
@@ -1726,6 +1802,7 @@ export class PluginCenterService {
   ): Promise<PluginCenterMutationResult> {
     this.assertUserManagedPlugin(input.plugin)
     return this.queue(`plugin:${input.plugin.id}`, async () => {
+      if (isHubPlugin(input.plugin.id)) return installProblem('请在企业市场的已安装列表中操作。')
       const write = await this.dependencies.provider.setPluginEnabled({
         cwd: this.cwdFor(input),
         pluginId: input.plugin.id,
@@ -1754,13 +1831,20 @@ export class PluginCenterService {
     input: PluginCenterRequestContext & { skill: { id: string }; enabled: boolean }
   ): Promise<PluginCenterMutationResult> {
     return this.queue(`skill:${input.skill.id}`, async () => {
-      const snapshot = await this.getSnapshot({
-        ...input,
-        forceRefresh: false,
-        sections: ['skills'],
-        includePluginDetails: false
+      // Native detail can toggle a nested skill even though the public catalog
+      // deliberately omits enterprise packages. Standalone skills use market.act.
+      const raw = await this.dependencies.provider.listSkillsForManagement({
+        cwd: this.cwdFor(input),
+        forceReload: false
       })
-      const skill = snapshot.snapshot.skills.find((candidate) => candidate.id === input.skill.id)
+      if (
+        enterpriseReference({ type: 'skill', path: input.skill.id }) &&
+        !this.dependencies.enterprise?.policy.references().allowsPluginSkill(input.skill.id)
+      )
+        return installProblem('请在企业市场管理此技能。')
+      const skill = normalizeSkills(raw, [], []).find(
+        (candidate) => candidate.id === input.skill.id
+      )
       if (!skill) throw new Error('Skill is no longer available')
       const write = await this.dependencies.provider.setSkillEnabled({
         ...(skill.name.includes(':') ? { name: skill.name } : { path: skill.id }),
@@ -1773,6 +1857,8 @@ export class PluginCenterService {
   async uninstallSkill(
     input: PluginCenterUninstallSkillRequest
   ): Promise<PluginCenterMutationResult> {
+    if (enterpriseReference({ type: 'skill', path: input.skill.id }))
+      return installProblem('请在企业市场管理此技能。')
     return this.queue(`skill:${input.skill.id}`, async () => {
       const cwd = this.cwdFor(input)
       const rawSkills = await this.dependencies.provider.listSkillsForManagement({
@@ -1840,6 +1926,7 @@ export class PluginCenterService {
       input,
       {
         login: provider.loginMcpServer.bind(provider),
+        canUsePlugin: (id) => this.canUsePlugin(id),
         open: openOAuthUrl,
         invalidate: (name) => onMcpInvalidated?.(name),
         snapshot: async () =>
@@ -1893,6 +1980,8 @@ export class PluginCenterService {
         ...snapshot.snapshot.mcp.userServers,
         ...snapshot.snapshot.mcp.pluginServers
       ].find((candidate) => candidate.id === input.server.id)
+      if (server && 'pluginId' in server && !this.canUsePlugin(server.pluginId))
+        return installProblem('企业插件已停用，请先核验使用权限。')
       if (!server?.canToggle) {
         throw new Error('Only user-toggleable MCP servers can be changed here')
       }
@@ -2002,7 +2091,7 @@ export class PluginCenterService {
     }
     return markets.flatMap((marketplace) => {
       const name = stringValue(marketplace.name)
-      if (!name || name === LEGACY_REMOTE_PLUGIN_MARKETPLACE_NAME) return []
+      if (!name || name === HUB || name === LEGACY_REMOTE_PLUGIN_MARKETPLACE_NAME) return []
       const path = stringValue(marketplace.path)
       const manageable =
         Boolean(path) &&
@@ -2036,6 +2125,7 @@ export class PluginCenterService {
     input: PluginCenterChangeMarketplaceRequest
   ): Promise<PluginCenterMutationResult> {
     const marketplaceName = input.marketplaceId
+    if (marketplaceName === HUB) return installProblem('企业市场由管理员维护。')
     return this.queue('marketplace:' + marketplaceName, async () => {
       const provider = this.dependencies.provider
       const catalog = await this.readPluginCatalog(
@@ -2098,6 +2188,7 @@ export class PluginCenterService {
     const cwd = this.cwdFor(input)
     return this.queue('plugin:' + id, async () => {
       const { provider, installPrompts } = this.dependencies
+      if (!this.canUsePlugin(id)) return installProblem('企业插件已停用，请先核验使用权限。', id)
       if (!provider.trustPluginHooks || !installPrompts?.confirmHooks)
         return installProblem('当前工作台不支持审阅事件钩子。')
       this.invalidateSinglePluginDetail(cwd, id)
@@ -2118,6 +2209,7 @@ export class PluginCenterService {
         return installProblem('钩子内容或权限已经变化，请刷新后重新审阅。', id)
       if (this.disposed || !(await installPrompts.confirmHooks(id, selected)) || this.disposed)
         return cancelledInstall()
+      if (!this.canUsePlugin(id)) return installProblem('企业插件已停用，请先核验使用权限。', id)
       // A changed handler cannot inherit the reviewed hash even if it changes during the prompt.
       const response = await provider.trustPluginHooks({
         cwd,
@@ -2140,6 +2232,10 @@ export class PluginCenterService {
         })
       )
       const marketplaceName = stringValue(response.marketplaceName) || input.source
+      if (marketplaceName === HUB) {
+        this.invalidateCatalogCaches()
+        return { ...installProblem('企业市场由管理员维护。'), alreadyAdded: false }
+      }
       const result = {
         version: PLUGIN_CENTER_API_VERSION,
         status: booleanValue(response.alreadyAdded) ? 'unchanged' : 'applied',
@@ -2302,7 +2398,7 @@ export class PluginCenterService {
         ? { message: '写入已提交，但刷新后的状态与目标不一致' }
         : {}),
       changedItemId,
-      verifiedInstalled: plugins,
+      verifiedInstalled: plugins.filter((plugin) => !isHubPlugin(plugin.id)),
       changedSections: ['installed']
     })
   }
@@ -2343,14 +2439,15 @@ export class PluginCenterService {
   private async resolvePluginLocator(
     input: PluginCenterRequestContext & { plugin: { id: string; marketplaceId?: string } }
   ): Promise<PluginLocatorResult> {
-    const suffix = '@' + LOCAL_MARKETPLACE
+    const managedName = isHubPlugin(input.plugin.id) ? HUB : LOCAL_MARKETPLACE
+    const suffix = '@' + managedName
     if (
       this.dependencies.codexHome &&
       input.plugin.id.endsWith(suffix) &&
-      (!input.plugin.marketplaceId || input.plugin.marketplaceId === LOCAL_MARKETPLACE)
+      (!input.plugin.marketplaceId || input.plugin.marketplaceId === managedName)
     ) {
       // The managed index is sufficient to locate a package. plugin/read still owns its actual details.
-      const market = new ManagedPluginMarketplace(this.dependencies.codexHome)
+      const market = new ManagedPluginMarketplace(this.dependencies.codexHome, managedName)
       const item = await market.current(input.plugin.id.slice(0, -suffix.length))
       if (!item) return { status: 'missing', missingReason: 'not_found' }
       return {
@@ -2362,8 +2459,8 @@ export class PluginCenterService {
             source: { type: 'local', path: join(market.root, item.source.path) }
           },
           pluginName: item.name,
-          marketplace: { name: LOCAL_MARKETPLACE, path: market.path },
-          marketplaceName: LOCAL_MARKETPLACE,
+          marketplace: { name: managedName, path: market.path },
+          marketplaceName: managedName,
           marketplacePath: market.path
         }
       }
@@ -2374,7 +2471,8 @@ export class PluginCenterService {
     const candidates: PluginLocator[] = []
     for (const marketplace of arrayValue(catalog.marketplaces).map(objectValue)) {
       const marketplaceName = stringValue(marketplace.name)
-      if (marketplaceName === LEGACY_REMOTE_PLUGIN_MARKETPLACE_NAME) continue
+      if (marketplaceName === HUB || marketplaceName === LEGACY_REMOTE_PLUGIN_MARKETPLACE_NAME)
+        continue
       if (input.plugin.marketplaceId && marketplaceName !== input.plugin.marketplaceId) continue
       for (const plugin of arrayValue(marketplace.plugins).map(objectValue)) {
         const pluginName = stringValue(plugin.name)

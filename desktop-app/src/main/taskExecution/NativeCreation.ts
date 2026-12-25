@@ -38,6 +38,10 @@ import {
   type NativeThreadBootstrapConfig
 } from './NativeThreadBootstrap'
 import type { CredentialRecipient } from './TaskService'
+import {
+  MarketPermissionChanged,
+  type MarketRuntime
+} from '../pluginCenter/enterprise/MarketRuntimes'
 import { bindWorkbenchStores, type WorkbenchCapabilities } from './WorkbenchCapabilities'
 import { workbenchSkillsSchema, type WorkbenchSkills } from './WorkbenchSkills'
 
@@ -421,6 +425,7 @@ export class NativeCreation {
   private removeProcessExit?: () => void
   private lease?: Awaited<ReturnType<HostCodexConnection['acquireLease']>>
   private pluginConnection?: NativePluginConnection
+  private marketRuntime?: MarketRuntime
   private pendingLease?: Promise<Awaited<ReturnType<HostCodexConnection['acquireLease']>>>
   private channel?: NativeCredentialChannel
   private sessionCredential?: NativeSessionCredential
@@ -641,13 +646,18 @@ export class NativeCreation {
         approvalsReviewer: policy.approvalsReviewer,
         sandboxPolicy: policy.sandboxPolicy
       }
+      creation.marketRuntime = input.workbench?.plugins?.enterprise?.attach(
+        () => creation.close(),
+        'preparing'
+      )
       creation.providerId = receipt.providerId
       return creation
-    } catch {
+    } catch (error) {
       // Bounded stage only: provider errors, credentials and private configuration stay out of logs.
       console.warn(`[workbench-native] ${stage}_FAILED`)
       await creation.close().catch(() => undefined)
       await creation.disposeEphemeral()
+      if (error instanceof MarketPermissionChanged) throw error
       throw unavailable()
     }
   }
@@ -744,6 +754,7 @@ export class NativeCreation {
     return {
       client,
       generation,
+      marketRuntime: this.marketRuntime,
       thread: this.thread,
       recordMcpOrigin: async (thread, turn, item) => {
         requireConnection()
@@ -841,7 +852,13 @@ export class NativeCreation {
       await Promise.all(
         [...new Set([this.lease, pending])].map((lease) => lease?.release().catch(() => undefined))
       )
-      await this.host?.shutdown().finally(() => this.process?.shutdown())
+      try {
+        await this.host?.shutdown().finally(() => this.process?.shutdown())
+        this.marketRuntime?.closed()
+      } catch (error) {
+        this.marketRuntime?.closed(false)
+        throw error
+      }
       this.lease = undefined
     })()
     return this.stopping

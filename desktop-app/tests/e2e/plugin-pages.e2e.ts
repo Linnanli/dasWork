@@ -209,7 +209,10 @@ test('rejects the old conversation connection and a same-name MCP replacement af
       .first()
       .click()
     const history = restored.locator('[data-slot="plugin-result"]')
-    await history.getByRole('button', { name: '恢复并打开' }).click()
+    // As in the successful restore case, the sidebar hover preview can cover this button.
+    const restore = history.getByRole('button', { name: '恢复并打开' })
+    await expect(restore).toBeEnabled()
+    await restore.press('Enter')
     await expect(history).toContainText('暂时无法加载插件页面')
     await expect(history.locator('iframe')).toHaveCount(0)
     expect(await readFile(original, 'utf8')).toBe('show\n')

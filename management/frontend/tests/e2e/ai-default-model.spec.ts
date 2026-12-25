@@ -56,6 +56,7 @@ async function choices(page: Page, ids: string[]) {
           upstream: 'openai/gpt-4o-mini',
           source: 'DB',
           paused: id === '101',
+          accessGroups: [],
           pricing: {}
         }))
       }

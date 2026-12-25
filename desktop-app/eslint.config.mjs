@@ -7,7 +7,14 @@ import eslintPluginReactRefresh from 'eslint-plugin-react-refresh'
 
 export default defineConfig(
   {
-    ignores: ['**/node_modules', '**/dist', '**/out', 'vendors/**', 'resources/bundled-plugins/**']
+    ignores: [
+      '**/node_modules',
+      '**/dist',
+      '**/out',
+      'vendors/**',
+      'src/main/desktopControl/generated/**',
+      'resources/bundled-plugins/**'
+    ]
   },
   tseslint.configs.recommended,
   eslintPluginReact.configs.flat.recommended,

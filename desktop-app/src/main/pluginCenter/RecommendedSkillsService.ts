@@ -5,6 +5,7 @@ import {
   mkdir,
   readdir,
   readFile,
+  realpath,
   rename,
   rm,
   stat,
@@ -404,6 +405,28 @@ async function assertInstallableSkillSource(sourceDirectory: string): Promise<vo
   ) {
     throw new Error('Recommended skill source is invalid')
   }
+}
+
+// Ask the pinned app server to parse the isolated project skill exactly as
+// it would after installation. A matching name from another root is not proof.
+export async function verifyProjectSkill(
+  provider: Pick<import('./PluginCenterService').PluginCenterProvider, 'listSkillsForManagement'>,
+  cwd: string,
+  name: string
+): Promise<boolean> {
+  const expected = await realpath(resolve(cwd, '.agents', 'skills', name, 'SKILL.md'))
+  const skills = await provider.listSkillsForManagement({ cwd, forceReload: true })
+  if (!Array.isArray(skills)) return false
+  const matches = skills.filter(
+    (skill) => skill?.name === name && !skill.pluginId && typeof skill.path === 'string'
+  )
+  return (
+    matches.length === 1 &&
+    matches[0].enabled === true &&
+    typeof matches[0].description === 'string' &&
+    Boolean(matches[0].description.trim()) &&
+    (await realpath(matches[0].path)) === expected
+  )
 }
 
 export async function copyDirectoryWithoutLinks(

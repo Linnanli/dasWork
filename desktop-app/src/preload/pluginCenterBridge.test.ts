@@ -108,6 +108,9 @@ const MARKETPLACE_RESULT = {
 } as const
 
 type BridgeMethod =
+  | 'listEnterpriseMarket'
+  | 'getEnterpriseDetail'
+  | 'changeEnterpriseItem'
   | 'getSnapshot'
   | 'getInstalledPlugins'
   | 'getPluginDetail'
@@ -155,6 +158,87 @@ function deferred<T>(): {
 }
 
 const cases: Case[] = [
+  {
+    method: 'listEnterpriseMarket',
+    channel: pluginCenterIpcChannels.listEnterpriseMarket,
+    input: {
+      version: 1,
+      type: 'PLUGIN',
+      page: 1,
+      sort: 'updated_at',
+      order: 'desc',
+      query: '',
+      tag: '',
+      installed: false
+    },
+    expectedPayload: {
+      version: 1,
+      type: 'PLUGIN',
+      page: 1,
+      sort: 'updated_at',
+      order: 'desc',
+      query: '',
+      tag: '',
+      installed: false
+    },
+    invalidInput: {
+      ...{
+        version: 1,
+        type: 'PLUGIN',
+        page: 1,
+        sort: 'updated_at',
+        order: 'desc',
+        query: '',
+        tag: '',
+        installed: false
+      },
+      baseUrl: 'https://invalid.test'
+    },
+    result: { ok: true, items: [], more: false, total: 0 }
+  },
+  {
+    method: 'getEnterpriseDetail',
+    channel: pluginCenterIpcChannels.getEnterpriseDetail,
+    input: { version: 1, name: 'fixture', itemId: 'one', type: 'PLUGIN' },
+    expectedPayload: { version: 1, name: 'fixture', itemId: 'one', type: 'PLUGIN' },
+    invalidInput: {
+      ...{ version: 1, name: 'fixture', itemId: 'one', type: 'PLUGIN' },
+      path: '/private'
+    },
+    result: { ok: false, message: '已下架' }
+  },
+  {
+    method: 'changeEnterpriseItem',
+    channel: pluginCenterIpcChannels.changeEnterpriseItem,
+    input: {
+      version: 1,
+      name: 'fixture',
+      itemId: 'one',
+      type: 'SKILL',
+      releaseRef: 'a'.repeat(64),
+      action: 'install'
+    },
+    expectedPayload: {
+      version: 1,
+      name: 'fixture',
+      itemId: 'one',
+      type: 'SKILL',
+      releaseRef: 'a'.repeat(64),
+      action: 'install'
+    },
+    invalidInput: {
+      ...{
+        version: 1,
+        name: 'fixture',
+        itemId: 'one',
+        type: 'SKILL',
+        releaseRef: 'a'.repeat(64),
+        action: 'install'
+      },
+      revocationRevision: '0'
+    },
+    result: { ok: true, cancelled: true }
+  },
   {
     method: 'installLocalPlugin',
     channel: pluginCenterIpcChannels.installLocalPlugin,
@@ -412,6 +496,9 @@ describe('createPluginCenterBridge', () => {
 
   it('uses the fixed plugin center channel map', () => {
     expect(pluginCenterIpcChannels).toEqual({
+      listEnterpriseMarket: 'codex:plugin-center:enterprise-list',
+      getEnterpriseDetail: 'codex:plugin-center:enterprise-detail',
+      changeEnterpriseItem: 'codex:plugin-center:enterprise-change',
       getSnapshot: 'codex:plugin-center:get-snapshot',
       getPrimaryRuntimeStatus: 'codex:plugin-center:get-primary-runtime-status',
       installOrRepairPrimaryRuntime: 'codex:plugin-center:install-or-repair-primary-runtime',

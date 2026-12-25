@@ -1,0 +1,109 @@
+syntax = "proto3";
+package daswork.desktop.v1;
+
+option java_package = "org.dromara.web.enterprise.control.v1";
+option java_multiple_files = true;
+option java_outer_classname = "DesktopControlProtocol";
+
+// The authenticated desktop session owns this stream. Never accept actor
+// identity, callback addresses, arbitrary commands or credentials in a frame.
+service DesktopControl {
+  rpc Connect(stream ClientFrame) returns (stream ServerFrame);
+}
+
+message ClientFrame {
+  oneof body {
+    Hello hello = 1;
+    Heartbeat heartbeat = 2;
+    CheckPolicy check_policy = 3;
+    Result result = 4;
+  }
+}
+
+message ServerFrame {
+  oneof body {
+    Ready ready = 1;
+    PolicySnapshot policy_snapshot = 2;
+    CatalogChanged catalog_changed = 3;
+    Disable disable = 4;
+    ResultAck result_ack = 5;
+    // Echo only a validated heartbeat, so idle streams stay bidirectional.
+    Heartbeat heartbeat_ack = 6;
+  }
+}
+
+message Hello {
+  string version = 1;
+  repeated string capabilities = 2;
+}
+
+message Ready {
+  string generation = 1;
+  uint32 heartbeat_seconds = 2;
+  uint32 lease_seconds = 3;
+}
+
+// Heartbeats keep the connection alive. Only a PolicySnapshot may renew a lease.
+message Heartbeat {
+  string generation = 1;
+  uint64 sequence = 2;
+}
+
+message CheckPolicy {
+  string request_id = 1;
+  repeated Installation items = 2;
+}
+
+message Installation {
+  string item_id = 1;
+  uint64 revocation_revision = 2;
+  // Supplied only when committing an explicit installation or update.
+  string release_ref = 3;
+}
+
+message PolicySnapshot {
+  string request_id = 1;
+  repeated Decision items = 2;
+}
+
+message Decision {
+  string item_id = 1;
+  uint64 revocation_revision = 2;
+  bool can_use = 3;
+  bool can_install = 4;
+  // Allows an online client to reconcile a missed Disable after reconnect.
+  string operation_id = 5;
+}
+
+message CatalogChanged {
+  string item_id = 1;
+}
+
+message Disable {
+  string operation_id = 1;
+  string item_id = 2;
+  uint64 revocation_revision = 3;
+}
+
+enum Outcome {
+  OUTCOME_UNSPECIFIED = 0;
+  WAITING = 1;
+  DISABLED = 2;
+  NOT_INSTALLED = 3;
+  FAILED = 4;
+  UNSUPPORTED = 5;
+}
+
+message Result {
+  string operation_id = 1;
+  uint64 revocation_revision = 2;
+  uint32 sequence = 3;
+  Outcome outcome = 4;
+  string reason_code = 5;
+}
+
+message ResultAck {
+  string operation_id = 1;
+  uint64 revocation_revision = 2;
+  uint32 sequence = 3;
+}

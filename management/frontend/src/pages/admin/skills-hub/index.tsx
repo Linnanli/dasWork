@@ -1,8 +1,8 @@
 import { DownloadOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Descriptions, Drawer, Empty, Flex, Input, Modal, Popconfirm, Select, Space, Spin, Table, Tabs, Tag, Typography, message } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { hub, type Entry, type Filters, type Kind, type Plugin, type Submission, type Version } from '@/api/enterprise/skillsHub';
-import { errorText } from '@/api/enterprise/request';
+import { hub, type Entry, type Filters, type Kind, type Plugin, type Submission, type Version, type Receipt, type ReceiptStatus, type Revocation } from '@/api/enterprise/skillsHub';
+import { errorText, isUnknownResult } from '@/api/enterprise/request';
 import { useEnterpriseStore } from '@/stores/enterpriseStore';
 import ScanPanel from './ScanPanel';
 import UploadDialog, { labels, type Target } from './UploadDialog';
@@ -79,6 +79,7 @@ function Republish({ entry, version, close, done }: RepublishProps) {
       <Typography.Text strong>{entry.name} · {version?.version ?? entry.version}</Typography.Text>
       <div>{version ? '保留当前版本记录，使用所选归档发布新的修订版本。' : '重新开放当前版本的市场详情和下载。'}</div>
       {warning}
+      {entry.forceDisabled && <Alert type="warning" showIcon title="重新上架后，旧副本仍保持停用，员工需要重新安装或更新。" />}
       {busy && <Spin />}
       {proof && <>
         <Alert showIcon type="success" title="原归档扫描完整，风险分 0，无风险发现" />
@@ -90,17 +91,119 @@ function Republish({ entry, version, close, done }: RepublishProps) {
   </Modal>;
 }
 
+const receiptLabels: Record<ReceiptStatus, string> = {
+  UNCONFIRMED: '未确认', WAITING: '等待当前轮结束', DISABLED: '已停用',
+  NOT_INSTALLED: '未安装', FAILED: '停用失败', UNSUPPORTED: '客户端不支持'
+};
+const receiptReasons: Record<string, string> = {
+  INSTALL_CONFLICT: '安装冲突', RUNTIME_UNVERIFIED: '无法核实运行状态', STORAGE_ERROR: '本机配置写入失败',
+  INCOMPATIBLE_RUNTIME: '运行时版本不支持', POLICY_UNAVAILABLE: '策略核验失败', GOAL_PAUSE_FAILED: '未能暂停目标续轮'
+};
+
+function ReceiptDialog({ id, entry, submitted, close }: {
+  id: string; entry: Entry; submitted?: Revocation; close: () => void
+}) {
+  const [page, setPage] = useState(1);
+  const { value, busy, warning, retry } = useLoad(useCallback(async () => {
+    const snapshot = await hub.results(id, page);
+    if (snapshot.operationId !== id || snapshot.itemId !== entry.id ||
+      (submitted && submitted.revocationRevision !== snapshot.revocationRevision)) {
+      throw new Error('停用记录与当前操作不匹配，请刷新后核对。');
+    }
+    return snapshot;
+  }, [id, entry.id, submitted, page]));
+  return <Modal open width={820} title={'在线客户端停用结果 · ' + entry.name} onCancel={close} footer={[
+    <Button key="refresh" loading={busy} icon={<ReloadOutlined />} onClick={retry}>刷新结果</Button>,
+    <Button key="close" type="primary" onClick={close}>关闭</Button>
+  ]}>
+    <Flex vertical gap={14}>
+      {submitted && <Alert type={value || submitted.receiptsAvailable ? 'success' : 'warning'} showIcon
+        title={value || submitted.receiptsAvailable ? '服务端已强制下架，客户端停用情况以回执为准。' : '已下架，客户端结果暂不可用。'} />}
+      <Typography.Text type="secondary">只统计操作时在线的客户端，同一员工的不同设备分别计数。结果保留 24 小时。</Typography.Text>
+      {warning}
+      {busy && <Spin />}
+      {value && <>
+        <Flex wrap gap={16} justify="space-between">
+          <Typography.Text strong>在线客户端 {value.total} 台</Typography.Text>
+          <Typography.Text type="secondary">发起于 {date(value.startedAt)} · 停用编号 {value.revocationRevision}</Typography.Text>
+        </Flex>
+        <Space wrap size={[0, 8]}>
+          {(Object.keys(receiptLabels) as ReceiptStatus[]).map(state =>
+            <Tag key={state} color={state === 'DISABLED' ? 'green' : state === 'FAILED' ? 'red' : state === 'WAITING' ? 'gold' : undefined}>
+              {receiptLabels[state]} {value.counts[state] ?? 0}
+            </Tag>)}
+        </Space>
+        <Table<Receipt> size="small" dataSource={value.items} rowKey="session" scroll={{ x: 680 }}
+          locale={{ emptyText: '操作时没有在线客户端' }}
+          pagination={{ current: page, pageSize: 20, total: value.total, onChange: setPage, showSizeChanger: false, hideOnSinglePage: true }}
+          columns={[
+            { title: '员工', dataIndex: 'employee' }, { title: '会话标识', dataIndex: 'session' },
+            { title: '进度', render: (_, row) => receiptLabels[row.status] ?? '未确认' },
+            { title: '更新时间', dataIndex: 'updatedAt', render: date },
+            { title: '原因', render: (_, row) => row.reasonCode ? receiptReasons[row.reasonCode] ?? '客户端未能确认' : '—' }
+          ]} />
+      </>}
+    </Flex>
+  </Modal>;
+}
+
+function RevocationActions({ entry, done }: { entry: Entry; done: () => void }) {
+  const [operation, setOperation] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [unknown, setUnknown] = useState(false);
+  const [reason, setReason] = useState('');
+  const [result, setResult] = useState<{ id: string; submitted?: Revocation }>();
+  if (!entry.canRevoke || !entry.id || !entry.updated_at) return null;
+  const submit = async () => {
+    if (saving || !operation || unknown) return;
+    setSaving(true);
+    try {
+      const committed = await hub.revoke(entry, operation, reason);
+      setOperation('');
+      setResult({ id: operation, submitted: committed });
+    } catch (failure) {
+      setError(errorText(failure));
+      setUnknown(isUnknownResult(failure));
+    } finally { setSaving(false); }
+  };
+  return <>
+    {!entry.forceDisabled && <Button danger onClick={() => {
+      setOperation(crypto.randomUUID()); setReason(''); setError(''); setUnknown(false);
+    }}>强制下架</Button>}
+    {entry.lastRevocationId && <Button onClick={() => setResult({ id: entry.lastRevocationId! })}>停用结果</Button>}
+    {operation && <Modal open title={'强制下架 ' + entry.name + ' · ' + entry.version} okText={unknown ? '查询本次结果' : '确认强制下架'}
+      okButtonProps={{ danger: !unknown }} confirmLoading={saving} cancelButtonProps={{ disabled: saving }}
+      onCancel={() => { if (!saving) { setOperation(''); if (unknown) done(); } }}
+      onOk={() => unknown ? setResult({ id: operation }) : void submit()}>
+      <Flex vertical gap={12}>
+        <Alert showIcon type="warning" title="停止展示和下载，并停用员工已安装的副本。"
+          description="在线客户端允许当前轮执行完成，从下一轮起停用。离线客户端重新连接时核验。重新上架后员工必须重新安装或更新。" />
+        <Input placeholder="下架原因（可选）" value={reason} disabled={saving || unknown} showCount maxLength={300} onChange={event => setReason(event.target.value)} />
+        {error && <Alert type="error" title={error} description={unknown ? '提交结果尚未确认，请先查询本次操作或刷新列表核对。' : undefined} />}
+      </Flex>
+    </Modal>}
+    {result && <ReceiptDialog {...result} entry={entry} close={() => {
+      setResult(undefined);
+      if (result.submitted || unknown) { setOperation(''); done(); }
+    }} />}
+  </>;
+}
+
 function Unlisted({ close }: { close: () => void }) {
   const [page, setPage] = useState(1);
   const [selected, select] = useState<Entry>();
   const { value, busy, warning, retry } = useLoad(useCallback(() => hub.unlisted(page), [page]));
-  return <Drawer open title="已下架" onClose={close} size={620}>
+  return <Drawer open title="已下架" onClose={close} size={780}>
     {warning}
     <Table<Entry> rowKey="name" loading={busy} dataSource={value?.items}
       pagination={{ current: page, total: value?.total, pageSize: 20, onChange: setPage, showSizeChanger: false }}
       columns={[{ title: '名称', dataIndex: 'name' }, { title: '类型', render: (_, item) => labels[item.type] },
         { title: '版本', dataIndex: 'version' }, { title: '操作', render: (_, item) =>
-          <Button onClick={() => select(item)}>重新上架</Button> }]} />
+          <Space wrap>{item.forceDisabled && <Tag color="red">强制停用</Tag>}
+            <Button onClick={() => select(item)}>重新上架</Button>
+            <RevocationActions entry={item} done={retry} />
+          </Space> }]} />
     {selected && <Republish entry={selected} close={() => select(undefined)} done={() => {
       select(undefined);
       if (page > 1 && value?.items.length === 1) setPage(page - 1);
@@ -126,9 +229,10 @@ function Detail({ name, close, edit, done }: { name: string; close: () => void; 
       <div>{entry.description || '暂无描述'}</div>
       <Tags entry={entry} />
       <Space wrap><Download entry={entry} /><Button icon={<UploadOutlined />} onClick={() => edit({ type: entry.type, current: entry })}>提交新版本</Button>
-        {admin && <Popconfirm title="下架后将停止市场展示和下载" okText="确认下架" onConfirm={unlist}>
+        {admin && <Popconfirm title="下架后将停止市场展示和下载" description="员工已安装的副本仍可继续使用。" okText="确认下架" onConfirm={unlist}>
           <Button danger>下架</Button>
         </Popconfirm>}
+        {admin && <RevocationActions entry={entry} done={done} />}
       </Space>
       {entry.plugin && <Components plugin={entry.plugin} />}
       <Table<Version> size="small" title={() => '版本记录'} rowKey="id" dataSource={entry.versions} pagination={false}

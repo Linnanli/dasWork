@@ -14,7 +14,7 @@ function harness(start?: () => Promise<unknown>) {
     if (method === 'config/read') return { config: {} }
     if (method === 'thread/start')
       return start ? start() : { thread: { id: 'host-' + diagnostics.generation, ephemeral: true } }
-    if (method === 'thread/unsubscribe') return {}
+    if (method === 'thread/unsubscribe') return { status: 'unsubscribed' }
     if (method === 'mcpServer/tool/call') return { content: [] }
     throw Error('unexpected method ' + method)
   })

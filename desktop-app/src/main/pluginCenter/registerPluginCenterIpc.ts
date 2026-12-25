@@ -35,6 +35,14 @@ import {
   pluginCenterPrimaryRuntimeResultSchema,
   parsePluginCenterIpcRequestEnvelope
 } from '../../shared/pluginCenterApi'
+import {
+  marketListInput,
+  marketListResult,
+  marketDetailInput,
+  marketDetailResult,
+  marketActionInput,
+  marketActionResult
+} from '../../shared/enterpriseMarketApi'
 import type { PluginCenterService } from './PluginCenterService'
 
 export { pluginCenterIpcChannels }
@@ -66,6 +74,9 @@ type PluginCenterIpcEvent = {
 }
 
 type PluginCenterServiceMethod =
+  | 'listEnterpriseMarket'
+  | 'getEnterpriseDetail'
+  | 'changeEnterpriseItem'
   | 'getSnapshot'
   | 'getPrimaryRuntimeStatus'
   | 'installOrRepairPrimaryRuntime'
@@ -130,6 +141,39 @@ export function createPluginCenterIpcHandlers(
   service: PluginCenterServiceLike
 ): Record<PluginCenterInvokeChannel, (_event: unknown, payload: unknown) => Promise<unknown>> {
   return {
+    [pluginCenterIpcChannels.listEnterpriseMarket]: async (event, payload) => {
+      const { requestId, payload: input } = parseEnvelope(payload, marketListInput)
+      return safePluginCenterCall(
+        async (context) =>
+          marketListResult.parse(await service.listEnterpriseMarket(input, context)),
+        event,
+        requestId,
+        SNAPSHOT_ERROR_MESSAGE,
+        { cancellable: true }
+      )
+    },
+    [pluginCenterIpcChannels.getEnterpriseDetail]: async (event, payload) => {
+      const { requestId, payload: input } = parseEnvelope(payload, marketDetailInput)
+      return safePluginCenterCall(
+        async (context) =>
+          marketDetailResult.parse(await service.getEnterpriseDetail(input, context)),
+        event,
+        requestId,
+        SNAPSHOT_ERROR_MESSAGE,
+        { cancellable: true }
+      )
+    },
+    [pluginCenterIpcChannels.changeEnterpriseItem]: async (event, payload) => {
+      const { requestId, payload: input } = parseEnvelope(payload, marketActionInput)
+      return safePluginCenterCall(
+        async (context) =>
+          marketActionResult.parse(await service.changeEnterpriseItem(input, context)),
+        event,
+        requestId,
+        MUTATION_ERROR_MESSAGE,
+        { cancellable: false }
+      )
+    },
     [pluginCenterIpcChannels.getSnapshot]: async (event, payload) => {
       const { requestId, payload: input } = parseEnvelope(
         payload,

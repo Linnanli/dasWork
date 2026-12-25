@@ -9,6 +9,7 @@ import {
   type ComposerContextSection,
   type ComposerContextSectionId
 } from '../../shared/codexIpcApi'
+import type { MarketReferences } from '../pluginCenter/enterprise/MarketReferences'
 import type { ProjectSelection } from '../../shared/projects/projectTypes'
 import type { LiveAgentRegistry } from './LiveAgentRegistry'
 
@@ -69,6 +70,7 @@ export type AgentRoleCatalogSourceLike = {
 
 export type ComposerContextCatalogServiceOptions = {
   provider: ComposerContextCatalogProviderLike
+  enterprise?: { references(): MarketReferences }
   agentRoles: AgentRoleCatalogSourceLike
   liveAgents: Pick<LiveAgentRegistry, 'list'>
   defaultCwd: string
@@ -154,9 +156,33 @@ export class ComposerContextCatalogService {
       ['apps', apps ?? readySection('apps', [])]
     ])
 
+    // Apply account permissions after reading the native cache. The cache can
+    // outlive a lease, and per-turn skill roots never enter the global catalog.
+    const market = this.options.enterprise?.references()
     const sections = requestedSections.map((id) => {
       const section = sectionsById.get(id) ?? errorSection(id, 'section is unavailable')
-      return { ...section, items: section.items.slice(0, input.limit ?? 200) }
+      let items = section.items
+      if (market && id === 'plugins')
+        items = items.filter((item) => item.kind !== 'plugin' || market.allowsPlugin(item.pluginId))
+      if (market && id === 'skills') {
+        items = items.filter(
+          (item) => item.kind !== 'skill' || market.allows({ type: 'skill', path: item.path })
+        )
+        const existing = new Set(items.map((item) => item.canonicalId))
+        for (const [path, skill] of market.skills) {
+          if (!existing.has('skill:' + path))
+            items.push(
+              skillReference({
+                name: skill.name,
+                description: skill.description?.slice(0, 500),
+                enabled: true,
+                path,
+                scope: 'user'
+              })
+            )
+        }
+      }
+      return { ...section, items: items.slice(0, input.limit ?? 200) }
     })
 
     return composerContextCatalogResultSchema.parse({

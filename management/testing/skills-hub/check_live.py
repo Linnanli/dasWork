@@ -106,16 +106,19 @@ def wait_scan(token, sid, revision, *, passed=True):
     return {"revision": revision, "scanId": scan["id"], "digest": scan["archive_sha256"]}
 
 
-def native(path, data=None, method=None, *, content_type="application/json"):
+def native(path, data=None, method=None, *, content_type="application/json", expected=200):
     # Admin key stays in the gateway. Never print response metadata or tokens.
     script = """
-import base64, json, os, ssl, sys, urllib.request
+import base64, json, os, ssl, sys, urllib.error, urllib.request
 path, body, method, content_type = json.loads(sys.stdin.read())
 headers = {'Authorization':'Bearer '+os.environ['LITELLM_MASTER_KEY'],'Content-Type':content_type}
 r=urllib.request.Request('https://localhost:4000/skill-hub/'+path,headers=headers, method=method,
                          data=None if body is None else base64.b64decode(body))
-with urllib.request.urlopen(r,context=ssl.create_default_context(cafile='/run/daswork-native/ca.crt')) as f:
-    print(json.dumps(json.load(f)))
+try:
+    with urllib.request.urlopen(r,context=ssl.create_default_context(cafile='/run/daswork-native/ca.crt')) as f:
+        print(json.dumps([f.status, json.load(f)]))
+except urllib.error.HTTPError as error:
+    print(json.dumps([error.code, None]))
 """
     payload = None
     if data is not None:
@@ -127,7 +130,9 @@ with urllib.request.urlopen(r,context=ssl.create_default_context(cafile='/run/da
         capture_output=True,
         check=True,
     )
-    return json.loads(result.stdout)
+    status, result = json.loads(result.stdout)
+    assert status == expected, (path, status, "expected", expected)
+    return result
 
 
 def hidden_history():
@@ -148,6 +153,9 @@ def hidden_history():
     )
     unverified = native("skills/report")
     assert unverified["version"] != item["version"] and not unverified["security_scan_passed"]
+    employee = login("hubmember")["token"]
+    assert all(row["name"] != "report" for row in hub("/market?type=SKILL&query=report", employee)["items"])
+    hub("/market/report/download?version=" + unverified["version"], employee, expected=404)
     hub("/market/report", admin, expected=404)
     snapshots = native("skills/report/versions")["versions"]
     rejected = snapshots[0]
@@ -206,6 +214,34 @@ def racing_rescan():
     print("native rescan overlapped approval, scan marker false and enterprise market closed")
 
 
+def load_accounts():
+    # One account per connection avoids Sa-Token evicting earlier sessions of a single employee.
+    def command(**fields):
+        return dict(commandId=str(uuid4()), expectedVersion=0, reason="Hub load fixture", **fields)
+
+    admin = login()["token"]
+    try:
+        department = next(
+            row["id"] for row in request("/enterprise/departments", admin)["items"] if row["code"] == "HUB01"
+        )
+        for index in range(1, 21):
+            name = f"hubload{index:02d}"
+            if any(row["login"] == name for row in request("/enterprise/people?login=" + name, admin)["items"]):
+                continue
+            person = request("/enterprise/people", admin, command(name=name, login=name, departmentId=department))
+            once = request("/enterprise/deliveries/" + person["deliveryId"] + "/claim", admin, {})
+            limited = request(
+                "/enterprise/auth/login", data={"login": name, "password": once["items"][0]["credential"]}
+            )
+            password = os.environ["DASWORK_HUB_E2E_PASSWORD"]
+            request("/enterprise/auth/change-password", limited["token"], command(
+                password=password, confirmPassword=password
+            ))
+            print("Created test employee", index, flush=True)
+    finally:
+        request("/enterprise/auth/logout", admin, {})
+
+
 def seed():
     # Use real upload, scan and approval for every entry, including the item on page two.
     admin = login()["token"]
@@ -223,6 +259,48 @@ def seed():
         print("published", name, flush=True)
     assert hub("/market?type=SKILL&tag=office&query=paging-&size=20&page=2", member)["total"] == 21
     assert hub("/market?type=PLUGIN&tag=office&query=paging-", member)["total"] == 0
+
+
+def publication_race():
+    """Reuse the last paging fixture. Interleave writes after Java has checked the scan."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    admin = login()["token"]
+    name = "paging-21"
+    item = hub("/market/" + name, admin)
+    lifecycle = "/lifecycle/" + name
+    path = "daswork/items/" + item["id"]
+
+    def policy():
+        decision, = native("daswork/policies/check", {"item_ids": [item["id"]]})["items"]
+        return decision
+
+    original = policy()
+    assert original["can_install"] and original["can_use"]
+    hub(lifecycle + "/UNLIST", admin, {"updated": item["updated_at"]})
+    unlisted = policy()
+    assert unlisted["can_use"] and not unlisted["can_install"]
+    assert unlisted["revocation_revision"] == original["revocation_revision"]
+    proof = hub(lifecycle + "/evidence", admin)
+    target = {"name": name, "expected_updated_at": native("skills/" + name)["updated_at"]}
+    command = dict(target, operation_id=str(uuid4()))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = [pool.submit(native, path + "/revoke", command) for _ in range(2)]
+        first, retry = (response.result() for response in responses)
+    assert first == retry == policy()
+    assert first["revocation_revision"] == str(int(original["revocation_revision"]) + 1)
+    assert not first["can_use"] and not first["can_install"]
+    native(path + "/visibility", dict(target, visibility="public"), expected=409)
+    assert policy() == first
+    current = native("skills/" + name)
+    args = {key: proof[key] for key in ("submissionId", "revision", "scanId", "digest")}
+    hub(lifecycle + "/RELIST", admin, dict(args, updated=current["updated_at"]))
+    native(path + "/revoke", command, expected=409)
+    restored = policy()
+    assert restored["can_install"] and restored["can_use"]
+    assert restored["revocation_revision"] == first["revocation_revision"]
+    assert restored["operation_id"] == command["operation_id"]
+    print("stale relist rejected, concurrent retries counted once, replay after relist rejected", flush=True)
 
 
 def sql(statement):
@@ -247,6 +325,48 @@ def sql(statement):
         text=True,
         check=True,
     ).stdout.splitlines()[1:-1]
+
+
+def desktop_samples():
+    """Seed a separately named pair so lifecycle tests never mutate the paging fixtures."""
+    from io import BytesIO
+    from PIL import Image
+
+    admin = login()["token"]
+    session = login("hubmember", desktop=True)
+    token = session["token"]
+    icon, screenshot = BytesIO(), BytesIO()
+    Image.new("RGB", (16, 16), "green").save(icon, "PNG")
+    Image.new("RGB", (320, 240), "navy").save(screenshot, "PNG")
+    plugin = {
+        "name": "channel-editor", "version": "1.0.0", "description": "Editor helpers",
+        "skills": "./skills/", "author": {"name": "Test Team"},
+        "interface": {
+            "displayName": "Channel Editor", "shortDescription": "Format notes", "brandColor": "#22AA88",
+            "defaultPrompt": ["Format the report"], "logo": "./assets/icon.png",
+            "screenshots": ["./assets/preview.png"],
+        },
+    }
+    plugin_zip = archive({
+        ".codex-plugin/plugin.json": json.dumps(plugin),
+        "assets/icon.png": icon.getvalue(), "assets/preview.png": screenshot.getvalue(),
+        "skills/channel-doc/SKILL.md": skill("channel-doc"),
+    })
+    solo = archive({"SKILL.md": skill("channel-notes"), "templates/example.txt": "Topic\n"})
+    try:
+        for kind, name, payload in (("PLUGIN", "channel-editor", plugin_zip), ("SKILL", "channel-notes", solo)):
+            path = "/desktop/ai/skills-hub/market?type=" + kind + "&query=" + name
+            assert request(path, token)["total"] == 0
+            sid = upload(admin, name, payload, kind=kind, version="1.0.0")["id"]
+            assert request(path, token)["total"] == 0
+            decision = wait_scan(admin, sid, 0)
+            assert request(path, token)["total"] == 0
+            hub("/submissions/" + sid + "/approve", admin, decision)
+            result = request(path, token)
+            assert result["total"] == 1 and result["items"][0]["name"] == name
+            print("approved desktop fixture", name, flush=True)
+    finally:
+        request("/desktop/auth/logout", token, {})
 
 
 def baseline():
@@ -280,6 +400,7 @@ def baseline():
     for path in [
         "/skill-hub/skills",
         "/skill-hub/submissions",
+        "/skill-hub/daswork/catalog?visibility=public",
         "/claude-code/plugins",
         "/skill-hub/codex-plugins/office-suite/manifest",
     ]:
@@ -291,7 +412,7 @@ def baseline():
             with r:
                 assert r.status in (401, 403, 404) or r.headers.get_content_type() == "text/html"
                 assert b"office-suite" not in r.read()
-    print("12 direct routes isolated", flush=True)
+    print("native and enterprise market routes isolated", flush=True)
 
 
 def check_restore():
@@ -498,10 +619,13 @@ if __name__ == "__main__":
     else:
         {
             "baseline": baseline,
+            "desktop": desktop_samples,
             "history": hidden_history,
             "race": racing_rescan,
             "restore": check_restore,
             "seed": seed,
+            "publication": publication_race,
+            "load-accounts": load_accounts,
             "limits": limits,
             "boundaries": boundaries,
             "versions": versions,

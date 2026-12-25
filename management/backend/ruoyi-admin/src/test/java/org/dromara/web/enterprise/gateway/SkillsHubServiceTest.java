@@ -152,6 +152,21 @@ class SkillsHubServiceTest {
         verify(client,never()).request(eq("POST"),anyString(),any(),any());
     }
 
+    @Test void unlistAndRelistTargetTheSameItemAndReadBackNativeDetails() {
+        var hidden=new HashMap<>(skill);
+        hidden.put("visibility","private");
+        hidden.put("updated_at","later");
+        var approved=new HashMap<>(submission);
+        approved.put("status","approved");
+        when(client.get(ITEM)).thenReturn(Map.of("submission",approved));
+        when(client.get(SKILLS+"/sample")).thenReturn(skill).thenReturn(hidden).thenReturn(hidden).thenReturn(skill);
+        var path="/skill-hub/daswork/items/p1/visibility";
+        assertEquals("p1",hub.change(ADMIN,"sample",Action.UNLIST,new Change("today",null,null,null,null,null)));
+        verify(client).request("POST",path,Map.of("name","sample","expected_updated_at","today","visibility","private"),null);
+        assertEquals("p1",hub.change(ADMIN,"sample",Action.RELIST,new Change("later",null,"s1",1,"test",SHA)));
+        verify(client).request("POST",path,Map.of("name","sample","expected_updated_at","later","visibility","public"),null);
+    }
+
     @Test void mixedArchivesAreRejectedAtEitherSkillRoot() throws Exception {
         for (String manifest:List.of("plugin.json","outer/.codex-plugin/plugin.json","scripts/plugin.json")) {
             var bytes=new java.io.ByteArrayOutputStream();
@@ -228,15 +243,30 @@ class SkillsHubServiceTest {
     }
 
     @Test void filterBeforePaginationAndStripInternalMetadata() {
-        when(client.get(endsWith("offset=0"))).thenReturn(Map.of("skills",List.of(plugin),"next_offset",1));
-        when(client.get(endsWith("offset=1"))).thenReturn(Map.of("skills",List.of(skill,Map.of("visibility","private"))));
-        var page = hub.market(Kind.SKILL,"","","name","asc",1,20);
-        assertEquals(1,page.total());
+        String base="/skill-hub/daswork/catalog?visibility=public";
+        String skills=base+"&type=SKILL&query=&tag=&sort_by=name&sort_order=asc&limit=20&offset=40";
+        when(client.get(skills)).thenReturn(Map.of("skills",List.of(skill),"count",41));
+        String packages=base+"&type=PLUGIN&query=&tag=reports&sort_by=name&sort_order=desc&limit=20&offset=0";
+        when(client.get(packages)).thenReturn(Map.of("skills",List.of(plugin),"count",1));
+        var page = hub.market(Kind.SKILL,"","","name","asc",3,20);
+        assertEquals(41,page.total());
+        assertFalse(page.more());
         assertEquals("sample",page.items().getFirst().get("name"));
         assertFalse(page.items().getFirst().containsKey("source"));
         var plugins = hub.market(Kind.PLUGIN,"","reports","name","desc",1,20);
         assertEquals(1,plugins.total());
         assertEquals(List.of("reports"),plugins.items().getFirst().get("tags"));
+        verify(client).get(skills);
+        verify(client).get(packages);
+        verifyNoMoreInteractions(client);
+    }
+
+    @Test void inconsistentNativePageCannotDiscloseUnlistedOrUnreviewedRows() {
+        for (var unsafe:List.of(Map.of("visibility","private","security_scan_passed",true),
+            Map.of("visibility","public","security_scan_passed",false),plugin)) {
+            when(client.get(startsWith("/skill-hub/daswork/catalog?"))).thenReturn(Map.of("skills",List.of(unsafe),"count",1));
+            assertThrows(EnterpriseException.class, () -> hub.market(Kind.SKILL,"","","name","asc",1,20));
+        }
     }
 
     @Test void downloadOnlyExactVisibleVerifiedArchive() {

@@ -289,7 +289,27 @@ public class EnterpriseSessions {
         return desktopOrigin(userId, authVersion, reference, true);
     }
 
-    /** Live token plus current PG observation only; it cannot authorize a new business effect. */
+    /** gRPC has no servlet request. Bind its bearer to the issued desktop origin before accepting a stream. */
+    public DesktopOrigin authenticateDesktopChannel(String token) {
+        if (token == null || !token.matches("[!-~]{16,4096}")) throw unauthorized();
+        try {
+            if (StpUtil.getLoginIdByToken(token) == null) throw unauthorized();
+            SaSession issued = StpUtil.getTokenSessionByToken(token);
+            if (issued == null || !EnterpriseActor.DESKTOP.equals(issued.get("enterpriseAudience"))
+                || !EnterpriseActor.NORMAL.equals(issued.get("enterprisePurpose"))) throw unauthorized();
+            String reference = Objects.toString(issued.get("enterpriseDesktopOrigin"), "");
+            if (!reference.matches("[0-9a-f-]{36}")) throw unauthorized();
+            String bound = RedisUtils.getCacheObject("enterprise:desktop-origin:" + reference);
+            if (bound == null || !MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8), bound.getBytes(StandardCharsets.UTF_8)))
+                throw unauthorized();
+            return readDesktopOrigin(EnterpriseStore.number(issued.get("enterpriseUserId")),
+                EnterpriseStore.number(issued.get("enterpriseAuthVersion")), reference);
+        } catch (NotLoginException | NumberFormatException failure) {
+            throw unauthorized();
+        }
+    }
+
+    /** Live token plus current PG observation only. */
     public DesktopOrigin readDesktopOrigin(long userId, long authVersion, String reference) {
         return desktopOrigin(userId, authVersion, reference, false);
     }

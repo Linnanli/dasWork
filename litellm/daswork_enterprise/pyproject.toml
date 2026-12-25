@@ -3,7 +3,7 @@ name = "daswork-enterprise"
 version = "0.1.0"
 description = "DasWork management operations for the LiteLLM 1.114.2 community proxy"
 requires-python = ">=3.13"
-dependencies = ["litellm==1.114.2"]
+dependencies = ["litellm==1.114.2", "pillow==13.0.0"]
 
 [build-system]
 requires = ["uv_build==0.11.8"]

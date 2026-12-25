@@ -8,6 +8,7 @@ import {
   NativeCredentialLifetime,
   type NativeCredentialAuthority
 } from './NativeCredentialLifetime'
+import type { MarketRuntime } from '../pluginCenter/enterprise/MarketRuntimes'
 import { bindWorkbenchStores, type WorkbenchCapabilities } from './WorkbenchCapabilities'
 
 export type PluginPageResume = Pick<
@@ -31,6 +32,7 @@ export class StoredNativeThread {
   readonly host: HostCodexConnection
   private readonly home: string
   private lifetime?: NativeCredentialLifetime
+  private marketRuntime?: MarketRuntime
   private page?: Promise<NativePluginConnection>
   private lease?: ReturnType<HostCodexConnection['acquireLease']>
 
@@ -92,6 +94,7 @@ export class StoredNativeThread {
       void lifetime.close().catch(() => undefined)
     })
     lifetime.requireCurrent(input.requestSignal)
+    this.marketRuntime = plugins.enterprise?.attach(() => this.shutdown())
     const { thread, sandbox } = await lease.client.request<ThreadResumeResponse>(
       'thread/resume',
       {
@@ -133,7 +136,17 @@ export class StoredNativeThread {
       const lease = await this.lease?.catch(() => undefined)
       await lease?.release()
     } finally {
+      await this.shutdownHost()
+    }
+  }
+
+  private async shutdownHost(): Promise<void> {
+    let verified = false
+    try {
       await this.host.shutdown()
+      verified = true
+    } finally {
+      this.marketRuntime?.closed(verified)
       this.forget()
     }
   }

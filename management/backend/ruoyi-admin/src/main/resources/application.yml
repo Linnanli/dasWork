@@ -44,6 +44,14 @@ user:
 
 # Spring配置
 spring:
+  grpc:
+    server:
+      enabled: false
+      port: 9090
+      inbound.message.max-size: 128KB
+      servlet.enabled: false
+      health.enabled: false
+      reflection.enabled: false
   application:
     name: daswork-management
   threads:

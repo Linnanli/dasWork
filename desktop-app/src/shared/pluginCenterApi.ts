@@ -1,10 +1,21 @@
 import { z } from 'zod'
+import type {
+  MarketListInput,
+  MarketListResult,
+  MarketDetailInput,
+  MarketDetailResult,
+  MarketActionInput,
+  MarketActionResult
+} from './enterpriseMarketApi'
 
 export const PLUGIN_CENTER_API_VERSION = 1 as const
 export const PLUGIN_CENTER_DISPLAY_TEXT_MAX_LENGTH = 500 as const
 export const PLUGIN_CENTER_SKILL_CONTENTS_MAX_BYTES = 512 * 1024
 
 export const pluginCenterIpcChannels = {
+  listEnterpriseMarket: 'codex:plugin-center:enterprise-list',
+  getEnterpriseDetail: 'codex:plugin-center:enterprise-detail',
+  changeEnterpriseItem: 'codex:plugin-center:enterprise-change',
   getSnapshot: 'codex:plugin-center:get-snapshot',
   getPrimaryRuntimeStatus: 'codex:plugin-center:get-primary-runtime-status',
   installOrRepairPrimaryRuntime: 'codex:plugin-center:install-or-repair-primary-runtime',
@@ -35,6 +46,7 @@ export const pluginCenterIpcChannels = {
 } as const
 
 export const pluginCenterIpcEvents = {
+  enterpriseChanged: 'codex:plugin-center:enterprise-changed',
   primaryRuntimeStatus: 'codex:plugin-center:primary-runtime-status'
 } as const
 
@@ -1201,6 +1213,19 @@ export type PluginCenterAddMarketplaceResult = z.infer<
 >
 
 export type DesktopPluginCenterApi = {
+  subscribeEnterpriseChanges(listener: () => void): () => void
+  listEnterpriseMarket(
+    input: MarketListInput,
+    options?: PluginCenterRequestOptions
+  ): Promise<MarketListResult>
+  getEnterpriseDetail(
+    input: MarketDetailInput,
+    options?: PluginCenterRequestOptions
+  ): Promise<MarketDetailResult>
+  changeEnterpriseItem(
+    input: MarketActionInput,
+    options?: PluginCenterRequestOptions
+  ): Promise<MarketActionResult>
   cancelRequest(requestId: string): void
   subscribePrimaryRuntimeStatus(
     listener: (status: PluginCenterPrimaryRuntimeStatus) => void

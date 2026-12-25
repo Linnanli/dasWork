@@ -13,6 +13,7 @@ export type NativeTerminalTurn = Pick<Turn, 'id' | 'status'>
 
 /** Main-only lease tied to one connection generation of the original process. */
 export type NativeRunConnection = {
+  readonly marketRuntime?: import('../pluginCenter/enterprise/MarketRuntimes').MarketRuntime
   readonly client: AppServerClient
   readonly generation: number
   readonly thread: {
@@ -51,7 +52,7 @@ export type NativeRunContext = NativeRunConnection & {
   beforeExecution(): Promise<void>
   recordTurn(turn: NativeTerminalTurn): Promise<void>
   onStop(): Promise<void>
-  finish(error?: unknown): Promise<void>
+  finish(error?: unknown, delivery?: 'not-sent'): Promise<void>
   loadTask(threadId: string): Promise<{ thread: unknown }>
 }
 

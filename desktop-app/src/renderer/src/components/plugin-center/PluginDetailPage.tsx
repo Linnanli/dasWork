@@ -52,6 +52,7 @@ type PluginDetailMcpServer =
 
 export function PluginDetailPage({
   detail,
+  onManageEnterprise,
   onTrustHooks,
   onOpenTemplateApp,
   directoryApps,
@@ -76,6 +77,7 @@ export function PluginDetailPage({
   onOpenExternal
 }: {
   detail: PluginCenterPluginDetail
+  onManageEnterprise?: () => void
   directoryApps: PluginCenterApp[]
   mcpServers: PluginCenterMcpSnapshot
   pending: boolean
@@ -131,70 +133,30 @@ export function PluginDetailPage({
             )}
           </div>
         </div>
-        <PluginActions
-          plugin={plugin}
-          pending={pending}
-          onInstall={onInstall}
-          onUpdate={onUpdate}
-          onToggle={onToggle}
-          onTry={onTry}
-          onUninstall={onUninstall}
-        />
+        {onManageEnterprise ? (
+          <Button type="button" variant="outline" onClick={onManageEnterprise}>
+            在企业市场管理
+          </Button>
+        ) : (
+          <PluginActions
+            plugin={plugin}
+            pending={pending}
+            onInstall={onInstall}
+            onUpdate={onUpdate}
+            onToggle={onToggle}
+            onTry={onTry}
+            onUninstall={onUninstall}
+          />
+        )}
       </section>
 
-      {detail.defaultPrompts.length > 0 && (
-        <section className="mx-[var(--detail-page-inline-inset)] mb-8" aria-label="默认提示词">
-          <div
-            className="relative overflow-hidden rounded-2xl px-4 py-8 sm:px-8"
-            style={detail.brandColor ? { backgroundColor: detail.brandColor } : undefined}
-          >
-            {detail.screenshots[0] && (
-              <img
-                src={detail.screenshots[0]}
-                alt=""
-                className="pointer-events-none absolute inset-0 size-full object-cover"
-                draggable={false}
-              />
-            )}
-            <div className="absolute inset-0 bg-background/70" />
-            <PluginBrandAmbientBackground color={detail.brandColor} />
-            <div className="relative z-10 mx-auto flex w-full max-w-[640px] flex-col items-center gap-4">
-              {detail.defaultPrompts.map((prompt) => (
-                <Button
-                  key={prompt}
-                  type="button"
-                  variant="secondary"
-                  className="h-auto min-h-0 w-full max-w-[77%] justify-start gap-1.5 rounded-2xl bg-secondary/75 py-2 pe-1.5 ps-2 text-left text-base shadow-none hover:bg-secondary focus-visible:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
-                  disabled={pending}
-                  aria-label={`用 ${title} 执行提示词：${prompt}`}
-                  onClick={() => onActivatePrompt(prompt)}
-                >
-                  {pending ? (
-                    <Loader2Icon className="size-5 shrink-0 animate-spin" />
-                  ) : (
-                    <PluginImage
-                      icon={plugin.icon}
-                      title={title}
-                      fallback={<PuzzleIcon className="size-4" />}
-                      className="size-5 shrink-0 rounded-none border-0 bg-transparent object-contain"
-                    />
-                  )}
-                  <span
-                    className="shrink-0 font-medium"
-                    style={detail.brandColor ? { color: detail.brandColor } : undefined}
-                  >
-                    {title}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">{prompt}</span>
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground">
-                    <ArrowRightIcon className="size-4" />
-                  </span>
-                </Button>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+      <PluginPromptCards
+        detail={detail}
+        title={title}
+        icon={plugin.icon}
+        pending={pending}
+        onActivatePrompt={onActivatePrompt}
+      />
 
       {detail.longDescription && (
         <section className="mb-8 px-[var(--detail-page-inline-inset)]">
@@ -253,6 +215,77 @@ export function PluginDetailPage({
         </section>
       )}
     </article>
+  )
+}
+
+export function PluginPromptCards({
+  detail,
+  title,
+  icon,
+  pending,
+  disabled,
+  onActivatePrompt
+}: {
+  detail: Pick<PluginCenterPluginDetail, 'brandColor' | 'defaultPrompts' | 'screenshots'>
+  title: string
+  icon?: { kind: string; value: string }
+  pending: boolean
+  disabled?: boolean
+  onActivatePrompt: (prompt: string) => void
+}): React.JSX.Element | null {
+  if (!detail.defaultPrompts.length) return null
+  return (
+    <section className="mx-[var(--detail-page-inline-inset)] mb-8" aria-label="默认提示词">
+      <div
+        className="relative overflow-hidden rounded-2xl px-4 py-8 sm:px-8"
+        style={detail.brandColor ? { backgroundColor: detail.brandColor } : undefined}
+      >
+        {detail.screenshots[0] && (
+          <img
+            src={detail.screenshots[0]}
+            alt=""
+            className="pointer-events-none absolute inset-0 size-full object-cover"
+            draggable={false}
+          />
+        )}
+        <div className="absolute inset-0 bg-background/70" />
+        <PluginBrandAmbientBackground color={detail.brandColor} />
+        <div className="relative z-10 mx-auto flex w-full max-w-[640px] flex-col items-center gap-4">
+          {detail.defaultPrompts.map((prompt, index) => (
+            <Button
+              key={index}
+              type="button"
+              variant="secondary"
+              className="h-auto min-h-0 w-full max-w-[77%] justify-start gap-1.5 rounded-2xl bg-secondary/75 py-2 pe-1.5 ps-2 text-left text-base shadow-none hover:bg-secondary focus-visible:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+              disabled={pending || disabled}
+              aria-label={`用 ${title} 执行提示词：${prompt}`}
+              onClick={() => onActivatePrompt(prompt)}
+            >
+              {pending ? (
+                <Loader2Icon className="size-5 shrink-0 animate-spin" />
+              ) : (
+                <PluginImage
+                  icon={icon}
+                  title={title}
+                  fallback={<PuzzleIcon className="size-4" />}
+                  className="size-5 shrink-0 rounded-none border-0 bg-transparent object-contain"
+                />
+              )}
+              <span
+                className="shrink-0 font-medium"
+                style={detail.brandColor ? { color: detail.brandColor } : undefined}
+              >
+                {title}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{prompt}</span>
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground">
+                <ArrowRightIcon className="size-4" />
+              </span>
+            </Button>
+          ))}
+        </div>
+      </div>
+    </section>
   )
 }
 

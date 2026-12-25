@@ -1,7 +1,9 @@
+import type { MarketSnapshot } from '../pluginCenter/enterprise/MarketRuntimes'
 import { dirname, isAbsolute, join } from 'node:path'
 import { lstat, mkdir, realpath, symlink } from 'node:fs/promises'
 import { z } from 'zod'
 import type { CodexContextCatalogClient } from '@daswork/codex-app-server-client'
+import type { ConfigReadResponse } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/ConfigReadResponse'
 import { bindWorkbenchMcpCredentials } from '../auth/workbenchMcpCredentials'
 import type { PluginPageSources, PluginSourceSnapshot } from '../codexRun/PluginPageSources'
 import { workbenchSkillsFromConfig, type WorkbenchSkills } from './WorkbenchSkills'
@@ -56,6 +58,7 @@ const hookPreferences = z.object({
 export type WorkbenchCapabilities = {
   skills: WorkbenchSkills
   plugins: {
+    enterprise?: MarketSnapshot
     root: string
     sources?: PluginSourceSnapshot
     settings: z.infer<typeof pluginSettings>
@@ -65,10 +68,24 @@ export type WorkbenchCapabilities = {
   mcpServers: Record<string, z.infer<ReturnType<typeof z.json>>>
 }
 
+export type WorkbenchPluginConfig = Pick<
+  WorkbenchCapabilities['plugins'],
+  'settings' | 'enabled' | 'enterprise'
+>
+
+export function workbenchPluginConfig(config: ConfigReadResponse['config']): WorkbenchPluginConfig {
+  const features = z.object({ plugins: z.boolean().optional() }).parse(config.features ?? {})
+  return {
+    settings: pluginSettings.parse(config.plugins ?? {}),
+    enabled: features.plugins !== false
+  }
+}
+
 export function workbenchCapabilitiesReader(
   codexHome: string,
   provider: Pick<CodexContextCatalogClient, 'readConfigForManagement'>,
-  pageSources?: PluginPageSources
+  pageSources?: PluginPageSources,
+  market?: { project(capabilities: WorkbenchCapabilities): Promise<void> }
 ): (cwd: string, signal: AbortSignal) => Promise<WorkbenchCapabilities> {
   if (!isAbsolute(codexHome)) throw new Error('工作台配置目录无效。')
   return async (cwd, signal) => {
@@ -78,20 +95,20 @@ export function workbenchCapabilitiesReader(
     // from the merged config into that trusted layer.
     const userConfig = layers?.find((layer) => layer.name.type === 'user')?.config
     const preferences = z.object({ hooks: hookPreferences }).safeParse(userConfig)
-    const features = z.object({ plugins: z.boolean().optional() }).parse(config.features ?? {})
-    return {
+    const capabilities: WorkbenchCapabilities = {
       skills: workbenchSkillsFromConfig(codexHome, config.skills),
       plugins: {
         root: join(codexHome, 'plugins'),
         sources,
-        settings: pluginSettings.parse(config.plugins ?? {}),
-        ...(preferences.success ? { hookState: preferences.data.hooks.state } : {}),
-        enabled: features.plugins !== false
+        ...workbenchPluginConfig(config),
+        ...(preferences.success ? { hookState: preferences.data.hooks.state } : {})
       },
       mcpServers: z
         .record(z.string(), z.json())
         .parse(withoutNullOptions(z.json().parse(config.mcp_servers ?? {})))
     }
+    await market?.project(capabilities)
+    return capabilities
   }
 }
 

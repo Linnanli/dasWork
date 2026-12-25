@@ -1,4 +1,5 @@
 import type { PrepareNativeRunContext } from './NativeRunContext'
+import { MarketPermissionChanged } from '../pluginCenter/enterprise/MarketRuntimes'
 import type { UIMessage, UIMessageChunk } from 'ai'
 import {
   CodexProviderError,
@@ -237,7 +238,8 @@ async function* mapNativeEventsToUiChunks(
       for (const chunk of adapter.map(projected)) yield chunk
     }
   } catch (error) {
-    if (enterprise)
+    const redact = enterprise && !(error instanceof MarketPermissionChanged)
+    if (redact)
       console.warn('[native-run] STREAM_FAILED', {
         category: error instanceof Error ? error.name : 'UNKNOWN',
         checkpoint:
@@ -252,7 +254,7 @@ async function* mapNativeEventsToUiChunks(
                 .slice(0, 3)
             : undefined
       })
-    const safeError = enterprise
+    const safeError = redact
       ? new CodexProviderError(enterpriseCallError, {
           code: isCodedCodexProviderError(error) ? error.code : undefined
         })

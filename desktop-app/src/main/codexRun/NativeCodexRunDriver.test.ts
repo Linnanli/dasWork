@@ -9,6 +9,9 @@ import type { UIMessage } from 'ai'
 import { describe, expect, it, vi } from 'vitest'
 
 import { NativeCodexRunDriver, NativeCodexRunSession } from './NativeCodexRunDriver'
+import { Installations } from '../pluginCenter/enterprise/Installations'
+import { MarketReferences } from '../pluginCenter/enterprise/MarketReferences'
+import { MarketPermissionChanged, MarketRuntime } from '../pluginCenter/enterprise/MarketRuntimes'
 
 type ServerRequestRouter = {
   routeServerRequest(
@@ -792,6 +795,68 @@ async function fileExists(path: string): Promise<boolean> {
     return false
   }
 }
+
+describe('enterprise revocation at the native Goal boundary', () => {
+  it.each([true, false])(
+    'orders pause after a pending activation and leaves the running turn intact (pause accepted: %s)',
+    async (accepted) => {
+      const activation = deferred<unknown>()
+      const close = vi.fn(async () => undefined)
+      const failed = vi.fn(async () => undefined)
+      const runtime = new MarketRuntime(
+        new Set(['item']),
+        new MarketReferences(new Installations('/isolated'), []),
+        () => true,
+        close,
+        () => undefined
+      )
+      const client = new FakeAppServerClient(async (method, params) => {
+        if (method !== 'thread/goal/set') throw new Error('No interrupts or extra turns')
+        if ((params as { status: string }).status === 'active') return activation.promise
+        if (!accepted) throw new Error('Pause was refused')
+        return { goal: { status: 'paused' } }
+      })
+      const session = new NativeCodexRunSession({
+        client: client as never,
+        threadId: 'thread',
+        inputAdapter: {} as never,
+        runInput: {} as never,
+        marketRuntime: runtime,
+        requireCurrent: async () => undefined,
+        beforeExecution: async () => undefined,
+        onStop: async () => undefined,
+        onTurnId: () => undefined,
+        onThreadGoalSet: () => undefined,
+        onGoalPauseFailed: failed
+      })
+      session.markSubmitted()
+      const goal = { objective: 'Continue', status: 'active' as const }
+      const pending = session.setThreadGoal(goal)
+      await vi.waitFor(() => expect(client.request).toHaveBeenCalledOnce())
+      const retiring = runtime.retire()
+      expect(client.request).toHaveBeenCalledOnce()
+      activation.resolve({ goal })
+      await pending
+      await vi.waitFor(() =>
+        expect(client.request).toHaveBeenLastCalledWith('thread/goal/set', {
+          threadId: 'thread',
+          status: 'paused'
+        })
+      )
+      await expect(session.setThreadGoal(goal)).rejects.toBeInstanceOf(MarketPermissionChanged)
+      expect(client.request).toHaveBeenCalledTimes(2)
+      expect(close).not.toHaveBeenCalled()
+      expect(session.stopRequested).toBe(false)
+      if (!accepted) {
+        expect(await retiring).toBe('GOAL_PAUSE_FAILED')
+        expect(failed).toHaveBeenCalledOnce()
+      }
+      runtime.settle()
+      if (accepted) expect(await retiring).toBeUndefined()
+      expect(close).toHaveBeenCalledOnce()
+    }
+  )
+})
 
 describe('native Stop before a trustworthy turn ID', () => {
   it.each([0, 1])(

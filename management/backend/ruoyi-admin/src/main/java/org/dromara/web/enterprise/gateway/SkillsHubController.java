@@ -25,8 +25,11 @@ public final class SkillsHubController {
     private final EnterpriseSessions sessions;
     private final EnterpriseStore store;
     private final SkillsHubService hub;
+    private final java.util.Optional<SkillsHubRevocations> revocations;
 
-    public SkillsHubController(EnterpriseSessions sessions, EnterpriseStore store, SkillsHubService hub) {
+    public SkillsHubController(EnterpriseSessions sessions, EnterpriseStore store, SkillsHubService hub,
+                               java.util.Optional<SkillsHubRevocations> revocations) {
+        this.revocations = revocations;
         this.sessions = sessions;
         this.store = store;
         this.hub = hub;
@@ -52,14 +55,43 @@ public final class SkillsHubController {
 
     @GetMapping("/market/{name}")
     public R<Map<String, Object>> detail(@PathVariable String name, @RequestParam(defaultValue = "0") int offset) {
-        actor();
-        return R.ok(hub.detail(name,offset));
+        var user = actor();
+        var detail = hub.detail(name,offset);
+        if (user.isEnterpriseAdmin() && revocations.isPresent()) {
+            detail.put("canRevoke",true);
+            revocations.get().annotate(java.util.List.of(detail));
+        }
+        return R.ok(detail);
     }
 
     @GetMapping("/unlisted")
     public R<SkillsHubService.Page> unlisted(@RequestParam(defaultValue = "1") int page,
         @RequestParam(defaultValue = "20") int size) {
-        return R.ok(hub.unlisted(actor(),page,size));
+        var hidden = hub.unlisted(actor(),page,size);
+        revocations.ifPresent(service->{
+            service.annotate(hidden.items());
+            hidden.items().forEach(row->row.put("canRevoke",true));
+        });
+        return R.ok(hidden);
+    }
+
+    private SkillsHubRevocations controls() {
+        return revocations.orElseThrow(()->new EnterpriseException("HUB_CONTROL_DISABLED",503,"客户端管理通道未开启"));
+    }
+
+    @PostMapping("/revocations")
+    public R<SkillsHubRevocations.Commit> revoke(@RequestBody SkillsHubRevocations.Request request) {
+        var user = actor();
+        user.requireAiAdmin();
+        return R.ok(controls().revoke(user,request));
+    }
+
+    @GetMapping("/revocations/{operationId}")
+    public R<SkillsHubRevocations.Results> results(@PathVariable String operationId,
+        @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int size) {
+        var user = actor();
+        user.requireAiAdmin();
+        return R.ok(controls().results(user,operationId,page,size));
     }
 
     @GetMapping("/lifecycle/{name}/evidence")
@@ -70,7 +102,8 @@ public final class SkillsHubController {
     @PostMapping("/lifecycle/{name}/{action}")
     public R<Void> change(@PathVariable String name, @PathVariable SkillsHubService.Action action,
         @RequestBody SkillsHubService.Change change) {
-        hub.change(actor(),name,action,change);
+        String changed=hub.change(actor(),name,action,change);
+        revocations.ifPresent(service -> service.invalidate(changed));
         return R.ok();
     }
 
@@ -136,7 +169,8 @@ public final class SkillsHubController {
 
     @PostMapping("/submissions/{id}/approve")
     public R<Void> approve(@PathVariable String id, @RequestBody SkillsHubService.Decision decision) {
-        hub.review(actor(), id, decision, true);
+        hub.review(actor(), id, decision, true)
+            .ifPresent(changed -> revocations.ifPresent(service -> service.invalidate(changed)));
         return R.ok();
     }
 

@@ -27,6 +27,7 @@ final class SkillsHubService {
     record Change(String updated, String versionId, String submissionId, Integer revision, String scanId, String digest) {}
     static final String PLUGIN_TAG="daswork-codex-plugin";
     static final String SKILL_TAG="daswork-skill";
+    private static final int MAX_TAGS_LENGTH=512;
     private final NativeHubClient client;
     private final EnterpriseStore store;
     private final NativeSubjectService subjects;
@@ -57,17 +58,17 @@ final class SkillsHubService {
         return value;
     }
 
-    private static String identifier(String value) {
+    static String identifier(String value) {
         if(value==null || !value.matches("[A-Za-z0-9_-]{1,128}")) throw AiJson.invalid();
         return value;
     }
 
-    private static String encoded(String text) {
-        if(text==null || text.length()>256) throw AiJson.invalid();
+    private static String encoded(String text,int maxLength) {
+        if(text==null || text.length()>maxLength) throw AiJson.invalid();
         return URLEncoder.encode(text,UTF_8).replace("+","%20").replace("*","%2A").replace(".","%2E");
     }
 
-    private static EnterpriseException conflict() {
+    static EnterpriseException conflict() {
         return new EnterpriseException("HUB_CONFLICT",409,"提交、版本或扫描状态已变化，请刷新后核对");
     }
 
@@ -94,9 +95,11 @@ final class SkillsHubService {
         return visibility.equals(item.get("visibility")) && Boolean.TRUE.equals(item.get("security_scan_passed"));
     }
 
-    private static Map<String,Object> summary(Map<String,Object> item) {
+    static Map<String,Object> summary(Map<String,Object> item) {
         var result=select(item,"id","name","version","description","updated_at","created_at","download_count",
-            "created_by","approved_by","category","security_scan_passed");
+            "created_by","approved_by","category","security_scan_passed","has_icon");
+        if (item.get("author") instanceof Map<?,?> author && author.get("name") instanceof String name)
+            result.put("author",name);
         result.put("type",kind(item).name());
         result.put("tags",tags(item).stream().filter(tag->!Set.of(PLUGIN_TAG,SKILL_TAG).contains(tag)).toList());
         return result;
@@ -115,27 +118,23 @@ final class SkillsHubService {
         AiJson.page(page,size);
         if(!Set.of("name","updated_at","created_at","download_count").contains(sort)
             || !Set.of("asc","desc").contains(order)) throw AiJson.invalid();
-        String base=SKILLS+"?enabled_only="+"public".equals(visibility)+"&security_scan_passed=true&limit=100&query="+encoded(query)
-            +"&tag="+encoded(type==Kind.PLUGIN && tag.isBlank()?PLUGIN_TAG:tag)+"&sort_by="+sort+"&sort_order="+order;
-        // Older native skills have no type tag. Filter across native pages before slicing the requested page.
-        int offset=0,total=0,skip=(page-1)*size;
-        var items=new ArrayList<Map<String,Object>>();
-        do {
-            var result=client.get(base+"&offset="+offset);
-            for(var row:rows(result.get("skills"))) {
-                if(!reviewed(row,visibility)
-                    || type!=null && kind(row)!=type || !tag.isBlank() && tags(row).stream().noneMatch(tag::equalsIgnoreCase)) continue;
-                if(total>=skip && items.size()<size) items.add(summary(row));
-                total++;
-            }
-            if(!(result.get("next_offset") instanceof Number next)) break;
-            if(next.intValue()<=offset) throw conflict();
-            offset=next.intValue();
-        } while(true);
-        return new Page(items,total,total>(long)skip+size);
+        String filter=type==null?"":"&type="+type;
+        int offset=(page-1)*size;
+        var result=client.get(MARKET+"/catalog?visibility="+visibility+filter
+            +"&query="+encoded(query,256)+"&tag="+encoded(tag,MAX_TAGS_LENGTH)
+            +"&sort_by="+sort+"&sort_order="+order+"&limit="+size+"&offset="+offset);
+        if (!(result.get("count") instanceof Number count) || count.longValue()<0 || count.longValue()>Integer.MAX_VALUE)
+            throw conflict();
+        int total=count.intValue();
+        var items=rows(result.get("skills"));
+        if (items.size()!=Math.min(size,Math.max(0,total-offset))) throw conflict();
+        for (var row:items) {
+            if (!reviewed(row,visibility) || type!=null && kind(row)!=type) throw conflict();
+        }
+        return new Page(items.stream().map(SkillsHubService::summary).toList(),total,total>(long)offset+size);
     }
 
-    private Map<String,Object> current(String name) {
+    Map<String,Object> current(String name) {
         return checkedEntry(name, "public");
     }
 
@@ -200,6 +199,12 @@ final class SkillsHubService {
     byte[] download(String name,String version) {
         var row=current(name);
         if(!version.equals(row.get("version"))) throw conflict();
+        return deliver(row);
+    }
+
+    byte[] deliver(Map<String,Object> row) {
+        String name=name((String)row.get("name"));
+        String version=(String)row.get("version");
         byte[] data;
         if(kind(row)==Kind.PLUGIN || object(row.get("source")).get("sha256")!=null) {
             String hash=sourceDigest(row);
@@ -256,7 +261,7 @@ final class SkillsHubService {
 
     Map<String,Object> upload(EnterpriseActor actor,Upload spec,byte[] file) {
         String target=name(spec.name()), user=member(actor);
-        if(file.length==0 || file.length>10*1024*1024 || spec.type()==null || spec.tags().length()>512
+        if(file.length==0 || file.length>10*1024*1024 || spec.type()==null || spec.tags().length()>MAX_TAGS_LENGTH
             || spec.description().length()>2048 || spec.version().length()>100) throw AiJson.invalid();
         var tags=Arrays.stream(spec.tags().split(",")).map(String::strip).filter(t->!t.isEmpty()).distinct().toList();
         if(tags.stream().anyMatch(t->Set.of(PLUGIN_TAG,SKILL_TAG).contains(t.toLowerCase(Locale.ROOT)))) throw AiJson.invalid();
@@ -376,18 +381,18 @@ final class SkillsHubService {
         return view;
     }
 
-    void review(EnterpriseActor actor,String id,Decision decision,boolean approve) {
+    Optional<String> review(EnterpriseActor actor,String id,Decision decision,boolean approve) {
         actor.requireAiAdmin();
         if (decision.revision() == null || decision.revision() < 0) throw AiJson.invalid();
         if (!reviewing.add(identifier(id))) throw conflict();
         try {
-            applyReview(actor, id, decision, approve);
+            return applyReview(actor, id, decision, approve);
         } finally {
             reviewing.remove(id);
         }
     }
 
-    private void applyReview(EnterpriseActor actor,String id,Decision decision,boolean approve) {
+    private Optional<String> applyReview(EnterpriseActor actor,String id,Decision decision,boolean approve) {
         var row=pending(id,decision.revision());
         var body=new LinkedHashMap<String,Object>();
         body.put("expected_revision",decision.revision());
@@ -397,7 +402,7 @@ final class SkillsHubService {
             body.put("reason",decision.reason());
             client.request("PUT",path+"/reject",body,null);
             audit(actor,"REJECT",id);
-            return;
+            return Optional.empty();
         }
         String target=name((String)row.get("skill_name"));
         String hash=digest(decision.digest());
@@ -410,6 +415,7 @@ final class SkillsHubService {
             checkScan(id,decision.scanId(),hash);
             store.requireCurrentActor(actor);
             boolean received = write("PUT",path+"/approve",body);
+            String publishedId;
             try {
                 if (!received) {
                     var actual=object(client.get(path).get("submission"));
@@ -418,6 +424,7 @@ final class SkillsHubService {
                     checkScan(id,decision.scanId(),hash);
                 }
                 var published=current(target);
+                publishedId=identifier((String)published.get("id"));
                 var proposal=object(row.get("proposal"));
                 if(kind(published)!=kind(proposal)
                     || proposal.get("version")!=null && !proposal.get("version").equals(published.get("version"))
@@ -427,6 +434,7 @@ final class SkillsHubService {
                 throw failure;
             }
             audit(actor,"PUBLISH",id);
+            return Optional.of(publishedId);
         } finally {
             publishing.remove(target);
         }
@@ -494,7 +502,7 @@ final class SkillsHubService {
         throw new EnterpriseException("HUB_SCAN_MISSING",409,"未找到与该归档匹配的完整扫描记录，无法发布");
     }
 
-    void change(EnterpriseActor actor, String name, Action action, Change change) {
+    String change(EnterpriseActor actor, String name, Action action, Change change) {
         actor.requireAiAdmin();
         if (change.updated()==null || (action==Action.RESTORE)!=(change.versionId()!=null)) throw AiJson.invalid();
         if (!publishing.add(name(name))) throw conflict();
@@ -507,18 +515,20 @@ final class SkillsHubService {
                     || !Objects.equals(change.revision(),n.intValue())) throw conflict();
                 checkScan(id,change.scanId(),digest(change.digest()));
             }
-            // Native visibility toggles have no expected_updated_at. Read the mutable target last.
             var item=checkedEntry(name,action==Action.RELIST?"private":"public");
             if (!change.updated().equals(item.get("updated_at"))) throw conflict();
             if (original!=null && (!sameItem(item,original)
                 || !retainedDigest(item,change.versionId()).equals(change.digest()))) throw conflict();
-            String path=SKILLS+"/"+name;
-            Object body=null;
+            String itemId=identifier((String)item.get("id"));
+            String path;
+            Map<String,String> body;
             if (action==Action.RESTORE) {
-                path+="/versions/"+identifier(change.versionId())+"/restore";
-                body=Map.of("expected_skill_id",item.get("id"),"expected_updated_at",change.updated());
+                path=SKILLS+"/"+name+"/versions/"+identifier(change.versionId())+"/restore";
+                body=Map.of("expected_skill_id",itemId,"expected_updated_at",change.updated());
             } else {
-                path+=action==Action.UNLIST?"/unpublish":"/publish";
+                path=MARKET+"/items/"+itemId+"/visibility";
+                body=Map.of("name",name,"expected_updated_at",change.updated(),
+                    "visibility",action==Action.UNLIST?"private":"public");
             }
             store.requireCurrentActor(actor);
             boolean received=write("POST",path,body);
@@ -531,6 +541,7 @@ final class SkillsHubService {
                 throw received ? conflict() : uncertain();
             }
             audit(actor,action.name(),name);
+            return itemId;
         } finally {
             publishing.remove(name);
         }

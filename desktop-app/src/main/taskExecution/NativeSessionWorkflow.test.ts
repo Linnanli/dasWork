@@ -545,6 +545,22 @@ describe('versioned session owner journal', () => {
     ).rejects.toThrow()
     expect(await store.readSessions()).toEqual([original])
   })
+  it('discards only the matching unsent attempt while retaining the operation reservation', async () => {
+    const first = await completed()
+    const next = successor(first)
+    await store.appendSessionWorkflow(first.operationId, next)
+    const attempt = await attempted(await ready((await store.readSessions())[0]))
+    await store.discardUnsentSessionWorkflow(first.workflow.intent.requestId)
+    expect(await store.readSessions()).toEqual([attempt])
+    await store.discardUnsentSessionWorkflow(next.intent.requestId)
+    const cold = new ThreadOwnerStore(root, secrets)
+    expect(await cold.readSessions()).toEqual([first])
+    await expect(cold.appendSessionWorkflow(first.operationId, next)).rejects.toThrow(
+      'already reserved'
+    )
+    await cold.discardUnsentSessionWorkflow(first.workflow.intent.requestId)
+    expect(await cold.readSessions()).toEqual([first])
+  })
   it('reserves at most one of two concurrent successors of the same closed thread', async () => {
     const first = await completed(),
       a = successor(first),

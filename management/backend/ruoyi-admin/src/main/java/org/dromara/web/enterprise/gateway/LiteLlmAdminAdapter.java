@@ -28,6 +28,7 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
     private enum Reply {
         JSON("application/json",MAX_BODY,4096,MAX_HEADERS),
         CATALOG("application/json",8*1024*1024,16384,262144),
+        IMAGE("image/png",2*1024*1024,4096,MAX_HEADERS),
         ARCHIVE("application/zip",10*1024*1024,16384,262144),
         CSV("text/csv",4*1024*1024,16384,262144);
         final String mediaType;final int maxBody,maxChunks,maxFraming;
@@ -99,6 +100,13 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
     }
 
     Response hub(String method, String path, byte[] payload, String contentType, char[] key, boolean archive) {
+        if (path.startsWith("/skill-hub/daswork/")) {
+            boolean catalog=method.equals("GET") && path.startsWith("/skill-hub/daswork/catalog?");
+            boolean update=method.equals("POST") && path.matches(
+                "/skill-hub/daswork/(policies/check|items/[A-Za-z0-9_-]{1,128}/(revoke|visibility))");
+            if (key != null || archive || !contentType.equals("application/json") || !(catalog || update))
+                throw AiJson.invalid();
+        }
         if (!(path.startsWith("/skill-hub/") || path.startsWith("/claude-code/plugins/"))
             || !path.matches("[A-Za-z0-9_./?%&=+~-]+") || path.contains("..")
             || !Set.of("GET","POST","PUT").contains(method) || payload.length > 11*1024*1024
@@ -106,6 +114,12 @@ public final class LiteLlmAdminAdapter implements AutoCloseable {
             || (archive && !"GET".equals(method))) throw AiJson.invalid();
         return send(method, path, payload, Duration.ofMillis(TIMEOUT_MS), archive?Reply.ARCHIVE:Reply.CATALOG,
             key == null ? master : key, contentType);
+    }
+
+    Response hubImage(String path) {
+        if (!path.matches("/skill-hub/daswork/items/[A-Za-z0-9_-]{1,128}/media/(icon|screenshot)[?]sha256=[a-f0-9]{64}"))
+            throw AiJson.invalid();
+        return send("GET",path,new byte[0],Duration.ofMillis(TIMEOUT_MS),Reply.IMAGE,master,"application/json");
     }
 
     private Response send(String method,String path,byte[] payload,Duration timeout,Reply reply,char[] bearer,String contentType) {

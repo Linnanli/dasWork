@@ -4,6 +4,7 @@ from dataclasses import asdict
 from datetime import datetime
 from typing import Annotated, Final
 
+from cachetools import LRUCache
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 
 from daswork_enterprise.proxy.codex_archive import (
@@ -14,7 +15,7 @@ from daswork_enterprise.proxy.codex_archive import (
     archive_files,
     parse_plugin,
 )
-from litellm.models.plugin_upload import PluginPublication
+from litellm.models.plugin_upload import PluginPublication, PluginUploadStore
 from litellm.proxy._types import UserAPIKeyAuth
 from litellm.proxy.anthropic_endpoints.claude_code_endpoints.claude_code_marketplace import plugin_archive_url
 from litellm.proxy.auth.user_api_key_auth import user_api_key_auth
@@ -29,6 +30,7 @@ from litellm.proxy.discovery_endpoints.skill_hub_submissions import (
     _response,
     _store,
 )
+from litellm.repositories.plugin_publication import verified_archive
 from litellm.types.proxy.skill_hub import SkillHubMutationResponse, SkillHubSubmission
 
 router: Final = APIRouter(prefix="/skill-hub/codex-plugins", tags=["Skills Hub"])
@@ -82,6 +84,8 @@ async def submit_plugin(
             "keywords": [PLUGIN_TAG, *keywords],
             "source": {"source": "archive", "url": plugin_archive_url(request, name, digest), "sha256": digest},
             "daswork_codex": asdict(package),
+            **({"author": {"name": package.display.author}} if package.display.author else {}),
+            **({"category": package.display.category} if package.display.category else {}),
         },
         content=content,
         created_by=owner,
@@ -97,6 +101,26 @@ async def submit_plugin(
     if existing is not None and "daswork_codex" not in existing.manifest:
         raise HTTPException(409, "A Skill cannot be replaced by a plugin")
     return await _mutate(request, publication, existing, _require_store(uploads), store, caller)
+
+
+_LEGACY_DISPLAY: Final = LRUCache[str, CodexPackage](maxsize=128)
+
+
+async def _legacy_package(store: PluginUploadStore, name: str, digest: str) -> CodexPackage:
+    cached: Final = _LEGACY_DISPLAY.get(digest)
+    if cached is not None:
+        return cached
+    metadata: Final = await store.get_metadata(name)
+    if metadata is None or metadata.source.get("sha256") != digest:
+        raise HTTPException(409, "Package changed")
+    content: Final = verified_archive(await store.get_content(metadata), metadata.manifest_json)
+    if content is None:
+        raise HTTPException(404, "Plugin archive not found")
+    package: Final = await asyncio.to_thread(inspect_package, content)
+    if package.name != name:
+        raise HTTPException(409, "Package changed")
+    _LEGACY_DISPLAY[digest] = package
+    return package
 
 
 @router.get("/{name}/manifest")
@@ -122,5 +146,11 @@ async def plugin_manifest(
     info, source = manifest.get("daswork_codex"), manifest.get("source")
     if not isinstance(info, dict) or not isinstance(source, dict):
         raise HTTPException(404, "No stored Codex plugin")
-    return {"sha256": source.get("sha256"), "skills": info.get("skills"), "mcp": info.get("mcp"),
-            "hooks": info.get("hooks")}
+    digest: Final = source.get("sha256")
+    if submission_id is None and not isinstance(info.get("display"), dict) and isinstance(digest, str):
+        legacy: Final = await _legacy_package(_require_store(uploads), name, digest)
+        return {"sha256": digest, **asdict(legacy)}
+    return {
+        "sha256": digest, "skills": info.get("skills"), "mcp": info.get("mcp"), "hooks": info.get("hooks"),
+        "version": info.get("version"), "display": info.get("display"),
+    }

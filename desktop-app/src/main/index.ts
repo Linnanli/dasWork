@@ -9,6 +9,7 @@ import {
   Menu,
   nativeTheme,
   nativeImage,
+  powerMonitor,
   net,
   protocol,
   safeStorage,
@@ -127,6 +128,7 @@ import { pageAutomation, pluginAutomationTool } from './pluginPages/pluginAutoma
 import { PluginPageHost } from './pluginPages/PluginPageHost'
 import { registerPluginPages } from './pluginPages/registerPluginPages'
 import { createPluginInstallPrompts } from './pluginCenter/PluginInstallPrompts'
+import { EnterpriseMarket } from './pluginCenter/enterprise/EnterpriseMarket'
 import { PluginCenterService } from './pluginCenter/PluginCenterService'
 import { RecommendedSkillsService } from './pluginCenter/RecommendedSkillsService'
 import {
@@ -328,11 +330,12 @@ async function createCodexRuntime(
 ): Promise<{
   runtime: CodexChatRuntimeService
   codexHome: string
-  hostConnection: HostCodexConnection
+  workbenchThread: WorkbenchPluginThread
   readNativeCapabilities: ReturnType<typeof workbenchCapabilitiesReader>
   pageSources: PluginPageSources
   projectStore: ProjectStore
 }> {
+  const accountSession = workbenchSession
   const primaryRuntimeCapabilities = new PrimaryRuntimeCapabilityPolicy(
     runtimeConfig.workspaceDependenciesFeatureEnabled ?? true
   )
@@ -559,7 +562,31 @@ async function createCodexRuntime(
   mcpServerStatus = new McpServerStatusService({
     provider: composerContextClient
   })
+  const installPrompts = createPluginInstallPrompts(dialog)
+  const enterprise = usableSession(accountSession)
+    ? new EnterpriseMarket({
+        session: accountSession,
+        signal: workbenchSignal,
+        version: app.getVersion(),
+        home: codexHome,
+        allowLoopback: !app.isPackaged,
+        provider: catalogClient,
+        prompts: installPrompts,
+        changed: (id) => {
+          if (workbenchSignal.aborted) return
+          pluginCenterService?.enterpriseChanged(id)
+          composerContextChanges?.notify({ sectionIds: ['plugins', 'skills'] })
+          for (const window of workbenchScope?.activeWindows() ?? []) {
+            if (readyWorkbenchEpoch === workbenchEpoch && !window.isDestroyed())
+              sendToActiveRenderer(window.webContents, pluginCenterIpcEvents.enterpriseChanged, {
+                version: PLUGIN_CENTER_API_VERSION
+              })
+          }
+        }
+      })
+    : undefined
   pluginCenterService = new PluginCenterService({
+    enterprise,
     managed:
       authService && workbenchSession
         ? new ManagedConnectors(
@@ -591,7 +618,7 @@ async function createCodexRuntime(
               )
           )
         : undefined,
-    installPrompts: createPluginInstallPrompts(dialog),
+    installPrompts,
     openOAuthUrl: (url) => shell.openExternal(url),
     onMcpInvalidated: (name) => pluginPages?.invalidateServer(name),
     onPluginInvalidated: (id, reason) => pluginPages?.invalidate(id, reason),
@@ -614,6 +641,7 @@ async function createCodexRuntime(
   })
   composerContextCatalog = new ComposerContextCatalogService({
     provider: composerContextClient,
+    enterprise: enterprise?.policy,
     agentRoles,
     liveAgents,
     defaultCwd: app.getAppPath()
@@ -716,11 +744,33 @@ async function createCodexRuntime(
   void bundledPluginReconciler.run('startup')
   if (primaryRuntimeReleaseProvider) void primaryRuntimeUpdates?.start()
 
+  if (enterprise && !workbenchSignal.aborted) {
+    const onWake = (): void => enterprise.resume()
+    const onSleep = (): void => enterprise.suspend()
+    powerMonitor.on('resume', onWake)
+    powerMonitor.on('suspend', onSleep)
+    workbenchSignal.addEventListener(
+      'abort',
+      () => {
+        powerMonitor.removeListener('resume', onWake)
+        powerMonitor.removeListener('suspend', onSleep)
+      },
+      { once: true }
+    )
+    await enterprise.start()
+  }
   const pageSources = new PluginPageSources(codexHome)
+  const workbenchThread = new WorkbenchPluginThread(
+    hostConnection,
+    workbenchSignal,
+    pageSources,
+    enterprise?.policy
+  )
   const readNativeCapabilities = workbenchCapabilitiesReader(
     codexHome,
     composerContextClient,
-    pageSources
+    pageSources,
+    enterprise?.policy
   )
   const runtime = new CodexChatRuntimeService({
     launch,
@@ -759,7 +809,7 @@ async function createCodexRuntime(
   return {
     runtime,
     readNativeCapabilities,
-    hostConnection,
+    workbenchThread,
     codexHome,
     pageSources,
     projectStore: projectRuntimeServices.projectStore
@@ -1302,6 +1352,7 @@ app.whenReady().then(async () => {
     session: session.defaultSession,
     rendererRoot: join(__dirname, '../renderer'),
     devRendererUrl: is.dev ? process.env['ELECTRON_RENDERER_URL'] : undefined,
+    enterpriseImage: (url) => pluginCenterService?.enterpriseImage(url),
     netFetch: (url, init) => net.fetch(url, init),
     logger: console
   })
@@ -1387,7 +1438,7 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
   })
   codexHostConnectionRegistry = terminalHosts
   const turnDiffStore = new TurnDiffStore(join(accountRoot, 'turn-diffs'))
-  const { runtime, readNativeCapabilities, hostConnection, codexHome, pageSources, projectStore } =
+  const { runtime, readNativeCapabilities, workbenchThread, codexHome, pageSources, projectStore } =
     await createCodexRuntime(
       hosts,
       manager,
@@ -1397,7 +1448,6 @@ async function initializeWorkbench(accountRoot: string, scope: AccountIpcScope):
       scope.signal
     )
   codexRuntime = runtime
-  const workbenchThread = new WorkbenchPluginThread(hostConnection, scope.signal, pageSources)
   const pluginWindow = (owner: number): BrowserWindow => {
     const window = scope.activeWindows().find((candidate) => candidate.webContents.id === owner)
     if (!window) throw Error('PLUGIN_INACTIVE')

@@ -8,7 +8,7 @@ import unittest
 from zipfile import ZipFile, ZipInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "litellm/daswork_enterprise"))
-from daswork_enterprise.proxy.codex_archive import archive_files, parse_plugin
+from daswork_enterprise.proxy.codex_archive import archive_files, parse_plugin, plugin_image
 
 
 def archive(entries):
@@ -80,6 +80,49 @@ class TestArchives(unittest.TestCase):
                        {".codex-plugin/plugin.json": '{"name":"x","hooks":"../secret"}'}):
             with self.subTest(fields=fields), self.assertRaises(ValueError):
                 parse_plugin(archive_files(archive({**plugin("1.0.0"), **fields})))
+
+    def test_display_only_exposes_declared_names_and_images(self):
+        from PIL import Image
+        from dataclasses import asdict
+
+        files = plugin("1.0.0")
+        picture = io.BytesIO()
+        Image.new("RGB", (7, 5), "green").save(picture, "PNG")
+        files["assets/icon.png"] = picture.getvalue()
+        files["assets/banner.jpg"] = b"this is not a picture"
+        spec = json.loads(files[".codex-plugin/plugin.json"])
+        spec["interface"] = {
+            "displayName": "Office", "brandColor": "#4287AB",
+            "defaultPrompt": ["Report", "Review", None], "logo": "./assets/icon.png",
+            "screenshots": ["./assets/banner.jpg", "./assets/icon.png"], "websiteURL": "file:///tmp",
+        }
+        spec["author"] = {"name": "Author", "email": "private@example.invalid"}
+        files[".codex-plugin/plugin.json"] = json.dumps(spec)
+        data = archive(files)
+        parsed = parse_plugin(archive_files(data))
+        self.assertEqual(parsed.display.default_prompts, ("Report", "Review"))
+        self.assertEqual(parsed.display.mcp_servers, ("reports",))
+        self.assertEqual(parsed.display.hook_events, ("Stop",))
+        self.assertEqual(parsed.display.author, "Author")
+        self.assertIsNone(parsed.display.website_url)
+        for value in ("report.py", "python3", "private@", "assets/", "file:///"):
+            self.assertNotIn(value, json.dumps(asdict(parsed)))
+        self.assertEqual(Image.open(io.BytesIO(plugin_image(data, "icon"))).size, (7, 5))
+        self.assertIsNone(plugin_image(data, "screenshot"))
+
+    def test_image_limits_and_degraded_display(self):
+        from PIL import Image
+
+        large = io.BytesIO()
+        Image.new("RGB", (1100, 1024)).save(large, "PNG")
+        for ref, payload in (("../escape.png", b"x"), ("data:image/svg+xml", b"x"),
+                             ("a.png", large.getvalue()), ("a.png", bytes(512 * 1024 + 1)),
+                             ("a.svg", b"<svg/>"), ("missing.png", b"")):
+            with self.subTest(ref=ref):
+                spec = {"name": "asset-test", "interface": {"logo": ref}}
+                data = archive({"plugin.json": json.dumps(spec), "a.png": payload})
+                self.assertIsNone(plugin_image(data, "icon"))
+                self.assertEqual(parse_plugin(archive_files(data)).name, "asset-test")
 
     def test_size_and_count(self):
         limit = 10 * 1024 * 1024

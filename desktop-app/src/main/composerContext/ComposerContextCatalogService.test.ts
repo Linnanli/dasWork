@@ -1,3 +1,7 @@
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { Installations, type Installation } from '../pluginCenter/enterprise/Installations'
+import { MarketReferences } from '../pluginCenter/enterprise/MarketReferences'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ComposerContextCatalogService } from './ComposerContextCatalogService'
@@ -127,6 +131,48 @@ describe('ComposerContextCatalogService', () => {
       forceRefetch: false,
       pageSize: 100
     })
+  })
+
+  it('updates enterprise skills and plugin mentions even while the native catalog is cached', async () => {
+    const values = setup()
+    const home = join(tmpdir(), 'test-catalog')
+    const store = new Installations(home)
+    const plugin = { type: 'PLUGIN', name: 'reports', packageVersion: '1.0.0' } as Installation
+    const skill = { type: 'SKILL', name: 'brief', itemId: '1' } as Installation
+    const id = 'reports@daswork-hub'
+    values.provider.listInstalledPlugins.mockResolvedValue([
+      {
+        id,
+        name: 'reports',
+        mentionName: 'reports',
+        displayName: 'Reports',
+        mentionPath: 'plugin://' + id,
+        enabled: true
+      }
+    ])
+    values.provider.listSkills.mockResolvedValue([
+      {
+        name: 'nested',
+        path: join(store.cache(plugin.name), '1.0.0', 'skills', 'nested', 'SKILL.md'),
+        enabled: true
+      },
+      { name: 'personal', path: join(home, 'skills', 'personal', 'SKILL.md'), enabled: true }
+    ])
+    let active = [plugin, skill]
+    const service = new ComposerContextCatalogService({
+      ...values,
+      defaultCwd: home,
+      enterprise: { references: () => new MarketReferences(store, active) }
+    })
+    const load = async (): Promise<string[]> =>
+      (await service.list(request({ sectionIds: ['skills', 'plugins'] }))).sections.flatMap((s) =>
+        s.items.map((i) => i.label)
+      )
+    expect(await load()).toEqual(['nested', 'personal', 'brief', 'Reports'])
+    active = []
+    expect(await load()).toEqual(['personal'])
+    expect(values.provider.listInstalledPlugins).toHaveBeenCalledTimes(1)
+    expect(values.provider.listSkills).toHaveBeenCalledTimes(1)
   })
 
   it('uses a 30 second cwd/thread cache and refresh bypasses it', async () => {

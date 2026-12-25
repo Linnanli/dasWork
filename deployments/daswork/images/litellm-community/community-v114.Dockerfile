@@ -22,12 +22,17 @@ FROM runtime-base AS wheels
 ADD --checksum=sha256:7404d1d12086024416c90458cfda910bbc4822f6d35de9cf4fd2667cd6ff2d0c \
     https://files.pythonhosted.org/packages/3e/db/d44f54960310fc4e53899b2b848da6fffef1fb48fc9cccc7605881aeb37c/litellm-1.114.2-cp310-abi3-manylinux_2_28_x86_64.whl /build/litellm.whl
 ADD --checksum=sha256:3d837555e2dc7709f6c67ec22f32a02fc206431a140e9ec589b318546e52747d \
-    https://files.pythonhosted.org/packages/92/d7/e35a8bd856ae05c4ca0196fb7d6295df23063c89837786f1aa9fb900fc80/litellm_proxy_extras-0.4.126.post2-py3-none-any.whl /wheels/litellm_proxy_extras-0.4.126.post2-py3-none-any.whl
+    https://files.pythonhosted.org/packages/92/d7/e35a8bd856ae05c4ca0196fb7d6295df23063c89837786f1aa9fb900fc80/litellm_proxy_extras-0.4.126.post2-py3-none-any.whl /build/extras.whl
 COPY prepare-wheel.py /build/prepare-wheel.py
 COPY baseline/ /build/baseline/
 COPY patched/ /build/patched/
 RUN python /build/prepare-wheel.py /build/litellm.whl \
     /wheels/litellm-1.114.2-cp310-abi3-manylinux_2_28_x86_64.whl /build/baseline /build/patched
+COPY extras-baseline/ /build/extras-baseline/
+COPY extras-patched/ /build/extras-patched/
+COPY extras-added/ /build/extras-added/
+RUN python /build/prepare-wheel.py /build/extras.whl \
+    /wheels/litellm_proxy_extras-0.4.126.post2-py3-none-any.whl /build/extras-baseline /build/extras-patched /build/extras-added
 
 FROM scratch AS python-packages
 
@@ -53,7 +58,9 @@ RUN uv pip install --python /app/.venv/bin/python --no-deps /wheels/*.whl
 COPY extension/ /build/extension/
 RUN --mount=type=cache,target=/root/.cache/uv --mount=type=bind,from=python-packages,target=/packages \
     if [ -f /build/extension/pyproject.toml ]; then \
-        uv pip install ${USE_WHEELHOUSE:+--no-index --offline --find-links /packages} --python /app/.venv/bin/python --no-deps /build/extension; \
+        set -- ${USE_WHEELHOUSE:+--no-index --offline --find-links /packages} --python /app/.venv/bin/python --no-deps; \
+        uv pip install "$@" --require-hashes -r /build/extension/requirements.txt && \
+        uv pip install "$@" /build/extension; \
     fi
 
 FROM runtime-base AS runtime

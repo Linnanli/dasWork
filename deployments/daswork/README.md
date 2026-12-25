@@ -4,8 +4,8 @@
 
 | 服务 | 职责 | 持久化／宿主端口 |
 | --- | --- | --- |
-| frontend | 管理页面、`/api`、推理入口和 Runtime 静态分发 | `127.0.0.1:8002`、`127.0.0.1:4000`，Runtime 宿主目录只读挂载 |
-| backend | 企业账号、组织授权、管理 API、会话 Key 同步与清理 | 无宿主端口；数据库保存业务状态 |
+| frontend | 管理页面、`/api`、桌面 gRPC 入口、推理入口和 Runtime 静态分发 | `127.0.0.1:8002`、`127.0.0.1:4000`，Runtime 宿主目录只读挂载 |
+| backend | 企业账号、组织授权、管理 API、桌面管控、会话 Key 同步与清理 | 无宿主端口；数据库保存业务状态 |
 | postgres | 管理数据库及版本迁移历史 | 当前项目独立卷 |
 | redis | 管理会话、缓存及 LiteLLM 原生预算协调 | 当前项目独立卷；管理库 0、原生协调库 2 |
 | delivery-redis | 一次性交付临时副本 | 内存，重建即清空，无持久卷 |
@@ -117,7 +117,36 @@ entrypoint: [python, -m, uvicorn, "server:app", --host, 0.0.0.0, --port, "8099",
 
 `native.yaml` 固定使用原生 `skill_scanner` 协议，超时 180 秒。镜像固定 NVIDIA SkillSpector 源码版本并校验下载摘要。自动执行的 Hooks 可能触发 BH1，即使脚本很简单也可能无法发布。不要移除规则或将失败、扫描不完整视为通过。详见[接入与验证记录](../../management/testing/skills-hub/README.md)。
 
-如需停用扫描，可在维护窗口用当前配置执行 `./deployments/daswork/daswork down` 停止整套服务，再移除 `COMPOSE_PROFILES=skills` 并执行 `up`。回退时用原有镜像、配置和配套证书启动，保留数据库和卷。本次未新增表或修改原生数据库结构。旧版无法提供原包接口，回退后不能通过本管理页面发布或下载插件。
+如需停用扫描，可在维护窗口用当前配置执行 `./deployments/daswork/daswork down` 停止整套服务，再移除 `COMPOSE_PROFILES=skills` 并执行 `up`。保留数据库、卷与配套证书。停用扫描服务不撤销已经批准的内容。
+
+## 桌面企业插件市场
+
+客户端在「插件」中选择「企业市场」，使用当前桌面会话。HTTPS 列表、详情、图片和下载走企业站点的 `/api/desktop/ai/skills-hub/market`。桌面管理连接使用同一站点的主机和端口，在站点根路径发起 gRPC 双向流。模型推理的 Virtual Key 不可用于市场。保留现有推理入口白名单，勿向员工网络暴露 LiteLLM、Java 内部端口或 gRPC 反射服务。
+
+### 配置企业入口
+
+随附的 [Nginx 配置](../../management/frontend/nginx.conf)在容器内接收 HTTP/2 明文转发到 `backend:9090`。Compose 在 Java 进程启用 `SPRING_GRPC_SERVER_ENABLED=true`。外部 TLS 入口应提供客户端信任的证书、协商 HTTP/2 并保留 Authorization 和 gRPC trailers。下例放在与 `/api/` 相同的 HTTPS 虚拟主机里，假设外层 Nginx 位于宿主机，前端监听默认回环端口。若外层代理也在容器网络，按实际地址改用 `frontend:80`。回环 HTTP 仅限本地开发构建。
+
+```nginx
+http2 on;
+location = /daswork.desktop.v1.DesktopControl/Connect {
+    grpc_pass grpc://127.0.0.1:8002;
+    grpc_read_timeout 120s;
+    grpc_send_timeout 120s;
+    grpc_next_upstream off;
+    client_max_body_size 0;
+    access_log off;
+}
+```
+
+长连接的累计请求体会持续增长，因此仅在上述精确路径关闭累计大小限制。Java 将单条入站消息限制为 128 KiB，每批最多 256 项。请检查网关、WAF 和负载均衡器的 HTTP/2 双向转发与超时策略。若代理回退到 HTTP/1.1，列表可能正常而安装核验失败。用一台兼容桌面完成登录、安装、强制下架和查询回执来验收双向链路。
+
+### 升级和回退
+
+1. 备份 LiteLLM 数据库、配置与证书。企业网关启动时随原生迁移执行[企业建表脚本](../../litellm/daswork_enterprise/migrations/20261225000000_daswork_market_revocation/migration.sql)，创建 `DasWork_MarketRevocation`。原生插件表和 Prisma 模型保持不变。首次强制下架时才按条目 ID 写入记录，缺少记录的条目按编号 0 处理。Java 不建市场表，也不需要同步任务。
+2. 企业网关和 Java 管理后端需配套部署，再升级前端。只有 Java 服务能访问网关的管理接口。管理员通过管理端上下架，直接调用原生启停接口会绕过企业停用逻辑。验证员工只能访问已上架且扫描通过的当前版本，验证 gRPC 入口后小范围发放桌面版本。旧客户端没有这条管理通道，无法列入在线执行结果。先在试点账号演练普通下架、强制下架、重连和重新安装。
+3. 试点只开放浏览或需要暂停新安装时，设置 `ENTERPRISE_DESKTOP_MARKET_INSTALLATION_PAUSED=true` 并重新部署所有后端实例。该设置默认关闭。每个实例生效后仍允许浏览、取图和核验原有副本，拒绝桌面下载和安装确认。强制下架与回执保持可用。解除暂停后，员工需要刷新详情并主动安装或更新。
+4. 发生异常时暂停发放与新安装，保留策略核验和停用执行。网关和 Java 只能配套回退到能识别企业停用记录的版本。保留企业表和原生数据，避免回退编号导致旧副本恢复。回执保留 24 小时，丢失或过期不能用当前在线名单补造。详见[桌面验收与复验方法](../../management/testing/skills-hub/desktop.md)。
 
 ## 网络与升级
 

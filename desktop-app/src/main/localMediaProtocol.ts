@@ -100,6 +100,7 @@ export type RegisterAppProtocolOptions = {
   platform?: Platform
   statFile?: StatFile
   openFileStream?: OpenFileStream
+  enterpriseImage?: (url: string) => Promise<Response> | undefined
   netFetch?: NetFetch
   logger?: ProtocolLogger
 }
@@ -295,6 +296,8 @@ export function createAppProtocolHandler(
   const openFileStream = options.openFileStream ?? createReadStream
 
   return async (request) => {
+    if (request.url.startsWith(APP_MEDIA_ORIGIN + '/@hub/'))
+      return options.enterpriseImage?.(request.url) ?? notFoundResponse()
     const resolved = resolveProtocolFile(request.url, options.rendererRoot, platform)
     if (!resolved) {
       logRejectedProtocolRequest(options.logger, request.url, 'not-allowed')

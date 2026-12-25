@@ -36,9 +36,13 @@ class NativeBaselineIT {
         migrate(db, "/opt/enterprise-database");
         assertEquals(before, history(db));
         assertEquals(identity, sql(db, "select public_id from enterprise_ai_desktop_identity where instance_id=1"));
-        assertEquals(IntStream.rangeClosed(1, 71).mapToObj(version -> "V%03d".formatted(version)).collect(Collectors.joining(",")),
+        assertEquals(IntStream.rangeClosed(1, 74).mapToObj(version -> "V%03d".formatted(version)).collect(Collectors.joining(",")),
             sql(db, "select string_agg(version,',' order by version) from enterprise_schema_history"));
         assertEquals("0", sql(db, "select count(*) from enterprise_desktop_release"));
+        // LiteLLM remains the only catalog. The management database has no
+        // enterprise market, package mirror or receipt tables.
+        assertEquals("0", sql(db, "select count(*) from pg_tables where schemaname='public' "
+            + "and tablename ~ '^enterprise_(ai_)?(skills?_hub|plugin_market(place)?|desktop_market)(_|$)'"));
         assertEquals("LITELLM|t", catalogOwner(db));
         for (String table : List.of("enterprise_ai_task", "enterprise_ai_generation", "enterprise_ai_binding",
             "enterprise_ai_desktop_session", "enterprise_ai_operation", "enterprise_ai_native_subject",

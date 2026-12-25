@@ -3,16 +3,30 @@ import type { ConfigReadResponse } from '@daswork/codex-app-server-client/protoc
 import type { ThreadStartParams } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/ThreadStartParams'
 import type { ThreadStartResponse } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/ThreadStartResponse'
 import type { ThreadUnsubscribeParams } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/ThreadUnsubscribeParams'
+import type { ThreadUnsubscribeResponse } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/ThreadUnsubscribeResponse'
 import { workbenchPluginThread } from '../../shared/pluginPages'
+import type { MarketPolicy } from '../pluginCenter/enterprise/MarketPolicy'
+import type { MarketRuntime } from '../pluginCenter/enterprise/MarketRuntimes'
+import { workbenchPluginConfig } from '../taskExecution/WorkbenchCapabilities'
 import type { HostCodexConnection } from './HostCodexConnection'
 import { bindPageClient, type NativePluginConnection } from './NativePluginPolicy'
 import type { PluginPageSources } from './PluginPageSources'
 
 type Host = Pick<HostCodexConnection, 'acquireLease' | 'diagnostics'>
+type Lease = Awaited<ReturnType<Host['acquireLease']>>
 type Session = {
   stop: AbortController
   ready: Promise<NativePluginConnection>
   active: number
+}
+
+async function unsubscribe(lease: Lease, threadId: string): Promise<boolean> {
+  const { status } = await lease.client.request<ThreadUnsubscribeResponse>(
+    'thread/unsubscribe',
+    { threadId } satisfies ThreadUnsubscribeParams,
+    2_000
+  )
+  return status === 'unsubscribed' || status === 'notSubscribed' || status === 'notLoaded'
 }
 
 /** Global apps and settings need an MCP runtime even before the first chat.
@@ -25,7 +39,8 @@ export class WorkbenchPluginThread {
   constructor(
     private readonly host: Host,
     private readonly authority: AbortSignal,
-    private readonly pageSources?: PluginPageSources
+    private readonly pageSources?: PluginPageSources,
+    private readonly policy?: Pick<MarketPolicy, 'projectPlugins'>
   ) {
     authority.addEventListener('abort', this.dispose, { once: true })
   }
@@ -87,26 +102,49 @@ export class WorkbenchPluginThread {
 
   private async start(stop: AbortController): Promise<NativePluginConnection> {
     const { signal } = stop
-    let lease: Awaited<ReturnType<Host['acquireLease']>> | undefined
+    let runtime: MarketRuntime | undefined
+    let lease: Lease | undefined
     let threadId: string | undefined
     let removeListener: (() => void) | undefined
     let generation: number | undefined
+    const release = async (): Promise<void> => {
+      await lease?.release()
+      lease = undefined
+    }
     const retire = async (): Promise<void> => {
       removeListener?.()
       if (!lease) return
       const current = this.host.diagnostics()
+      const sameConnection =
+        current?.physicalConnectionActive === true && current.generation === generation
+      // A rejected start has nothing to unsubscribe. A lost reply is unverified.
+      let detached = sameConnection && !threadId
       try {
-        if (threadId && current?.physicalConnectionActive && current.generation === generation)
-          await lease.client.request(
-            'thread/unsubscribe',
-            { threadId } satisfies ThreadUnsubscribeParams,
-            2_000
-          )
+        if (threadId && sameConnection) detached = await unsubscribe(lease, threadId)
       } catch {
         console.warn('[plugin-pages] WORKBENCH_UNSUBSCRIBE_FAILED')
-      } finally {
-        await lease.release().catch(() => console.warn('[plugin-pages] WORKBENCH_RELEASE_FAILED'))
       }
+      try {
+        await release()
+      } catch {
+        console.warn('[plugin-pages] WORKBENCH_RELEASE_FAILED')
+      }
+      runtime?.closed(detached && !lease, async () => {
+        if (lease) await release()
+        if (detached) return true
+        lease = await this.host.acquireLease()
+        try {
+          const live = this.host.diagnostics()
+          if (!live?.physicalConnectionActive) return false
+          // The broker discards all old subscriptions on a generation change.
+          // Never send an old thread ID to the replacement App Server.
+          detached =
+            live.generation !== generation || (!!threadId && (await unsubscribe(lease, threadId)))
+          return detached
+        } finally {
+          await release()
+        }
+      })
     }
     try {
       lease = await this.host.acquireLease()
@@ -124,17 +162,28 @@ export class WorkbenchPluginThread {
         signal
       )
       signal.throwIfAborted()
+      const plugins = this.policy && workbenchPluginConfig(config)
+      const overrides = plugins && (await this.policy?.projectPlugins(plugins))
+      signal.throwIfAborted()
+      runtime = plugins?.enterprise?.attach(() => {
+        if (this.session?.stop === stop) void this.refresh()
+      })
       // A late response can still allocate a thread. Keep its id for cleanup.
       const { thread } = await lease.client.request<ThreadStartResponse>('thread/start', {
         ephemeral: true,
         permissions: ':read-only',
+        ...(overrides &&
+          Object.keys(overrides).length && {
+            config: { plugins: overrides }
+          }),
         threadSource: 'mcp_extension_host'
       } satisfies ThreadStartParams)
       threadId = thread.id
       signal.throwIfAborted()
       if (!threadId || !thread.ephemeral || generation !== this.host.diagnostics()?.generation)
         throw new Error('PLUGIN_THREAD_UNAVAILABLE')
-      const connection = bindPageClient(lease.client, threadId, config, { sources })
+      const permissions = plugins ? { ...config, plugins: plugins.settings } : config
+      const connection = bindPageClient(lease.client, threadId, permissions, { sources })
       const session = this.session
       if (session?.stop === stop) connection.retainSubscription = () => this.retain(session)
       signal.addEventListener('abort', () => void retire(), { once: true })

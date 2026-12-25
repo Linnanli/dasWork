@@ -9,6 +9,7 @@ import {
   type WorkbenchExecutionRecovery
 } from '../../shared/codexIpcApi'
 import { withManagedMcp } from '../pluginCenter/ManagedConnectors'
+import { MarketPermissionChanged } from '../pluginCenter/enterprise/MarketRuntimes'
 import { mergeDesktopThreadConfig } from '../appTools/DesktopThreadConfigSource'
 import { privateSessionSchema, type PrivateSession } from '../auth/SessionStore'
 import { resolveCodexAppServerLaunchOptions } from '../codexAppServerLaunch'
@@ -358,7 +359,7 @@ export class TaskService {
       current()
       if (!isDeepStrictEqual(selected, selection)) throw failure('MODEL_CHANGED')
     }
-    const finish = async (error?: unknown): Promise<void> => {
+    const finish: NativeRunContext['finish'] = async (error, delivery) => {
       if (finished) return
       finished = true
       // Persistence failure cannot retain a stopped execution's local connection.
@@ -377,8 +378,11 @@ export class TaskService {
             owner = await this.edit(requestId, (value) => {
               value.workflow.stop!.localCacheState = 'CLEARED'
             })
+          else if (owner && delivery === 'not-sent')
+            await this.store.discardUnsentSessionWorkflow(requestId)
         }
       } finally {
+        connection?.marketRuntime?.settle()
         this.active.delete(requestId)
       }
     }
@@ -648,6 +652,10 @@ export class TaskService {
         finish
       }
     } catch (error) {
+      if (error instanceof MarketPermissionChanged) {
+        await finish(error, 'not-sent')
+        throw error
+      }
       console.warn('[workbench-session]', {
         requestId,
         checkpoint,

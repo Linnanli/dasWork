@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, type Mock } from 'vitest'
 import type { McpServerStatus, NativePluginOrigin } from '../codexRun/NativePluginPages'
 import { PluginPageHost } from './PluginPageHost'
+import { PluginCenterService, type PluginCenterProvider } from '../pluginCenter/PluginCenterService'
+import type { EnterpriseMarket } from '../pluginCenter/enterprise/EnterpriseMarket'
 import { pluginDocument } from './pluginDocument'
 import { pluginAutomationTool } from './pluginAutomation'
 import { pageTool, pluginResourceUri } from '../../shared/pluginPages'
@@ -263,6 +265,46 @@ describe('plugin page authority', () => {
 })
 
 describe('plugin entry lifecycle', () => {
+  it('removes revoked global and settings pages even when rediscovery still returns the old server', async () => {
+    const { host, native, status } = setup()
+    const plugin = 'editor@daswork-hub'
+    status.pluginId = plugin
+    status.tools.show!._meta = {
+      'openai/outputTemplate': uri,
+      'openai/ui': {
+        entrypoints: [
+          { type: 'global', title: 'Global' },
+          { type: 'settings', title: 'Settings' }
+        ]
+      }
+    }
+    const allowsPlugin = vi.fn().mockReturnValue(false)
+    const center = new PluginCenterService({
+      provider: {} as PluginCenterProvider,
+      defaultCwd: () => undefined,
+      enterprise: {
+        policy: { references: () => ({ allowsPlugin }) }
+      } as unknown as EnterpriseMarket,
+      onPluginInvalidated: (id, reason) => host.invalidate(id, reason)
+    })
+    host.setWorkbenchActive(1, true)
+    const entries = await host.list(1, '@workbench')
+    expect(entries.map((entry) => entry.kind)).toEqual(['global', 'settings'])
+    const page = await host.open(1, '@workbench', { kind: 'entry', id: entries[0].id })
+    native.callTool.mockClear()
+    center.enterpriseChanged(plugin)
+    await expect(
+      host.call(1, { pageId: page.pageId, name: 'show', arguments: {} })
+    ).rejects.toThrow()
+    expect(await host.list(1, '@workbench')).toEqual([])
+    expect(native.callTool).not.toHaveBeenCalled()
+    allowsPlugin.mockReturnValue(true)
+    center.enterpriseChanged(plugin)
+    expect(await host.list(1, '@workbench')).toHaveLength(2)
+    center.dispose()
+    host.dispose()
+  })
+
   it('initializes only explicit launches, including quick actions, and keeps background discovery passive', async () => {
     const { host, native, status } = setup()
     status.tools.show!._meta = {

@@ -1,6 +1,8 @@
+import { EnterpriseMarketPage } from './EnterpriseMarketPage'
 import { MarketplaceList } from './MarketplaceList'
 import * as React from 'react'
 import {
+  Building2Icon,
   AppWindowIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -42,6 +44,7 @@ import type {
   PluginCenterSnapshot,
   PluginCenterUserMcpServer
 } from '../../../../shared/pluginCenterApi'
+import { ENTERPRISE_MARKETPLACE } from '../../../../shared/enterpriseMarketApi'
 import { PLUGIN_CENTER_API_VERSION } from '../../../../shared/pluginCenterApi'
 import { Button } from '@/components/ui/button'
 import {
@@ -103,6 +106,7 @@ export type PluginCenterTab = PluginCenterBrowseTab | PluginCenterManageTab
 export type PluginCenterSkillBrowseCategory = 'personal' | 'system' | 'recommended'
 
 export type PluginCenterBrowseContext = {
+  enterprise?: 'market' | 'installed'
   tab: PluginCenterBrowseTab
   category?: string
   search?: string
@@ -675,8 +679,11 @@ export function PluginCenterPage({
   const api = React.useMemo(() => getPluginCenterApi(apiProp), [apiProp])
   const snapshotSections = React.useMemo(() => snapshotSectionsForSurface(surface), [surface])
   const isDetailSurface = surface.page === 'detail'
-  const usesPluginResources = !isDetailSurface && snapshotSections.length === 0
-  const needsSkillPluginContext = !isDetailSurface && snapshotSections.includes('skills')
+  const enterprise =
+    surface.page === 'browse' && surface.enterprise && api ? surface.enterprise : undefined
+  const usesPluginResources = !enterprise && !isDetailSurface && snapshotSections.length === 0
+  const needsSkillPluginContext =
+    !enterprise && !isDetailSurface && snapshotSections.includes('skills')
   const skillListMode =
     surface.page === 'manage' && surface.tab === 'skills' ? ('manage' as const) : undefined
   const catalogResource = React.useMemo(
@@ -710,7 +717,7 @@ export function PluginCenterPage({
         : null,
     [api, cwd, surface]
   )
-  const supplementalSection = activeSupplementalSection(snapshotSections)
+  const supplementalSection = enterprise ? undefined : activeSupplementalSection(snapshotSections)
   const catalogState = usePluginCenterResource(
     catalogResource,
     usesPluginResources || needsSkillPluginContext
@@ -722,7 +729,7 @@ export function PluginCenterPage({
   const skillsState = usePluginCenterResource(skillsResource, supplementalSection === 'skills')
   const recommendedSkillsState = usePluginCenterResource(
     recommendedSkillsResource,
-    surface.page === 'browse' && surface.tab === 'skills'
+    !enterprise && surface.page === 'browse' && surface.tab === 'skills'
   )
   const appsState = usePluginCenterResource(
     appsResource,
@@ -1616,6 +1623,79 @@ export function PluginCenterPage({
       })
     )
 
+  React.useEffect(() => {
+    if (!api?.subscribeEnterpriseChanges) return
+    return api.subscribeEnterpriseChanges(() => {
+      for (const resource of [
+        catalogResource,
+        installedResource,
+        skillsResource,
+        detailResource,
+        mcpResource
+      ]) {
+        resource?.invalidate()
+      }
+      if (!enterprise) void refresh(true)
+    })
+  }, [
+    api,
+    enterprise,
+    catalogResource,
+    installedResource,
+    skillsResource,
+    detailResource,
+    mcpResource,
+    refresh
+  ])
+
+  if (enterprise && api)
+    return (
+      <>
+        <EnterpriseMarketPage
+          api={api}
+          initialKind={currentBrowseTab === 'skills' ? 'SKILL' : 'PLUGIN'}
+          initialInstalled={enterprise === 'installed'}
+          onBack={(kind) => navigateBrowse(kind === 'SKILL' ? 'skills' : 'plugins', undefined, '')}
+          onExternal={(url) => void openExternal(url)}
+          openSettings={(item, installed) =>
+            onSurfaceChange({
+              page: 'detail',
+              pluginName: item.name,
+              pluginRef: {
+                id: item.name + '@' + ENTERPRISE_MARKETPLACE,
+                marketplaceId: ENTERPRISE_MARKETPLACE
+              },
+              returnTo: { tab: 'plugins', enterprise: installed ? 'installed' : 'market' }
+            })
+          }
+          onPrompt={async (item, prompt) => {
+            try {
+              const detail = await api.getPluginDetail({
+                ...requestContext,
+                forceRefresh: true,
+                plugin: {
+                  id: item.name + '@' + ENTERPRISE_MARKETPLACE,
+                  marketplaceId: ENTERPRISE_MARKETPLACE
+                }
+              })
+              if (
+                detail.status !== 'ready' ||
+                !detail.detail.plugin.enabled ||
+                !detail.detail.plugin.installed
+              ) {
+                toast.error('此插件当前不可用，请刷新并确认权限。')
+                return
+              }
+              await ensurePluginReadyForPrompt(detail, prompt)
+            } catch {
+              toast.error('无法核对插件状态，请稍后重试。')
+            }
+          }}
+        />
+        {authorizationDialog}
+      </>
+    )
+
   if (isDetailSurface) {
     const detailResult = detailState.data
     const returnTo = surface.returnTo ?? { tab: 'plugins' as const, search: '', scrollTop: 0 }
@@ -1692,6 +1772,16 @@ export function PluginCenterPage({
               <McpAuthorizationContext.Provider value={authorize}>
                 <PluginDetailPage
                   detail={readyDetail.detail}
+                  onManageEnterprise={
+                    readyDetail.detail.plugin.id.endsWith('@' + ENTERPRISE_MARKETPLACE)
+                      ? () =>
+                          onSurfaceChange({
+                            page: 'browse',
+                            tab: 'plugins',
+                            enterprise: 'installed'
+                          })
+                      : undefined
+                  }
                   directoryApps={appsState.data?.apps ?? []}
                   mcpServers={mcpState.data?.mcp ?? emptySnapshot.mcp}
                   pending={mutation?.id === readyDetail.detail.plugin.id}
@@ -1843,6 +1933,23 @@ export function PluginCenterPage({
       <header className="flex h-14 shrink-0 items-center justify-between px-5">
         {headerNavigation}
         <div className="ml-auto flex items-center gap-2">
+          {api?.listEnterpriseMarket && (
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              onClick={() =>
+                onSurfaceChange({
+                  page: 'browse',
+                  tab: surface.tab === 'skills' ? 'skills' : 'plugins',
+                  enterprise: surface.page === 'manage' ? 'installed' : 'market'
+                })
+              }
+            >
+              <Building2Icon className="size-4" />
+              企业市场
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon-sm"

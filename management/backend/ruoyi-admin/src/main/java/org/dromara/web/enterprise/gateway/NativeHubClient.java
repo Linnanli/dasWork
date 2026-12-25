@@ -18,6 +18,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 @ConditionalOnProperty(name={"enterprise.enabled","enterprise.ai.native-management.enabled"},havingValue="true")
 final class NativeHubClient {
     static final String SKILLS="/skill-hub/skills";
+    static final String MARKET="/skill-hub/daswork";
     static final String PLUGINS="/skill-hub/codex-plugins";
     static final String SUBMISSIONS="/skill-hub/submissions";
     private final LiteLlmAdminAdapter transport;
@@ -84,6 +85,12 @@ final class NativeHubClient {
     }
 
     Map<String,Object> get(String path) { return request("GET",path,null,null); }
+
+    byte[] image(String itemId, String slot, String digest) {
+        var response=transport.hubImage(MARKET+"/items/"+itemId+"/media/"+slot+"?sha256="+digest);
+        if (response.status()!=200) throw failure(response.status());
+        return response.body();
+    }
 
     byte[] download(String path) {
         var response=transport.hub("GET",path,new byte[0],"application/json",null,true);

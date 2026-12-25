@@ -383,6 +383,73 @@ test('rejection retains the previous plugin, admin can restore, unlist and relis
   await verifyDownload(page, 'review-1.zip');
 });
 
+test('force revocation limits access, refreshes per-device receipts and explains expiry', async ({ page, browser }) => {
+  test.skip(process.env.DASWORK_HUB_E2E_CONTROL !== 'true', 'Requires the desktop TLS two-session acceptance run');
+  test.setTimeout(90000);
+  const employee = await browser.newPage();
+  try {
+    await openHub(employee, 'hubmember');
+    await tab(employee, 'Plugins');
+    await row(employee, 'channel-editor').getByText('详情').click();
+    await expect(employee.getByRole('button', { name: '提交新版本' })).toBeVisible();
+    await expect(employee.getByRole('button', { name: /强制下架|停用结果/ })).toHaveCount(0);
+  } finally { await employee.close(); }
+
+  await openHub(page, 'hubadmin');
+  await tab(page, 'Plugins');
+  await row(page, 'channel-editor').getByText('详情').click();
+  await page.getByRole('button', { name: '停用结果' }).click();
+  const result = page.getByRole('dialog').filter({ hasText: '在线客户端停用结果' }).last();
+  await expect(result.getByText('在线客户端 2 台')).toBeVisible();
+  await expect(result.getByText('已停用 1', { exact: true })).toBeVisible();
+  await expect(result.getByText('未安装 1', { exact: true })).toBeVisible();
+  await expect(result.getByRole('row').filter({ hasText: 'hubmember' })).toHaveCount(2);
+  await page.route('**/skills-hub/revocations/*?*', route => route.fulfill({ status: 410,
+    json: { errorCode: 'HUB_RESULTS_EXPIRED', msg: '本次停用结果已过期或不可查' } }));
+  await result.getByRole('button', { name: '刷新结果' }).click();
+  await expect(result.getByText('本次停用结果已过期或不可查')).toBeVisible();
+  await expect(result.getByText('在线客户端 2 台')).toHaveCount(0);
+  await result.getByRole('button', { name: '关闭', exact: true }).click();
+
+  let submits = 0;
+  await page.route('**/skills-hub/revocations', route => {
+    submits++;
+    return route.fulfill({ status: 503, json: { errorCode: 'HUB_RESULT_UNKNOWN', msg: '尚不能确认强制下架结果' } });
+  });
+  await page.getByRole('button', { name: '强制下架', exact: true }).click();
+  await expect(page.getByText(/允许当前轮执行完成/)).toBeVisible();
+  expect(submits).toBe(0);
+  await page.getByRole('button', { name: '确认强制下架' }).click();
+  await page.getByRole('button', { name: '查询本次结果' }).click();
+  await expect(result.getByText('本次停用结果已过期或不可查')).toBeVisible();
+  expect(submits).toBe(1);
+});
+
+test('force revocation upgrades an ordinary unlisting and does not invent online sessions', async ({ page }) => {
+  test.skip(process.env.DASWORK_HUB_E2E_CONTROL !== 'true', 'Requires the desktop TLS fixtures with both clients logged out');
+  test.setTimeout(90000);
+  await openHub(page, 'hubadmin');
+  await row(page, 'channel-notes').getByText('详情').click();
+  await page.getByRole('button', { name: /^下\s*架$/ }).click();
+  await page.getByRole('button', { name: '确认下架' }).click();
+  await expect(row(page, 'channel-notes')).toHaveCount(0);
+  await tab(page, '提交');
+  await page.getByRole('button', { name: '已下架' }).click();
+  const hidden = page.getByRole('row').filter({ hasText: 'channel-notes' }).filter({ hasText: '重新上架' });
+  await hidden.getByRole('button', { name: '强制下架' }).click();
+  await page.getByPlaceholder('下架原因（可选）').fill('Test of ordinary to forced unlisting');
+  await page.getByRole('button', { name: '确认强制下架' }).click();
+  await expect(page.getByText('服务端已强制下架，客户端停用情况以回执为准。')).toBeVisible();
+  await expect(page.getByText('操作时没有在线客户端')).toBeVisible();
+  await page.getByRole('dialog', { name: /在线客户端停用结果/ }).getByRole('button', { name: '关闭', exact: true }).click();
+  await expect(hidden).toContainText('强制停用');
+  await expect(hidden.getByRole('button', { name: '强制下架' })).toHaveCount(0);
+  await hidden.getByRole('button', { name: '重新上架' }).click();
+  await expect(page.getByText(/旧副本仍保持停用/)).toBeVisible();
+  await page.getByRole('button', { name: '确认发布' }).click();
+  await expect(hidden).toHaveCount(0);
+});
+
 test('native paging keeps filtered totals and sorting while switching tabs and returning from detail', async ({ page }) => {
   test.skip(process.env.DASWORK_HUB_SEEDED !== 'true', 'Run check_live.py seed against the isolated installation first');
   await openHub(page, 'hubmember');
@@ -407,7 +474,10 @@ test('native paging keeps filtered totals and sorting while switching tabs and r
   await expect(page.getByText('版本记录')).toBeVisible();
   await page.keyboard.press('Escape');
   await tab(page, 'Plugins');
-  await expect(panel.getByText('共 1 条')).toBeVisible();
+  const controlFixture = process.env.DASWORK_HUB_E2E_CONTROL === 'true';
+  await expect(panel.getByText(controlFixture ? '共 2 条' : '共 1 条')).toBeVisible();
+  await expect(row(page, 'office-suite')).toBeVisible();
+  if (controlFixture) await expect(row(page, 'channel-editor')).toBeVisible();
   await expect(tag).toHaveValue('');
   await keyword.fill('paging-');
   await keyword.press('Enter');

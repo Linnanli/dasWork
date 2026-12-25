@@ -858,6 +858,33 @@ export class ThreadOwnerStore {
       await this.publishSession(next, document, previous)
     })
   }
+  /** Discard only the unsent head. Its operation ID remains reserved against replay. */
+  discardUnsentSessionWorkflow(requestId: string): Promise<void> {
+    return this.serial(async () => {
+      const document = await this.load()
+      const head = this.sessionOwners.find((entry) => entry.workflow.intent.requestId === requestId)
+      if (!head || head.deletedAt || head.workflow.stop || head.workflow.turn?.firstNativeTurnId)
+        return
+      const predecessor = head.workflow.intent.predecessor
+      if (predecessor && predecessor.requestId !== head.legacyBoundary?.requestId) {
+        const previous = await this.sessionOriginalFrom(predecessor.requestId)
+        if (!previous) throw new Error('Original session predecessor unavailable')
+        await this.publishSession(previous, document)
+        return
+      }
+      // A new thread has no previous page. For a V1 adoption the original page is still intact.
+      const { operationId } = head
+      const current = this.manifest.owners.find((entry) => entry.operationId === operationId)!
+      const owners = this.manifest.owners.filter((entry) => entry !== current)
+      if (current.legacyRevision) owners.push({ operationId, revision: current.legacyRevision })
+      const next = manifestSchema.parse({ schemaVersion: 2, owners })
+      const files = await this.files()
+      await files.write('thread-owners.json', next)
+      this.manifest = next
+      this.sessionOwners = this.sessionOwners.filter((entry) => entry !== head)
+      await files.remove(this.activePage(current))
+    })
+  }
   /** Preserve the V1 owner/pages and advance its permanent thread with one explicit V3 input. */
   adoptSessionWorkflow(
     ownerOperationId: string,

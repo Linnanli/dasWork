@@ -19,6 +19,9 @@ import {
   type NativeCreationStart
 } from './NativeCreation'
 import { NativeThreadHost } from './NativeThreadHost'
+import { Installations } from '../pluginCenter/enterprise/Installations'
+import { MarketReferences } from '../pluginCenter/enterprise/MarketReferences'
+import { MarketPermissionChanged, MarketRuntimes } from '../pluginCenter/enterprise/MarketRuntimes'
 import type { CredentialClaimScope } from './TaskService'
 
 const mocks = vi.hoisted(() => ({
@@ -726,6 +729,78 @@ describe('private native resources through the unified driver', () => {
     await nativeCreationLaunch(f.root, f.source, paths, process.env, false)
   })
 
+  it('lets the driver finish an unsent preparation before retiring its connection', async () => {
+    const f = await fixture()
+    const runtimes = new MarketRuntimes()
+    f.input.workbench = {
+      cwd: f.root,
+      clientUserMessageId: 'pending',
+      plugins: {
+        root: join(f.root, 'account', 'plugins'),
+        enabled: true,
+        settings: {},
+        enterprise: runtimes.snapshot(
+          ['reports'],
+          new MarketReferences(new Installations(f.root), []),
+          () => true
+        )
+      }
+    }
+    const creation = await NativeCreation.start(f.root, paths, process.env, f.input)
+    creations.push(creation)
+    const run = creation.connection('dw-model-1').marketRuntime!
+    const retiring = runtimes.retire('reports')
+    expect(creation.closed).toBe(false)
+    expect(run.running).toBe(false)
+    expect(() => run.submit()).toThrow(MarketPermissionChanged)
+    run.settle()
+    await expect(retiring).resolves.toBeUndefined()
+    expect(creation.closed).toBe(true)
+  })
+
+  it('can reopen the same layout after a stale market grant rejects preparation before resume', async () => {
+    const f = await fixture()
+    const initial = await start(f)
+    await initial.close()
+    const cold = new NativeThreadHost(f.root, process.env, paths)
+    managers.push(cold)
+    const resume = (creationOperationId: string): ReturnType<NativeThreadHost['prepareResume']> =>
+      cold.prepareResume({
+        ...f.input,
+        bootstrap: {
+          intent: { ...f.source.intent, creationOperationId },
+          receipt: { ...f.source.receipt!, creationOperationId }
+        },
+        layout: f.source,
+        nativeThreadId: initial.id,
+        previousTurn: {
+          nativeThreadId: initial.id,
+          nativeTurnId: 'completed',
+          nativeResult: 'COMPLETED'
+        }
+      })
+    f.input.workbench = {
+      cwd: f.root,
+      clientUserMessageId: 'input',
+      plugins: {
+        root: join(f.root, 'account', 'plugins'),
+        settings: {},
+        enabled: true,
+        enterprise: {
+          attach: () => {
+            throw new MarketPermissionChanged()
+          }
+        }
+      }
+    }
+    const rejected = randomUUID()
+    await expect(resume(rejected)).rejects.toBeInstanceOf(MarketPermissionChanged)
+    delete f.input.workbench.plugins!.enterprise
+    await expect(resume(rejected)).rejects.toThrow('already attempted')
+    const retry = await resume(randomUUID())
+    expect(retry.connection('dw-model-1').thread.method).toBe('thread/resume')
+    await retry.close()
+  })
   it('cold metadata has no launch secret and sends only thread/read', async () => {
     const f = await fixture(),
       creation = await start(f)

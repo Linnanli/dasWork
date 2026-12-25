@@ -37,6 +37,8 @@ import litellm
 from litellm.proxy import proxy_server
 from litellm.rust_bridge import _rust as bridge
 from prisma.client import BINARY_PATHS
+from prisma.models import LiteLLM_ClaudeCodePluginTable
+from starlette.routing import Match
 
 if 'LITELLM_LICENSE' in os.environ or proxy_server.premium_user:
     raise RuntimeError('The image is not running the community license state')
@@ -76,12 +78,33 @@ if prisma_cli != '5.4.2':
 
 module = importlib.util.find_spec('daswork_enterprise')
 extension = None
+schema = Path('/app/schema.prisma').read_bytes()
+for relative in ('litellm/proxy/schema.prisma', 'litellm_proxy_extras/schema.prisma', 'prisma/schema.prisma'):
+    if (package_root / relative).read_bytes() != schema:
+        raise RuntimeError('Inconsistent Prisma schema in ' + relative)
+if {'revocation_revision', 'force_disabled', 'last_revocation_id'} & LiteLLM_ClaudeCodePluginTable.model_fields.keys():
+    raise RuntimeError('Unexpected enterprise state in the native plugin model')
+migration = package_root / 'litellm_proxy_extras/migrations/20261225000000_daswork_market_revocation/migration.sql'
+if migration.is_file() != (variant == 'community-v114'):
+    raise RuntimeError('Unexpected Skills Hub migration set')
+for method, path in (('GET', 'catalog'), ('POST', 'items/probe/visibility'), ('POST', 'policies/check'),
+                     ('POST', 'items/probe/revoke'), ('GET', 'items/probe/media/icon')):
+    scope = {'type': 'http', 'path': '/skill-hub/daswork/' + path, 'method': method, 'root_path': ''}
+    mounted = any(route.matches(scope)[0] is Match.FULL for route in proxy_server.app.routes)
+    if mounted != (variant == 'community-v114'):
+        raise RuntimeError('Unexpected Skills Hub route configuration: ' + path)
 if variant == 'community-v114':
     distribution = metadata.distribution('daswork-enterprise')
     expected = distribution.locate_file('daswork_enterprise/__init__.py').resolve()
     if module is None or Path(module.origin).resolve() != expected:
         raise RuntimeError('The DasWork module is not loaded from its distribution')
-    extension = {'version': distribution.version, 'module': str(expected)}
+    from PIL import Image
+
+    formats = set(Image.registered_extensions().values())
+    if not {'JPEG', 'PNG', 'WEBP'} <= formats:
+        raise RuntimeError('Skills Hub image decoders are missing')
+    extension = {'version': distribution.version, 'module': str(expected),
+                 'marketMigration': migration.parent.name, 'imageDecoder': metadata.version('pillow')}
 elif module is not None:
     raise RuntimeError('The community base unexpectedly includes the DasWork extension')
 

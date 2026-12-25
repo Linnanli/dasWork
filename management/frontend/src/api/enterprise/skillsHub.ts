@@ -16,7 +16,21 @@ export interface Plugin {
   hooks: boolean;
   sha256: string;
 }
+export type ReceiptStatus = 'UNCONFIRMED' | 'WAITING' | 'DISABLED' | 'NOT_INSTALLED' | 'FAILED' | 'UNSUPPORTED';
+export interface Receipt { session: string; employee: string; status: ReceiptStatus; updatedAt: string; reasonCode?: string }
+export interface RevocationResult extends Page<Receipt> {
+  operationId: string;
+  itemId: string;
+  revocationRevision: string;
+  startedAt: string;
+  counts: Partial<Record<ReceiptStatus, number>>;
+}
+export interface Revocation { operationId: string; revocationRevision: string; receiptsAvailable: boolean }
 export interface Entry {
+  id?: string;
+  canRevoke?: boolean;
+  forceDisabled?: boolean;
+  lastRevocationId?: string;
   name: string;
   type: Kind;
   version?: string;
@@ -86,6 +100,12 @@ export const hub = {
   unlisted: (page: number) => enterpriseRequest<Page<Entry>>({ url: root + '/unlisted', params: { page } }),
   evidence: (name: string, versionId?: string) =>
     enterpriseRequest<Evidence>({ url: lifecycle(name) + '/evidence', params: { versionId } }),
+  revoke: (entry: Entry, operationId: string, reason: string) => update<Revocation>(root + '/revocations', {
+    operationId, itemId: entry.id, name: entry.name, expectedUpdatedAt: entry.updated_at, reason: reason.trim()
+  }),
+  results: (operationId: string, page: number) => enterpriseRequest<RevocationResult>({
+    url: root + '/revocations/' + encodeURIComponent(operationId), params: { page, size: 20 }
+  }),
   unlist: (entry: Entry) => update(lifecycle(entry.name) + '/UNLIST', { updated: entry.updated_at }),
   republish: (entry: Entry, proof: Evidence, versionId?: string) =>
     update(lifecycle(entry.name) + (versionId ? '/RESTORE' : '/RELIST'), {

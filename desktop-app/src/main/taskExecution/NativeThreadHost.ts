@@ -7,6 +7,7 @@ import { resolveCodexAppServerLaunchOptions } from '../codexAppServerLaunch'
 import { createCodexClientInfo } from '../codexClientInfo'
 import { HostCodexConnection } from '../codexRun/HostCodexConnection'
 import type { NativePluginConnection } from '../codexRun/NativePluginPolicy'
+import { MarketPermissionChanged } from '../pluginCenter/enterprise/MarketRuntimes'
 import {
   NativeCreation,
   nativeCreationLaunch,
@@ -148,6 +149,14 @@ export class NativeThreadHost {
             input.requireCurrent()
           }
         })
+      } catch (error) {
+        // A rejected grant never reached thread/resume. Keep the failed ID reserved,
+        // but do not let its rejected promise replace the last bound native layout.
+        if (error instanceof MarketPermissionChanged) {
+          if (previousId) this.layoutHeads.set(layoutId, previousId)
+          else this.layoutHeads.delete(layoutId)
+        }
+        throw error
       } finally {
         this.busyLayouts.delete(layoutId)
       }

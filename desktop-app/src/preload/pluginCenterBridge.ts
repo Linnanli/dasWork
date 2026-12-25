@@ -1,4 +1,12 @@
 import { randomUUID } from 'node:crypto'
+import {
+  marketListInput,
+  marketListResult,
+  marketDetailInput,
+  marketDetailResult,
+  marketActionInput,
+  marketActionResult
+} from '../shared/enterpriseMarketApi'
 
 import {
   pluginCenterChangeMarketplaceRequestSchema,
@@ -56,6 +64,39 @@ export function createPluginCenterBridge(
   subscribe: Subscribe = () => () => undefined
 ): DesktopPluginCenterApi {
   return {
+    subscribeEnterpriseChanges: (listener) =>
+      subscribe(pluginCenterIpcEvents.enterpriseChanged, () => listener()),
+    listEnterpriseMarket: (input, options) =>
+      request(
+        invoke,
+        send,
+        pluginCenterIpcChannels.listEnterpriseMarket,
+        marketListInput,
+        marketListResult,
+        input,
+        options
+      ),
+    getEnterpriseDetail: (input, options) =>
+      request(
+        invoke,
+        send,
+        pluginCenterIpcChannels.getEnterpriseDetail,
+        marketDetailInput,
+        marketDetailResult,
+        input,
+        options
+      ),
+    changeEnterpriseItem: (input, options) =>
+      request(
+        invoke,
+        send,
+        pluginCenterIpcChannels.changeEnterpriseItem,
+        marketActionInput,
+        marketActionResult,
+        input,
+        options,
+        { cancellable: false }
+      ),
     cancelRequest: (requestId) => {
       send(
         pluginCenterIpcChannels.cancelRequest,

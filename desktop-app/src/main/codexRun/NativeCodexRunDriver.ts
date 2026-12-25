@@ -1,3 +1,7 @@
+import {
+  checkMarketInputs,
+  MarketPermissionChanged
+} from '../pluginCenter/enterprise/MarketRuntimes'
 import type { NativeRunConnection, NativeRunContext, NativeTerminalTurn } from './NativeRunContext'
 import type { TurnStartParams } from '@daswork/codex-app-server-client/protocol/app-server-protocol/v2/TurnStartParams'
 import {
@@ -32,7 +36,7 @@ import type { ItemCompletedNotification } from '@daswork/codex-app-server-client
 import type { LocalClientModel } from '../localModels/LocalClientModel'
 import type { CodexAppServerLaunchOptions } from '../codexAppServerLaunch'
 import type { CodexTurnLifecycleEvent, ThreadGoalSummary } from '../../shared/codexIpcApi'
-import { CodexRunInputAdapter } from './CodexRunInputAdapter'
+import { CodexRunInputAdapter, type CodexRunInput } from './CodexRunInputAdapter'
 import { HostCodexConnection } from './HostCodexConnection'
 import type { NativeDynamicToolSpec } from '../appTools/DynamicAppToolRegistry'
 import {
@@ -531,8 +535,24 @@ export class NativeCodexRunDriver {
           model: String(thread.params.model)
         })
       }
-      current()
       const method = thread?.method ?? (input.resumeThreadId ? 'thread/resume' : 'thread/start')
+      const resolveInput = async (): Promise<CodexRunInput> => {
+        const resolved = await inputAdapter!.resolve(input.messages, {
+          developerInstructions: input.developerInstructions,
+          activeThreadId: threadId,
+          browserComments: input.browserComments,
+          goalFirstTurnObjective: input.goalFirstTurnObjective
+        })
+        checkMarketInputs(resolved.input, context?.marketRuntime)
+        return resolved
+      }
+      // Reject stale references before publishing a new conversation. Resumes first bind
+      // and verify the existing native thread. submit() still checks the live lease.
+      const prepared =
+        context && method === 'thread/start' && !input.goalControl && !input.resumeActiveTurn
+          ? await resolveInput()
+          : undefined
+      current()
       const params =
         thread?.params ??
         (input.resumeThreadId ? threadResumeParams(input) : threadStartParams(input))
@@ -597,6 +617,7 @@ export class NativeCodexRunDriver {
         threadId,
         inputAdapter,
         runInput: input,
+        marketRuntime: context?.marketRuntime,
         requireCurrent: async () => {
           current()
           await context?.requireModelCurrent()
@@ -614,6 +635,13 @@ export class NativeCodexRunDriver {
         onThreadGoalSet: () => {
           goalReady = true
         },
+        onGoalPauseFailed: () =>
+          enqueue(async () => {
+            // Do not wait indefinitely for a goal update after a failed pause.
+            // finish() still requires the actual terminal turn and all approvals.
+            goalEnded = true
+            await finish()
+          }),
         beforeGoal: async () => {
           if (input.goalFirstTurnObjective && !input.goalControl) await ensureInitialTurn()
         },
@@ -655,12 +683,7 @@ export class NativeCodexRunDriver {
           if (!nativeSession!.isActive()) return
         }
         await nativeSession!.requireCurrent()
-        const resolved = await inputAdapter!.resolve(input.messages, {
-          developerInstructions: input.developerInstructions,
-          activeThreadId: threadId,
-          browserComments: input.browserComments,
-          goalFirstTurnObjective: input.goalFirstTurnObjective
-        })
+        const resolved = prepared ?? (await resolveInput())
         await nativeSession!.beforeExecution()
         nativeSession!.markSubmitted()
         const result = await client!
@@ -718,7 +741,16 @@ export class NativeCodexRunDriver {
           try {
             await input.onSessionCreated?.(nativeSession!)
           } catch (error) {
-            if (!nativeSession!.stopRequested) throw error
+            if (
+              error instanceof MarketPermissionChanged &&
+              input.goalFirstTurnObjective &&
+              nativeSession!.submitted
+            ) {
+              // The first turn was already accepted before Goal activation.
+              // Let it finish without starting automatic continuation.
+              goalEnded = true
+              await finish()
+            } else if (!nativeSession!.stopRequested) throw error
           }
           if (!input.resumeActiveTurn && !input.goalControl && !nativeSession!.stopRequested)
             await ensureInitialTurn()
@@ -742,7 +774,9 @@ export class NativeCodexRunDriver {
       await nativeSession?.settleStop()
       nativeSession?.complete()
       try {
-        await context?.finish(failure)
+        if (failure instanceof MarketPermissionChanged && !nativeSession?.submitted)
+          await context?.finish(failure, 'not-sent')
+        else await context?.finish(failure)
       } catch (error) {
         queue.fail(error)
       } finally {
@@ -815,11 +849,13 @@ export class NativeCodexRunSession {
       threadId: string
       inputAdapter: CodexRunInputAdapter
       runInput: NativeCodexRunDriverInput
+      marketRuntime?: NativeRunConnection['marketRuntime']
       requireCurrent(): Promise<void>
       beforeExecution(): Promise<void>
       onStop(): Promise<void>
       onTurnId(id: string): void
       onThreadGoalSet(): void
+      onGoalPauseFailed?(): Promise<void>
       beforeGoal?(): Promise<void>
     }
   ) {}
@@ -844,6 +880,7 @@ export class NativeCodexRunSession {
     return this.options.beforeExecution()
   }
   markSubmitted(): void {
+    this.options.marketRuntime?.submit()
     this.submitted = true
   }
   setTurnId(id: string | undefined): void {
@@ -875,6 +912,14 @@ export class NativeCodexRunSession {
     await this.requireCurrent()
     if (this.turnId !== expectedTurnId)
       throw new CodexSteerError('expected_turn_mismatch', '当前调用已变化。')
+    try {
+      checkMarketInputs(resolved.input, this.options.marketRuntime)
+    } catch {
+      throw new CodexSteerError(
+        'attachment_resolution_failed',
+        '企业插件或技能已停用，请移除相关引用。'
+      )
+    }
     this.steerAttempts.add(clientUserMessageId)
     try {
       const result = await this.options.client.request<{ turnId: string }>('turn/steer', {
@@ -902,10 +947,29 @@ export class NativeCodexRunSession {
       await this.beforeExecution()
       this.markSubmitted()
     }
-    const response = await this.options.client.request<ThreadGoalSetResponse>('thread/goal/set', {
+    this.options.marketRuntime?.submit(async () => {
+      try {
+        // A revocation can arrive while the active Goal write is outstanding.
+        // The subsequent pause must be applied after that write.
+        await activation
+        const { goal } = await this.options.client.request<ThreadGoalSetResponse>(
+          'thread/goal/set',
+          {
+            threadId: this.threadId,
+            status: 'paused'
+          }
+        )
+        if (!isTerminalGoal(goal)) throw new Error('GOAL_PAUSE_FAILED')
+      } catch (error) {
+        await this.options.onGoalPauseFailed?.()
+        throw error
+      }
+    })
+    const activation = this.options.client.request<ThreadGoalSetResponse>('thread/goal/set', {
       threadId: this.threadId,
       ...params
     })
+    const response = await activation
     this.options.onThreadGoalSet()
     return response.goal
   }

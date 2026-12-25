@@ -23777,6 +23777,9 @@ if not premium_user and _daswork_package is not None and _daswork_package.origin
 
     from daswork_enterprise.proxy.management_endpoints.codex_plugin_endpoints import router as codex_plugin_router
 
+    from daswork_enterprise.proxy.management_endpoints.market_endpoints import router as market_router
+
+    app.include_router(market_router)
     app.include_router(build_organization_router(organization_router))
     app.include_router(codex_plugin_router)
 else:

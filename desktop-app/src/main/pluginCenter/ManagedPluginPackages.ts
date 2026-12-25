@@ -19,6 +19,9 @@ import { PackageError, unpackMarketPlugin } from './PluginRemoteSource'
 import type { PluginInstallReview } from './PluginInstallPrompts'
 import { copyDirectoryWithoutLinks } from './RecommendedSkillsService'
 
+import { HUB } from './enterprise/MarketReferences'
+
+export { HUB }
 export const LOCAL_MARKETPLACE = 'daswork-local'
 const manifestPath = '.codex-plugin/plugin.json'
 const indexPath = '.agents/plugins/marketplace.json'
@@ -40,7 +43,7 @@ const managedEntry = z.object({
   })
 })
 const indexSchema = z.object({
-  name: z.literal(LOCAL_MARKETPLACE),
+  name: z.enum([LOCAL_MARKETPLACE, HUB]),
   plugins: z.array(managedEntry)
 })
 type ManagedEntry = z.infer<typeof managedEntry>
@@ -184,7 +187,7 @@ async function reviewConfig(
   return { programs: [...programs], credentials, network, hasHooks, apps }
 }
 
-async function fingerprint(root: string): Promise<string> {
+export async function fingerprint(root: string): Promise<string> {
   const digest = createHash('sha256')
   async function walk(path: string): Promise<void> {
     const stat = await lstat(path)
@@ -226,6 +229,7 @@ export async function verifiedReviewPackage(
 }
 
 export type StagedPlugin = {
+  fingerprint: string
   entry: ManagedEntry
   serverNames: Set<string>
   published?: boolean
@@ -237,19 +241,63 @@ export type StagedPlugin = {
   discard(): Promise<void>
 }
 
+export async function confirmPlugin(
+  candidate: StagedPlugin,
+  provider: Pick<
+    import('./PluginCenterService').PluginCenterProvider,
+    'readPluginDetailForManagement'
+  >,
+  prompts: import('./PluginInstallPrompts').PluginInstallPrompts | undefined,
+  updating: boolean,
+  expectedInstalled?: boolean
+): Promise<boolean> {
+  if (!prompts || !provider.readPluginDetailForManagement)
+    throw new PackageError('当前工作台无法核对插件内容。')
+  const detail = z
+    .object({
+      mcpServers: z.array(z.string()).optional(),
+      summary: z.object({
+        id: z.string(),
+        installed: z.boolean().optional(),
+        installPolicy: z.string().optional(),
+        availability: z.string().optional()
+      })
+    })
+    .parse(
+      await provider.readPluginDetailForManagement({
+        marketplacePath: candidate.marketplacePath,
+        pluginName: candidate.entry.name
+      })
+    )
+  if (detail.mcpServers?.some((name) => !candidate.serverNames.has(name)))
+    throw new PackageError('原生服务列表与已核对的插件配置不一致，请检查插件来源。')
+  const summary = detail.summary
+  if (
+    summary.id !== candidate.id ||
+    summary.installPolicy === 'NOT_AVAILABLE' ||
+    (summary.availability && summary.availability !== 'AVAILABLE') ||
+    (expectedInstalled !== undefined && Boolean(summary.installed) !== expectedInstalled)
+  )
+    throw new PackageError('插件标识、安装状态或市场策略已变化，请刷新后重试。')
+  return prompts.confirm({ ...candidate.review, action: updating ? 'update' : 'install' })
+}
+
 export async function stagePlugin(
   home: string,
   source: string | Record<string, unknown>,
   market?: { name: string; path: string; pluginName: string }
 ): Promise<StagedPlugin> {
   const name = market?.name ?? LOCAL_MARKETPLACE
-  const root = join(await realpath(home), LOCAL_MARKETPLACE)
+  const account = await realpath(home)
+  const root = join(account, name === HUB ? HUB : LOCAL_MARKETPLACE)
   if (!segment.safeParse(name).success) throw new PackageError('插件市场名称无效。')
   let directory: string | undefined
   if (typeof source === 'string') {
     directory = await realpath(source)
     if (
       inside(directory, root) ||
+      inside(join(account, HUB), directory) ||
+      inside(join(account, 'plugins', 'cache', HUB), directory) ||
       inside(join(homedir(), '.codex', 'plugins'), directory) ||
       inside(root, directory) ||
       !(await lstat(source)).isDirectory()
@@ -329,6 +377,7 @@ export async function stagePlugin(
     await writeFile(marketplacePath, submission, { mode: 0o600 })
     return {
       review,
+      fingerprint: digest,
       serverNames: new Set(servers.keys()),
       id: manifest.name + '@' + name,
       marketplacePath,
@@ -365,20 +414,25 @@ export async function stagePlugin(
 export class ManagedPluginMarketplace {
   readonly root: string
   readonly path: string
-  constructor(home: string) {
-    this.root = join(home, LOCAL_MARKETPLACE)
+  constructor(
+    home: string,
+    private readonly name: typeof LOCAL_MARKETPLACE | typeof HUB = LOCAL_MARKETPLACE
+  ) {
+    this.root = join(home, name)
     this.path = join(this.root, indexPath)
   }
 
   private async read(): Promise<ManagedEntry[]> {
     const source = await readOptional(this.path)
     if (source === undefined) return []
-    return indexSchema.parse(JSON.parse(source)).plugins
+    const index = indexSchema.parse(JSON.parse(source))
+    if (index.name !== this.name) throw new PackageError('插件市场目录归属不匹配。')
+    return index.plugins
   }
 
   private async write(plugins: ManagedEntry[]): Promise<void> {
     const temp = this.path + '.' + randomUUID()
-    await writeFile(temp, JSON.stringify({ name: LOCAL_MARKETPLACE, plugins }), {
+    await writeFile(temp, JSON.stringify({ name: this.name, plugins }), {
       flag: 'wx',
       mode: 0o600
     })
@@ -398,13 +452,21 @@ export class ManagedPluginMarketplace {
     return (await this.read()).find((plugin) => plugin.name === name)
   }
 
-  async cacheStillMatches(previous: ManagedEntry): Promise<boolean> {
+  async cacheStillMatches(
+    previous: ManagedEntry,
+    verifiedCache?: { packageVersion?: string; fingerprint: string }
+  ): Promise<boolean> {
     const source = join(this.root, previous.source.path)
     const { name, version } = manifestSchema.parse(
       JSON.parse(await readFile(join(source, manifestPath), 'utf8'))
     )
     if (!version || name !== previous.name) return false
-    const cache = join(dirname(this.root), 'plugins', 'cache', LOCAL_MARKETPLACE, name, version)
+    if (verifiedCache)
+      return (
+        version === verifiedCache.packageVersion &&
+        (await fingerprint(source)) === verifiedCache.fingerprint
+      )
+    const cache = join(dirname(this.root), 'plugins', 'cache', this.name, name, version)
     return (await fingerprint(source)) === (await fingerprint(cache))
   }
 

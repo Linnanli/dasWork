@@ -74,6 +74,12 @@
             <artifactId>ruoyi-system</artifactId>
         </dependency>
 
+        <!-- Desktop control has its own HTTP/2 listener. Jetty continues to serve REST. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-grpc-server</artifactId>
+        </dependency>
+
         <!-- Spring Boot Admin 客户端 -->
         <dependency>
             <groupId>de.codecentric</groupId>
@@ -162,6 +168,29 @@
     <build>
         <finalName>${project.artifactId}</finalName>
         <plugins>
+            <!-- Match the toolchain in the Spring Boot 4.1.0 parent. This project imports its BOM only. -->
+            <plugin>
+                <groupId>io.github.ascopes</groupId>
+                <artifactId>protobuf-maven-plugin</artifactId>
+                <version>5.1.4</version>
+                <configuration>
+                    <protoc>4.34.2</protoc>
+                    <ignoreProjectDependencies>true</ignoreProjectDependencies>
+                    <plugins>
+                        <plugin kind="binary-maven">
+                            <groupId>io.grpc</groupId>
+                            <artifactId>protoc-gen-grpc-java</artifactId>
+                            <version>1.80.0</version>
+                            <options>@generated=omit</options>
+                        </plugin>
+                    </plugins>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals><goal>generate</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

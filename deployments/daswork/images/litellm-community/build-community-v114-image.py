@@ -21,10 +21,24 @@ CORE_OVERLAYS = (
     "litellm/proxy/management_endpoints/key_management_endpoints.py",
     "litellm/proxy/management_helpers/audit_logs.py",
 )
-CORE_CONTRACT_FILES = (*CORE_OVERLAYS,
-                       "litellm/proxy/management_endpoints/organization_endpoints.py",
-                       "litellm/proxy/auth/auth_checks.py", "litellm/proxy/_types.py",
-                       "litellm/proxy/proxy_cli.py", "litellm/proxy/prisma_migration.py")
+EXTRAS_SCHEMA = "litellm_proxy_extras/schema.prisma"
+MARKET_MIGRATION = "migrations/20261225000000_daswork_market_revocation/migration.sql"
+CORE_CONTRACT_FILES = (
+    *CORE_OVERLAYS,
+    "litellm/models/plugin_upload.py",
+    "litellm/proxy/anthropic_endpoints/claude_code_endpoints/claude_code_marketplace.py",
+    "litellm/proxy/discovery_endpoints/skill_hub_endpoints.py",
+    "litellm/repositories/plugin_publication.py",
+    "litellm/repositories/plugin_upload_repository.py",
+    "litellm/types/proxy/claude_code_endpoints.py",
+    "litellm/types/proxy/skill_hub.py",
+    "litellm/proxy/schema.prisma",
+    "litellm/proxy/management_endpoints/organization_endpoints.py",
+    "litellm/proxy/auth/auth_checks.py",
+    "litellm/proxy/_types.py",
+    "litellm/proxy/proxy_cli.py",
+    "litellm/proxy/prisma_migration.py",
+)
 
 
 def prepare_context(context, base_only, revision=None):
@@ -35,7 +49,10 @@ def prepare_context(context, base_only, revision=None):
         target = baseline / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(git("show", f"{SOURCE_TREE}:{name}").stdout)
-    (context / "schema.prisma").write_bytes(git("show", f"{SOURCE_TREE}:litellm/schema.prisma").stdout)
+    extras_baseline = context / "extras-baseline" / EXTRAS_SCHEMA
+    extras_baseline.parent.mkdir(parents=True)
+    extras_baseline.write_bytes(git("show", f"{SOURCE_TREE}:{EXTRAS_PATH}/{EXTRAS_SCHEMA}").stdout)
+
     def copy_input(source, destination):
         destination.parent.mkdir(parents=True, exist_ok=True)
         if revision is None:
@@ -47,8 +64,8 @@ def prepare_context(context, base_only, revision=None):
     copy_input(runtime / "community-v114.Dockerfile", context / "Dockerfile")
     copy_input(runtime / "prepare-community-v114-wheel.py", context / "prepare-wheel.py")
 
-    # Only read workspace metadata to export the immutable lock. The enterprise
-    # package and its dependency subtree are pruned before creating the context.
+    # Both variants export the pinned community lock.
+    # Never copy the upstream enterprise package into the Docker context.
     workspace_args = ["uv", "--no-cache", "export", "--frozen", "--offline", "--no-default-groups",
                       "--extra", "proxy", "--extra", "extra_proxy", "--extra", "proxy-runtime",
                       "--prune", "litellm-enterprise", "--no-emit-workspace", "--no-header", "--no-annotate"]
@@ -67,11 +84,18 @@ def prepare_context(context, base_only, revision=None):
     extension.mkdir()
     patched = context / "patched"
     patched.mkdir()
+    extras_patched, additions = context / "extras-patched", context / "extras-added"
+    extras_patched.mkdir()
+    additions.mkdir()
+    schema = context / "schema.prisma"
+    schema.write_bytes(git("show", f"{SOURCE_TREE}:litellm/schema.prisma").stdout)
     if not base_only:
         source = Path("litellm/daswork_enterprise")
         for name in CORE_OVERLAYS:
             copy_input(Path("litellm") / name, patched / name)
-        copy_input(source / "pyproject.toml", extension / "pyproject.toml")
+        copy_input(source / MARKET_MIGRATION, additions / "litellm_proxy_extras" / MARKET_MIGRATION)
+        for name in ("pyproject.toml", "requirements.txt"):
+            copy_input(source / name, extension / name)
         package = str(source / "daswork_enterprise")
         if revision:
             files = git("ls-tree", "-rz", "--name-only", revision, "--", package).stdout

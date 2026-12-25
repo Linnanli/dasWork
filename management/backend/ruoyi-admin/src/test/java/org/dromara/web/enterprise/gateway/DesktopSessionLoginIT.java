@@ -78,6 +78,9 @@ class DesktopSessionLoginIT {
     }
     @TestConfiguration(proxyBeanMethods=false) static class NativeFixture {
         @Bean(destroyMethod="close") FixtureRuntime fixtureRuntime() { return new FixtureRuntime(); }
+        @Bean NativeSubjectService creationSubjects(FixtureRuntime fixture, EnterpriseStore store, AiJson json) {
+            return new NativeSubjectService(store, json, fixture.api);
+        }
         @Bean NativeThreadBootstrapController sessionBootstrap(EnterpriseStore store,EnterpriseSessions sessions){
             var ownership=new GatewayCredentialOwnership(store,"session-bootstrap","https://admin.fixture.invalid","a".repeat(64));
             return new NativeThreadBootstrapController(new NativeThreadBootstrapService(store,sessions,new ExecutionInstanceService(store,sessions),ownership,
@@ -128,7 +131,7 @@ class DesktopSessionLoginIT {
     private final JsonMapper json = JsonMapper.builder().build();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     @BeforeEach void reset() throws Exception {
-        jdbc.execute("truncate enterprise_ai_task,enterprise_ai_control_outbox,enterprise_ai_operation,enterprise_ai_model,enterprise_ai_provider,enterprise_command,enterprise_command_claim,enterprise_audit,enterprise_import_batch,enterprise_delivery,sys_user_role,sys_user_post,sys_user,sys_post,sys_dept,sys_oper_log,sys_login_info restart identity cascade");
+        jdbc.execute("truncate enterprise_ai_native_subject,enterprise_ai_task,enterprise_ai_control_outbox,enterprise_ai_operation,enterprise_ai_model,enterprise_ai_provider,enterprise_command,enterprise_command_claim,enterprise_audit,enterprise_import_batch,enterprise_delivery,sys_user_role,sys_user_post,sys_user,sys_post,sys_dept,sys_oper_log,sys_login_info restart identity cascade");
         jdbc.update("update enterprise_instance set state='NOT_INITIALIZED',first_admin_id=null,root_dept_id=null,organization_version=1,version=1,initialized_at=null where id=1");
         jdbc.update("update enterprise_ai_control_state set version=1,policy_epoch=1,catalog_version=1,organization_version=1 where instance_id=1");
         for (var container : List.of(redis, delivery)) assertEquals(0, container.execInContainer("redis-cli", "-a", SERVICE_PASSWORD, "FLUSHDB").getExitCode());

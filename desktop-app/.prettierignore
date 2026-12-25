@@ -1,6 +1,7 @@
 out
 dist
 pnpm-lock.yaml
+src/main/desktopControl/generated
 LICENSE.md
 tsconfig.json
 tsconfig.*.json

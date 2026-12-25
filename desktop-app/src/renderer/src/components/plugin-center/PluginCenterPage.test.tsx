@@ -97,6 +97,10 @@ function pluginApiMock(snapshot: PluginCenterSnapshot): DesktopPluginCenterApi {
   let installedPlugins = snapshot.plugins.filter((plugin) => plugin.installed)
   return {
     cancelRequest: vi.fn(),
+    subscribeEnterpriseChanges: vi.fn(() => () => undefined),
+    listEnterpriseMarket: vi.fn(),
+    getEnterpriseDetail: vi.fn(),
+    changeEnterpriseItem: vi.fn(),
     subscribePrimaryRuntimeStatus: vi.fn(() => () => undefined),
     getSnapshot: vi.fn(async () => ({ version: PLUGIN_CENTER_API_VERSION, snapshot })),
     getPrimaryRuntimeStatus: vi.fn(async () => ({
@@ -331,6 +335,147 @@ class TestResizeObserver {
 }
 
 describe('PluginCenterPage', () => {
+  it('browses the authenticated market independently, binds installation to the viewed release and keeps settings native', async () => {
+    const api = pluginApiMock(baseSnapshot)
+    const image = 'app://fs/@hub/b2d72dd4-8ee8-4c21-95e8-dfc7c38a707d.png'
+    const item = {
+      name: 'minutes',
+      type: 'PLUGIN' as const,
+      itemId: 'one',
+      tags: ['研发'],
+      version: '2',
+      icon: image
+    }
+    const detail = {
+      ...item,
+      releaseRef: '2'.repeat(64),
+      screenshot: image,
+      display: { default_prompts: ['帮我整理周报'], mcp_servers: ['team'] }
+    }
+    vi.mocked(api.listEnterpriseMarket).mockResolvedValue({
+      ok: true,
+      items: [item],
+      total: 21,
+      more: true
+    })
+    vi.mocked(api.getEnterpriseDetail).mockResolvedValue({ ok: true, item: detail })
+    vi.mocked(api.changeEnterpriseItem).mockResolvedValue({ ok: true, cancelled: false })
+    const change = vi.fn()
+    const container = await renderPluginCenter(api, change, {
+      page: 'browse',
+      tab: 'plugins',
+      enterprise: 'market'
+    })
+    expect(api.getRecommendedSkills).not.toHaveBeenCalled()
+    expect(container.textContent).toContain('minutes')
+    const click = async (text: string): Promise<void> => {
+      const button = Array.from(container.querySelectorAll('button')).find(
+        (el) => el.textContent === text || el.getAttribute('aria-label') === text
+      )
+      expect(button).toBeDefined()
+      await act(async () => button!.click())
+    }
+    await click('下一页')
+    expect(api.listEnterpriseMarket).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2 }),
+      expect.anything()
+    )
+    await click('研发')
+    expect(api.listEnterpriseMarket).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, tag: '研发' }),
+      expect.anything()
+    )
+    const field = container.querySelector<HTMLInputElement>('input[aria-label="输入标签"]')!
+    field.value = '  运维  '
+    // Form submission requires a connected DOM, unlike ordinary button clicks.
+    document.body.append(container)
+    try {
+      await click('按标签筛选')
+    } finally {
+      container.remove()
+    }
+    expect(api.listEnterpriseMarket).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, tag: '运维' }),
+      expect.anything()
+    )
+    expect(field.value).toBe('')
+    vi.mocked(api.listEnterpriseMarket).mockResolvedValueOnce({
+      ok: true,
+      items: [],
+      total: 20,
+      more: false
+    })
+    await click('下一页')
+    expect(api.listEnterpriseMarket).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, tag: '运维' }),
+      expect.anything()
+    )
+    await click('查看 minutes')
+    expect(container.textContent).toContain('帮我整理周报')
+    expect(container.textContent).toContain('查看截图')
+    expect(container.textContent).toContain('查看已安装')
+    expect(container.textContent).toContain('team')
+    expect(
+      container.querySelector('section[aria-label="默认提示词"] img')?.getAttribute('src')
+    ).toBe(image)
+    vi.mocked(api.getEnterpriseDetail).mockResolvedValue({
+      ok: true,
+      item: {
+        ...detail,
+        installationPaused: true,
+        local: {
+          state: 'enabled',
+          version: '2',
+          updateAvailable: false,
+          installationId: 'b2d72dd4-8ee8-4c21-95e8-dfc7c38a707d'
+        }
+      }
+    })
+    await click('安装')
+    expect(api.changeEnterpriseItem).toHaveBeenCalledWith({
+      version: 1,
+      action: 'install',
+      name: 'minutes',
+      type: 'PLUGIN',
+      itemId: 'one',
+      releaseRef: detail.releaseRef
+    })
+    expect(api.installPlugin).not.toHaveBeenCalled()
+    expect(
+      Array.from(container.querySelectorAll('button')).find(
+        (button) => button.textContent === '企业已暂停安装和更新'
+      )?.disabled
+    ).toBe(true)
+    await click('权限与设置')
+    expect(change).toHaveBeenCalledWith(
+      expect.objectContaining({
+        page: 'detail',
+        pluginRef: { id: 'minutes@daswork-hub', marketplaceId: 'daswork-hub' }
+      })
+    )
+  })
+  it('handles hidden skills and stale results after retry', async () => {
+    const api = pluginApiMock(baseSnapshot)
+    vi.mocked(api.listEnterpriseMarket)
+      .mockResolvedValueOnce({ ok: false, message: '登录已过期' })
+      .mockResolvedValue({ ok: true, items: [], total: 0, more: false })
+    const container = await renderPluginCenter(api, vi.fn(), {
+      page: 'browse',
+      tab: 'skills',
+      enterprise: 'market'
+    })
+    expect(container.textContent).toContain('登录已过期')
+    await act(async () =>
+      Array.from(container.querySelectorAll('button'))
+        .find((el) => el.textContent === '重试')!
+        .click()
+    )
+    expect(container.textContent).toContain('暂无已上架的技能')
+    expect(api.listEnterpriseMarket).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'SKILL' }),
+      expect.anything()
+    )
+  })
   it('updates Git sources and confirms removal without exposing unmanaged markets', async () => {
     const api = pluginApiMock({
       ...baseSnapshot,

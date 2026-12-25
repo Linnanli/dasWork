@@ -8,9 +8,13 @@ import type { PrivateSession } from '../auth/SessionStore'
 import {
   createNativeCodexRunDriver,
   type CodexRunDriverInput,
+  type CodexRunDriverResult,
   type CodexRunSession
 } from '../codexRun/CodexRunDriver'
 import type { NativeRunConnection } from '../codexRun/NativeRunContext'
+import { Installations } from '../pluginCenter/enterprise/Installations'
+import { MarketReferences } from '../pluginCenter/enterprise/MarketReferences'
+import { MarketPermissionChanged, MarketRuntimes } from '../pluginCenter/enterprise/MarketRuntimes'
 import type { NativeSessionModelSelection } from '../models/ModelCatalogContracts'
 import { ExecutionIdentity } from './ExecutionIdentity'
 import type { NativeTurnPosition } from './NativeTurnPosition'
@@ -368,6 +372,11 @@ const makeResource = (
     }),
     connection: (model: string): NativeRunConnection => ({
       client: client as never,
+      marketRuntime: value.workbench?.plugins?.enterprise?.attach(async () => {
+        // NativeCreation.close invalidates the credential and interrupts a bound session.
+        await resource.close()
+        await interrupt?.()
+      }, 'preparing'),
       generation: 1,
       thread: {
         method: resumeId ? 'thread/resume' : 'thread/start',
@@ -457,6 +466,25 @@ const ownerFor = async (
   id: string
 ): Promise<NonNullable<Awaited<ReturnType<ThreadOwnerStore['readSessions']>>[number]>> => {
   return (await store.readSessions()).find((owner) => owner.nativeThreadId === id)!
+}
+
+async function sendRejectedReference(input: CodexRunDriverInput, directive: string): Promise<void> {
+  input.request.messages[0].parts = [{ type: 'text', text: 'use ' + directive }]
+  const result = await createNativeCodexRunDriver(launch, undefined, (value) =>
+    service.prepareNativeRun(value)
+  ).start(input)
+  await expectPermissionRejection(result)
+}
+
+async function expectPermissionRejection(result: CodexRunDriverResult): Promise<void> {
+  const chunks: unknown[] = []
+  for await (const chunk of result.toUIMessageStream()) chunks.push(chunk)
+  expect(chunks).toContainEqual(
+    expect.objectContaining({
+      type: 'error',
+      errorText: new MarketPermissionChanged().message
+    })
+  )
 }
 
 describe('enterprise context on the unique native core', { timeout: 15_000 }, () => {
@@ -623,6 +651,130 @@ describe('enterprise context on the unique native core', { timeout: 15_000 }, ()
     await run.done
     expect(settled).toBe(true)
   })
+  it('does not publish a new thread for a stale enterprise reference', async () => {
+    const onThreadStarted = vi.fn()
+    await sendRejectedReference(
+      { ...request(), onThreadStarted },
+      ':plugin[reports]{name=plugin://reports@daswork-hub}'
+    )
+    expect(onThreadStarted).not.toHaveBeenCalled()
+    expect(resources[0].client.request).not.toHaveBeenCalledWith('thread/start', expect.anything())
+    expect(await new ThreadOwnerStore(root, codec).readSessions()).toEqual([])
+  })
+  it('keeps the old head when the lease expires during native preparation', async () => {
+    const first = await start()
+    const id = first.session.threadId
+    await first.resource.terminal('completed')
+    await first.done
+    const prior = await ownerFor(id)
+    vi.mocked(native.prepareResume).mockRejectedValueOnce(new MarketPermissionChanged())
+    await expect(service.prepareNativeRun(request(id))).rejects.toBeInstanceOf(
+      MarketPermissionChanged
+    )
+    expect(await ownerFor(id)).toEqual(prior)
+    const next = await start(request(id))
+    await next.resource.terminal('completed')
+    await next.done
+  })
+  it.each([
+    ':plugin[reports]{name=plugin://reports@daswork-hub}',
+    ':skill[reports]{name=/workspace/daswork-hub/skill-reports/reports/SKILL.md}'
+  ])(
+    'restores the last completed turn after rejecting an unsent reference %s',
+    async (directive) => {
+      const first = await start()
+      const id = first.session.threadId
+      await first.resource.terminal('completed')
+      await first.done
+      const prior = await ownerFor(id)
+      await sendRejectedReference(request(id), directive)
+      const rejected = resources.at(-1)!
+      expect(rejected.client.request).not.toHaveBeenCalledWith('turn/start', expect.anything())
+      const cold = new ThreadOwnerStore(root, codec)
+      expect(await cold.readSessions()).toEqual([prior])
+      expect(
+        await cold.readSessionOriginal(rejected.value.bootstrap.intent.creationOperationId)
+      ).toBeUndefined()
+      expect(await service.readWorkbenchExecution(id)).toBeUndefined()
+      const next = await start(request(id))
+      expect(next.session.threadId).toBe(id)
+      await next.resource.terminal('completed')
+      await next.done
+      expect((await ownerFor(id)).workflow.intent.predecessor?.requestId).toBe(
+        prior.workflow.intent.requestId
+      )
+    }
+  )
+  it('drops a recorded attempt if the grant expires immediately before turn/start', async () => {
+    let valid = true
+    const runtime = new MarketRuntimes()
+      .snapshot(['reports'], new MarketReferences(new Installations(root), []), () => valid)!
+      .attach(async () => {})
+    const driver = createNativeCodexRunDriver(launch, undefined, async (value) => {
+      const context = await service.prepareNativeRun(value)
+      return {
+        ...context,
+        marketRuntime: runtime,
+        beforeExecution: async () => {
+          await context.beforeExecution()
+          valid = false
+        }
+      }
+    })
+    await expectPermissionRejection(await driver.start(request()))
+    expect(resources[0].client.request).not.toHaveBeenCalledWith('turn/start', expect.anything())
+    expect(await new ThreadOwnerStore(root, codec).readSessions()).toEqual([])
+  })
+  it.each(['thread/resume', 'beforeExecution'])(
+    'restores a continuation revoked during %s before dispatch',
+    async (checkpoint) => {
+      const first = await start()
+      const id = first.session.threadId
+      await first.resource.terminal('completed')
+      await first.done
+      const prior = await ownerFor(id)
+      const runtimes = new MarketRuntimes()
+      let valid = true
+      const enterprise = runtimes.snapshot(
+        ['reports'],
+        new MarketReferences(new Installations(root), []),
+        () => valid
+      )
+      const revoke = (): void => {
+        valid = false
+        void runtimes.retire('reports')
+      }
+      const driver = createNativeCodexRunDriver(launch, undefined, async (value) => {
+        const context = await service.prepareNativeRun(value, async () => ({
+          skills: { settings: {}, extraRoots: [] },
+          plugins: { root, enabled: true, settings: {}, enterprise },
+          mcpServers: {}
+        }))
+        const { request } = resources.at(-1)!.client
+        const original = request.getMockImplementation()!
+        request.mockImplementation(async (method, params) => {
+          if (method === checkpoint) revoke()
+          return original(method, params)
+        })
+        return {
+          ...context,
+          beforeExecution: async () => {
+            await context.beforeExecution()
+            if (checkpoint === 'beforeExecution') revoke()
+          }
+        }
+      })
+      await expectPermissionRejection(await driver.start(request(id)))
+      const resource = resources.at(-1)!
+      expect(resource.close).toHaveBeenCalled()
+      expect(resource.client.request).not.toHaveBeenCalledWith('turn/start', expect.anything())
+      expect(await service.readWorkbenchExecution(id)).toBeUndefined()
+      expect(await ownerFor(id)).toEqual(prior)
+      const resumed = await start(request(id))
+      await resumed.resource.terminal('completed')
+      await resumed.done
+    }
+  )
   it('retains an uncertain attempt with no trustworthy turn ID without starting another input', async () => {
     const context = await service.prepareNativeRun(request())
     const id = resources[0].id

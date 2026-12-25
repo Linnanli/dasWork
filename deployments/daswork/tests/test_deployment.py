@@ -728,6 +728,71 @@ class CommunityBuildTest(unittest.TestCase):
             spec.loader.exec_module(builder)
         return builder
 
+    def test_only_enterprise_image_adds_market_state_and_decoder_without_patching_native_models(self):
+        import shutil
+
+        builder = self.community_builder()
+        if not shutil.which('uv') or subprocess.run(
+            ['git', '-C', str(builder.REPO), 'cat-file', '-e', builder.SOURCE_TREE],
+            capture_output=True
+        ).returncode:
+            self.skipTest('The image build needs uv and the pinned community Git tree')
+        with tempfile.TemporaryDirectory() as tmp:
+            base, project = Path(tmp) / 'base', Path(tmp) / 'project'
+            builder.prepare_context(base, True)
+            builder.prepare_context(project, False)
+            self.assertFalse(list((base / 'extras-added').rglob('*.sql')))
+            self.assertFalse(list((base / 'patched').rglob('*.py')))
+            self.assertEqual((base / 'requirements.txt').read_bytes(), (project / 'requirements.txt').read_bytes())
+            self.assertFalse((base / 'extension/requirements.txt').exists())
+            self.assertIn('pillow==', (project / 'extension/requirements.txt').read_text().lower())
+            self.assertEqual((project / 'schema.prisma').read_bytes(), (base / 'schema.prisma').read_bytes())
+            self.assertFalse(list((project / 'patched').rglob('*.prisma')))
+            self.assertFalse(list((project / 'extras-patched').rglob('*.prisma')))
+            migration, = (project / 'extras-added').rglob('migration.sql')
+            self.assertEqual(migration.read_bytes(), (builder.REPO / 'litellm/daswork_enterprise/migrations'
+                                                      / migration.parent.name / 'migration.sql').read_bytes())
+            self.assertIn('CREATE TABLE', migration.read_text())
+            self.assertEqual({path.relative_to(project / 'patched').as_posix()
+                              for path in (project / 'patched').rglob('*.py')}, {
+                                  'litellm/proxy/proxy_server.py',
+                                  'litellm/proxy/management_endpoints/key_management_endpoints.py',
+                                  'litellm/proxy/management_helpers/audit_logs.py',
+                              })
+
+    def test_market_migration_is_new_and_has_valid_wheel_metadata(self):
+        import csv
+        import runpy
+        from zipfile import ZipFile
+
+        patcher = runpy.run_path(str(self.community_builder().RUNTIME / 'prepare-community-v114-wheel.py'))
+        schema = 'litellm_proxy_extras/schema.prisma'
+        record = 'litellm_proxy_extras-1.dist-info/RECORD'
+        migration = 'litellm_proxy_extras/migrations/next/migration.sql'
+        with tempfile.TemporaryDirectory() as tmp:
+            source, target = Path(tmp) / 'source.whl', Path(tmp) / 'wheels' / 'target.whl'
+            with ZipFile(source, 'w') as archive:
+                archive.writestr(schema, b'original')
+                archive.writestr(record, schema + ',,8\n' + record + ',,\n')
+            prepare = patcher['prepare']
+            baseline = {schema: b'original'}
+            prepare(source, target, baseline, {})
+            self.assertEqual(source.read_bytes(), target.read_bytes())
+            with self.assertRaises(RuntimeError):
+                prepare(source, target, {schema: b'stale'}, {schema: b'updated'})
+            with self.assertRaises(RuntimeError):
+                prepare(source, target, baseline, {}, {'unexpected.py': b'unverified'})
+            prepare(source, target, baseline, {}, {migration: b'sql'})
+            with ZipFile(target) as archive:
+                self.assertEqual(archive.read(schema), b'original')
+                self.assertEqual(archive.read(migration), b'sql')
+                metadata = list(csv.reader(archive.read(record).decode().splitlines()))
+                self.assertIn([schema, '', '8'], metadata)
+                self.assertEqual([row for row in metadata if row[0] == migration],
+                                 [list(patcher['record_entry'](migration, b'sql'))])
+            with self.assertRaises(RuntimeError):
+                prepare(target, source, baseline, {}, {migration: b'replaced'})
+
     def test_wheelhouse_is_an_explicit_read_only_build_context(self):
         builder = self.community_builder()
         with (tempfile.TemporaryDirectory() as tmp,

@@ -117,6 +117,9 @@ const MARKETPLACE_RESULT = {
 const REQUEST_ID = 'request-0000000001'
 
 type ServiceMethod =
+  | 'listEnterpriseMarket'
+  | 'getEnterpriseDetail'
+  | 'changeEnterpriseItem'
   | 'getSnapshot'
   | 'getPrimaryRuntimeStatus'
   | 'installOrRepairPrimaryRuntime'
@@ -154,6 +157,87 @@ type Case = {
 }
 
 const cases: Case[] = [
+  {
+    method: 'listEnterpriseMarket',
+    channel: pluginCenterIpcChannels.listEnterpriseMarket,
+    validPayload: {
+      version: 1,
+      type: 'PLUGIN',
+      page: 1,
+      sort: 'updated_at',
+      order: 'desc',
+      query: '',
+      tag: '',
+      installed: false
+    },
+    expectedPayload: {
+      version: 1,
+      type: 'PLUGIN',
+      page: 1,
+      sort: 'updated_at',
+      order: 'desc',
+      query: '',
+      tag: '',
+      installed: false
+    },
+    invalidPayload: {
+      ...{
+        version: 1,
+        type: 'PLUGIN',
+        page: 1,
+        sort: 'updated_at',
+        order: 'desc',
+        query: '',
+        tag: '',
+        installed: false
+      },
+      baseUrl: 'https://invalid.test'
+    },
+    validResult: { ok: true, items: [], more: false, total: 0 }
+  },
+  {
+    method: 'getEnterpriseDetail',
+    channel: pluginCenterIpcChannels.getEnterpriseDetail,
+    validPayload: { version: 1, name: 'fixture', itemId: 'one', type: 'PLUGIN' },
+    expectedPayload: { version: 1, name: 'fixture', itemId: 'one', type: 'PLUGIN' },
+    invalidPayload: {
+      ...{ version: 1, name: 'fixture', itemId: 'one', type: 'PLUGIN' },
+      path: '/private'
+    },
+    validResult: { ok: false, message: '已下架' }
+  },
+  {
+    method: 'changeEnterpriseItem',
+    channel: pluginCenterIpcChannels.changeEnterpriseItem,
+    validPayload: {
+      version: 1,
+      name: 'fixture',
+      itemId: 'one',
+      type: 'SKILL',
+      releaseRef: 'a'.repeat(64),
+      action: 'install'
+    },
+    expectedPayload: {
+      version: 1,
+      name: 'fixture',
+      itemId: 'one',
+      type: 'SKILL',
+      releaseRef: 'a'.repeat(64),
+      action: 'install'
+    },
+    invalidPayload: {
+      ...{
+        version: 1,
+        name: 'fixture',
+        itemId: 'one',
+        type: 'SKILL',
+        releaseRef: 'a'.repeat(64),
+        action: 'install'
+      },
+      revocationRevision: '0'
+    },
+    validResult: { ok: true, cancelled: true }
+  },
   {
     method: 'installLocalPlugin',
     channel: pluginCenterIpcChannels.installLocalPlugin,
@@ -410,6 +494,9 @@ function createService(
   resultByMethod: Partial<Record<ServiceMethod, unknown>> = {}
 ): Record<ServiceMethod, ReturnType<typeof vi.fn>> {
   return {
+    listEnterpriseMarket: vi.fn(async () => resultByMethod.listEnterpriseMarket),
+    getEnterpriseDetail: vi.fn(async () => resultByMethod.getEnterpriseDetail),
+    changeEnterpriseItem: vi.fn(async () => resultByMethod.changeEnterpriseItem),
     getSnapshot: vi.fn(async () => resultByMethod.getSnapshot ?? SNAPSHOT_RESULT),
     getPrimaryRuntimeStatus: vi.fn(
       async () => resultByMethod.getPrimaryRuntimeStatus ?? PRIMARY_RUNTIME_RESULT
@@ -486,6 +573,9 @@ describe('createPluginCenterIpcHandlers', () => {
 
   it('exposes only the fixed plugin center channels', () => {
     expect(pluginCenterIpcChannels).toEqual({
+      listEnterpriseMarket: 'codex:plugin-center:enterprise-list',
+      getEnterpriseDetail: 'codex:plugin-center:enterprise-detail',
+      changeEnterpriseItem: 'codex:plugin-center:enterprise-change',
       getSnapshot: 'codex:plugin-center:get-snapshot',
       getPrimaryRuntimeStatus: 'codex:plugin-center:get-primary-runtime-status',
       installOrRepairPrimaryRuntime: 'codex:plugin-center:install-or-repair-primary-runtime',
@@ -594,6 +684,8 @@ describe('createPluginCenterIpcHandlers', () => {
       const handlers = createPluginCenterIpcHandlers(service as never)
 
       const expectedMessage =
+        method === 'listEnterpriseMarket' ||
+        method === 'getEnterpriseDetail' ||
         method === 'getSnapshot' ||
         method === 'getInstalledPlugins' ||
         method === 'getPluginDetail' ||
